@@ -20,6 +20,8 @@ Les définitions d'agents sont dans `.claude/agents/` (rôle, modèle, dossiers)
 | **Dev outils** (Sonnet) | Éditeur de maps, validateur d'augmentations, import des données, scripts de build, capture QA | Lancer Unity |
 | **Dev IA** (Sonnet, à partir du J3) | Bots simples pour le solo et les parties automatiques du QA | Lancer Unity |
 | **Dev reviewer** (Sonnet) | Relit chaque diff avant intégration, remarques dans docs/tech/REVIEWS.md | Corriger le code lui-même |
+| **Dev optimisation** (Sonnet) | Mesure et optimise les perfs (CPU, GPU, mémoire, allocations), pooling, Burst, budgets dans docs/tech/PERF.md | Casser la modularité ; toucher au code d'un autre sans ticket du producteur |
+| **Dev VFX** (Sonnet) | Implémente les VFX en jeu : branchement aux événements, pooling, couleur du joueur, lumières, hit-stop et shake côté effets | Faire les effets eux-mêmes (artiste VFX) ou les shaders (tech artist) |
 | **Level designer** (Sonnet) | Arènes en données, lisibilité, spawns, destructible, événements de map | Modéliser, coder |
 | **UI/UX designer** (Sonnet) | Flows, wireframes, UXML/USS : choix d'augmentations, vote anti-snowball, HUD minimal, lobby | Logique C#, illustrations |
 | **Concept artiste** (Sonnet) | Planches de DA, silhouettes, palettes, moodboards de sorts, **avant** la production | Assets intégrés au jeu |
@@ -38,6 +40,7 @@ Les définitions d'agents sont dans `.claude/agents/` (rôle, modèle, dossiers)
 Chacun ne fait **que** son métier. Besoin d'un autre métier : tu le **demandes**, tu ne le fais pas.
 
 ## Décisions déjà prises
+- **Augmentations hyper modulaires** : nouvelle augmentation sans code, nouvel effet en une classe, nouveau type en données. Règles dans `coordination/INTEGRATION.md` §« Modularité des augmentations » ; le reviewer refuse tout écart.
 - Jeu de **canapé local d'abord** (1 à 4 manettes sur un PC). Le réseau n'est pas au programme du premier prototype, mais l'architecture le permet : simulation séparée de la présentation, inputs abstraits en commandes.
 - **Moteur par défaut : Unity 6 (6000.3.11f1), URP**, installé dans `C:\Program Files\Unity\Hub\Editor\6000.3.11f1\Editor\Unity.exe`, build Windows. À confirmer par le client au J0 (voir `coordination/J0.md`).
 - Le titre est un titre de travail.
@@ -61,6 +64,8 @@ Chacun ne fait **que** son métier. Besoin d'un autre métier : tu le **demandes
 | `game/Assets/_Project/Code/Editor/**` (hors ProjectSetup), `tools/build/` | Dev outils |
 | `game/Assets/_Project/Code/AI/**`, `Tests/AI/**` | Dev IA |
 | `docs/tech/REVIEWS.md` | Dev reviewer |
+| `game/Assets/_Project/Code/Perf/**`, `Tests/Perf/**`, `docs/tech/PERF.md` | Dev optimisation |
+| `game/Assets/_Project/Code/Presentation/VFX/**`, `Tests/VFX/**` | Dev VFX |
 | `docs/level/`, `game/Assets/_Project/Data/Maps/**` | Level designer |
 | `game/Assets/_Project/UI/**` (hors `UI/Art`), `docs/ux/` | UI/UX |
 | `art/concepts/`, `docs/art/` | Concept artiste |
@@ -85,7 +90,7 @@ Chacun ne fait **que** son métier. Besoin d'un autre métier : tu le **demandes
 - `coordination/COUTS.md`, `coordination/PROMPTS.md`, `coordination/OUTILS_COUTS.md` : règles de coût, de prompt et outils d'économie (tenus par le producteur).
 
 ## Règles de travail
-- **Pas de commit ni de push** : le client décide.
+- **Pas de commit ni de push** sans demande du client (dépôt : github.com/Dabiceps/canap-rena).
 - Rien téléchargé en dehors des gestionnaires de paquets standard (Unity Package Manager, npm). Polices en `@fontsource/*` (OFL).
 - **Seul le lead dev lance Unity**, en `-batchmode`. Si le client a ouvert le projet dans l'éditeur, ne force rien et préviens le producteur.
 - **Tests son coupé et courts** : option `-mute` à ajouter par le dev, 20 à 60 s au plus. Le QA lance seulement le .exe.

@@ -10,6 +10,8 @@
 ## Dev outils
 ## Dev IA
 ## Dev reviewer
+## Dev optimisation
+## Dev VFX
 ## Level designer
 ## UI/UX
 ## Concept artiste

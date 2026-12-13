@@ -1,0 +1,36 @@
+using UnityEngine;
+
+namespace CanapRena.Core.Augmentations
+{
+    /// <summary>Everything an effect may read or act upon. Filled by AugmentationLoadout, reused between calls.</summary>
+    public sealed class EffectContext
+    {
+        public int OwnerId;
+        public StatSheet OwnerStats;
+        public IEffectWorld World;
+        public AugmentationInstance Source;
+        public TriggerKind Trigger;
+        public TriggerArgs Args;
+
+        public int Level => Source != null ? Source.Level : 1;
+
+        /// <summary>Value of <paramref name="key"/> for the source augmentation at its current level.</summary>
+        public float GetValue(string key, float fallback = 0f)
+        {
+            if (Source != null && Source.Definition != null && Source.Definition.TryGetValue(key, Level, out float v)) return v;
+            return fallback;
+        }
+    }
+
+    /// <summary>Data describing what fired the trigger (the subject: projectile, strike, dash...).</summary>
+    public struct TriggerArgs
+    {
+        public AugTag SubjectTags;
+        public int SubjectId;
+        public int TargetId;
+        /// <summary>Generation of the subject (GDD §4.3: base spell g0, child g+1, max depth 2).</summary>
+        public int Generation;
+        public Vector3 Position;
+        public Vector3 Direction;
+    }
+}

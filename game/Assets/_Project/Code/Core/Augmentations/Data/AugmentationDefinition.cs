@@ -1,0 +1,42 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace CanapRena.Core.Augmentations
+{
+    /// <summary>An augmentation is pure data (GDD §4.5). A new augmentation = a new asset of this type, no code.</summary>
+    [CreateAssetMenu(menuName = "CanapRena/Augmentations/Augmentation", fileName = "AUG_")]
+    public sealed class AugmentationDefinition : ScriptableObject
+    {
+        public string id;
+        public string nameKey;
+        public string descKey;
+        public RarityDefinition rarity;
+        public FamilyDefinition family;
+        public AugTag tags;
+        [Min(1)] public int maxLevel = 3;
+        [Tooltip("values[level-1]. Missing levels reuse the last defined one.")]
+        public List<LevelValues> values = new List<LevelValues>();
+        [Header("Presentation (ids only, resolved by the presentation layer)")]
+        public string vfxId;
+        public string sfxId;
+        public string iconId;
+        [Tooltip("Fusion only: both parents must be owned.")]
+        public List<AugmentationDefinition> fusionParents = new List<AugmentationDefinition>();
+        public List<EffectBinding> effects = new List<EffectBinding>();
+
+        public int MaxLevel => rarity != null ? Mathf.Min(maxLevel, rarity.maxLevelCap) : maxLevel;
+
+        /// <summary>Value of <paramref name="key"/> at <paramref name="level"/> (1-based).</summary>
+        public bool TryGetValue(string key, int level, out float value)
+        {
+            value = 0f;
+            if (values == null || values.Count == 0) return false;
+            int index = Mathf.Clamp(level - 1, 0, values.Count - 1);
+            for (int i = index; i >= 0; i--)
+            {
+                if (values[i] != null && values[i].TryGet(key, out value)) return true;
+            }
+            return false;
+        }
+    }
+}

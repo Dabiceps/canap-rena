@@ -1,0 +1,37 @@
+using System;
+
+namespace CanapRena.Core.Augmentations
+{
+    /// <summary>Tags from GDD §4.2. Flags: an augmentation or an offensive object carries several.</summary>
+    [Flags]
+    public enum AugTag
+    {
+        None = 0,
+        PROJ = 1 << 0,
+        MELEE = 1 << 1,
+        DASH = 1 << 2,
+        EXPLO = 1 << 3,
+        TRAIL = 1 << 4,
+        BOUNCE = 1 << 5,
+        SPLIT = 1 << 6,
+        PIERCE = 1 << 7,
+        SEEK = 1 << 8,
+        ORBIT = 1 << 9,
+        FIRE = 1 << 10,
+        FROST = 1 << 11,
+        SHOCK = 1 << 12,
+        TERRAIN = 1 << 13,
+        SUMMON = 1 << 14,
+        DEF = 1 << 15,
+        STAT = 1 << 16,
+        KILL = 1 << 17,
+    }
+
+    public static class AugTagExtensions
+    {
+        /// <summary>True when <paramref name="tags"/> contains every bit of <paramref name="required"/> (None always matches).</summary>
+        public static bool HasAll(this AugTag tags, AugTag required) => (tags & required) == required;
+
+        public static bool HasAny(this AugTag tags, AugTag any) => (tags & any) != 0;
+    }
+}
