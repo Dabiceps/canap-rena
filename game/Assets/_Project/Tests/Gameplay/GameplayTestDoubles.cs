@@ -1,0 +1,61 @@
+using System;
+using System.Collections.Generic;
+using CanapRena.Core.Augmentations;
+using CanapRena.Gameplay;
+using UnityEngine;
+
+namespace CanapRena.Tests.Gameplay
+{
+    /// <summary>Records each call (copies of the context values, the context object is reused by the loadout).</summary>
+    [Serializable]
+    public sealed class GameplayRecordingTestEffect : IAugmentationEffect
+    {
+        [NonSerialized] public readonly List<(int ownerId, TriggerKind trigger, TriggerArgs args)> Calls =
+            new List<(int, TriggerKind, TriggerArgs)>();
+
+        public void Execute(EffectContext context)
+        {
+            if (context == null) return;
+            Calls.Add((context.OwnerId, context.Trigger, context.Args));
+        }
+    }
+
+    public sealed class RecordingGameplaySink : IGameplayEventSink
+    {
+        public readonly List<GameplayEvent> Events = new List<GameplayEvent>();
+        public void OnGameplayEvent(in GameplayEvent e) => Events.Add(e);
+
+        public int Count(GameplayEventKind kind)
+        {
+            int n = 0;
+            foreach (var e in Events) if (e.Kind == kind) n++;
+            return n;
+        }
+    }
+
+    public static class GameplayTestFactory
+    {
+        public const float Dt = 0.01f;
+
+        public static PlayerTuning Tuning() => ScriptableObject.CreateInstance<PlayerTuning>();
+
+        public static GameplayWorld World(IGroundProbe ground = null, IGameplayEventSink sink = null)
+            => new GameplayWorld(ground, sink, null, ResolutionOrder.CreateFallback());
+
+        /// <summary>Steps the world <paramref name="ticks"/> times; <paramref name="command"/> gives (tick index, player id) -> command.</summary>
+        public static void Run(GameplayWorld world, int ticks, Func<int, int, PlayerCommand> command = null)
+        {
+            for (int t = 0; t < ticks; t++)
+            {
+                if (command != null)
+                    for (int p = 0; p < world.Players.Count; p++) world.SetCommand(p, command(t, p));
+                world.Step(Dt);
+            }
+        }
+
+        public static PlayerCommand Move(float x, float y) => new PlayerCommand { Move = new Vector2(x, y) };
+
+        public static HitInfo Hit(int attackerId, float damage, float knockback, Vector3 direction)
+            => new HitInfo { AttackerId = attackerId, Damage = damage, Knockback = knockback, Direction = direction, Tags = AugTag.MELEE };
+    }
+}

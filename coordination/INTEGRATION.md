@@ -22,3 +22,9 @@ Ajouter une augmentation, un effet ou un **type** d'augmentation doit être triv
 - Ordre de résolution (passe 1, étape 1b) : `StatSheet` n'est plus à formule fixe, il applique les modificateurs phase par phase selon les assets `ResolutionPhase` (`Data/Augmentations/Phases/`, tri topologique déterministe, cycle refusé), via `ResolutionPhaseService.Current` (cache invalidé par `Discover()`). Les phases par défaut redonnent `(base + Add) × (1 + PercentAdd) × Multiply`.
 - `AugmentationLoadout.Dispatch/Tick` exécutent les augmentations dans l'ordre de la phase de leur catégorie (`resolutionPhase` de la rareté, sinon de la famille), l'acquisition ne départage qu'à phase égale (`DispatchOrder`). `Instances` reste dans l'ordre d'acquisition.
 - La présentation implémente `IAugmentationEventSink` (ids VFX/SFX/icône) ; registre : `AugmentationRegistry.Discover()`. Guide : `docs/tech/AJOUTER_UNE_AUGMENTATION.md`.
+
+### Entrées et événements de gameplay (lead dev, J1 étape 2-intégration)
+- Assembly `CanapRena.Gameplay` (réf. Core seulement) ; `CanapRena.Input` (réf. Gameplay + Input System). Seul contrat d'entrée : `PlayerCommand` (Move, Aim en plan sol x = X monde, y = Z monde, valeurs brutes, zone morte appliquée par la simulation ; Strike/Spell/Dash = fronts depuis le pas précédent), un par joueur et par pas fixe.
+- Toute source (humain, bot, replay, réseau) hérite de `PlayerCommandSource.ReadCommand()` ; `PlayerAgent` (position = pieds) la lit, `GameplayWorldHost` fait avancer `GameplayWorld` en FixedUpdate.
+- Événements pour la présentation : `GameplayEvent` (Strike, Cast, Dash, Hit, Fall, Death ; PlayerId = acteur, OtherId = cible ou tueur), émis via `IGameplayEventSink`, exposés par `GameplayWorldHost.GameplayEventRaised`. La simulation n'appelle jamais la présentation.
+- Scène de test : `Scenes/Dev/ControllerTest.unity`, reconstruite par `CanapRena.EditorTools.ProjectSetupControllerTest.Run`.
