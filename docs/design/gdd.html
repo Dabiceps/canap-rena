@@ -1,0 +1,1725 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GDD Arène Canapé</title>
+<meta name="claude:search" content="Game design document du jeu Arène Canapé, un roguelite PvP de canapé pour 1 à 4 joueurs en vue isométrique. On y lit la vision, les contrôles, la boucle de rounds, les augmentations, le système anti-snowball de la Couronne et les décisions à prendre. Page longue en sections, avec une illustration d'arène en blocs et des tableaux.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#0f1b1a);--ink:light-dark(#152423,#e8f1ef);--soft:light-dark(#eaf6f3,#16302d);--teal:#1f8f86;--coral:#ff5a4e;--line:light-dark(#d5e4e0,#24413d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1000px;margin:0 auto}
+h1,h2,h3{font-family:Fredoka,Inter,sans-serif;line-height:1.1;margin:0 0 .5em}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(26px,3.5vw,36px);color:var(--teal)}h3{font-size:21px;margin-top:1.4em}
+p,li{max-width:70ch}
+header{background:var(--teal);color:#fff}
+header .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:center;max-width:1180px}
+header p{color:#e6fbf7;font-size:17px}
+header svg{width:100%;height:auto}
+.tag{display:inline-block;background:#fff;color:var(--teal);font-weight:600;border-radius:99px;padding:3px 12px;font-size:14px;margin-bottom:14px}
+@media(max-width:760px){header .in{grid-template-columns:minmax(0,1fr)}}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+nav .scroll{display:flex;gap:6px;padding:10px max(5vw,16px);white-space:nowrap}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:99px;background:var(--soft)}
+nav a:hover,nav a:focus-visible{background:var(--coral);color:#fff;outline:none}
+@media(max-width:900px){nav{position:static}}
+section:nth-child(even){background:var(--soft)}
+.dec{background:var(--coral)!important;color:#fff}.dec h2{color:#fff}.dec table{background:transparent}.dec td,.dec th{border-color:#ffffff66}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:1em 0}
+th{text-align:left;font-weight:600}
+td,th{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+code{font-size:.9em;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.dec code{background:#ffffff33}
+pre{overflow-x:auto;background:var(--soft);padding:12px;border-radius:8px}
+blockquote{margin:1em 0;padding:4px 16px;border-left:4px solid var(--coral)}
+hr{border:0}
+footer{font-size:14px;opacity:.75}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header class="band"><div class="in"><div><span class="tag">GDD v0.1 · J0 · titre de travail</span><h1>Arène Canapé</h1><p>Version 0.1 (J0, 2026-12-13). Propriétaire : game designer. Source : <code>docs/design/PITCH.md</code>.
+Ce document est la référence de l&#39;équipe. Toutes les valeurs chiffrées sont des <strong>valeurs de départ</strong> : elles vivent dans des données (ScriptableObjects ou config), jamais en dur, et le QA les fait évoluer.</p>
+<p><a href="#s11" style="color:#fff;font-weight:600">Les décisions à prendre sont juste en dessous ↓</a></p></div><svg viewBox="0 0 520 330" role="img" aria-label="Arène en blocs vue en iso, quatre joueurs et des sorts">
+<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ee0d3"/><stop offset="1" stop-color="#4cc3b3"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".4" stop-color="#ffd23f" stop-opacity=".8"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/></radialGradient></defs>
+<g id="arena"></g>
+<ellipse cx="300" cy="150" rx="70" ry="40" fill="url(#glow)"/>
+<path d="M150 190 Q230 120 300 150" fill="none" stroke="#ff5a4e" stroke-width="7" stroke-linecap="round" opacity=".85"/>
+<path d="M150 190 Q230 120 300 150" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M395 210 Q350 245 300 230" fill="none" stroke="#3d7bff" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12"/>
+<g id="chars"></g>
+</svg></div></header>
+<nav><div class="scroll"><a href="#s1">1 · Vision</a><a href="#s2">2 · Les 3C</a><a href="#s3">3 · La boucle</a><a href="#s4">4 · Le système d'augmentations</a><a href="#s5">5 · Anti-snowball</a><a href="#s6">6 · Questions ouvertes du pitch</a><a href="#s7">7 · Arènes</a><a href="#s8">8 · Direction du juice</a><a href="#s9">9 · Tuning et critères de fun</a><a href="#s10">10 · Périmètre et jalons</a><a href="#s11">11 · Décisions à prendre par le client</a></div></nav>
+<main><section id="s11" class="band dec"><div class="in"><h2>11. Décisions à prendre par le client</h2><div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Recommandation</th>
+<th>Pourquoi</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>D1</td>
+<td>Moteur : on part sur <strong>Unity 6 URP</strong> ?</td>
+<td><strong>Oui.</strong></td>
+<td>Équipe déjà formée, multi-manettes et VFX Graph prêts : on gagne des semaines.</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>Map : voxel fin, <strong>grille de blocs de 1 m</strong>, ou hexagones ?</td>
+<td><strong>Grille de blocs de 1 m</strong> (voxel gros grain).</td>
+<td>Destruction et création de terrain possibles, lisible en iso, 3 à 5 jours de dev au lieu de 2 à 3 semaines.</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>Caméra : fixe, ou rotative ?</td>
+<td><strong>Fixe pendant le round</strong>, cadrage automatique ; rotation de 90° entre les rounds à tester au J2.</td>
+<td>À 4 sur un écran, une caméra qui tourne désoriente tout le monde.</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>Événements aléatoires ?</td>
+<td><strong>Oui, rares (1 par round max, 50 %), annoncés, désactivables, à partir de J3.</strong></td>
+<td>Variété et fous rires, sans brouiller le prototype.</td>
+</tr>
+<tr>
+<td>D5</td>
+<td>Mort : <strong>PV + éjection</strong> (à la Smash) ou un coup = une mort (à la Bopl) ?</td>
+<td><strong>PV + éjection avec recul croissant.</strong></td>
+<td>Les builds ont le temps de s&#39;exprimer ; le ring-out garde le côté chaotique et drôle.</td>
+</tr>
+<tr>
+<td>D6</td>
+<td>Fin de partie : <strong>premier à 5 rounds</strong> ?</td>
+<td><strong>Oui</strong>, réglable 3 / 5 / 7.</td>
+<td>12 à 17 min à 4, une soirée en contient plusieurs.</td>
+</tr>
+<tr>
+<td>D7</td>
+<td>Anti-snowball : couronne à <strong>2 victoires d&#39;affilée</strong> (3 en duel), vote de 4 s entre « retirer une augmentation » et « malus » ?</td>
+<td><strong>Oui.</strong></td>
+<td>Assez fréquent pour exister, assez rare pour rester un événement.</td>
+</tr>
+<tr>
+<td>D8</td>
+<td>Solo : bots dès J3, ou multi uniquement au début ?</td>
+<td><strong>Multi uniquement jusqu&#39;à J3, bots simples ensuite.</strong></td>
+<td>Le cœur du jeu est le canapé ; les bots servent aussi au QA (F7).</td>
+</tr>
+</tbody></table></div>
+</div></section><section id="s1" class="band"><div class="in"><h2>1. Vision</h2><h3>1.1 Le jeu en une phrase</h3>
+<p>Un brawler roguelite de canapé pour 1 à 4 joueurs à la manette : des rounds d&#39;une minute dans une arène-diorama vue de biais, une augmentation à choisir entre chaque round, et des builds qui deviennent un feu d&#39;artifice de sorts qui rebondissent, explosent et se répondent.</p>
+<h3>1.2 Le moment qu&#39;on vend</h3>
+<p>Round 9. Ton sort rebondit sur un pilier, explose, se divise en trois éclats qui laissent des traînées de feu ; ton pote traverse tout ça en clignement électrique et te renvoie un projectile à la batte. Tout le canapé crie. Huit secondes plus tard, on rejoue.</p>
+<h3>1.3 Piliers</h3>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>#</th>
+<th>Pilier</th>
+<th>Ce que ça veut dire concrètement</th>
+<th>Test du pilier</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>P1</td>
+<td><strong>Manette en main en 10 s</strong></td>
+<td>1 stick + 3 boutons. Aucune règle à lire avant de jouer.</td>
+<td>Un nouveau joueur touche un adversaire avant 10 s.</td>
+</tr>
+<tr>
+<td>P2</td>
+<td><strong>Tac tac tac</strong></td>
+<td>Rounds courts, inter-round court, zéro chargement visible, scoreboard de 2 s.</td>
+<td>Temps mort entre deux rounds ≤ 12 s (§3.4).</td>
+</tr>
+<tr>
+<td>P3</td>
+<td><strong>Des builds qui se voient et se combotent</strong></td>
+<td>Chaque augmentation change ce qu&#39;on <strong>voit</strong> à l&#39;écran, et les augmentations se branchent entre elles par des règles simples (§4.3).</td>
+<td>On reconnaît le build d&#39;un joueur à ses effets, sans HUD.</td>
+</tr>
+<tr>
+<td>P4</td>
+<td><strong>Le canapé se venge, en rigolant</strong></td>
+<td>L&#39;anti-snowball est un moment de comédie collective, pas une punition.</td>
+<td>Le vote fait rire ; le leader n&#39;a pas envie de quitter.</td>
+</tr>
+</tbody></table></div>
+<h3>1.4 Public</h3>
+<ul>
+<li>Groupes de 2 à 4 amis sur un canapé, un PC branché à la télé, une soirée. Joueurs occasionnels comme joueurs confirmés.</li>
+<li>Session type : 2 à 4 parties de 10 à 18 min.</li>
+<li>Solo (1 joueur) : contre des bots simples (à partir de J3), pour découvrir les augmentations. Le cœur du jeu reste le multi local.</li>
+<li>Plateforme : PC Windows, manettes XInput / DualSense via l&#39;Input System d&#39;Unity. Clavier en secours pour un joueur.</li>
+</ul>
+<h3>1.5 Références et ce qu&#39;on prend à chacune</h3>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>Référence</th>
+<th>Ce qu&#39;on prend</th>
+<th>Ce qu&#39;on ne prend pas</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Bopl Battle</strong> (référence d&#39;esprit)</td>
+<td>Rounds très courts, choix d&#39;un pouvoir entre les rounds, chaos physique drôle, ton léger</td>
+<td>Le one-shot systématique (trop frustrant avec des builds longs)</td>
+</tr>
+<tr>
+<td><strong>Mode Arena de League of Legends</strong></td>
+<td>Augmentations par paliers argent / or / prismatique, choix parmi 3, reroll, builds absurdes en fin de partie</td>
+<td>Les phases d&#39;achat d&#39;objets, la complexité des stats</td>
+</tr>
+<tr>
+<td><strong>Archero</strong></td>
+<td>Modificateurs de projectile empilables et lisibles (ricochet, multishot, perçant, rebond)</td>
+<td>Le tir automatique à l&#39;arrêt</td>
+</tr>
+<tr>
+<td><strong>Super Smash Bros. / Brawlhalla</strong></td>
+<td>Recul qui augmente avec les dégâts subis, éjection hors de l&#39;arène, caméra qui cadre tout le monde, lisibilité des coups</td>
+<td>Les inputs complexes, les combos techniques</td>
+</tr>
+<tr>
+<td><strong>Hades</strong></td>
+<td>Tags de synergie et « dons duo » : deux augmentations précises débloquent une fusion</td>
+<td>La méta-progression longue</td>
+</tr>
+<tr>
+<td><strong>Vampire Survivors</strong></td>
+<td>Escalade visuelle : l&#39;écran se remplit d&#39;effets en fin de partie ; évolutions par combinaison</td>
+<td>Le jeu sans viser</td>
+</tr>
+<tr>
+<td><strong>TowerFall Ascension</strong></td>
+<td>Multi local en arène à écran unique, rounds rapides, lisibilité à 4</td>
+<td>L&#39;archerie de précision</td>
+</tr>
+<tr>
+<td><strong>Captain Toad: Treasure Tracker</strong></td>
+<td>Le terrain-diorama vu de biais, compact, lisible, « jouet »</td>
+<td>La caméra rotative libre (cf. §6.2)</td>
+</tr>
+<tr>
+<td>Nuclear Throne et le travail de Vlambeer sur le game feel, <em>Game Feel</em> de Swink</td>
+<td>Recul, hit-stop, screen shake, retour immédiat de chaque action</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<hr>
+</div></section><section id="s2" class="band"><div class="in"><h2>2. Les 3C</h2><h3>2.1 Contrôles (le kit de base)</h3>
+<p>Quatre verbes. Pas de saut (le terrain est en plateaux, on y monte par des rampes).</p>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>Verbe</th>
+<th>Manette (Xbox / PlayStation)</th>
+<th>Clavier (secours, 1 joueur)</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Bouger</strong></td>
+<td>Stick gauche</td>
+<td>ZQSD ou WASD (configurable)</td>
+<td>Déplacement 8 directions analogique</td>
+</tr>
+<tr>
+<td><strong>Frappe</strong></td>
+<td>X / Carré</td>
+<td>J ou clic gauche</td>
+<td>Coup de mêlée en arc devant soi, gros recul</td>
+</tr>
+<tr>
+<td><strong>Sort</strong></td>
+<td>RB / R1 (aussi B / Rond)</td>
+<td>K ou clic droit</td>
+<td>Projectile de base, le support de la plupart des augmentations</td>
+</tr>
+<tr>
+<td><strong>Dash</strong></td>
+<td>A / Croix (aussi LB / L1)</td>
+<td>Espace</td>
+<td>Esquive courte avec invulnérabilité brève</td>
+</tr>
+<tr>
+<td>Viser (optionnel)</td>
+<td>Stick droit</td>
+<td>Souris</td>
+<td>Si le stick droit est neutre, on vise dans la direction du mouvement</td>
+</tr>
+<tr>
+<td>Rejoindre / Prêt</td>
+<td>Start / Options</td>
+<td>Entrée</td>
+<td>Lobby « appuie pour rejoindre »</td>
+</tr>
+</tbody></table></div>
+<p>Règles du kit :</p>
+<ul>
+<li><strong>Visée par défaut = direction du personnage</strong>, avec une aide à la visée de 12° vers l&#39;ennemi le plus proche dans un cône. Le stick droit donne une visée libre sans aide : les débutants l&#39;ignorent, les confirmés l&#39;utilisent.</li>
+<li><strong>Buffer d&#39;input</strong> de 0,12 s sur tous les boutons, <strong>coyote time</strong> de 0,1 s au bord du vide.</li>
+<li><strong>Aucun bouton supplémentaire</strong> apporté par les augmentations : elles modifient les 4 verbes ou ajoutent des passifs. Le kit reste compréhensible du round 1 au round 15.</li>
+<li>Clavier + souris possible pour un seul joueur. Pas de partage de clavier à deux.</li>
+</ul>
+<p><strong>Écran d&#39;accueil d&#39;une partie</strong> (le seul tuto) : sous chaque perso, 3 pictos 1 s au premier round (X frappe, RB sort, A dash). Objectif P1.</p>
+<h3>2.2 Caméra</h3>
+<ul>
+<li><strong>Une seule caméra partagée</strong> (pas d&#39;écran scindé), perspective à faible FOV (≈ 25 à 30°) pour l&#39;effet diorama, inclinaison ≈ 50° vers le bas, orientation fixe pendant le round (voir §6.2 pour la question rotative).</li>
+<li><strong>Cadrage automatique</strong> : la caméra suit le barycentre des joueurs vivants et ajuste le zoom pour tous les garder avec une marge de 15 % de l&#39;écran ; zoom borné entre l&#39;arène entière (zoom min) et ≈ 60 % de l&#39;arène (zoom max). Lissage 0,35 s, pas de rotation.</li>
+<li><strong>Lecture à travers les obstacles</strong> : un bloc qui cache un joueur devient semi-transparent (dither) dans un rayon de 1,5 m autour de lui. Contour de couleur du joueur visible à travers le décor.</li>
+<li><strong>Screen shake</strong> : jamais sur la rotation, seulement en translation, amplitude max 0,25 m, budget cumulé plafonné (§8.4). Désactivable dans les options.</li>
+<li><strong>Fin de round</strong> : léger zoom sur le dernier coup + ralenti 0,6 s (temps de présentation uniquement, la simulation est déjà terminée).</li>
+</ul>
+<h3>2.3 Personnage</h3>
+<ul>
+<li>Silhouette simple et trapue, lisible à la taille d&#39;un pouce sur une télé : ≈ 0,8 m de large, 1,2 m de haut (le bloc de terrain fait 1 m).</li>
+<li><strong>Couleur du joueur</strong> sur le corps, l&#39;anneau au sol et tous ses projectiles (§8.2). Un <strong>picto de forme</strong> par joueur (cercle, triangle, carré, losange) dans l&#39;anneau, pour les daltoniens.</li>
+<li><strong>PV : 100</strong>. Barre segmentée courte au-dessus de la tête (ou arc autour de l&#39;anneau, au choix de l&#39;UX).</li>
+<li><strong>Recul croissant</strong> à la Smash : multiplicateur de recul subi = 1 + (PV perdus / 100) × 1,2. À 20 PV, on vole presque 2 fois plus loin. On meurt à 0 PV <strong>ou</strong> en tombant de l&#39;arène.</li>
+<li>Un seul personnage au départ (les joueurs se distinguent par la couleur et par leur build). Des skins de couleur ou de forme possibles plus tard, sans effet de jeu.</li>
+<li>Toutes les valeurs de mouvement sont au §9.1.</li>
+</ul>
+<hr>
+</div></section><section id="s3" class="band"><div class="in"><h2>3. La boucle</h2><h3>3.1 Vue d&#39;ensemble</h3>
+<pre><code>Lobby (appuie pour rejoindre) → Round 1 (tout le monde a le kit de base)
+  → Fin de round (ralenti 0,6 s, +1 point au gagnant)
+  → [si un joueur est couronné : vote anti-snowball 4 s]
+  → Choix d&#39;augmentation en parallèle (8 s max)
+  → Décompte 1,5 s → Round suivant … → un joueur atteint le score cible → Podium 6 s → Rejouer / Changer d&#39;arène
+</code></pre>
+<h3>3.2 Round</h3>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>Paramètre</th>
+<th>Valeur de départ</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Durée visée</td>
+<td>40 à 70 s (médiane 55 s)</td>
+</tr>
+<tr>
+<td>Condition de victoire du round</td>
+<td><strong>Dernier en vie.</strong> Mort = 0 PV ou chute dans le vide.</td>
+</tr>
+<tr>
+<td>Égalité (dernières morts dans la même fenêtre de 0,2 s)</td>
+<td>Personne ne marque. Le round compte quand même pour les augmentations.</td>
+</tr>
+<tr>
+<td>Mort subite</td>
+<td>À <strong>50 s</strong>, les blocs du bord de l&#39;arène s&#39;effondrent, une couronne de 1 bloc toutes les <strong>5 s</strong> (annoncée 1,5 s avant par tremblement + lueur). Arrêt à un îlot central de 4 × 4. Plafond pratique ≈ 90 s.</td>
+</tr>
+<tr>
+<td>Respawn</td>
+<td>Aucun pendant le round. Un mort devient <strong>spectateur actif</strong> : il voit sa prochaine offre d&#39;augmentation en avance (prévisualisation, pas de choix), ce qui rend l&#39;attente utile et raccourcit l&#39;inter-round.</td>
+</tr>
+<tr>
+<td>Spawns</td>
+<td>Symétriques, à distance égale du centre, face au centre.</td>
+</tr>
+</tbody></table></div>
+<h3>3.3 Partie</h3>
+<ul>
+<li><strong>Victoire de la partie : premier à 5 rounds gagnés</strong> (réglable dans le lobby : 3 / 5 / 7). En 1 contre 1, même règle.</li>
+<li>Durée estimée à 4 joueurs : 11 à 16 rounds × ≈ 65 s (round + inter-round) ≈ <strong>12 à 17 min</strong>. À 2 joueurs : 5 à 9 rounds ≈ 6 à 10 min.</li>
+<li>Chaque joueur reçoit <strong>une augmentation après chaque round</strong>, qu&#39;il ait gagné ou perdu. Les builds grossissent pour tout le monde au même rythme ; c&#39;est la course à la combinaison qui fait la différence.</li>
+</ul>
+<h3>3.4 Entre deux rounds</h3>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>Étape</th>
+<th>Durée</th>
+<th>Détail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ralenti + annonce du gagnant</td>
+<td>1,5 s</td>
+<td>Le gagnant fait une pose, +1 pip sur son score. Le score de tous s&#39;affiche en surimpression, pas d&#39;écran dédié.</td>
+</tr>
+<tr>
+<td>Vote anti-snowball (seulement si quelqu&#39;un est couronné)</td>
+<td>4 s</td>
+<td>§5.</td>
+</tr>
+<tr>
+<td><strong>Choix d&#39;augmentation</strong></td>
+<td><strong>8 s max</strong>, se termine dès que les 4 ont validé</td>
+<td>Les 4 joueurs choisissent <strong>en même temps</strong>, chacun dans son quadrant de l&#39;écran, la manette naviguant sur 3 cartes (stick gauche / croix, A pour valider). À 0 s, choix au hasard parmi les cartes proposées.</td>
+</tr>
+<tr>
+<td>Décompte et réapparition</td>
+<td>1,5 s</td>
+<td>Les persos sont déjà en place pendant le choix (arène visible en fond, floutée), décompte « 3-2-1 » compressé en 1,5 s.</td>
+</tr>
+</tbody></table></div>
+<p><strong>Règles de l&#39;offre :</strong></p>
+<ul>
+<li>3 cartes par joueur. Le <strong>premier éliminé</strong> du round en voit <strong>4</strong> (consolation).</li>
+<li><strong>1 reroll par joueur et par partie</strong> (Y / Triangle), plus 1 reroll gagné en éliminant le joueur couronné (§5.6).</li>
+<li>Une carte sur trois au moins est « en synergie » avec un tag que le joueur possède déjà (si possible) : les combos arrivent naturellement.</li>
+<li>Pas de doublon entre les cartes d&#39;une même offre. Une augmentation déjà possédée peut revenir pour monter de niveau (§4.4).</li>
+</ul>
+<p><strong>Objectif chiffré de temps mort total</strong> (de la mort du dernier adversaire au retour du contrôle) :</p>
+<ul>
+<li><strong>Médiane ≤ 8 s, maximum ≤ 12 s</strong> sans vote ; <strong>maximum ≤ 16 s</strong> avec vote.</li>
+<li>Aucun écran de chargement entre deux rounds sur la même arène. Changement d&#39;arène : uniquement entre deux parties.</li>
+</ul>
+<h3>3.5 Rareté par round (probabilité de chaque carte)</h3>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>Rounds</th>
+<th>Argent</th>
+<th>Or</th>
+<th>Prismatique</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1 à 3</td>
+<td>80 %</td>
+<td>20 %</td>
+<td>0 %</td>
+</tr>
+<tr>
+<td>4 à 7</td>
+<td>50 %</td>
+<td>40 %</td>
+<td>10 %</td>
+</tr>
+<tr>
+<td>8 et +</td>
+<td>30 %</td>
+<td>50 %</td>
+<td>20 %</td>
+</tr>
+<tr>
+<td><strong>Round 6 : « round prismatique »</strong></td>
+<td>—</td>
+<td>—</td>
+<td>1 carte prismatique garantie pour tout le monde</td>
+</tr>
+</tbody></table></div>
+<p>Moment fort annoncé (bandeau irisé + son dédié) qui fait basculer la partie dans le spectaculaire.</p>
+<hr>
+</div></section><section id="s4" class="band"><div class="in"><h2>4. Le système d'augmentations</h2><h3>4.1 Paliers de rareté</h3>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>Palier</th>
+<th>Rôle</th>
+<th>Puissance visée</th>
+<th>Couleur du cadre de carte</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Argent</strong></td>
+<td>Modificateur simple d&#39;un verbe ou stat</td>
+<td>+10 à 20 % de valeur de combat</td>
+<td>Argent</td>
+</tr>
+<tr>
+<td><strong>Or</strong></td>
+<td>Change la forme d&#39;un verbe (ajoute un comportement)</td>
+<td>+20 à 35 %</td>
+<td>Or</td>
+</tr>
+<tr>
+<td><strong>Prismatique</strong></td>
+<td>Règle qui transforme le build, souvent multiplicatrice</td>
+<td>+35 à 60 %, et du spectacle</td>
+<td>Irisé animé</td>
+</tr>
+<tr>
+<td><strong>Fusion</strong> (spéciale)</td>
+<td>Apparaît seulement si on possède les 2 prérequis</td>
+<td>Comme un prismatique</td>
+<td>Irisé + les icônes des 2 parents</td>
+</tr>
+</tbody></table></div>
+<h3>4.2 Familles et tags</h3>
+<p>Chaque augmentation a une <strong>famille</strong> (le verbe qu&#39;elle touche) et des <strong>tags</strong> (ce qu&#39;elle produit ou déclenche). Les tags pilotent l&#39;offre en synergie et les fusions.</p>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>Tag</th>
+<th>Sens</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>PROJ</code></td>
+<td>Concerne les projectiles. Tout objet marqué <code>PROJ</code> hérite des modificateurs de projectile.</td>
+</tr>
+<tr>
+<td><code>MELEE</code></td>
+<td>Concerne la frappe</td>
+</tr>
+<tr>
+<td><code>DASH</code></td>
+<td>Concerne le dash</td>
+</tr>
+<tr>
+<td><code>EXPLO</code></td>
+<td>Crée une explosion (zone instantanée)</td>
+</tr>
+<tr>
+<td><code>TRAIL</code></td>
+<td>Laisse une zone au sol qui dure</td>
+</tr>
+<tr>
+<td><code>BOUNCE</code>, <code>SPLIT</code>, <code>PIERCE</code>, <code>SEEK</code>, <code>ORBIT</code></td>
+<td>Comportements de trajectoire</td>
+</tr>
+<tr>
+<td><code>FIRE</code>, <code>FROST</code>, <code>SHOCK</code></td>
+<td>Éléments (statuts sur la cible)</td>
+</tr>
+<tr>
+<td><code>TERRAIN</code></td>
+<td>Crée ou détruit des blocs</td>
+</tr>
+<tr>
+<td><code>SUMMON</code></td>
+<td>Crée une entité alliée temporaire</td>
+</tr>
+<tr>
+<td><code>DEF</code>, <code>STAT</code></td>
+<td>Survie, stats brutes</td>
+</tr>
+<tr>
+<td><code>KILL</code></td>
+<td>Se déclenche à l&#39;élimination</td>
+</tr>
+</tbody></table></div>
+<h3>4.3 Règles de combo (le moteur des synergies)</h3>
+<ol>
+<li><strong>Émetteurs et héritage.</strong> Il existe 5 types d&#39;objets offensifs : projectile (P), frappe (M), explosion (E), zone/traînée (Z), invocation (S). Un modificateur s&#39;applique à <strong>tout</strong> objet de son type appartenant au joueur, qu&#39;il vienne du kit ou d&#39;une autre augmentation. Exemple : <em>Lame d&#39;onde</em> transforme la frappe en onde marquée <code>PROJ</code> : l&#39;onde rebondit si on a <em>Ricochet</em>, explose si on a <em>Charge creuse</em>.</li>
+<li><strong>Génération.</strong> Chaque objet porte une génération g. Le sort de base est g0 ; un objet créé par un autre est g+1. Les effets qui <strong>créent</strong> des objets (éclats, explosions déclenchées, échos, novas) ne s&#39;appliquent que si g ≤ 1. <strong>Profondeur max = 2.</strong> Ça garde les chaînes spectaculaires mais finies (et lisibles, et à 60 fps).</li>
+<li><strong>Les éléments se transmettent.</strong> Un statut (feu, givre, foudre) est appliqué par tout dégât du joueur, enfants compris, au taux indiqué. Les enfants g2 appliquent les statuts à 50 % de leur taux.</li>
+<li><strong>Réactions élémentaires</strong> (sur une cible portant deux statuts, quel que soit le propriétaire) :<ul>
+<li>Feu + Givre = <strong>Choc thermique</strong> : 10 dégâts, nuage de vapeur, retire les deux statuts.</li>
+<li>Givre + Foudre = <strong>Éclatement</strong> : la cible gelée lâche 3 éclats de glace (<code>PROJ</code>, g+1, 5 dégâts).</li>
+<li>Feu + Foudre = <strong>Surcharge</strong> : explosion rayon 1,5 m, 10 dégâts (<code>EXPLO</code>).
+Les réactions créditent le joueur qui pose le second statut.</li>
+</ul>
+</li>
+<li><strong>Pas d&#39;auto-dégât.</strong> Nos propres explosions, traînées et réactions ne nous blessent pas et ne nous poussent pas. Casu d&#39;abord.</li>
+<li><strong>Antispam par cible.</strong> Une même source (zone, orbite, traînée) ne touche une même cible qu&#39;une fois toutes les 0,5 s.</li>
+<li><strong>Budget de perf.</strong> Max 60 objets offensifs actifs par joueur ; au-delà, le plus ancien se dissipe (avec son animation de dissipation, jamais de disparition sèche).</li>
+<li><strong>Fusions.</strong> Quand un joueur possède les deux parents d&#39;une fusion, celle-ci peut apparaître dans ses offres (25 % par offre, cartes prismatiques). Elle <strong>remplace</strong> les deux parents dans le build (on garde leurs effets, plus le bonus).</li>
+</ol>
+<h3>4.4 Niveaux</h3>
+<ul>
+<li>Reprendre une augmentation déjà possédée la fait passer au <strong>niveau 2</strong>, puis <strong>3</strong> (max). La colonne « effet » donne le niveau 1 et le gain par niveau.</li>
+<li>Les prismatiques et les fusions n&#39;ont pas de niveau.</li>
+</ul>
+<h3>4.5 Format de données (pour le dev, détail dans <code>coordination/INTEGRATION.md</code>)</h3>
+<p>Chaque augmentation est un asset : <code>id</code>, <code>nameKey</code>, <code>descKey</code> (table de chaînes), <code>rarity</code>, <code>family</code>, <code>tags[]</code>, <code>maxLevel</code>, <code>values[niveau]</code> (dictionnaire nom → valeur), <code>vfxId</code>, <code>sfxId</code>, <code>iconId</code>, <code>fusionParents[]</code> (optionnel). Les malus anti-snowball (§5.5) utilisent le même format avec <code>rarity = Malus</code>.</p>
+<h3>4.6 Liste de départ (38 augmentations)</h3>
+<p>Légende rareté : A = argent, O = or, P = prismatique. « /niv » = gain par niveau supplémentaire.
+Colonne J1 : ✔ = dans le prototype J1 (10 augmentations).</p>
+<h4>Projectile (le sort)</h4>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>id</th>
+<th>Nom</th>
+<th>R</th>
+<th>Effet chiffré</th>
+<th>Tags</th>
+<th>Besoin VFX (une ligne)</th>
+<th>J1</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AUG_PROJ_BOUNCE</td>
+<td>Ricochet</td>
+<td>A</td>
+<td>Le projectile rebondit 2 fois sur les blocs et bords (+1 /niv), −10 % dégâts par rebond</td>
+<td>PROJ, BOUNCE</td>
+<td>Étincelle + flash à chaque rebond, la traînée change d&#39;angle net</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>AUG_PROJ_EXPLODE</td>
+<td>Charge creuse</td>
+<td>O</td>
+<td>Explosion à l&#39;impact ou en fin de portée : rayon 1,5 m (+0,3 /niv), 8 dégâts (+3 /niv)</td>
+<td>PROJ, EXPLO</td>
+<td>Boule de lumière de la couleur du joueur, onde au sol, fumée courte</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>AUG_PROJ_TRAIL</td>
+<td>Comète</td>
+<td>A</td>
+<td>Le projectile laisse une traînée au sol 2 s, 6 dégâts/s (+2 /niv)</td>
+<td>PROJ, TRAIL</td>
+<td>Ruban lumineux au sol qui s&#39;amincit et s&#39;éteint en braises</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>AUG_PROJ_SPLIT</td>
+<td>Fourche</td>
+<td>O</td>
+<td>À l&#39;impact, se divise en 3 éclats (+1 /niv) à 40 % des dégâts, éventail de 60°</td>
+<td>PROJ, SPLIT</td>
+<td>Éclatement en étoile, 3 mini-projectiles avec micro-traînées</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>AUG_PROJ_MULTI</td>
+<td>Salve</td>
+<td>O</td>
+<td>+2 projectiles en éventail de 15°, chacun à 70 % des dégâts (+1 projectile /niv)</td>
+<td>PROJ</td>
+<td>Muzzle flash élargi, éventail lisible</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>AUG_PROJ_PIERCE</td>
+<td>Perforant</td>
+<td>A</td>
+<td>Traverse 1 cible (+1 /niv), +10 % de vitesse</td>
+<td>PROJ, PIERCE</td>
+<td>Projectile étiré en aiguille, anneau de choc à chaque traversée</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_PROJ_SEEK</td>
+<td>Tête chercheuse</td>
+<td>O</td>
+<td>S&#39;oriente vers l&#39;ennemi le plus proche dans un cône de 60°, rotation 120°/s (+60 /niv)</td>
+<td>PROJ, SEEK</td>
+<td>Traînée sinueuse, petit « œil » lumineux en tête</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_PROJ_BIG</td>
+<td>Gros calibre</td>
+<td>A</td>
+<td>Taille ×1,5, dégâts +25 % (+15 % /niv), vitesse −20 %</td>
+<td>PROJ</td>
+<td>Projectile plus gros et plus lent, ombre portée au sol, impact plus lourd</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_PROJ_BOOMERANG</td>
+<td>Boomerang</td>
+<td>O</td>
+<td>En fin de portée, revient vers le lanceur et peut toucher à nouveau (dégâts au retour 70 %)</td>
+<td>PROJ</td>
+<td>Rotation visible du projectile, traînée en arc de retour</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_PROJ_ORBIT</td>
+<td>Satellites</td>
+<td>O</td>
+<td>2 orbes (+1 /niv) tournent autour du joueur (rayon 1,5 m), 6 dégâts au contact, comptent comme <code>PROJ</code> mais ne se déplacent pas en ligne</td>
+<td>ORBIT, PROJ</td>
+<td>Orbes lumineux avec traînée circulaire, cercle discret au sol</td>
+<td></td>
+</tr>
+</tbody></table></div>
+<h4>Frappe</h4>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>id</th>
+<th>Nom</th>
+<th>R</th>
+<th>Effet chiffré</th>
+<th>Tags</th>
+<th>Besoin VFX</th>
+<th>J1</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AUG_MELEE_WAVE</td>
+<td>Lame d&#39;onde</td>
+<td>O</td>
+<td>La frappe projette une onde de 5 m à 50 % des dégâts (+15 % /niv). L&#39;onde est un <code>PROJ</code></td>
+<td>MELEE, PROJ</td>
+<td>Croissant lumineux qui part de l&#39;arc de la frappe</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>AUG_MELEE_ARC</td>
+<td>Grand arc</td>
+<td>A</td>
+<td>Arc 120° → 200°, portée +30 % (+15 % /niv)</td>
+<td>MELEE</td>
+<td>Traînée d&#39;arme plus large et plus longue</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_MELEE_BAT</td>
+<td>Batte</td>
+<td>A</td>
+<td>Recul de la frappe ×1,6 (+0,3 /niv)</td>
+<td>MELEE</td>
+<td>Impact « home run » : étoile, lignes de vitesse sur la cible</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>AUG_MELEE_THIRD</td>
+<td>Troisième temps</td>
+<td>O</td>
+<td>La 3e frappe d&#39;un enchaînement (&lt; 0,8 s entre frappes) crée une onde de choc rayon 2 m, 10 dégâts</td>
+<td>MELEE, EXPLO</td>
+<td>Anneau d&#39;onde au sol + soulèvement de poussière, 3e coup plus large</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_MELEE_REFLECT</td>
+<td>Renvoi</td>
+<td>O</td>
+<td>La frappe renvoie les projectiles ennemis, qui deviennent les vôtres (couleur et modificateurs <code>PROJ</code> compris)</td>
+<td>MELEE, PROJ</td>
+<td>Flash de parade, le projectile change de couleur en vol</td>
+<td></td>
+</tr>
+</tbody></table></div>
+<h4>Dash</h4>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>id</th>
+<th>Nom</th>
+<th>R</th>
+<th>Effet chiffré</th>
+<th>Tags</th>
+<th>Besoin VFX</th>
+<th>J1</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AUG_DASH_TRAIL</td>
+<td>Sillage</td>
+<td>A</td>
+<td>Le dash laisse une traînée 2,5 s, 8 dégâts/s (+3 /niv)</td>
+<td>DASH, TRAIL</td>
+<td>Bande de lumière au sol sur le trajet</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>AUG_DASH_IMPACT</td>
+<td>Atterrissage</td>
+<td>O</td>
+<td>Explosion rayon 2 m, 10 dégâts (+4 /niv) à la fin du dash</td>
+<td>DASH, EXPLO</td>
+<td>Onde de choc + cratère décalque bref</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_DASH_DOUBLE</td>
+<td>Double dash</td>
+<td>A</td>
+<td>2 charges de dash (+1 /niv), recharge par charge</td>
+<td>DASH</td>
+<td>Pips de charge sur l&#39;anneau, images rémanentes</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_DASH_DECOY</td>
+<td>Leurre</td>
+<td>O</td>
+<td>Laisse un clone 2 s qui tire 1 sort de base (hérite <code>PROJ</code>) vers l&#39;ennemi le plus proche</td>
+<td>DASH, SUMMON, PROJ</td>
+<td>Clone translucide de la couleur du joueur, s&#39;éteint en pixels</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_DASH_BLINK</td>
+<td>Clignement</td>
+<td>O</td>
+<td>Le dash devient une téléportation de 5 m, traverse les blocs (pas le vide)</td>
+<td>DASH</td>
+<td>Disparition en éclat, ligne pointillée, réapparition en implosion</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_DASH_GUARD</td>
+<td>Garde</td>
+<td>A</td>
+<td>Invulnérabilité du dash +0,1 s, bouclier de 15 PV 2 s après le dash (+5 /niv)</td>
+<td>DASH, DEF</td>
+<td>Bulle brève de la couleur du joueur</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_DASH_MINE</td>
+<td>Mineur</td>
+<td>A</td>
+<td>Le dash dépose une mine (armement 0,8 s, rayon 1,5 m, 15 dégâts). Max 3 mines</td>
+<td>DASH, EXPLO</td>
+<td>Mine clignotante couleur joueur, explosion sèche</td>
+<td></td>
+</tr>
+</tbody></table></div>
+<h4>Éléments</h4>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>id</th>
+<th>Nom</th>
+<th>R</th>
+<th>Effet chiffré</th>
+<th>Tags</th>
+<th>Besoin VFX</th>
+<th>J1</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AUG_ELEM_FIRE</td>
+<td>Brasier</td>
+<td>A</td>
+<td>Tous vos dégâts appliquent Brûlure : 3 dégâts/s pendant 3 s (+1 /niv)</td>
+<td>FIRE</td>
+<td>Flammèches sur la cible, braises sur vos projectiles</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>AUG_ELEM_FROST</td>
+<td>Givre</td>
+<td>A</td>
+<td>Chaque coup : −12 % de vitesse 2 s, cumul ×3 ; à 3 cumuls, gel 0,8 s</td>
+<td>FROST</td>
+<td>Cristaux qui couvrent la cible par paliers, bloc de glace au gel</td>
+<td>✔</td>
+</tr>
+<tr>
+<td>AUG_ELEM_SHOCK</td>
+<td>Arc électrique</td>
+<td>A</td>
+<td>25 % de chance (+10 /niv) qu&#39;un coup saute sur 2 cibles proches (4 m), 5 dégâts</td>
+<td>SHOCK</td>
+<td>Éclair en zigzag entre les cibles, flash bref</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_ELEM_CATALYST</td>
+<td>Catalyseur</td>
+<td>O</td>
+<td>Vos réactions élémentaires font +50 % de dégâts et +30 % de rayon</td>
+<td>FIRE, FROST, SHOCK</td>
+<td>Réactions plus grosses, anneau irisé autour du joueur</td>
+<td></td>
+</tr>
+</tbody></table></div>
+<h4>Terrain</h4>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>id</th>
+<th>Nom</th>
+<th>R</th>
+<th>Effet chiffré</th>
+<th>Tags</th>
+<th>Besoin VFX</th>
+<th>J1</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AUG_TERRAIN_PILLAR</td>
+<td>Rempart</td>
+<td>O</td>
+<td>Le sort crée un pilier de 1 bloc à l&#39;impact au sol (max 3, durée 6 s). Les piliers bloquent les tirs et font rebondir <code>BOUNCE</code></td>
+<td>PROJ, TERRAIN</td>
+<td>Bloc qui jaillit du sol avec poussière, s&#39;effrite à la fin</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_TERRAIN_DRILL</td>
+<td>Foreuse</td>
+<td>O</td>
+<td>Vos explosions détruisent les blocs destructibles dans leur rayon</td>
+<td>EXPLO, TERRAIN</td>
+<td>Blocs qui éclatent en débris physiques, poussière</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_TERRAIN_ICEBRIDGE</td>
+<td>Pont de glace</td>
+<td>A</td>
+<td>Dasher au-dessus du vide crée des dalles de glace 4 s (sur lesquelles on glisse)</td>
+<td>DASH, TERRAIN, FROST</td>
+<td>Dalles qui se cristallisent sous les pieds puis fondent</td>
+<td></td>
+</tr>
+</tbody></table></div>
+<h4>Survie et stats</h4>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>id</th>
+<th>Nom</th>
+<th>R</th>
+<th>Effet chiffré</th>
+<th>Tags</th>
+<th>Besoin VFX</th>
+<th>J1</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AUG_DEF_HEART</td>
+<td>Gros cœur</td>
+<td>A</td>
+<td>+25 PV max (+15 /niv), taille +8 %</td>
+<td>DEF, STAT</td>
+<td>Perso légèrement plus gros, pulsation au spawn</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_DEF_VAMP</td>
+<td>Vampire</td>
+<td>O</td>
+<td>Soigne 12 % des dégâts infligés (+5 /niv)</td>
+<td>DEF</td>
+<td>Fines particules qui volent de la cible vers le joueur</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_DEF_THORNS</td>
+<td>Hérisson</td>
+<td>A</td>
+<td>Renvoie 30 % des dégâts de mêlée subis et repousse l&#39;attaquant</td>
+<td>DEF, MELEE</td>
+<td>Piquants lumineux qui sortent du perso quand on le frappe</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_STAT_TURBO</td>
+<td>Turbo</td>
+<td>A</td>
+<td>+12 % de vitesse de déplacement (+6 /niv)</td>
+<td>STAT</td>
+<td>Lignes de vitesse et images rémanentes légères</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_KILL_FIREWORK</td>
+<td>Feu d&#39;artifice</td>
+<td>O</td>
+<td>À chaque élimination, la victime explose en 8 projectiles de base (<code>PROJ</code>, g1)</td>
+<td>KILL, PROJ, EXPLO</td>
+<td>Gerbe de feu d&#39;artifice couleur du tueur</td>
+<td></td>
+</tr>
+</tbody></table></div>
+<h4>Prismatiques</h4>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>id</th>
+<th>Nom</th>
+<th>R</th>
+<th>Effet chiffré</th>
+<th>Tags</th>
+<th>Besoin VFX</th>
+<th>J1</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AUG_PRISM_ECHO</td>
+<td>Écho</td>
+<td>P</td>
+<td>Chaque sort se relance une seconde fois 0,35 s après, à 60 % des dégâts (g1)</td>
+<td>PROJ</td>
+<td>Double fantôme du projectile, décalé et plus transparent</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_PRISM_CHAIN</td>
+<td>Réaction en chaîne</td>
+<td>P</td>
+<td>Chaque explosion en déclenche une seconde à 2 m dans une direction aléatoire (rayon −40 %, g+1)</td>
+<td>EXPLO</td>
+<td>Chapelet d&#39;explosions décalées, crescendo sonore</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_PRISM_TITAN</td>
+<td>Titan</td>
+<td>P</td>
+<td>Taille ×1,4, PV +50, recul subi −40 %, chaque pas fait trembler (pas de dégâts), vitesse −12 %</td>
+<td>DEF, STAT</td>
+<td>Perso géant, empreintes, petites ondes au sol</td>
+<td></td>
+</tr>
+<tr>
+<td>AUG_PRISM_NOVA</td>
+<td>Œil du cyclone</td>
+<td>P</td>
+<td>Toutes les 4 s, émet une nova de 8 sorts de base autour de soi (<code>PROJ</code>, g1)</td>
+<td>PROJ</td>
+<td>Anneau de charge qui se remplit, éclatement circulaire</td>
+<td></td>
+</tr>
+</tbody></table></div>
+<h4>Fusions (en plus des 38, cartes spéciales)</h4>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>id</th>
+<th>Nom</th>
+<th>Parents</th>
+<th>Effet</th>
+<th>Besoin VFX</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FUS_PINBALL</td>
+<td>Flipper</td>
+<td>Ricochet + Charge creuse</td>
+<td>Chaque rebond déclenche une explosion à 60 % ; rebonds +1</td>
+<td>Flash + mini-explosion à chaque rebond, « ding » de flipper</td>
+</tr>
+<tr>
+<td>FUS_INFERNO</td>
+<td>Comète de feu</td>
+<td>Comète + Brasier</td>
+<td>Traînées en flammes, brûlure ×2 dans les traînées</td>
+<td>Sol en feu vivant, flammes hautes</td>
+</tr>
+<tr>
+<td>FUS_THUNDERSTEP</td>
+<td>Pas de foudre</td>
+<td>Clignement + Arc électrique</td>
+<td>Le trajet du clignement est un éclair : 12 dégâts à tout ce qu&#39;il traverse</td>
+<td>Éclair épais entre départ et arrivée, écran qui flashe 1 frame</td>
+</tr>
+<tr>
+<td>FUS_GLACIER</td>
+<td>Glacier</td>
+<td>Rempart + Givre</td>
+<td>Les piliers sont en glace et gèlent au contact (0,8 s) ; ils éclatent en 3 éclats à la fin</td>
+<td>Piliers cristallins, éclatement en éclats</td>
+</tr>
+</tbody></table></div>
+<hr>
+</div></section><section id="s5" class="band"><div class="in"><h2>5. Anti-snowball : « La Couronne »</h2><h3>5.1 Principe</h3>
+<p>Un joueur qui gagne trop d&#39;affilée est <strong>couronné</strong>. Avant le choix d&#39;augmentation suivant, les autres votent pour lui <strong>retirer une augmentation</strong> ou lui <strong>imposer un malus</strong>. Le ton : une farce entre potes, avec annonce, roulements de tambour et réaction du perso.</p>
+<h3>5.2 Seuil</h3>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>Joueurs</th>
+<th>Couronné après</th>
+<th>Remarque</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>4 ou 3</td>
+<td><strong>2 rounds gagnés d&#39;affilée</strong></td>
+<td>À 4, gagner 2 fois de suite sans aide est déjà fort (25 % au hasard par round)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>3 rounds gagnés d&#39;affilée</strong></td>
+<td>En duel, 2 d&#39;affilée est trop fréquent (50 %)</td>
+</tr>
+<tr>
+<td>Garde-fou</td>
+<td>Pas de couronne avant le round 3</td>
+<td>Laisse les builds démarrer</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li>La couronne reste tant qu&#39;il continue de gagner : <strong>un nouveau vote après chaque victoire supplémentaire</strong>.</li>
+<li>Elle disparaît dès qu&#39;il perd un round.</li>
+<li>Un joueur qui atteint le score cible gagne la partie, couronne ou pas : la couronne n&#39;empêche jamais de finir.</li>
+</ul>
+<h3>5.3 Déroulé du vote (4 s, en parallèle pour tous les votants)</h3>
+<ol>
+<li>Bandeau « [Couleur] est couronné ! » (0,5 s, compris dans les 4 s).</li>
+<li>Chaque votant voit <strong>4 cartes</strong> identiques pour tous : <strong>2 augmentations du couronné</strong> (tirées parmi ses augmentations or et prismatiques en priorité, sinon argent) et <strong>2 malus</strong> tirés au hasard dans la liste §5.5.</li>
+<li>Le votant déplace son curseur (sa couleur) au stick ou à la croix et valide avec A. Il peut changer d&#39;avis jusqu&#39;à la fin du chrono. Les curseurs de tous sont visibles : on voit les alliances se former, c&#39;est le but.</li>
+<li>À 0 s : la carte qui a le plus de votes s&#39;applique.</li>
+</ol>
+<p>Le couronné ne vote pas. Il commence son propre choix d&#39;augmentation pendant le vote (il dispose donc de 12 s au lieu de 8, sans rallonger le temps mort).</p>
+<h3>5.4 Égalités et cas limites</h3>
+<ul>
+<li><strong>Égalité</strong> : « la roue » : les cartes à égalité tournent 1 s comme une machine à sous et une seule s&#39;arrête. Fait partie du spectacle, pas de règle à expliquer.</li>
+<li><strong>Aucun vote</strong> (tout le monde s&#39;abstient) : tirage au hasard parmi les 4 cartes, même animation.</li>
+<li><strong>Un seul votant</strong> (partie à 2) : il décide seul.</li>
+<li><strong>Le couronné n&#39;a aucune augmentation retirable</strong> : les 4 cartes sont des malus.</li>
+<li><strong>Fusion retirée</strong> : on retire la fusion et on lui rend <strong>un</strong> des deux parents (au hasard).</li>
+<li><strong>Bots</strong> (solo, J3) : votent au hasard pondéré vers les malus.</li>
+</ul>
+<h3>5.5 Malus (10, drôles et lisibles)</h3>
+<p>Durée : <strong>jusqu&#39;à ce qu&#39;il perde un round, 2 rounds max</strong>. Un malus actif se voit sur le perso (règle P3).</p>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>id</th>
+<th>Nom</th>
+<th>Effet chiffré</th>
+<th>Signal visuel</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MAL_HOTPOTATO</td>
+<td>Patate chaude</td>
+<td>Porte une bombe qui explose après 15 s (40 dégâts à lui) sauf s&#39;il la refile d&#39;une frappe ; celui qui la reçoit a 5 s pour la rendre</td>
+<td>Bombe sur la tête, mèche qui fume, bip qui accélère</td>
+</tr>
+<tr>
+<td>MAL_SOAP</td>
+<td>Pieds savonnés</td>
+<td>Accélération et freinage ×0,3 : il glisse</td>
+<td>Bulles sous les pieds, traces mousseuses</td>
+</tr>
+<tr>
+<td>MAL_BIGHEAD</td>
+<td>Grosse tête</td>
+<td>Tête ×2 : hitbox +40 %</td>
+<td>Tête gonflée, ressort quand il bouge</td>
+</tr>
+<tr>
+<td>MAL_HICCUP</td>
+<td>Hoquet</td>
+<td>Un dash involontaire dans sa direction toutes les 5 s (annoncé 0,5 s avant)</td>
+<td>Bulle « hic ! », petit sursaut</td>
+</tr>
+<tr>
+<td>MAL_BALLOON</td>
+<td>Ballon</td>
+<td>Recul subi ×1,6</td>
+<td>Ballon attaché au dos, il flotte un peu</td>
+</tr>
+<tr>
+<td>MAL_MAGNET</td>
+<td>Aimant</td>
+<td>Les projectiles ennemis à moins de 4 m dévient vers lui (40°/s)</td>
+<td>Fer à cheval rouge au-dessus de lui, lignes de champ</td>
+</tr>
+<tr>
+<td>MAL_FOAM</td>
+<td>Munitions en mousse</td>
+<td>Ses sorts font −40 % de dégâts mais repoussent 2× plus</td>
+<td>Projectiles en mousse rose qui font « pouic »</td>
+</tr>
+<tr>
+<td>MAL_WOBBLY</td>
+<td>Tir capricieux</td>
+<td>1 sort sur 3 part avec un écart aléatoire de ±45°</td>
+<td>Canon qui tremble, sort qui zigzague au départ</td>
+</tr>
+<tr>
+<td>MAL_GLASS</td>
+<td>Verre</td>
+<td>PV max −30 %</td>
+<td>Corps translucide, fissures qui apparaissent avec les dégâts</td>
+</tr>
+<tr>
+<td>MAL_TIN_CANS</td>
+<td>Casseroles</td>
+<td>−10 % de vitesse, il laisse des confettis et fait du bruit à chaque pas (on le repère partout)</td>
+<td>Casseroles qui traînent, confettis</td>
+</tr>
+</tbody></table></div>
+<h3>5.6 Prime</h3>
+<p>Celui qui <strong>élimine le couronné</strong> gagne <strong>1 reroll</strong> et voit <strong>+1 carte</strong> à sa prochaine offre. Annonce « Prime ! ». Ça donne aux autres une raison de s&#39;allier contre le leader en jeu, pas seulement au vote.</p>
+<h3>5.7 Autres freins doux (déjà dans la boucle)</h3>
+<ul>
+<li>Tout le monde reçoit une augmentation par round (le perdant n&#39;est pas privé).</li>
+<li>Le premier éliminé voit 4 cartes (§3.4).</li>
+<li>Le recul croissant rend un joueur blessé fragile, quel que soit son build.</li>
+</ul>
+<hr>
+</div></section><section id="s6" class="band"><div class="in"><h2>6. Questions ouvertes du pitch</h2><h3>6.1 Tech de la map : voxel ou tilemap de cubes / hexagones</h3>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+<th>Avantages</th>
+<th>Inconvénients</th>
+<th>Coût équipe (Unity 6 URP)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A. Voxel fin</td>
+<td>Voxels de 0,25 m ou moins, destruction au voxel, maillage dynamique</td>
+<td>Destruction très fine et spectaculaire, terrain sculptable</td>
+<td>Maillage et collisions à régénérer en continu ; lisibilité réduite (terrain irrégulier) ; style « Minecraft » qui contredit le diorama propre ; IA et spawns plus durs</td>
+<td><strong>Élevé</strong> : 2 à 3 semaines de dev pour un système solide (chunks, greedy meshing, collisions, jobs/Burst), risques de perf avec 4 joueurs et beaucoup d&#39;explosions</td>
+</tr>
+<tr>
+<td><strong>B. Grille 3D de blocs de 1 m</strong> (« voxel gros grain », esprit Captain Toad)</td>
+<td>Chaque case (x, y, z) contient un type de bloc : vide, plein, destructible, glace, rampe, vide mortel… Maillage par chunk généré depuis les données, blocs préfabriqués par l&#39;artiste 3D</td>
+<td>Lisible (un bloc = 1 m = une unité de jeu) ; destruction et création au bloc près (piliers, ponts de glace, foreuse) ; les arènes sont des <strong>données</strong> éditables par le level designer ; parfait pour l&#39;iso et le diorama</td>
+<td>Destruction moins « fine » : on la vend par des VFX de débris ; les formes organiques demandent des blocs spéciaux (rampes, demi-blocs)</td>
+<td><strong>Faible à moyen</strong> : 3 à 5 jours dev pour grille + maillage + destruction + collisions, éditeur simple compris</td>
+</tr>
+<tr>
+<td>C. Grille d&#39;hexagones</td>
+<td>Même principe en hexagones</td>
+<td>Look de jeu de plateau, 6 directions de recul agréables</td>
+<td>Mal adapté aux rampes et aux murs ; caméra iso pensée pour des cubes ; outils Unity (Tilemap 3D, ProBuilder) moins directs ; pas d&#39;apport réel en jeu temps réel</td>
+<td><strong>Moyen</strong> : +30 à 50 % par rapport à B</td>
+</tr>
+</tbody></table></div>
+<p><strong>Recommandation : B, grille 3D de blocs de 1 m.</strong> C&#39;est un voxel à grosse maille : on garde la promesse « des augmentations qui créent et détruisent du terrain », pour une fraction du coût et avec une lisibilité bien meilleure. Les blocs destructibles sont un <strong>type de bloc</strong> dans les données ; la destruction remplace le bloc par du vide et lance un VFX de débris (morceaux physiques cosmétiques qui disparaissent en 1,5 s, sans collision de jeu). Possible plus tard : demi-blocs (0,5 m) pour enrichir le relief sans changer de système.</p>
+<h3>6.2 Caméra fixe ou rotative</h3>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>Option</th>
+<th>Avantages</th>
+<th>Inconvénients</th>
+<th>Coût</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>A. Fixe pendant le round, cadrage automatique</strong></td>
+<td>Le stick « haut » veut toujours dire la même chose pour les 4 joueurs ; lisibilité maximale ; level design maîtrisé (on sait ce qui est caché)</td>
+<td>Certains recoins cachés par le relief (réglé par la transparence §2.2)</td>
+<td>Faible</td>
+</tr>
+<tr>
+<td>B. Rotative par un joueur (ou par tous)</td>
+<td>Exploration du diorama</td>
+<td>En écran partagé à 4, celui qui tourne désoriente les 3 autres ; les contrôles relatifs à la caméra changent en plein combat ; conflit de contrôle</td>
+<td>Moyen, et coût de design élevé (qui contrôle ?)</td>
+</tr>
+<tr>
+<td>C. Rotation automatique lente pendant le round</td>
+<td>Joli, met en valeur le diorama</td>
+<td>Désoriente les contrôles en permanence ; nausée sur télé</td>
+<td>Faible en tech, fort en lisibilité</td>
+</tr>
+<tr>
+<td>D. <strong>Fixe en round + rotation de 90° entre deux rounds</strong> (option)</td>
+<td>Montre le diorama sous un autre angle à chaque round, renouvelle la lecture de l&#39;arène, aucun impact en combat</td>
+<td>Le joueur doit relire l&#39;arène à chaque round (léger) ; demande des arènes lisibles sous 4 angles</td>
+<td>Faible (une animation de transition pendant le choix d&#39;augmentation)</td>
+</tr>
+</tbody></table></div>
+<p><strong>Recommandation : A, avec D en option à tester au J2.</strong> Caméra fixe en round, orientation choisie par arène ; la rotation de 90° se fait pendant l&#39;écran d&#39;augmentations (temps déjà mort, donc gratuit) et peut être coupée dans le lobby. Pas de caméra contrôlée par les joueurs.</p>
+<h3>6.3 Événements aléatoires</h3>
+<p><strong>Recommandation : oui, mais rares, annoncés et désactivables ; pas avant J3.</strong> Un événement maximum par round, 50 % de chance, déclenché entre 20 et 35 s, toujours <strong>télégraphié 2 s</strong> à l&#39;avance (signal visuel au sol + son). Ils ne doivent jamais tuer seuls un joueur attentif, et ne se cumulent pas avec la mort subite (aucun événement après 45 s).
+Avantages : variété, moments drôles, casse les positions statiques. Inconvénients : brouille la lecture du skill, ajoute du bruit visuel à des builds déjà chargés. Coût : ≈ 1 jour dev par événement (données + logique) + VFX/SFX ; le level designer choisit quels événements chaque arène autorise.</p>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>id</th>
+<th>Nom</th>
+<th>Effet</th>
+<th>Durée</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>EVT_METEORS</td>
+<td>Pluie de météores</td>
+<td>8 impacts annoncés par des cercles au sol (1,5 s), rayon 1,5 m, 20 dégâts, détruisent les blocs destructibles</td>
+<td>6 s</td>
+</tr>
+<tr>
+<td>EVT_GOLDEN_CHICKEN</td>
+<td>Poulet doré</td>
+<td>Un poulet traverse l&#39;arène ; le frapper donne 1 reroll et +1 carte à la prochaine offre</td>
+<td>Jusqu&#39;à capture ou 8 s</td>
+</tr>
+<tr>
+<td>EVT_WIND</td>
+<td>Rafale</td>
+<td>Vent latéral (direction affichée) qui pousse joueurs et projectiles de 3 m/s</td>
+<td>5 s</td>
+</tr>
+<tr>
+<td>EVT_RISING_BLOCKS</td>
+<td>Le sol respire</td>
+<td>Une rangée de blocs monte d&#39;un niveau puis redescend, coupe l&#39;arène en deux</td>
+<td>6 s</td>
+</tr>
+<tr>
+<td>EVT_SURGE</td>
+<td>Surcharge</td>
+<td>Tous les sorts de tous les joueurs ont l&#39;effet de <em>Charge creuse</em></td>
+<td>8 s</td>
+</tr>
+<tr>
+<td>EVT_BLACKOUT</td>
+<td>Coupure</td>
+<td>Lumières baissées, seuls joueurs et sorts brillent (montre le juice !)</td>
+<td>6 s</td>
+</tr>
+</tbody></table></div>
+<h3>6.4 Moteur</h3>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>Option</th>
+<th>Avantages</th>
+<th>Inconvénients</th>
+<th>Coût</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Unity 6 URP</strong> (installé, 6000.3.11f1)</td>
+<td>Maîtrisé par l&#39;équipe ; Input System avec multi-manettes et <code>PlayerInputManager</code> (lobby « appuie pour rejoindre » quasi gratuit) ; VFX Graph et Shader Graph pour le juice ; Jobs/Burst si la grille grossit ; build Windows simple</td>
+<td>Licence et politique tarifaire à surveiller (pas bloquant pour ce projet) ; VFX Graph demande un GPU compatible compute (tout PC récent)</td>
+<td><strong>Le plus faible</strong> : zéro montée en compétence</td>
+</tr>
+<tr>
+<td>Godot 4</td>
+<td>Léger, open source, itération rapide</td>
+<td>Équipe non formée ; écosystème VFX moins riche ; perfs particules en dessous de VFX Graph</td>
+<td>Moyen à élevé (réapprentissage)</td>
+</tr>
+<tr>
+<td>Unreal 5</td>
+<td>Niagara très puissant, rendu haut de gamme</td>
+<td>Lourd pour un jeu minimaliste de canapé ; C++/Blueprints non maîtrisés ; temps de build et d&#39;itération</td>
+<td>Élevé</td>
+</tr>
+</tbody></table></div>
+<p><strong>Recommandation : Unity 6 URP.</strong> Le juice repose sur VFX Graph + Shader Graph + post-process URP (bloom, couleur), tout est déjà disponible et connu. Architecture imposée par le brief : simulation séparée de la présentation, inputs abstraits en commandes, toutes les valeurs en données.</p>
+<hr>
+</div></section><section id="s7" class="band"><div class="in"><h2>7. Arènes</h2><h3>7.1 Principes de level design pour la vue iso</h3>
+<ol>
+<li><strong>Taille</strong> : 14 × 14 à 18 × 18 blocs de surface jouable pour 4 joueurs ; 10 × 10 à 12 × 12 pour 2 (l&#39;arène peut se réduire par données). Un joueur traverse l&#39;arène en ≈ 3 s.</li>
+<li><strong>Hauteur</strong> : 3 niveaux max (0, 1, 2). Tout bloc de niveau 2 est placé <strong>côté fond</strong> de la caméra ou il cache un joueur ; règle : aucune zone jouable cachée à plus de 30 % sans transparence.</li>
+<li><strong>Bords</strong> : au moins 50 % du périmètre donne sur le vide (le ring-out est la mort la plus drôle). Le reste : murs bas (1 bloc) qui font rebondir les projectiles.</li>
+<li><strong>Couverts</strong> : 4 à 8 couverts de 1 à 2 blocs, dont au moins la moitié destructibles. Aucun couloir de plus de 2 blocs de large sans sortie (pas de piège à campeur).</li>
+<li><strong>Spawns</strong> : symétrie par rotation de 90° (4 joueurs) ou centrale (2 joueurs). Aucun spawn en ligne de tir directe d&#39;un autre au départ.</li>
+<li><strong>Rampes</strong> : passage d&#39;un niveau à l&#39;autre par rampes de 1 bloc ; jamais plus de 3 s pour atteindre n&#39;importe quel point.</li>
+<li><strong>Lisibilité du sol</strong> : le sol jouable est calme (peu de détails, contraste bas) pour que les sorts colorés ressortent ; le vide est clairement sombre ou lointain.</li>
+<li><strong>Mort subite</strong> : l&#39;arène définit l&#39;ordre d&#39;effondrement (anneaux de l&#39;extérieur vers un îlot 4 × 4 central).</li>
+<li><strong>Données</strong> : chaque arène est un fichier de données (grille, types de blocs, spawns, événements autorisés, orientation de caméra). Propriétaire : level designer.</li>
+</ol>
+<h3>7.2 Concepts d&#39;arènes</h3>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>Arène</th>
+<th>Concept</th>
+<th>Particularité de jeu</th>
+<th>Destruction</th>
+<th>Pour</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>L&#39;Îlot</strong> (J1)</td>
+<td>Plateau carré 14 × 14 de niveau 0, un petit tertre central de niveau 1, 4 couverts</td>
+<td>Arène de référence : tout le kit s&#39;y lit</td>
+<td>4 couverts destructibles</td>
+<td>Prototype, tuning</td>
+</tr>
+<tr>
+<td><strong>Les Quatre Ponts</strong></td>
+<td>4 îlots aux coins reliés par des ponts de 2 blocs à un îlot central</td>
+<td>Ponts = zones de ring-out ; <em>Pont de glace</em> et <em>Clignement</em> brillent ici</td>
+<td>Ponts partiellement destructibles</td>
+<td>Jeu de positionnement et de recul</td>
+</tr>
+<tr>
+<td><strong>La Forge</strong></td>
+<td>Arène en U autour d&#39;un bassin de lave (vide mortel) ; murs de briques destructibles au centre</td>
+<td>Le terrain change beaucoup au fil du round ; les builds <code>TERRAIN</code> dominent</td>
+<td>Forte</td>
+<td>Builds explosifs</td>
+</tr>
+<tr>
+<td><strong>Les Étages</strong></td>
+<td>Deux niveaux superposés avec trous dans le sol supérieur ; on tombe d&#39;un étage à l&#39;autre (sans mourir)</td>
+<td>Verticalité, embuscades par le haut ; exige une transparence irréprochable</td>
+<td>Moyenne (planchers)</td>
+<td>Arène avancée (J3+)</td>
+</tr>
+</tbody></table></div>
+<hr>
+</div></section><section id="s8" class="band"><div class="in"><h2>8. Direction du juice</h2><p>La DA (style, palette, formes) sera choisie par le client parmi les pistes du concept artiste. Ce chapitre fixe <strong>les règles de lisibilité et de ressenti</strong> que toute DA devra respecter.</p>
+<h3>8.1 Lisibilité à 4 joueurs</h3>
+<ol>
+<li><strong>Hiérarchie de luminosité</strong> : sorts offensifs &gt; joueurs &gt; décor. Le décor est la couche la moins saturée et la moins lumineuse de l&#39;image.</li>
+<li><strong>Ce qui fait mal brille ; ce qui ne fait pas mal ne brille pas.</strong> Les effets cosmétiques (traînée de vitesse, confettis) restent mats.</li>
+<li><strong>Le sol dit le danger</strong> : toute zone de dégâts au sol (traînée, explosion à venir, météore) a un contour net et un remplissage pulsé.</li>
+<li><strong>Forme avant couleur</strong> : chaque famille a une forme lisible en silhouette (projectile = point + traînée, onde = croissant, explosion = anneau, zone = tache au contour net, éclair = zigzag).</li>
+<li><strong>Densité</strong> : quand l&#39;écran se remplit, les effets de génération 2 sont plus petits et plus transparents (60 % d&#39;opacité) que ceux de génération 0.</li>
+</ol>
+<h3>8.2 Couleur par joueur</h3>
+<ul>
+<li>4 couleurs de joueur à forte distance de teinte et de luminosité, testées en daltonisme (protanopie, deutéranopie) ; proposition de départ à valider par le concept artiste : <strong>orange, bleu, jaune citron, magenta</strong>. Doublées par les pictos de forme (§2.3).</li>
+<li><strong>La couleur du joueur = le cœur de ses sorts</strong> (noyau du projectile, anneau d&#39;explosion, bord des zones).</li>
+<li><strong>L&#39;élément = les particules secondaires et la forme</strong>, pas la teinte principale : feu = flammèches qui montent, givre = cristaux anguleux, foudre = zigzags blancs. Ainsi un sort de feu du joueur bleu reste « bleu avec des flammèches », jamais confondu avec le joueur orange.</li>
+<li>Couleurs réservées au système (jamais utilisées par un joueur) : rouge vif = danger du terrain (mort subite, météores), blanc pur = flash d&#39;impact.</li>
+</ul>
+<h3>8.3 Ce que chaque sort doit montrer</h3>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>Phase</th>
+<th>Durée de départ</th>
+<th>Ce qu&#39;on voit / entend</th>
+<th>Règle</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Anticipation</strong></td>
+<td>0 à 0,1 s (sort), 0,08 s (frappe), 1,5 à 2 s (danger de terrain)</td>
+<td>Lueur au point de départ, petite compression du perso, son de charge</td>
+<td>Les actions des joueurs sont <strong>quasi instantanées</strong> (réactivité d&#39;abord) ; les dangers du système sont <strong>longuement annoncés</strong></td>
+</tr>
+<tr>
+<td><strong>Action / trajet</strong></td>
+<td>Durée de vie du projectile</td>
+<td>Noyau lumineux + traînée qui montre la direction</td>
+<td>On doit pouvoir lire la direction sur une image fixe</td>
+</tr>
+<tr>
+<td><strong>Impact</strong></td>
+<td>1 à 3 frames de flash, hit-stop 50 à 90 ms <strong>local aux deux persos concernés</strong></td>
+<td>Flash blanc sur la cible, éclats, chiffre de dégâts optionnel, son sec</td>
+<td>Plus le coup est fort, plus le hit-stop et le shake sont longs, dans les plafonds §8.4</td>
+</tr>
+<tr>
+<td><strong>Dissipation</strong></td>
+<td>0,2 à 0,6 s</td>
+<td>L&#39;effet s&#39;éteint (braises, fumée, cristaux qui fondent), sans hitbox</td>
+<td>Jamais de disparition sèche ; la dissipation n&#39;a <strong>jamais</strong> de dégâts</td>
+</tr>
+</tbody></table></div>
+<h3>8.4 Plafonds de juice (pour que 4 builds fous restent jouables)</h3>
+<ul>
+<li>Hit-stop local : max 90 ms par coup, jamais global (le temps global ne bouge qu&#39;au ralenti de fin de round).</li>
+<li>Screen shake : budget cumulé max 0,25 m d&#39;amplitude, décroissance 0,2 s ; les explosions de génération 2 ne secouent pas l&#39;écran.</li>
+<li>Flash plein écran : interdit (sauf fusion <em>Pas de foudre</em>, 1 frame, atténué).</li>
+<li>Bloom : réglé pour que 20 explosions simultanées ne saturent pas l&#39;image en blanc (test QA §9.3).</li>
+</ul>
+<h3>8.5 Son</h3>
+<ul>
+<li>Chaque verbe a un son court et sec, reconnaissable les yeux fermés (frappe, sort, dash).</li>
+<li>Chaque modificateur ajoute une <strong>couche</strong> au son de base plutôt qu&#39;un son à part (ricochet = « ting » sur le rebond, feu = crépitement) : le build s&#39;entend.</li>
+<li><strong>Variation de hauteur</strong> de ±5 % aléatoire pour éviter la répétition ; chaînes d&#39;explosions en hauteur montante (crescendo).</li>
+<li><strong>Limite de voix</strong> : max 6 instances du même son simultané, priorité aux impacts sur joueurs &gt; lancers &gt; ambiance.</li>
+<li>Musique : boucle de round qui monte d&#39;une couche à la mort subite ; jingle court de fin de round (≤ 1,5 s) ; musique calme pendant les choix.</li>
+<li>Le jeu doit être <strong>jouable son coupé</strong> (les tests QA le sont) : aucune info importante uniquement sonore.</li>
+</ul>
+<hr>
+</div></section><section id="s9" class="band"><div class="in"><h2>9. Tuning et critères de fun</h2><h3>9.1 Valeurs de départ</h3>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>Domaine</th>
+<th>Paramètre</th>
+<th>Valeur</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Déplacement</td>
+<td>Vitesse max</td>
+<td>6 m/s</td>
+</tr>
+<tr>
+<td></td>
+<td>Temps pour atteindre la vitesse max / pour s&#39;arrêter</td>
+<td>0,08 s / 0,06 s</td>
+</tr>
+<tr>
+<td></td>
+<td>Rotation du perso</td>
+<td>Instantanée vers la direction du stick (lissage visuel 0,05 s)</td>
+</tr>
+<tr>
+<td></td>
+<td>Zone morte du stick</td>
+<td>0,2</td>
+</tr>
+<tr>
+<td>Frappe</td>
+<td>Dégâts</td>
+<td>12</td>
+</tr>
+<tr>
+<td></td>
+<td>Arc / portée</td>
+<td>120° / 1,6 m</td>
+</tr>
+<tr>
+<td></td>
+<td>Startup / actif / récupération</td>
+<td>0,06 s / 0,10 s / 0,20 s</td>
+</tr>
+<tr>
+<td></td>
+<td>Recul de base</td>
+<td>7 m/s</td>
+</tr>
+<tr>
+<td></td>
+<td>Ralentissement pendant la frappe</td>
+<td>−50 % de vitesse</td>
+</tr>
+<tr>
+<td>Sort</td>
+<td>Dégâts</td>
+<td>15</td>
+</tr>
+<tr>
+<td></td>
+<td>Vitesse / portée</td>
+<td>14 m/s / 10 m</td>
+</tr>
+<tr>
+<td></td>
+<td>Temps de recharge</td>
+<td>0,7 s</td>
+</tr>
+<tr>
+<td></td>
+<td>Rayon de collision</td>
+<td>0,25 m</td>
+</tr>
+<tr>
+<td></td>
+<td>Recul</td>
+<td>3 m/s</td>
+</tr>
+<tr>
+<td>Dash</td>
+<td>Distance / durée</td>
+<td>4 m / 0,15 s</td>
+</tr>
+<tr>
+<td></td>
+<td>Invulnérabilité</td>
+<td>0,12 s (début du dash)</td>
+</tr>
+<tr>
+<td></td>
+<td>Temps de recharge</td>
+<td>1,2 s</td>
+</tr>
+<tr>
+<td>Personnage</td>
+<td>PV</td>
+<td>100</td>
+</tr>
+<tr>
+<td></td>
+<td>Facteur de recul croissant</td>
+<td>1 + (PV perdus / 100) × 1,2</td>
+</tr>
+<tr>
+<td></td>
+<td>Aide à la visée</td>
+<td>Cône 12°</td>
+</tr>
+<tr>
+<td>Buffers</td>
+<td>Input buffer / coyote time</td>
+<td>0,12 s / 0,1 s</td>
+</tr>
+<tr>
+<td>Round</td>
+<td>Début de mort subite</td>
+<td>50 s</td>
+</tr>
+<tr>
+<td></td>
+<td>Effondrement</td>
+<td>1 anneau / 5 s, annoncé 1,5 s avant</td>
+</tr>
+<tr>
+<td></td>
+<td>Score cible</td>
+<td>5 (réglable 3/5/7)</td>
+</tr>
+<tr>
+<td>Inter-round</td>
+<td>Annonce / vote / choix / décompte</td>
+<td>1,5 s / 4 s / 8 s max / 1,5 s</td>
+</tr>
+<tr>
+<td>Couronne</td>
+<td>Seuil 3-4 joueurs / 2 joueurs</td>
+<td>2 / 3 victoires d&#39;affilée</td>
+</tr>
+<tr>
+<td></td>
+<td>Durée des malus</td>
+<td>Jusqu&#39;à une défaite, 2 rounds max</td>
+</tr>
+<tr>
+<td>Combos</td>
+<td>Profondeur de génération max</td>
+<td>2</td>
+</tr>
+<tr>
+<td></td>
+<td>Objets offensifs max par joueur</td>
+<td>60</td>
+</tr>
+<tr>
+<td></td>
+<td>Fréquence max d&#39;une source sur une cible</td>
+<td>1 coup / 0,5 s</td>
+</tr>
+<tr>
+<td>Feel</td>
+<td>Hit-stop local</td>
+<td>50 ms (sort), 70 ms (frappe), 90 ms (kill)</td>
+</tr>
+<tr>
+<td></td>
+<td>Screen shake max</td>
+<td>0,25 m</td>
+</tr>
+<tr>
+<td>Perf</td>
+<td>Cible</td>
+<td>60 fps à 4 joueurs en round 15, 1080p, GPU milieu de gamme</td>
+</tr>
+</tbody></table></div>
+<p>Temps pour tuer à titre indicatif (kit de base, sans augmentation) : 7 sorts ou 9 frappes ; en pratique, la plupart des morts viendront du recul et du vide à partir de 40 PV perdus.</p>
+<h3>9.2 Critères de fun mesurables par le QA</h3>
+<p>Le dev expose un journal de partie (CSV ou JSON) : durée de chaque round, temps mort inter-round, cause de chaque mort, augmentations offertes / prises, votes.</p>
+<div class="scroll"><table class="stack">
+<thead>
+<tr>
+<th>#</th>
+<th>Critère</th>
+<th>Cible</th>
+<th>Mesure</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>F1</td>
+<td>Prise en main</td>
+<td>Premier coup touché par un nouveau joueur en ≤ 10 s</td>
+<td>Chrono depuis le décompte, 3 testeurs</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>Durée de round</td>
+<td>Médiane 40 à 70 s ; &lt; 20 % des rounds atteignent la mort subite ; &lt; 5 % dépassent 90 s</td>
+<td>Journal</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>Temps mort</td>
+<td>Inter-round médian ≤ 8 s ; max ≤ 12 s (≤ 16 s avec vote)</td>
+<td>Journal</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>Causes de mort</td>
+<td>Entre 30 et 60 % des morts par chute (le recul compte)</td>
+<td>Journal</td>
+</tr>
+<tr>
+<td>F5</td>
+<td>Équilibre des augmentations</td>
+<td>Aucune augmentation prise &lt; 10 % ou &gt; 70 % du temps quand elle est offerte (sur 50 offres)</td>
+<td>Journal</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>Snowball</td>
+<td>À 4 joueurs, le gagnant de la partie a gagné ≤ 60 % des rounds en moyenne ; série de 4 victoires dans &lt; 10 % des parties</td>
+<td>Journal</td>
+</tr>
+<tr>
+<td>F7</td>
+<td>Comeback</td>
+<td>Un joueur dernier au round 6 gagne la partie dans ≥ 10 % des parties</td>
+<td>Journal sur 20 parties (bots acceptés)</td>
+</tr>
+<tr>
+<td>F8</td>
+<td>Visibilité des builds</td>
+<td>Sur 5 captures de round 10+, le QA identifie pour chaque joueur au moins 2 de ses augmentations sans HUD</td>
+<td>Captures <code>docs/screens/</code></td>
+</tr>
+<tr>
+<td>F9</td>
+<td>Lisibilité des coups</td>
+<td>Sur 5 captures de mêlée à 4, le QA dit qui a touché qui</td>
+<td>Captures</td>
+</tr>
+<tr>
+<td>F10</td>
+<td>Perf</td>
+<td>60 fps tenus (1 % low ≥ 50) au round 15 à 4 joueurs</td>
+<td>Overlay fps dans le build de test</td>
+</tr>
+<tr>
+<td>F11</td>
+<td>Vote</td>
+<td>Un vote se termine dans les 4 s dans 100 % des cas ; ≥ 75 % des votants votent avant la fin</td>
+<td>Journal</td>
+</tr>
+</tbody></table></div>
+<hr>
+</div></section><section id="s10" class="band"><div class="in"><h2>10. Périmètre et jalons</h2><h3>10.1 J1 : prototype jouable minimal</h3>
+<p><strong>But : prouver que le kit est fun à 2-4 et que la boucle s&#39;enchaîne sans temps mort.</strong></p>
+<ul>
+<li>Lobby « appuie pour rejoindre » : 2 à 4 manettes (+ clavier pour 1 joueur), couleurs assignées.</li>
+<li>Player controller complet : déplacer, frappe, sort, dash, visée stick droit + aide, recul croissant, chute dans le vide, PV.</li>
+<li>Arène <strong>L&#39;Îlot</strong> sur la grille de blocs de 1 m (données), avec 4 couverts destructibles par le <em>Charge creuse</em> seulement si la destruction est prête, sinon couverts fixes.</li>
+<li>Caméra fixe à cadrage automatique, transparence des blocs qui cachent un joueur.</li>
+<li>Boucle complète : round → fin de round → choix parmi 3 en parallèle (8 s) → décompte → round ; score cible 5 ; podium minimal ; rejouer.</li>
+<li>Mort subite (effondrement des anneaux).</li>
+<li><strong>10 augmentations</strong> (marquées ✔ au §4.6) : Ricochet, Charge creuse, Comète, Fourche, Salve, Lame d&#39;onde, Batte, Sillage, Brasier, Givre. Elles suffisent à tester l&#39;héritage <code>PROJ</code> et la génération.</li>
+<li>Juice minimal : flash d&#39;impact, hit-stop local, shake, traînées (placeholders du VFX acceptés).</li>
+<li>Journal de partie pour le QA, option <code>-mute</code>.</li>
+<li><strong>Hors J1</strong> : couronne et vote, rareté (tout est argent en J1), niveaux, fusions, réactions élémentaires, événements, bots, autres arènes, menus.</li>
+</ul>
+<h3>10.2 J2 : le jeu tel qu&#39;on le vend</h3>
+<ul>
+<li>Couronne + vote + 10 malus + prime.</li>
+<li>Raretés, reroll, round prismatique, niveaux.</li>
+<li>25 augmentations (+ réactions élémentaires), 2 fusions.</li>
+<li>Destruction de terrain complète, <em>Rempart</em>, <em>Foreuse</em>.</li>
+<li>Passe de juice sur les 10 augmentations J1 avec la DA choisie ; premiers sons.</li>
+<li>Test de la rotation de 90° entre rounds.</li>
+</ul>
+<h3>10.3 J3 : contenu et variété</h3>
+<ul>
+<li>38 augmentations + 4 fusions ; 3 arènes (Îlot, Quatre Ponts, Forge).</li>
+<li>Événements aléatoires (6), réglage dans le lobby.</li>
+<li>Bots simples pour le solo et pour compléter à 4.</li>
+<li>Musique, mixage, HUD final, écran de choix final.</li>
+</ul>
+<h3>10.4 J4 : finition</h3>
+<ul>
+<li>Arène Les Étages, équilibrage sur journaux QA (critères F1 à F11), options (shake, daltonisme, score cible), performances, build de démo.</li>
+</ul>
+<hr>
+</div></section></main>
+<footer class="band"><div class="in">Généré depuis GDD.md par tools/gdd-page/build.js. La source fait foi.</div></footer>
+<script>{
+const g=document.getElementById("arena"),c=document.getElementById("chars");
+const W=34,H=17,D=16,ox=260,oy=70;
+const P=(x,y,z)=>[ox+(x-y)*W,oy+(x+y)*H-z*D];
+const top=["#9ee6c9","#8adbbd"],L="#5fae95",R="#4a937d";
+let s="";
+const holes=new Set(["6,1","6,2","0,6"]),high=new Set(["2,2","2,3","5,5"]);
+for(let y=0;y<7;y++)for(let x=0;x<7;x++){
+ if(holes.has(x+","+y))continue;
+ const z=high.has(x+","+y)?1:0;
+ const a=P(x,y,z),b=P(x+1,y,z),cc=P(x+1,y+1,z),d=P(x,y+1,z);
+ const f=(p)=>p.join(",");
+ s+='<polygon points="'+[a,b,cc,d].map(f).join(" ")+'" fill="'+top[(x+y)%2]+'" stroke="#ffffff55"/>';
+ const h=(z+1)*D;
+ s+='<polygon points="'+[d,cc,[cc[0],cc[1]+h],[d[0],d[1]+h]].map(f).join(" ")+'" fill="'+L+'"/>';
+ s+='<polygon points="'+[b,cc,[cc[0],cc[1]+h],[b[0],b[1]+h]].map(f).join(" ")+'" fill="'+R+'"/>';
+}
+g.innerHTML=s;
+const who=[[1.5,4.5,"#ff5a4e"],[4.5,1.5,"#ffd23f"],[5.2,4.2,"#3d7bff"],[2.5,1.2,"#2fbf71"]];
+c.innerHTML=who.map(([x,y,col])=>{const[px,py]=P(x,y,0);return '<ellipse cx="'+px+'" cy="'+(py+2)+'" rx="13" ry="6" fill="#0003"/><rect x="'+(px-11)+'" y="'+(py-30)+'" width="22" height="28" rx="11" fill="'+col+'"/><circle cx="'+(px-4)+'" cy="'+(py-20)+'" r="2.6" fill="#152423"/><circle cx="'+(px+4)+'" cy="'+(py-20)+'" r="2.6" fill="#152423"/>'}).join("");
+}</script>
+</body></html>

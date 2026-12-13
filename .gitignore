@@ -1,0 +1,30 @@
+# Unity (projet dans game/)
+game/[Ll]ibrary/
+game/[Tt]emp/
+game/[Oo]bj/
+game/[Bb]uild/
+game/[Bb]uilds/
+game/[Ll]ogs/
+game/[Uu]ser[Ss]ettings/
+game/[Mm]emoryCaptures/
+game/[Rr]ecordings/
+game/*.csproj
+game/*.sln
+game/*.slnx
+game/.vs/
+game/.idea/
+game/*.pidb
+game/*.pdb
+game/*.mdb
+game/*.opendb
+game/*.VC.db
+game/sysinfo.txt
+game/crashlytics-buildid.txt
+
+# Outils
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+
+archive/
