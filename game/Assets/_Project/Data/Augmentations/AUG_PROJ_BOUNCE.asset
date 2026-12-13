@@ -54,6 +54,7 @@ MonoBehaviour:
       data:
         statId: Bounces
         op: 0
+        phase: {fileID: 11400000, guid: f6000000000000000000000000000001, type: 2}
         valueKey: bounces
         scope: 1
     - rid: 1001
@@ -61,5 +62,6 @@ MonoBehaviour:
       data:
         statId: BounceDamageFalloff
         op: 0
+        phase: {fileID: 11400000, guid: f6000000000000000000000000000001, type: 2}
         valueKey: bounceDamageFalloff
         scope: 1

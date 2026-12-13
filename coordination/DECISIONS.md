@@ -12,3 +12,5 @@
 | 2026-12-13 | Client | Système d'augmentations hyper modulaire et scalable : une nouvelle augmentation sans code, un nouvel effet en une classe, un nouveau type en données (règles dans INTEGRATION.md) | Ajouter du contenu doit être très facile pour les devs |
 | 2026-12-13 | Client | Ajout d'un dev optimisation (perfs, scripts) et d'un dev VFX (implémentation des VFX en jeu) ; le tech artist garde shaders, éclairage et post-process | Que ça tourne le mieux possible ; les VFX sont le cœur du jeu |
 | 2026-12-13 | Client | Skill SFX Designer (Gumroad, v1.5.0) acheté et installé dans ~/.claude/skills ; Python 3.12 installé (winget, utilisateur) ; le SFX designer s'en sert | Sons en couches de qualité pour les sorts et les coups |
+| 2026-12-13 | Client | L'ordre de résolution des catégories d'augmentations et des opérations de stats est en données (phases ordonnées avant/après), pas en dur | Pouvoir ajouter une catégorie qui agit avant ou après une autre sans code |
+| 2026-12-13 | Client | Graphify connecté au dépôt Dabiceps/canap-rena : les agents l'utilisent pour la structure du code avant grep/Read | Économiser les tokens de lecture |

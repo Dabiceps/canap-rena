@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace CanapRena.Core.Augmentations
 {
-    /// <summary>Order of application: (base + sum(Add)) * (1 + sum(PercentAdd)) * product(Multiply).</summary>
+    /// <summary>How a phase combines its modifiers with the running value. The ORDER is data: see ResolutionPhase.</summary>
     public enum StatOp
     {
         Add = 0,
@@ -18,6 +18,8 @@ namespace CanapRena.Core.Augmentations
         /// <summary>Applies only to subjects carrying all these tags (GDD §4.3 inheritance). None = always.</summary>
         public readonly AugTag Scope;
         public readonly object Source;
+        /// <summary>Phase in which the modifier resolves. Null = default phase of <see cref="Op"/>.</summary>
+        public readonly ResolutionPhase Phase;
 
         public StatModifier(StatOp op, float value, AugTag scope = AugTag.None, object source = null)
         {
@@ -25,6 +27,17 @@ namespace CanapRena.Core.Augmentations
             Value = value;
             Scope = scope;
             Source = source;
+            Phase = null;
+        }
+
+        /// <summary>Modifier resolved in <paramref name="phase"/>, combined with the phase's statOp.</summary>
+        public StatModifier(ResolutionPhase phase, float value, AugTag scope = AugTag.None, object source = null)
+        {
+            Op = phase != null ? phase.statOp : StatOp.Add;
+            Value = value;
+            Scope = scope;
+            Source = source;
+            Phase = phase;
         }
     }
 
@@ -38,6 +51,12 @@ namespace CanapRena.Core.Augmentations
         }
 
         readonly Dictionary<string, Entry> _entries = new Dictionary<string, Entry>(StringComparer.Ordinal);
+        readonly ResolutionOrder _order;
+
+        /// <param name="order">Resolution order; null = the project's order (ResolutionPhaseService.Current).</param>
+        public StatSheet(ResolutionOrder order = null) => _order = order;
+
+        public ResolutionOrder Order => _order ?? ResolutionPhaseService.Current;
 
         Entry GetOrCreate(string statId)
         {
@@ -63,24 +82,37 @@ namespace CanapRena.Core.Augmentations
             return removed;
         }
 
-        /// <summary>Final value for a subject carrying <paramref name="subjectTags"/>. Deterministic: insertion order, fixed op order.</summary>
+        /// <summary>
+        /// Final value for a subject carrying <paramref name="subjectTags"/>. Phases are applied in the
+        /// resolution order; inside a phase: v = (v + sum Add) * (1 + sum PercentAdd) * product Multiply.
+        /// Deterministic: fixed phase order, insertion order inside a phase.
+        /// </summary>
         public float Get(string statId, AugTag subjectTags = AugTag.None)
         {
             if (!_entries.TryGetValue(statId, out var e)) return 0f;
-            float add = 0f, percent = 0f, mult = 1f;
+            var order = Order;
             var mods = e.Modifiers;
-            for (int i = 0; i < mods.Count; i++)
+            float value = e.Base;
+            // Rank Count = modifiers whose phase and op have no place in the order: applied last.
+            for (int rank = 0; rank <= order.Count; rank++)
             {
-                var m = mods[i];
-                if (!subjectTags.HasAll(m.Scope)) continue;
-                switch (m.Op)
+                float add = 0f, percent = 0f, mult = 1f;
+                bool any = false;
+                for (int i = 0; i < mods.Count; i++)
                 {
-                    case StatOp.Add: add += m.Value; break;
-                    case StatOp.PercentAdd: percent += m.Value; break;
-                    case StatOp.Multiply: mult *= m.Value; break;
+                    var m = mods[i];
+                    if (!subjectTags.HasAll(m.Scope) || order.StatRank(in m) != rank) continue;
+                    any = true;
+                    switch (m.Op)
+                    {
+                        case StatOp.Add: add += m.Value; break;
+                        case StatOp.PercentAdd: percent += m.Value; break;
+                        case StatOp.Multiply: mult *= m.Value; break;
+                    }
                 }
+                if (any) value = (value + add) * (1f + percent) * mult;
             }
-            return (e.Base + add) * (1f + percent) * mult;
+            return value;
         }
     }
 }

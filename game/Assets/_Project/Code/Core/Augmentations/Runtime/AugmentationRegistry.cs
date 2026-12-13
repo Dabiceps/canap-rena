@@ -14,7 +14,12 @@ namespace CanapRena.Core.Augmentations
         /// <summary>Duplicate or empty ids found while building. Offending assets are skipped.</summary>
         public IReadOnlyList<string> Errors => _errors;
 
-        public static AugmentationRegistry Discover() => Build(AssetDiscovery.FindAll<AugmentationDefinition>());
+        /// <summary>Finds every augmentation asset. Also invalidates the cached resolution order (phases may have changed).</summary>
+        public static AugmentationRegistry Discover()
+        {
+            ResolutionPhaseService.Invalidate();
+            return Build(AssetDiscovery.FindAll<AugmentationDefinition>());
+        }
 
         public static AugmentationRegistry Build(IEnumerable<AugmentationDefinition> definitions)
         {

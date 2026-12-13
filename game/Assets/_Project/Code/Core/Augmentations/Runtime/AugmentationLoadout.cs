@@ -4,11 +4,13 @@ namespace CanapRena.Core.Augmentations
 {
     /// <summary>
     /// A player's augmentations. Routes generic triggers to effect bindings: no switch on effect types,
-    /// no test on augmentation ids. Iteration is in acquisition order (deterministic).
+    /// no test on augmentation ids. On a same trigger, augmentations run in the resolution order of their
+    /// category (rarity, else family: a ResolutionPhase asset); acquisition order breaks ties (deterministic).
     /// </summary>
     public sealed class AugmentationLoadout
     {
         readonly List<AugmentationInstance> _instances = new List<AugmentationInstance>();
+        readonly List<AugmentationInstance> _dispatchOrder = new List<AugmentationInstance>();
         readonly EffectContext _context = new EffectContext();
         readonly IAugmentationEventSink _events;
 
@@ -51,6 +53,7 @@ namespace CanapRena.Core.Augmentations
             {
                 instance = new AugmentationInstance(definition);
                 _instances.Add(instance);
+                RebuildDispatchOrder();
             }
             else if (!instance.IsMaxLevel)
             {
@@ -68,22 +71,23 @@ namespace CanapRena.Core.Augmentations
             if (instance == null) return false;
             Stats.RemoveAllFromSource(instance);
             _instances.Remove(instance);
+            RebuildDispatchOrder();
             return true;
         }
 
         /// <summary>Called by the simulation when a generic trigger happens.</summary>
         public void Dispatch(TriggerKind trigger, in TriggerArgs args)
         {
-            for (int i = 0; i < _instances.Count; i++)
-                Fire(_instances[i], trigger, args, emitEvent: true);
+            for (int i = 0; i < _dispatchOrder.Count; i++)
+                Fire(_dispatchOrder[i], trigger, args, emitEvent: true);
         }
 
         /// <summary>Advances Periodic bindings by a fixed simulation step.</summary>
         public void Tick(float deltaTime, in TriggerArgs args)
         {
-            for (int i = 0; i < _instances.Count; i++)
+            for (int i = 0; i < _dispatchOrder.Count; i++)
             {
-                var instance = _instances[i];
+                var instance = _dispatchOrder[i];
                 var effects = instance.Definition.effects;
                 for (int b = 0; b < effects.Count; b++)
                 {
@@ -96,6 +100,24 @@ namespace CanapRena.Core.Augmentations
                         Execute(instance, binding, TriggerKind.Periodic, args, emitEvent: true);
                     }
                 }
+            }
+        }
+
+        /// <summary>Augmentations in dispatch order: phase of their category, then acquisition.</summary>
+        public IReadOnlyList<AugmentationInstance> DispatchOrder => _dispatchOrder;
+
+        /// <summary>Stable insertion sort by effect phase rank; acquisition order breaks ties.</summary>
+        void RebuildDispatchOrder()
+        {
+            var order = Stats.Order;
+            _dispatchOrder.Clear();
+            for (int i = 0; i < _instances.Count; i++)
+            {
+                var instance = _instances[i];
+                int rank = order.EffectRank(instance.Definition);
+                int at = _dispatchOrder.Count;
+                while (at > 0 && order.EffectRank(_dispatchOrder[at - 1].Definition) > rank) at--;
+                _dispatchOrder.Insert(at, instance);
             }
         }
 

@@ -40,3 +40,5 @@ Lis : Assets/Prefabs/Weapons/*.prefab (grep « Rigidbody » seulement).
 Livrable : la liste des prefabs sans Rigidbody, dans le rapport. Aucun fichier modifié.
 Arrêt : liste complète. Rapport : 5 lignes.
 ```
+
+15. **Structure du code : Graphify d'abord** (repository_id `Dabiceps/canap-rena`). Pour savoir où X est défini, qui appelle Y, l'impact d'un changement ou les tests liés : `graphify_find`, `query_graph` (skeleton=true), `graphify_callers`, `graphify_impact`, `graphify_tests_for`, puis Read ciblé sur ce qu'ils désignent. Si le `commitSha` du résultat égale le HEAD, on ne revérifie pas par grep. Grep reste pour les chaînes littérales et les fichiers non indexés (assets YAML, docs).

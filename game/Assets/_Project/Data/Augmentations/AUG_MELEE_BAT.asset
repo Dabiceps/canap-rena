@@ -47,5 +47,6 @@ MonoBehaviour:
       data:
         statId: Knockback
         op: 2
+        phase: {fileID: 11400000, guid: f6000000000000000000000000000003, type: 2}
         valueKey: knockbackMult
         scope: 2

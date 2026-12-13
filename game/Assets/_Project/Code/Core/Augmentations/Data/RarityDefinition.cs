@@ -17,5 +17,7 @@ namespace CanapRena.Core.Augmentations
         [Tooltip("Only offered when all fusionParents are owned.")]
         public bool requiresFusionParents;
         public string frameStyleId;
+        [Tooltip("Effect phase of this rarity's augmentations on a same trigger (wins over the family's). Empty = family's, else default.")]
+        public ResolutionPhase resolutionPhase;
     }
 }

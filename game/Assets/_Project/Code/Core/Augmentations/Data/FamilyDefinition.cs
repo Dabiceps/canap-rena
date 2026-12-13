@@ -9,5 +9,7 @@ namespace CanapRena.Core.Augmentations
         public string id;
         public string nameKey;
         public string iconId;
+        [Tooltip("Effect phase of this family's augmentations on a same trigger (used if the rarity sets none). Empty = default effect phase.")]
+        public ResolutionPhase resolutionPhase;
     }
 }
