@@ -282,6 +282,47 @@ namespace CanapRena.Tests.Gameplay
             a.Stats.AddModifier(StatIds.Knockback, new StatModifier(StatOp.Multiply, 1.6f, AugTag.MELEE));
             Assert.AreEqual(1.6f, a.Stats.Get(StatIds.Knockback, AugTag.MELEE), 1e-5f);
             Assert.AreEqual(1f, a.Stats.Get(StatIds.Knockback, AugTag.PROJ), 1e-5f);
+
+            // ...and the simulation really uses it: same strike, knockback measured on the tick of the hit.
+            float baseline = KnockbackOnStrikeHit(null);
+            float boosted = KnockbackOnStrikeHit(new StatModifier(StatOp.Multiply, 1.6f, AugTag.MELEE));
+            Assert.AreEqual(7f * 1.144f, baseline, 1e-3f, "base strike knockback x growth after 12 damage");
+            Assert.AreEqual(baseline * 1.6f, boosted, 1e-3f);
+
+            // A MELEE-scoped modifier must not touch the spell.
+            Assert.AreEqual(3f * 1.18f, SpellKnockbackOnHit(new StatModifier(StatOp.Multiply, 1.6f, AugTag.MELEE)), 1e-3f);
+        }
+
+        static float KnockbackOnStrikeHit(StatModifier? modifier)
+        {
+            var sink = new RecordingGameplaySink();
+            var world = World(null, sink);
+            var a = world.AddPlayer(Tuning(), Vector3.zero);
+            var b = world.AddPlayer(Tuning(), new Vector3(0f, 0f, 1.2f));
+            if (modifier.HasValue) a.Stats.AddModifier(StatIds.Knockback, modifier.Value);
+            for (int t = 0; t < 30 && sink.Count(GameplayEventKind.Hit) == 0; t++)
+            {
+                world.SetCommand(a.Id, new PlayerCommand { Strike = t == 0 });
+                world.Step(Dt);
+            }
+            Assert.AreEqual(1, sink.Count(GameplayEventKind.Hit), "the strike connected");
+            return b.KnockbackVelocity.magnitude;
+        }
+
+        static float SpellKnockbackOnHit(StatModifier modifier)
+        {
+            var sink = new RecordingGameplaySink();
+            var world = World(null, sink);
+            var a = world.AddPlayer(Tuning(), Vector3.zero);
+            var b = world.AddPlayer(Tuning(), new Vector3(0f, 0f, 3f));
+            a.Stats.AddModifier(StatIds.Knockback, modifier);
+            for (int t = 0; t < 60 && sink.Count(GameplayEventKind.Hit) == 0; t++)
+            {
+                world.SetCommand(a.Id, new PlayerCommand { Spell = t == 0 });
+                world.Step(Dt);
+            }
+            Assert.AreEqual(1, sink.Count(GameplayEventKind.Hit), "the spell connected");
+            return b.KnockbackVelocity.magnitude;
         }
     }
 }

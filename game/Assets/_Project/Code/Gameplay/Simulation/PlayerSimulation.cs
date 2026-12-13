@@ -58,6 +58,10 @@ namespace CanapRena.Gameplay
 
         public PlayerLifeState State { get; private set; }
         public Vector3 Position { get; private set; }
+        /// <summary>Position at the start of the last Step (equal to Position after Teleport / Respawn). Presentation interpolates between the two.</summary>
+        public Vector3 PreviousPosition { get; private set; }
+        /// <summary>True once removed from the world (RemovePlayer): the id is never reused, the player is ignored by everything.</summary>
+        public bool IsRemoved { get; internal set; }
         /// <summary>Velocity driven by the stick (acceleration / braking).</summary>
         public Vector3 MoveVelocity { get; private set; }
         /// <summary>Velocity received from hits, decays at knockbackDeceleration.</summary>
@@ -66,6 +70,21 @@ namespace CanapRena.Gameplay
         public Vector3 Facing { get; private set; } = Vector3.forward;
         /// <summary>Current aim direction (free aim or facing with aim assist).</summary>
         public Vector3 Aim { get; private set; } = Vector3.forward;
+        /// <summary>True when the command's aim (right stick / mouse) was past the dead zone on the last Step.</summary>
+        public bool AimActive { get; private set; }
+        /// <summary>
+        /// Where the model should look. Rule: the locked strike direction during a strike, else the manual aim
+        /// while the aim is active, else Facing (movement direction).
+        /// </summary>
+        public Vector3 LookDirection
+        {
+            get
+            {
+                if (IsStriking && ActionDirection.sqrMagnitude > Epsilon) return ActionDirection;
+                if (AimActive) return Aim;
+                return Facing;
+            }
+        }
         public float Health { get; private set; }
 
         public PlayerAction Action { get; private set; }
@@ -97,18 +116,64 @@ namespace CanapRena.Gameplay
             tuning.ApplyBaseStats(Stats);
             Loadout = new AugmentationLoadout(id, Stats, world, world.AugmentationEvents);
             Position = position;
+            PreviousPosition = position;
             Health = MaxHealth;
         }
 
-        /// <summary>Moves the player without simulating (spawn, round start).</summary>
+        /// <summary>Moves the player without simulating (spawn, round start). No interpolated slide: the previous position follows.</summary>
         public void Teleport(Vector3 position)
         {
             Position = position;
+            PreviousPosition = position;
             TimeOffGround = 0f;
+        }
+
+        /// <summary>
+        /// Back to life at <paramref name="position"/>: full health, no action, timers, velocities, last attacker and
+        /// falling state cleared. The loadout (augmentations) is kept. False if the player was removed.
+        /// </summary>
+        public bool Respawn(Vector3 position)
+        {
+            if (IsRemoved) return false;
+            State = PlayerLifeState.Alive;
+            Health = MaxHealth;
+            Action = PlayerAction.None;
+            ActionTime = 0f;
+            ActionDirection = Vector3.zero;
+            MoveVelocity = Vector3.zero;
+            KnockbackVelocity = Vector3.zero;
+            SpellCooldownRemaining = 0f;
+            DashCooldownRemaining = 0f;
+            InvulnerableRemaining = 0f;
+            TimeOffGround = 0f;
+            LastAttackerId = -1;
+            AimActive = false;
+            _strikeBuffer = 0f;
+            _spellBuffer = 0f;
+            _dashBuffer = 0f;
+            _fallSpeed = 0f;
+            _strikeHits.Clear();
+            Teleport(position);
+            _fallStartY = position.y;
+            return true;
+        }
+
+        /// <summary>Same as Respawn: start of a round.</summary>
+        public bool ResetForRound(Vector3 position) => Respawn(position);
+
+        /// <summary>Called by the world: out of the game for good, without a death event.</summary>
+        internal void MarkRemoved()
+        {
+            IsRemoved = true;
+            State = PlayerLifeState.Dead;
+            Action = PlayerAction.None;
+            MoveVelocity = Vector3.zero;
+            KnockbackVelocity = Vector3.zero;
         }
 
         internal void Step(in PlayerCommand command, float dt)
         {
+            PreviousPosition = Position;
             if (State == PlayerLifeState.Dead) return;
             if (State == PlayerLifeState.Falling)
             {
@@ -130,6 +195,7 @@ namespace CanapRena.Gameplay
 
             Vector3 move = ApplyDeadZone(command.Move);
             if (move.sqrMagnitude > 0f) Facing = move.normalized;
+            AimActive = command.Aim.magnitude > Tuning.stickDeadZone;
             Aim = ComputeAim(command.Aim);
 
             TryStartBufferedAction(move);

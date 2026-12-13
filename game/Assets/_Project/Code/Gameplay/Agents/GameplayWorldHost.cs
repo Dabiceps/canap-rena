@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CanapRena.Core.Augmentations;
 using UnityEngine;
 
 namespace CanapRena.Gameplay
@@ -9,7 +10,7 @@ namespace CanapRena.Gameplay
     /// Created on demand by the first PlayerAgent. Presentation listens to GameplayEventRaised.
     /// </summary>
     [DefaultExecutionOrder(-50)]
-    public sealed class GameplayWorldHost : MonoBehaviour, IGameplayEventSink
+    public sealed class GameplayWorldHost : MonoBehaviour, IGameplayEventSink, IAugmentationEventSink
     {
         [Tooltip("Layers that count as ground.")]
         [SerializeField] LayerMask groundMask = ~0;
@@ -22,6 +23,12 @@ namespace CanapRena.Gameplay
 
         public GameplayWorld World { get; private set; }
         public event Action<GameplayEvent> GameplayEventRaised;
+        /// <summary>Augmentation presentation hooks (VFX / SFX ids, icon id), relayed from the loadouts.</summary>
+        public event Action<AugmentationTriggeredEvent> AugmentationTriggered;
+        public event Action<AugmentationAcquiredEvent> AugmentationAcquired;
+        /// <summary>A system that handles GameplayWorld.UnhandledSpawns sets this to silence the one-time warning.</summary>
+        public bool UnhandledSpawnsConsumed { get; set; }
+        bool _warnedUnhandledSpawns;
 
         public static GameplayWorldHost Instance
         {
@@ -55,13 +62,22 @@ namespace CanapRena.Gameplay
 
         void EnsureWorld()
         {
-            if (World == null) World = new GameplayWorld(new PhysicsGroundProbe(groundMask, probeHeight, probeDepth), this);
+            if (World == null) World = new GameplayWorld(new PhysicsGroundProbe(groundMask, probeHeight, probeDepth), this, this);
         }
 
         internal PlayerSimulation Register(PlayerAgent agent, PlayerTuning tuning, Vector3 position)
         {
             _agents.Add(agent);
             return World.AddPlayer(tuning, position);
+        }
+
+        /// <summary>The live host, or null. Never creates one (safe in OnDestroy).</summary>
+        internal static GameplayWorldHost Current => _instance;
+
+        internal void Unregister(PlayerAgent agent)
+        {
+            _agents.Remove(agent);
+            if (World != null && agent.Simulation != null) World.RemovePlayer(agent.Simulation.Id);
         }
 
         void FixedUpdate()
@@ -72,8 +88,20 @@ namespace CanapRena.Gameplay
                 if (agent != null && agent.Simulation != null) World.SetCommand(agent.Simulation.Id, agent.ReadCommand());
             }
             World.Step(Time.fixedDeltaTime);
+
+            if (!_warnedUnhandledSpawns && !UnhandledSpawnsConsumed && World.UnhandledSpawns.Count > 0)
+            {
+                _warnedUnhandledSpawns = true;
+                Debug.LogWarning($"[GameplayWorldHost] {World.UnhandledSpawns.Count} effect spawn(s) of kind {World.UnhandledSpawns[0].Kind} "
+                    + "are not simulated yet (J1 step 4) and nobody reads GameplayWorld.UnhandledSpawns: they do nothing. "
+                    + "Set UnhandledSpawnsConsumed once a system handles them.", this);
+            }
         }
 
         public void OnGameplayEvent(in GameplayEvent e) => GameplayEventRaised?.Invoke(e);
+
+        public void OnAugmentationAcquired(in AugmentationAcquiredEvent e) => AugmentationAcquired?.Invoke(e);
+
+        public void OnAugmentationTriggered(in AugmentationTriggeredEvent e) => AugmentationTriggered?.Invoke(e);
     }
 }

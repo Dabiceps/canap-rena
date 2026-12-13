@@ -42,3 +42,27 @@ Aucun.
 23. `Code/Gameplay/Simulation/PlayerSimulation.cs:226-241` : `TriggerArgs.SubjectId` mélange des ids de joueurs (dans `OnDeath` et `OnKill`, `:203`) et des ids d'objets (projectiles, coups, du compteur `NextObjectId`) : les deux espaces d'ids se recouvrent (le joueur 1 et le projectile 1). Sans conséquence aujourd'hui ; un effet qui s'en servira comme clé se trompera.
 24. `Code/Gameplay/Simulation/PlayerSimulation.cs:287-292` : pendant la chute, la vitesse horizontale reste constante (aucun freinage). Probablement voulu (on continue dans son élan) ; à confirmer avec le « feel » de chute du GDD.
 25. `Code/Gameplay/Simulation/PlayerSimulation.cs:209-215` : seul `Action == None` autorise une nouvelle action, et le tampon (0,12 s) est plus court que la récupération de frappe (0,20 s). Un dash pressé au début de la récupération est perdu. Vérifier avec le GDD si le dash doit pouvoir annuler la récupération de frappe.
+
+## Revue 2 : passe 2 du dev gameplay, 2026-12-14
+
+Périmètre : diff de `Code/Gameplay/**` et `Tests/Gameplay/**` contre HEAD (+ `CombatLogicTests.cs` nouveau). Lecture directe des fichiers (pas de Graphify, fichiers modifiés). Rien compilé, Unity non lancé.
+
+Verdict : 0 bloquant, 4 remarques. Les signatures utilisées par les nouveaux tests existent toutes (`Listen`, `GameplayRecordingTestEffect`, `RectGroundProbe`, `ApplyHit` public, `Projectiles`, `IsStriking`, `IsInvulnerable`, `TimeOffGround`, `LastAttackerId`, `GameplayEvent.Cause`, `StatModifier` est un `readonly struct` donc `StatModifier?` compile). Je n'ai vu aucun nom public renommé : les 33 tests existants devraient compiler. J'ai déroulé à la main les 27 tests ajoutés ou modifiés avec dt = 0,01 : ils devraient passer.
+
+### Bloquant
+
+Aucun.
+
+### À corriger
+
+1. `Tests/Gameplay/CombatLogicTests.cs:219` : dans `AimAssist_IgnoresAnEnemyOutsideTheConeOrTheRange`, l'ennemi « hors portée » est aligné à 0° : sans le test de portée, la visée serait aussi `+Z`. La moitié « portée » du test passe dans le vide. Correction : le placer à `Dir(5f) * 12f` (dans le cône, hors portée) ; la visée doit alors rester à 0°.
+2. `Tests/Gameplay/CombatLogicTests.cs:163` (`Projectile_PassesThroughADasherInItsIFrames`) : aucun témoin sans dash. Si le projectile ne croisait pas la cible pour une autre raison, le test passerait quand même. Mon calcul à la main dit que le croisement a lieu aux pas 5 à 8, dans les i-frames (0,12 s), donc le test est valide aujourd'hui ; ajouter une variante où b ne dashe pas et prend 15 PV verrouillerait l'hypothèse.
+
+### Détail
+
+3. `Code/Gameplay/Simulation/PlayerSimulation.cs:135` : `Respawn` ne remet pas `Facing` / `Aim` (le modèle réapparaît tourné comme à sa mort) ni `CurrentStrikeId`. Sans conséquence de logique ; à décider pour le « feel » de la manche.
+4. `Code/Gameplay/Agents/PlayerAgent.cs:47-49` : l'alpha est correct : `(Time.time - Time.fixedTime) / Time.fixedDeltaTime`, borné par `Clamp01`, donc dans [0, 1], normalisé par le pas fixe. `Lerp(PreviousPosition, Position, alpha)` affiche l'état à `t - 1 pas` (20 ms de retard constant, sans saut ni saccade) : choix classique, à garder en tête pour la latence ressentie. Pas de saut au `Teleport` / `Respawn` (`PreviousPosition` suit).
+
+### Les cinq contrôles
+
+(1) compilation : OK (voir verdict). (2) interpolation : `PreviousPosition` est écrit en tête de `Step`, avant tout déplacement, y compris en chute ; la simulation ne lit pas ce champ ; pas de retard d'un pas au-delà du choix ci-dessus. (3) `Respawn` / `RemovePlayer` : vie, action, timers, vitesses, tampons, `LastAttackerId`, chute remis à zéro, loadout conservé ; id jamais réutilisé (index de liste) ; un joueur retiré est `Dead`, donc ignoré par coups, projectiles, aide à la visée et `ReceiveHit` ; ses projectiles (y compris en attente) sont tués ; `PlayerAgent.OnDestroy` n'instancie jamais l'hôte (`Current`). (4) tests : valides sauf les points 1 et 2. (5) déterminisme : aucune dépendance Unity ajoutée à la simulation ; tri des touches stable, égalités au plus petit id ; `_sweepHits` réutilisé, pas d'allocation par frame.

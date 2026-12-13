@@ -1,0 +1,16 @@
+{
+    "name": "CanapRena.Level",
+    "rootNamespace": "CanapRena.Level",
+    "references": [
+        "CanapRena.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

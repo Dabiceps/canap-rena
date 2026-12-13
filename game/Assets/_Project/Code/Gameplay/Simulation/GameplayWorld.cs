@@ -18,8 +18,16 @@ namespace CanapRena.Gameplay
         readonly List<ProjectileState> _projectiles = new List<ProjectileState>();
         readonly List<ProjectileState> _pendingProjectiles = new List<ProjectileState>();
         readonly List<SpawnRequest> _unhandledSpawns = new List<SpawnRequest>();
+        readonly List<SweepHit> _sweepHits = new List<SweepHit>();
         readonly ResolutionOrder _order;
         int _nextObjectId = 1;
+
+        readonly struct SweepHit
+        {
+            public readonly float Along;
+            public readonly int PlayerIndex;
+            public SweepHit(float along, int playerIndex) { Along = along; PlayerIndex = playerIndex; }
+        }
 
         public IGroundProbe Ground { get; set; }
         public IGameplayEventSink Events { get; set; }
@@ -50,6 +58,22 @@ namespace CanapRena.Gameplay
         }
 
         public PlayerSimulation GetPlayer(int id) => id >= 0 && id < _players.Count ? _players[id] : null;
+
+        /// <summary>
+        /// Removes a player from the game (agent destroyed). The slot stays in Players and the id is never reused,
+        /// so ids held elsewhere (LastAttackerId, events) stay valid. A removed player is ignored by strikes,
+        /// projectiles and aim assist, and its own projectiles disappear. No death event.
+        /// </summary>
+        public bool RemovePlayer(int id)
+        {
+            var player = GetPlayer(id);
+            if (player == null || player.IsRemoved) return false;
+            player.MarkRemoved();
+            _commands[id] = default;
+            for (int i = 0; i < _projectiles.Count; i++) if (_projectiles[i].OwnerId == id) _projectiles[i].Alive = false;
+            for (int i = 0; i < _pendingProjectiles.Count; i++) if (_pendingProjectiles[i].OwnerId == id) _pendingProjectiles[i].Alive = false;
+            return true;
+        }
 
         /// <summary>Command for the next Step only (consumed by it).</summary>
         public void SetCommand(int playerId, in PlayerCommand command)
@@ -98,7 +122,7 @@ namespace CanapRena.Gameplay
         public void Spawn(in SpawnRequest request)
         {
             var owner = GetPlayer(request.OwnerId);
-            if (owner == null) return;
+            if (owner == null || owner.IsRemoved) return;
             if (request.Kind != OffensiveKind.Projectile)
             {
                 _unhandledSpawns.Add(request);
@@ -136,7 +160,8 @@ namespace CanapRena.Gameplay
         internal Vector3 AssistAim(PlayerSimulation self, Vector3 facing)
         {
             float halfAngle = self.Tuning.aimAssistAngle;
-            float bestDistance = self.Tuning.aimAssistRange;
+            float range = self.Tuning.aimAssistRange;
+            float bestDistance = float.MaxValue;
             Vector3 best = facing;
             for (int i = 0; i < _players.Count; i++)
             {
@@ -144,7 +169,8 @@ namespace CanapRena.Gameplay
                 if (other == self || other.State != PlayerLifeState.Alive) continue;
                 Vector3 offset = PlayerSimulation.Planar(other.Position - self.Position);
                 float distance = offset.magnitude;
-                if (distance < Epsilon || distance > bestDistance) continue;
+                if (distance < Epsilon || distance > range) continue;
+                if (distance >= bestDistance) continue; // strictly nearer only: ties keep the lowest id
                 if (Vector3.Angle(facing, offset) > halfAngle) continue;
                 bestDistance = distance;
                 best = offset / distance;
@@ -189,21 +215,42 @@ namespace CanapRena.Gameplay
                 var p = _projectiles[i];
                 if (!p.Alive) continue;
                 float travel = Mathf.Min(p.Speed * dt, p.RemainingDistance);
-                p.Position += p.Direction * travel;
+                Vector3 start = p.Position;
+                Vector3 step = p.Direction * travel;
+                p.Position += step;
                 p.RemainingDistance -= travel;
+
+                // Swept test: every target within reach of the segment travelled this step, nearest along the path first.
+                _sweepHits.Clear();
+                Vector3 planarStep = PlayerSimulation.Planar(step);
+                float stepSqr = planarStep.sqrMagnitude;
                 for (int t = 0; t < _players.Count; t++)
                 {
                     var target = _players[t];
                     if (target.Id == p.OwnerId || target.State != PlayerLifeState.Alive) continue;
-                    Vector3 offset = PlayerSimulation.Planar(target.Position - p.Position);
+                    Vector3 toTarget = PlayerSimulation.Planar(target.Position - start);
+                    float along = stepSqr > Epsilon * Epsilon ? Mathf.Clamp01(Vector3.Dot(toTarget, planarStep) / stepSqr) : 0f;
                     float reach = p.Radius + target.Tuning.bodyRadius;
-                    if (offset.sqrMagnitude > reach * reach) continue;
+                    if ((toTarget - planarStep * along).sqrMagnitude > reach * reach) continue;
+                    int at = _sweepHits.Count;
+                    _sweepHits.Add(new SweepHit(along, t));
+                    // Stable insertion by distance along the path (ties: lowest player index).
+                    while (at > 0 && _sweepHits[at - 1].Along > along)
+                    {
+                        _sweepHits[at] = _sweepHits[at - 1];
+                        at--;
+                        _sweepHits[at] = new SweepHit(along, t);
+                    }
+                }
+                for (int h = 0; h < _sweepHits.Count; h++)
+                {
+                    var target = _players[_sweepHits[h].PlayerIndex];
                     var hit = new HitInfo
                     {
                         AttackerId = p.OwnerId, SubjectId = p.Id, Tags = p.Tags, Generation = p.Generation,
                         Damage = p.Damage, Knockback = p.Knockback, Direction = p.Direction,
                     };
-                    // An invulnerable (dashing) target lets the projectile through.
+                    // An invulnerable (dashing) target lets the projectile through, to the next one on the path.
                     if (ApplyHit(GetPlayer(p.OwnerId), target, hit))
                     {
                         p.Alive = false;

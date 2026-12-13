@@ -28,3 +28,9 @@ Ajouter une augmentation, un effet ou un **type** d'augmentation doit être triv
 - Toute source (humain, bot, replay, réseau) hérite de `PlayerCommandSource.ReadCommand()` ; `PlayerAgent` (position = pieds) la lit, `GameplayWorldHost` fait avancer `GameplayWorld` en FixedUpdate.
 - Événements pour la présentation : `GameplayEvent` (Strike, Cast, Dash, Hit, Fall, Death ; PlayerId = acteur, OtherId = cible ou tueur), émis via `IGameplayEventSink`, exposés par `GameplayWorldHost.GameplayEventRaised`. La simulation n'appelle jamais la présentation.
 - Scène de test : `Scenes/Dev/ControllerTest.unity`, reconstruite par `CanapRena.EditorTools.ProjectSetupControllerTest.Run`.
+- Vie d'un joueur (passe 2) : `PlayerSimulation.Respawn(pos)` / `ResetForRound(pos)` remettent vie, PV, action, timers, vitesses, `LastAttackerId` à zéro (loadout gardé, `Facing`/`Aim` non remis) ; `GameplayWorld.RemovePlayer(id)` marque le joueur retiré (mort, ignoré par coups, projectiles, aide à la visée), id jamais réutilisé ; appelé par `PlayerAgent.OnDestroy`.
+
+### Arènes en données (lead dev, J1 passe 2)
+- Format : `docs/level/FORMAT_MAP.md` v1 (propriétaire level designer), maps dans `Data/Maps/*.json`. Case (x,z) = [x,x+1]×[z,z+1] depuis le coin de grille, sol de niveau L à y = L, spawn au centre de la case.
+- Chargeur : assembly `CanapRena.Level` (réf. Core seulement, aucune dépendance vers Gameplay) : `ArenaMap.Parse(json)` (données pures, `FormatException` si invalide) puis `ArenaBuilder.Build(map, origin)` (cubes unitaires avec collider, colonnes de y = −1 au niveau, marqueur `ArenaBlock`, transforms `Spawn_<slot>`). Couverts destructibles construits fixes ; murs, couverts et rampes ne sont pas encore lus par la simulation.
+- Caméra des arènes : yaw/pitch lus dans la map (L'Îlot : 45°, 50°, FOV 50, distance 24 m sur le centre). Scène `Scenes/Dev/IlotTest.unity`, reconstruite par `CanapRena.EditorTools.ProjectSetupIlotTest.Run`.

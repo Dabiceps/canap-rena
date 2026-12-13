@@ -55,6 +55,17 @@ namespace CanapRena.Tests.Gameplay
 
         public static PlayerCommand Move(float x, float y) => new PlayerCommand { Move = new Vector2(x, y) };
 
+        /// <summary>Gives the player an augmentation whose single binding records every call of <paramref name="trigger"/>.</summary>
+        public static GameplayRecordingTestEffect Listen(PlayerSimulation player, TriggerKind trigger)
+        {
+            var effect = new GameplayRecordingTestEffect();
+            var def = ScriptableObject.CreateInstance<AugmentationDefinition>();
+            def.id = "AUG_TEST_" + trigger;
+            def.effects.Add(new EffectBinding { trigger = trigger, subjectFilter = AugTag.None, effect = effect });
+            player.Loadout.Acquire(def);
+            return effect;
+        }
+
         public static HitInfo Hit(int attackerId, float damage, float knockback, Vector3 direction)
             => new HitInfo { AttackerId = attackerId, Damage = damage, Knockback = knockback, Direction = direction, Tags = AugTag.MELEE };
     }

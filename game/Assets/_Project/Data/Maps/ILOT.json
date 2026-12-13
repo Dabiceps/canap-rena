@@ -1,0 +1,111 @@
+{
+ "formatVersion": 1,
+ "id": "ilot",
+ "name": "L'Îlot",
+ "width": 14,
+ "depth": 14,
+ "cameraYawDegrees": 45,
+ "cameraPitchDegrees": 50,
+ "legend": {
+  "0": {
+   "kind": "floor",
+   "level": 0
+  },
+  "1": {
+   "kind": "floor",
+   "level": 1
+  },
+  "2": {
+   "kind": "floor",
+   "level": 2
+  },
+  ".": {
+   "kind": "void"
+  },
+  "w": {
+   "kind": "wall",
+   "level": 0,
+   "height": 1,
+   "bounces": true,
+   "destructible": false
+  },
+  "C": {
+   "kind": "cover",
+   "level": 0,
+   "height": 1,
+   "bounces": false,
+   "destructible": false
+  },
+  "D": {
+   "kind": "cover",
+   "level": 0,
+   "height": 1,
+   "bounces": false,
+   "destructible": true
+  },
+  "^": {
+   "kind": "ramp",
+   "level": 0,
+   "rises": "+z"
+  },
+  "v": {
+   "kind": "ramp",
+   "level": 0,
+   "rises": "-z"
+  },
+  ">": {
+   "kind": "ramp",
+   "level": 0,
+   "rises": "+x"
+  },
+  "<": {
+   "kind": "ramp",
+   "level": 0,
+   "rises": "-x"
+  }
+ },
+ "grid": [ "0000wwwwww0000", "00000000000000", "000000DD000000", "00000000000000", "w00000^^00000w", "w000011110000w", "w0D0>1111<0D0w", "w0D0>1111<0D0w", "w000011110000w", "w00000vv00000w", "00000000000000", "000000DD000000", "00000000000000", "0000wwwwww0000"
+ ],
+ "spawns": [
+  {
+   "slot": 0,
+   "x": 2,
+   "z": 2,
+   "yawDegrees": 45
+  },
+  {
+   "slot": 1,
+   "x": 11,
+   "z": 2,
+   "yawDegrees": 315
+  },
+  {
+   "slot": 2,
+   "x": 11,
+   "z": 11,
+   "yawDegrees": 225
+  },
+  {
+   "slot": 3,
+   "x": 2,
+   "z": 11,
+   "yawDegrees": 135
+  }
+ ],
+ "allowedEvents": [],
+ "suddenDeath": {
+  "collapseRings": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "finalIsland": {
+   "x0": 5,
+   "z0": 5,
+   "x1": 8,
+   "z1": 8
+  }
+ }
+}
