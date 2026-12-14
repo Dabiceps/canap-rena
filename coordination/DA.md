@@ -181,3 +181,37 @@ Reviewer (une passe, lecture de code seule), puis lead dev : compilation, scène
 
 ### Coût
 1 agent neuf tech-artist Sonnet medium, environ 150 000 à 250 000 tokens, zéro Opus ; reviewer et passe Unity du lead dev comme au test A/B. Durée 20 à 25 min : feu vert client requis au-delà de 15 min. Alternative moins chère : ne livrer que C (le client penche pour un décor peint lisible) puis D plus tard, environ -30 %.
+
+## Passe lumière du look C (retour client du 2026-12-15)
+
+Le client a choisi le look C (décor peint en coordonnées monde, persos toon). Son retour : la rampe à l'ombre ne se voit pas du tout ; peut-être déplacer la lumière ; sinon « ça rend super bien ». Priorité : lisibilité gameplay avant ambiance (bible §4). Toute la passe vise l'écran en vue iso de jeu.
+
+```
+Rôle : tech-artist. Modèle : sonnet. Effort : medium. Limite : 20 min (au-delà de 15 min : feu vert client à demander par le boss). Le tech-artist ne lance jamais Unity. Ensuite : lead dev (seul à lancer Unity).
+Objectif : en look C, la rampe et tous les bords de chute restent visibles même à l'ombre, sans perdre le rendu actuel que le client aime.
+Lis (et rien d'autre) : docs/art/BIBLE_DA.md §3 et §4 ; coordination/INTEGRATION.md, section « Test de rendu hybride » (dernier paragraphe « Reste » compris) ; Art/LookTest/ (Shaders/LookA_PaintedWorld.shader, Runtime/LookMaterials.cs, LookSwitcher.cs, LookPostFx.cs, Editor/LookTestSetup.cs) ; grep « Light », « shadow » dans Art/LookTest/ et dans l'asset URP (Settings/*URP*.asset) avant tout Read.
+Livrable (sous game/Assets/_Project/Art/LookTest/, avec .meta) :
+ 1. Lumière clé réorientée : azimut et hauteur choisis pour qu'en vue iso de jeu (y compris après la rotation de caméra de +90°, donc éviter un cas où une face utile est toujours dans l'ombre) les rampes et les bords de chute aient au moins une face éclairée. Valeurs en constantes nommées dans LookSwitcher ou LookTestSetup, jamais en dur dans plusieurs fichiers.
+ 2. Ombres plus claires : le fill froid violet (#2B2A3A, bible §3) relève les ombres du décor ; la texture peinte reste lisible dedans (contraste du sol et de la rampe mesurable à l'ombre). Ombre jamais noire.
+ 3. Liseré clair sur les arêtes des rampes et des bords de chute, visible même à l'ombre : terme émissif ou « rim » de bord dans LookA_PaintedWorld, lu depuis les marques de bloc existantes (_MarksMap) ou la position monde ; il ne dépend pas de la lumière clé.
+ 4. Acné et dents de scie des ombres : bias de profondeur et de normale, cascades, distance d'ombre et résolution ajustés pour le look C. Les réglages passent par les composants de la scène LookTest ou par LookSwitcher à l'exécution. Un réglage de l'asset URP n'est fait que s'il est indispensable : le dire dans le rapport avec la raison, la valeur d'avant et d'après.
+ 5. Signe visuel des murs rebondissants (Bounces) en look C : un teint ou un motif lisible à 3 m (pierre froide plus claire, bande ou chevrons discrets), distinct des murs normaux, sans rouge (bible §3). Un seul code partout.
+Contraintes :
+ - Le décor reste calme : sol clair, murs plus foncés et saturés que le sol (§4), pas de rouge dominant. Persos, contour et couleurs joueurs inchangés. Les looks A, B, D et Default ne changent pas de rendu (un changement partagé doit être neutre pour eux).
+ - Aucune lumière dynamique ajoutée, pas d'AO, pas de profondeur de champ. Budget 60 i/s à 4 joueurs : pas d'échantillon de texture ajouté par pixel au-delà d'un seul ; le noter.
+ - Unity : règle 18 de coordination/PROMPTS.md. Tu n'ouvres pas Unity ; le lead dev le lance en -batchmode sans -nographics, sans fenêtre sur l'écran principal, et si une fenêtre est inévitable il lance en fond C:\Users\alexa\AppData\Local\Temp\claude\s\018729565649\scratchpad\move-unity.ps1.
+ - Pas de commit.
+Hors périmètre : modèles, VFX, UI, sons, ArenaBuilder, autres looks, refactor, nouvelles textures de décor.
+Arrêt : fichiers livrés avec .meta, code et HLSL relus pour la compilation, rapport (10 lignes) : fichiers touchés, valeurs de lumière retenues, réglages d'ombre, tout réglage URP (raison), échantillons par pixel, risques.
+Si on coupe : d'abord le signe des murs rebondissants (à refaire en passe suivante), puis le réglage fin des cascades. Jamais : lumière clé, ombres plus claires, liseré des bords et de la rampe.
+```
+
+### Pour le lead dev (après le tech-artist, copie du scratchpad)
+Règle 18 : `-batchmode`, sans `-nographics`, aucune fenêtre ni vol de focus sur l'écran principal ; fenêtre inévitable = `move-unity.ps1` lancé en fond.
+1. Compiler ; erreur de shader ou de C# : un seul renvoi au tech-artist.
+2. Captures en look C de la caméra de jeu (`-look C`, voir « Test de rendu hybride », étape 2, avec post-process si la méthode le permet en batch ; sinon capture sans post-process, notée) dans `docs/art/lookTest/C-lumiere.png`, plus un gros plan de la rampe dans `docs/art/lookTest/rampe-gros-plan.png`, et la même vue après rotation de +90° (`C-lumiere-90.png`).
+3. EditMode 439, PlayMode 4, validateur à 0 erreur.
+4. Critère d'acceptation, jugé sur la capture : la rampe et tous les bords de chute se voient, même à l'ombre ; la texture reste lisible dans l'ombre ; plus d'acné ni de dents de scie visibles ; les murs rebondissants se distinguent. Le boss montre les captures au client et note sa réponse dans `DECISIONS.md`.
+
+### Coût
+1 agent neuf tech-artist Sonnet medium, environ 100 000 à 180 000 tokens, zéro Opus ; 1 passe Unity du lead dev (compilation, 3 captures, 3 suites). Durée 15 à 20 min : feu vert client requis au-delà de 15 min. Alternative moins chère : le boss ou le lead dev ne règle que la lumière et le fill dans la scène (items 1, 2 et 4, environ 3 appels, sans shader) et reporte le liseré et les murs rebondissants ; environ -60 %, mais le liseré garantit la lisibilité à l'ombre.
