@@ -12,3 +12,13 @@
 - J2 passe 1 (Couronne, 10 malus, prime, raretés, reroll, round prismatique, niveaux) : briefs prêts dans `J2.md` (3 devs Sonnet en parallèle, reviewer, lead dev) ; à lancer, aucun Opus, aucun agent au-delà de 15 min ; ~0,7 à 0,9 M tokens. Règles provisoires dans `DECISIONS.md`.
 - Écarts J1 (§10.1) trouvés par grep : hit-stop local, screen shake (hors tremblement d'anneau), transparence des blocs, podium (écran de fin texte seulement) : podium en passe 1, le reste en passe 2 (juice).
 - En attente du client ce soir : valider les règles provisoires de `DECISIONS.md` ; rien à tester dans Unity avant la fin de la passe.
+
+## Prochaines étapes (reprise prévue samedi 19/12 au soir, après la remise à zéro du quota hebdo)
+
+Ordre proposé, du plus utile au moins urgent :
+1. **Concepts des 4 persos** dans le look choisi (persos toon avec contour, bible §2) : 4 gabarits (élancé, massif, moyen, petit et vif), silhouettes en vue iso, couleurs des joueurs, variante à gabarit unique pour comparer. C'est ce qui débloque l'identité de l'UI.
+2. **UI placeholder en jeu** avec les dispositions retenues (anneau au sol + barre au-dessus du perso, choix en 4 quarts, vote au centre, lobby en bas), style neutre, facile à reskinner. Dispositions validées : la règle 17 est respectée.
+3. **Look C dans le vrai jeu** : sortir le look C de la scène LookTest pour en faire le rendu par défaut ; retoucher les rampes (trop blanches, effet verre) et les chevrons des murs rebondissants ; mesurer les i/s en vrai match à 4 avec ombres douces.
+4. **DA d'UI v3**, après les persos : une identité tirée des persos et du décor peint, à partir des références v2.
+5. **Passe juice** (grille des 8 couches VFX/SFX) une fois persos et UI fixés.
+6. En attente du client : test du J2 dans Unity (`docs/TESTER.md`), validation des décisions provisoires des passes 3 à 5.
