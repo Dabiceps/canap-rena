@@ -675,7 +675,7 @@ MonoBehaviour:
   - {fileID: 1862156003}
   - {fileID: 1226620367}
   spawnSlots: 0000000002000000
-  showDebugText: 1
+  showDebugText: 0
 --- !u!4 &31913594
 Transform:
   m_ObjectHideFlags: 0

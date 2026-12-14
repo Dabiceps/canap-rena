@@ -6,8 +6,10 @@ using CanapRena.Core.Augmentations;
 using CanapRena.Gameplay;
 using CanapRena.Level;
 using CanapRena.Match.Demo;
+using CanapRena.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 namespace CanapRena.Match
 {
@@ -32,7 +34,9 @@ namespace CanapRena.Match
         [Tooltip("Players of the match, in order. Player i spawns on spawnSlots[i] (map slot).")]
         [SerializeField] PlayerAgent[] players = Array.Empty<PlayerAgent>();
         [SerializeField] int[] spawnSlots = Array.Empty<int>();
-        [SerializeField] bool showDebugText = true;
+        [Tooltip("Legacy OnGUI debug text (the uGUI HUD replaces it). Off by default.")]
+        [SerializeField] bool showDebugText = false;
+        const float RestartDelay = 1f; // seconds of MatchEnd before Enter/A replays (no accidental skip)
         [Tooltip("Seed of the match: draft cards (and demo script). Same seed, same draws.")]
         [SerializeField] int matchSeed = 20261214;
         [Tooltip("Index in players of the keyboard player who picks draft cards with 1/2/3. -1 = everybody auto.")]
@@ -151,6 +155,30 @@ namespace CanapRena.Match
             _round.StartMatch(spawns, ids, rings, yaws);
             GameplayWorldHost.Instance.Round = _round;
             _started = true;
+            BuildHud();
+        }
+
+        void BuildHud()
+        {
+            var sims = new List<PlayerSimulation>(players.Length);
+            for (int i = 0; i < players.Length; i++)
+                if (players[i] != null && players[i].Simulation != null) sims.Add(players[i].Simulation);
+            MatchHud.Create(transform, _round, sims.ToArray(), _keyboardPlayerId);
+        }
+
+        // End of match: Enter or the gamepad south button reloads the active scene (launch options stay, so -demo replays in demo).
+        // Never with -quitAfter: a capture run must be able to finish.
+        void ReadRestart()
+        {
+            if (_round == null || _round.Phase != RoundPhase.MatchEnd || _round.PhaseTime < RestartDelay) return;
+            if (LaunchOptions.QuitAfter > 0f) return;
+            bool pressed = false;
+            var k = Keyboard.current;
+            if (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) pressed = true;
+            var pads = Gamepad.all;
+            for (int i = 0; i < pads.Count && !pressed; i++)
+                if (pads[i].buttonSouth.wasPressedThisFrame) pressed = true;
+            if (pressed) SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
         ArenaSpawn FindSpawn(int slot)
@@ -171,6 +199,7 @@ namespace CanapRena.Match
                 ArenaBuilder.Sync(_blocks, _terrain);
             }
             ReadDraftKeys();
+            ReadRestart();
         }
 
         // Debug draft choice of the keyboard player (no UI yet): 1/2/3 = card 0/1/2.

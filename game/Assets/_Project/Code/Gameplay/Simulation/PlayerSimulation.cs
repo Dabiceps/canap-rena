@@ -185,6 +185,14 @@ namespace CanapRena.Gameplay
             return true;
         }
 
+        /// <summary>Called by the world to push the player out of another one: planar move through the terrain collision (never into a wall). No velocity change.</summary>
+        internal void Nudge(float dx, float dz)
+        {
+            var terrain = _world.Terrain;
+            if (terrain != null) MoveOnTerrain(terrain, new Vector3(dx, 0f, dz), 0f);
+            else Position += new Vector3(dx, 0f, dz);
+        }
+
         /// <summary>Called by the world: out of the game for good, without a death event.</summary>
         internal void MarkRemoved()
         {

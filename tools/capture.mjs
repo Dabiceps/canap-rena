@@ -1,6 +1,6 @@
 // QA capture (tools-dev, J1 pass 5). The game photographs itself (-capture) and writes events.log; this script
 // only launches the exe, waits for it to quit (-quitAfter), and builds ONE contact sheet from the PNGs with ffmpeg.
-// Usage: node tools/capture.mjs [--exe path] [--duration 40] [--every 5] [--out dir]
+// Usage: node tools/capture.mjs [--exe path] [--duration 40] [--every 5] [--out dir] [-- game args...]
 // Default exe: game/Builds/J1_P5/CanapRena.exe. Output: docs/qa/captures/<date>/ (shot_*.png, events.log, contact.png).
 // ffmpeg must be on PATH (or FFMPEG_PATH) for the sheet. No npm dependency.
 import { spawn, spawnSync } from 'node:child_process';
@@ -10,7 +10,10 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const opt = { exe: join(root, 'game', 'Builds', 'J1_P5', 'CanapRena.exe'), duration: 40, every: 5, out: null };
-const argv = process.argv.slice(2);
+const allArgv = process.argv.slice(2);
+const dd = allArgv.indexOf('--');
+const argv = dd < 0 ? allArgv : allArgv.slice(0, dd);
+const extraArgs = dd < 0 ? [] : allArgv.slice(dd + 1); // forwarded to the game: node capture.mjs --duration 60 -- -suddenDeathStart 12
 for (let i = 0; i < argv.length; i += 2) {
   const v = argv[i + 1];
   if (argv[i] === '--exe') opt.exe = resolve(v);
@@ -34,7 +37,7 @@ function killTree(pid) { spawnSync('taskkill', ['/PID', String(pid), '/T', '/F']
 spawnSync('taskkill', ['/IM', 'CanapRena.exe', '/F'], { stdio: 'ignore' });
 
 const args = ['-mute', '-demo', '-capture', outDir, '-captureEvery', String(opt.every), '-quitAfter', String(opt.duration),
-  '-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720'];
+  '-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720', ...extraArgs];
 const game = spawn(opt.exe, args, { stdio: 'ignore' });
 const cleanup = () => { if (game.pid && game.exitCode === null) killTree(game.pid); };
 process.on('exit', cleanup);

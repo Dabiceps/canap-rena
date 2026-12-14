@@ -150,6 +150,7 @@ namespace CanapRena.Gameplay
                 _players[i].Step(_commands[i], dt);
                 _commands[i] = default;
             }
+            SeparatePlayers();
             StepDashTrails();
             Settle();
             ResolveStrikes();
@@ -475,6 +476,62 @@ namespace CanapRena.Gameplay
             return best;
         }
 
+        const int SeparationPasses = 2;
+        const float LineOfSightSpacing = 0.25f;
+
+        /// <summary>
+        /// Soft player-vs-player collision: pairs of living, standing players whose body circles overlap are each pushed
+        /// half of the overlap (pairs in id order, deterministic). A dashing player passes through; a falling or dead one is
+        /// ignored; exactly coincident centres have no direction and are left alone. Pushes go through the terrain collision.
+        /// </summary>
+        void SeparatePlayers()
+        {
+            for (int pass = 0; pass < SeparationPasses; pass++)
+            {
+                for (int i = 0; i < _players.Count; i++)
+                {
+                    var a = _players[i];
+                    if (a.State != PlayerLifeState.Alive || a.Action == PlayerAction.Dash) continue;
+                    for (int j = i + 1; j < _players.Count; j++)
+                    {
+                        var b = _players[j];
+                        if (b.State != PlayerLifeState.Alive || b.Action == PlayerAction.Dash) continue;
+                        if (Mathf.Abs(a.Position.y - b.Position.y) > a.Tuning.bodyHeight) continue;
+                        float dx = b.Position.x - a.Position.x, dz = b.Position.z - a.Position.z;
+                        float minDistance = a.Tuning.bodyRadius + b.Tuning.bodyRadius;
+                        float sqr = dx * dx + dz * dz;
+                        if (sqr >= minDistance * minDistance || sqr < Epsilon * Epsilon) continue;
+                        float distance = Mathf.Sqrt(sqr);
+                        float push = (minDistance - distance) * 0.5f;
+                        float nx = dx / distance, nz = dz / distance;
+                        a.Nudge(-nx * push, -nz * push);
+                        b.Nudge(nx * push, nz * push);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Line of sight for melee: samples the segment attacker to target at torso height (from a step above the feet to 60% of
+        /// the body). A wall, a cover or a mound side on the segment cuts it; low blocks the player can step over do not.
+        /// </summary>
+        bool HasLineOfSight(PlayerSimulation from, PlayerSimulation to)
+        {
+            var terrain = Terrain;
+            if (terrain == null) return true;
+            float dx = to.Position.x - from.Position.x, dz = to.Position.z - from.Position.z;
+            float length = Mathf.Sqrt(dx * dx + dz * dz);
+            int n = Mathf.CeilToInt(length / LineOfSightSpacing);
+            float bottom = from.Tuning.stepHeight + TerrainCollision.StepSlack;
+            float top = Mathf.Max(bottom + 0.1f, from.Tuning.bodyHeight * 0.6f);
+            for (int i = 1; i < n; i++)
+            {
+                float k = (float)i / n;
+                if (SolidAt(terrain, from.Position.x + dx * k, from.Position.z + dz * k, from.Position.y, bottom, top)) return false;
+            }
+            return true;
+        }
+
         void ResolveStrikes()
         {
             for (int a = 0; a < _players.Count; a++)
@@ -493,6 +550,7 @@ namespace CanapRena.Gameplay
                     float distance = offset.magnitude;
                     if (distance > range + target.Tuning.bodyRadius) continue;
                     if (distance > Epsilon && Vector3.Angle(attacker.ActionDirection, offset) > halfArc) continue;
+                    if (!HasLineOfSight(attacker, target)) continue;
                     var hit = new HitInfo
                     {
                         AttackerId = attacker.Id, SubjectId = attacker.CurrentStrikeId, Tags = tags, Generation = 0,

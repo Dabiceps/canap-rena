@@ -5,6 +5,7 @@
         "CanapRena.Core",
         "CanapRena.Gameplay",
         "CanapRena.Level",
+        "CanapRena.UI",
         "Unity.InputSystem"
     ],
     "includePlatforms": [],

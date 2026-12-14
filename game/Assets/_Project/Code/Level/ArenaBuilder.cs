@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CanapRena.Core;
 using UnityEngine;
 
@@ -5,11 +6,43 @@ namespace CanapRena.Level
 {
     /// <summary>
     /// Builds a map as unit cubes with colliders, plus one empty "Spawn_slot" transform per spawn. Minimal:
-    /// destructible covers are built as fixed blocks, no materials (default ones), one GameObject per block.
+    /// destructible covers are built as fixed blocks, one GameObject per block, one shared runtime material per block type.
     /// </summary>
     public static class ArenaBuilder
     {
         const float RampThickness = 0.1f;
+
+        // Sober tints, none close to the player palette (red / blue / yellow / green).
+        static readonly Dictionary<string, Color> BlockColors = new Dictionary<string, Color>
+        {
+            { "Floor", new Color32(0x8E, 0x8A, 0x82, 0xFF) },
+            { "Mound", new Color32(0xB0, 0xAA, 0x9E, 0xFF) },
+            { "Wall", new Color32(0x4A, 0x44, 0x58, 0xFF) },
+            { "WallBounce", new Color32(0x3F, 0x7F, 0x86, 0xFF) },
+            { "Cover", new Color32(0x9A, 0x7B, 0x5B, 0xFF) },
+            { "CoverDestructible", new Color32(0xC9, 0xA9, 0x9A, 0xFF) },
+            { "Ramp", new Color32(0x6F, 0x6A, 0x62, 0xFF) },
+        };
+        static readonly Dictionary<string, Material> BlockMaterials = new Dictionary<string, Material>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetMaterials() => BlockMaterials.Clear();
+
+        static void Paint(GameObject go, string key)
+        {
+            var r = go.GetComponent<Renderer>();
+            if (r == null || !BlockColors.TryGetValue(key, out var color)) return;
+            if (!BlockMaterials.TryGetValue(key, out var m) || m == null)
+            {
+                var lit = Shader.Find("Universal Render Pipeline/Lit"); // the primitive default material is the built-in Standard shader, stripped from URP builds
+                m = lit != null ? new Material(lit) : new Material(r.sharedMaterial);
+                m.name = "Block_" + key;
+                m.color = color;
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
+                BlockMaterials[key] = m;
+            }
+            r.sharedMaterial = m;
+        }
 
         public sealed class Result
         {
@@ -45,7 +78,26 @@ namespace CanapRena.Level
         }
 
         /// <summary>The built blocks under an arena root (inactive ones included). Call once, then pass to <see cref="Sync"/>.</summary>
-        public static ArenaBlock[] CollectBlocks(Transform root) => root.GetComponentsInChildren<ArenaBlock>(true);
+        public static ArenaBlock[] CollectBlocks(Transform root)
+        {
+            var blocks = root.GetComponentsInChildren<ArenaBlock>(true);
+            // An arena baked into a scene was built before the block materials existed: (re)paint it by block type at load.
+            for (int i = 0; i < blocks.Length; i++)
+            {
+                var b = blocks[i];
+                string key;
+                switch (b.Kind)
+                {
+                    case CellKind.Floor: key = b.transform.localPosition.y > -0.01f ? "Mound" : "Floor"; break;
+                    case CellKind.Wall: key = b.Bounces ? "WallBounce" : "Wall"; break;
+                    case CellKind.Cover: key = b.Destructible ? "CoverDestructible" : "Cover"; break;
+                    case CellKind.Ramp: key = "Ramp"; break;
+                    default: continue;
+                }
+                Paint(b.gameObject, key);
+            }
+            return blocks;
+        }
 
         /// <summary>
         /// Shows only what the terrain still has: a void cell (collapsed ring) hides its whole column, a removed
@@ -109,6 +161,11 @@ namespace CanapRena.Level
             tag.Z = z;
             tag.Destructible = name != "Floor" && cell.Destructible;
             tag.Bounces = name != "Floor" && cell.Bounces;
+
+            string key = name;
+            if (name == "Floor") key = localPos.y > -0.01f ? "Mound" : "Floor";
+            else if (name == "Wall" && cell.Bounces) key = "WallBounce";
+            Paint(go, key);
         }
     }
 }
