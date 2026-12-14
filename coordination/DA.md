@@ -1,0 +1,111 @@
+# Passe DA (2026-12-14) : se mettre d'accord sur la direction artistique
+
+Source : dernière ligne de `DECISIONS.md` (maquettes UI v1 refusées, pictos de sorts gardés, DA fantasy animée et colorée, validée par le client AVANT toute production artistique). Règles de coût : `PROMPTS.md`, `COUTS.md`. Cette passe ne touche ni le code ni Unity.
+
+---
+
+## Décisions (à respecter par tous les briefs)
+
+- **Nature des livrables** : des pages HTML autonomes (SVG et CSS inline, polices système, aucune image externe, aucune génération d'image). Les agents **dessinent en SVG** : c'est un **support de discussion**, pas un rendu final ni un asset de jeu. Chaque page le dit en une ligne en haut (« croquis SVG pour choisir une direction, pas le rendu final »). Ne pas chercher le réalisme : formes simples, aplats, dégradés doux, contours doux.
+- **Règle absolue d'originalité** : inspiration de TON seulement (rondeurs, couleurs saturées, aplats peints, contours doux, humour, persos attachants). **Aucune reprise** de personnages, races, logos, noms, formes d'interface ou éléments reconnaissables de Dofus, Waven ou d'un autre jeu. Ne pas nommer ces jeux dans les pages livrées ni dans les noms de pistes. Tout est original.
+- **Contraintes de jeu** (rappel, non négociables) : 4 joueurs capsule/chibi jouables en rouge, bleu, jaune, vert ; vue isométrique de loin, sur télé de canapé ; lisible aux daltoniens (forme + initiale, jamais la couleur seule) ; arène en blocs (sol, mur, couvert destructible) ; éléments feu, glace, foudre.
+- **Contrat commun : 3 pistes figées ici** (noms, palettes, couleurs de joueur). Les trois agents travaillent en parallèle dessus. Un agent n'invente ni ne renomme une piste ; il peut ajouter 2 ou 3 teintes dérivées s'il les liste.
+
+### Piste A : « Conte lumineux » (pastel vif, doux, drôle)
+Intention : un livre d'images un matin d'été ; tout est rond, chaud, sans menace.
+Palette : fond ciel `#FFF3D6`, vert prairie `#7BD389`, menthe `#6EC6B8`, rose `#FF8FA3`, or doux `#FFC857`, ombre `#5B4B8A`, encre `#3B2A4F`.
+Joueurs : rouge `#F0525F`, bleu `#3D8BFF`, jaune `#FFC72E`, vert `#3FBF6A`.
+Éléments : feu `#FF7A3D`, glace `#8FE3FF`, foudre `#FFE45C`.
+
+### Piste B : « Aventure dorée » (terre, or, bois, aventure)
+Intention : une carte au trésor peinte ; pierre chaude, bois, or, héroïsme joyeux.
+Palette : sable `#F4E2B8`, or `#E8B04A`, terre cuite `#C4692F`, brun `#7A4A2B`, vert mousse `#3F7D58`, ciel `#FFF0C9`, encre `#2E1F14`.
+Joueurs : rouge `#D8402F`, bleu `#2F6FD0`, jaune `#F2B705`, vert `#4E9A3C`.
+Éléments : feu `#FF6A1F`, glace `#6FD0F0`, foudre `#FFD21F`.
+
+### Piste C : « Magie nocturne » (nuit, lueurs, cristaux)
+Intention : une arène éclairée par la magie ; fonds profonds, couleurs qui brillent, mystère amical.
+Palette : nuit `#1E1B4B`, indigo `#3A3585`, violet `#7C5CFF`, turquoise `#29D3C4`, rose lueur `#FF6FB5`, or `#FFD76B`, encre `#0F0D2A`.
+Joueurs : rouge `#FF4D6D`, bleu `#4DA3FF`, jaune `#FFD43B`, vert `#3DDC97`.
+Éléments : feu `#FF8A3D`, glace `#7FF0FF`, foudre `#F6FF5C`.
+
+### Noms provisoires des 4 persos (à garder identiques dans les 3 livrables)
+Rouge « Braise » (initiale B, silhouette à crête), bleu « Onde » (O, capuche à pointe), jaune « Étincelle » (E, grandes oreilles rondes), vert « Mousse » (M, chapeau à large bord). Une forme de tête ou de couvre-chef distincte par perso, lisible en silhouette noire.
+
+### Picto de sorts de v1
+Le client les aime. Ils sont dans `docs/ux/maquettes-ui-v1.html` : le ui-artist les repère (Grep ciblé sur les cartes d'augmentation), les reprend tels quels (même motif), et ne les redessine pas ; seul le cadre et la couleur d'aplat peuvent changer pour coller à la piste.
+
+---
+
+## Ordre et parallélisme
+
+Les trois agents partent ensemble (contrat ci-dessus). Aucun ne lit le travail des autres ; le boss compare les trois pages.
+- concept-artist : `docs/art/da-v1.html`
+- vfx-artist : `docs/art/vfx-v1.html`
+- ui-artist : `docs/ux/maquettes-ui-v2.html`
+
+Modèle Sonnet, effort medium, **15 min max chacun**, un seul propriétaire par fichier. Pas de reviewer, pas de lead dev, pas d'Unity, pas de commit. Si une piste n'est pas terminée à 15 min : on livre A et B complètes, C en moitié (voir « ce qu'on coupe »).
+
+---
+
+## Brief concept-artist : planche DA `docs/art/da-v1.html`
+
+Objectif : permettre au client de choisir une direction artistique. Une page, 3 sections (pistes A, B, C du contrat ci-dessus) à comparer côte à côte ou l'une sous l'autre.
+Lis : cette section de `coordination/DA.md` (Décisions) ; `GDD.md` seulement par grep « arène », « bloc », « capsule » si tu hésites sur les blocs ; rien d'autre.
+Pour chaque piste :
+1. Palette : pastilles avec codes (reprendre celles du contrat, ajouter au plus 3 teintes dérivées).
+2. 4 persos capsule/chibi (Braise, Onde, Étincelle, Mousse) : silhouettes distinctes en vue 3/4 de face, et la même ligne en **silhouette noire à petite taille** (80 px) pour prouver la lisibilité de loin ; proportions (tête grosse, corps capsule, épée ou bâton), une ligne d'humour par perso.
+3. Arène en vue iso : sol, mur, couvert destructible (intact et fissuré), un coin d'arène avec 2 persos.
+4. Une ligne d'intention + 3 mots-clés « oui » et 3 « non » (rondeur, aplats, pas de contour dur, etc.).
+Critère d'arrêt : la page s'ouvre seule sans erreur, 3 pistes × 4 sections ; la mention « croquis SVG » en en-tête ; aucune ressource externe (grep `http` : zéro `src=`/`href=` externes) ; aucun nom de jeu tiers.
+Coupe si ça déborde : les fissures du couvert, puis la piste C (garder la palette et les 4 persos), jamais les silhouettes.
+
+## Brief vfx-artist : planche `docs/art/vfx-v1.html`
+
+Objectif : montrer le langage VFX de chaque piste sur l'exemple de sorts, pour juger le juice avant de coder.
+Lis : `docs/vfx/REFERENCES.md` section « Vues le 2026-12-14 » entrée 3 (les 8 couches) ; cette section de DA.md (couleurs d'éléments) ; rien d'autre.
+Pour chaque piste (A, B, C) et pour **3 sorts + 1 coup d'épée** : projectile de base (neutre, couleur du joueur), explosion (feu), gel (glace), coup d'épée (arc de lame, couleur du joueur) : une **bande de vignettes SVG séquencées** (6 à 8 vignettes) qui suit les couches charge, cœur, traînée, impact, réaction, après-coup, chiffres ; la couche **son** est une ligne de texte sous la bande (mot onomatopée + caractère : sec, rond, cristallin). Ajouter une vignette « foudre » seulement si le temps le permet. Couleurs d'éléments du contrat, la couleur du joueur reste lisible dans chaque effet.
+Style par piste : formes rondes et paillettes (A), éclats et étincelles chaudes, poussière dorée (B), halos lumineux et particules brillantes (C). Pas d'animation obligatoire ; une petite animation CSS d'une vignette est un bonus.
+Critère d'arrêt : 3 pistes × 4 bandes, chaque bande étiquetée par ses couches, légende des couleurs par élément ; mention « croquis SVG » ; zéro ressource externe ; aucun nom de jeu tiers.
+Coupe si ça déborde : les bonus d'animation, puis le gel de la piste C ; jamais la bande du projectile de base (c'est la référence).
+
+## Brief ui-artist : maquettes `docs/ux/maquettes-ui-v2.html`
+
+Objectif : montrer comment le HUD et le choix d'augmentation se vivent dans chaque DA. Deux écrans seulement par piste (6 écrans en tout), 1280 x 720, sur le modèle de page de v1.
+Lis : `docs/ux/maquettes-ui-v1.html` (une seule fois, Grep ciblé pour les cartes d'augmentation et leurs pictos, Read de ~120 lignes autour ; ne pas lire le reste) ; cette section de DA.md ; rien d'autre.
+Écrans : (1) HUD de match : 4 joueurs (barres de vie, nom, victoires, initiale + forme), minuteur, couronne ; (2) choix d'augmentation : 3 cartes avec **les pictos de v1 réutilisés**, cadres de rareté argent / or / prismatique (le prismatique se distingue par la forme et le motif, pas la couleur seule), un malus, un curseur par joueur.
+Contraintes : taille de texte lisible sur télé à 3 m (corps 28 px et plus sur 1280, titres plus gros) ; daltoniens : chaque joueur a **forme + initiale** (Braise B, Onde O, Étincelle E, Mousse M) ; couleurs de joueur et palette du contrat ; formes d'interface originales, pas de calque d'un autre jeu.
+Critère d'arrêt : 3 pistes × 2 écrans ; un cadre de rareté lisible en niveaux de gris (à vérifier avec `filter:grayscale(1)` en CSS sur un exemple) ; mention « maquette, pas le rendu final » ; zéro ressource externe ; aucun nom de jeu tiers.
+Coupe si ça déborde : l'exemple en niveaux de gris, puis l'écran de choix de la piste C ; jamais le HUD des trois pistes.
+
+---
+
+## Contrôle par le boss (pas d'agent)
+
+- Ouvrir les trois pages (aperçu navigateur) et en faire une capture par piste et par page ; vérifier à l'œil : les 4 silhouettes se distinguent en noir à petite taille, les cadres de rareté se distinguent en gris, rien ne ressemble à un jeu tiers.
+- `grep -E "https?://|src=" ` sur les 3 fichiers : zéro ressource externe.
+- Envoyer les captures au client en images, avec la ligne « croquis SVG, pas le rendu final », et demander : A, B, C, ou un mélange (ex. persos de A et arène de B) ; puis noter sa réponse dans `DECISIONS.md`. Aucune production artistique (persos 3D, VFX en jeu, UI finale) avant cette réponse.
+
+## Coût de la passe DA (estimation, tous les agents comptés)
+
+| Agent | Modèle | Tokens estimés |
+|---|---|---|
+| producteur (ce document) | Sonnet | ~40 000 |
+| concept-artist | Sonnet medium | 90 000 à 140 000 (une page SVG de 3 pistes, grosse sortie) |
+| vfx-artist | Sonnet medium | 90 000 à 140 000 (12 bandes de vignettes) |
+| ui-artist | Sonnet medium | 90 000 à 140 000 (6 écrans, relecture ciblée de v1) |
+
+Total : 3 agents neufs hors producteur, environ 270 000 à 420 000 tokens ; zéro Opus ; zéro passe Unity ; temps mur ~15 min en parallèle. Aucun agent au-delà de 15 min : aucun feu vert requis.
+
+Alternatives moins chères :
+1. Deux pistes au lieu de trois (A et C, les plus éloignées) : environ -100 000 ; moins de choix pour le client, à n'envisager que si le temps presse.
+2. Concept-artist seul d'abord (planche DA), puis VFX et UI sur la piste retenue : environ -200 000 ; plus lent d'un aller-retour client, mais moins de gâchis si deux pistes sur trois tombent. Meilleure option si on veut économiser.
+3. Le boss assemble les captures sans agent de revue : déjà prévu (aucun reviewer).
+
+Ce qu'on coupe si ça déborde : voir chaque brief ; au global, d'abord la piste C du vfx-artist et du ui-artist, ensuite les bonus. Jamais : le contrat des pistes, les silhouettes, le HUD, la bande du projectile de base.
+
+Risques : (1) SVG dessiné par un modèle : persos maladroits, à dire au client (« c'est un croquis ») ; (2) trois agents parallèles qui s'écartent du contrat : le boss compare les palettes à l'œil, correction par un SendMessage de 3 lignes ; (3) dérive vers un style trop proche d'un jeu existant : critère d'arrêt et contrôle du boss.
+
+### À noter pour le client (hors passe)
+- La vraie production (persos 3D, VFX en jeu, UI Toolkit) ne démarre qu'après son choix ; une passe de production sera à chiffrer alors.
+- Si les croquis SVG ne suffisent pas à trancher, un outil de génération d'images externe serait nécessaire (choix du client).
