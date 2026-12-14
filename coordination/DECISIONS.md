@@ -32,3 +32,4 @@
 | 2026-12-14 | Client | Offre : 3 cartes par round (remplace le plafond de 4). Le bonus de carte du premier éliminé et de la prime est donc à remplacer (proposition à faire au client) | Réponse « 3 cartes par round » |
 | 2026-12-14 | Client | Porteur qui regagne : on garde un vote par round gagné pour l'instant, à revoir en playtest | « À voir » |
 | 2026-12-14 | Client | Patate chaude : pas de réponse, la règle provisoire reste | — |
+| 2026-12-14 | Client | Bonus du premier éliminé et de la prime : tiré au hasard (à graine) entre 3 bonus : une 4e carte (seule exception aux 3 cartes), une relance gratuite pour ce round, une rareté de mieux sur une des cartes (argent → or, or → prismatique). À juger en playtest | « On peut faire aléatoire entre les trois » |
