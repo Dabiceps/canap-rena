@@ -42,3 +42,5 @@ Arrêt : liste complète. Rapport : 5 lignes.
 ```
 
 15. **Structure du code : Graphify d'abord** (repository_id `Dabiceps/canap-rena`). Pour savoir où X est défini, qui appelle Y, l'impact d'un changement ou les tests liés : `graphify_find`, `query_graph` (skeleton=true), `graphify_callers`, `graphify_impact`, `graphify_tests_for`, puis Read ciblé sur ce qu'ils désignent. Si le `commitSha` du résultat égale le HEAD, on ne revérifie pas par grep. Grep reste pour les chaînes littérales et les fichiers non indexés (assets YAML, docs).
+
+16. **Pas de build pour le client** (demande du client, 2026-12-14). Il teste dans Unity (voir `docs/TESTER.md`). Plus de build dans `game/Builds/`. Un build sert seulement à une capture de contrôle : il se fait dans la copie du scratchpad et il est supprimé juste après. Si la passe n'a pas besoin de capture, on n'en fait pas (tests EditMode seulement).
