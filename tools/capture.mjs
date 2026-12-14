@@ -39,7 +39,7 @@ function killTree(pid) {
   spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
 }
 
-const game = spawn(opt.exe, ['-mute', '-demo', '-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720'], { stdio: 'ignore' });
+const game = spawn(opt.exe, ['-mute', '-demo', '-force-d3d11', '-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720'], { stdio: 'ignore' });
 let exitCode = 0;
 // Never leave the exe running: kill it on any exit path, including Ctrl+C.
 const cleanup = () => { if (game.pid && game.exitCode === null) killTree(game.pid); };
