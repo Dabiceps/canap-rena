@@ -133,6 +133,7 @@ namespace CanapRena.Gameplay
             for (int i = 0; i < _zones.Length; i++) _zones[i].Active = false;
             for (int i = 0; i < _dashTrails.Count; i++) _dashTrails[i] = default;
             _zoneDamage.Clear();
+            ClearRecasts(-1);
             _zoneTimer = 0f;
         }
 
@@ -148,6 +149,7 @@ namespace CanapRena.Gameplay
         public void Step(float dt)
         {
             _unhandledSpawns.Clear();
+            StepRecasts(dt);
             for (int i = 0; i < _players.Count; i++)
             {
                 _players[i].Step(_commands[i], dt);
@@ -193,6 +195,12 @@ namespace CanapRena.Gameplay
                 SubjectTags = hit.Tags, SubjectId = hit.SubjectId, TargetId = target.Id, Generation = hit.Generation,
                 Position = target.Position, Direction = hit.Direction, Amount = hit.Damage,
             });
+            if (attacker != null && attacker != target && target.Health > 0f) // a killing blow throws nothing back (review J2-3 point 3)
+                target.Loadout.Dispatch(TriggerKind.OnHurt, new TriggerArgs
+                {
+                    SubjectTags = hit.Tags, SubjectId = hit.SubjectId, TargetId = attacker.Id, Generation = hit.Generation,
+                    Position = target.Position, Direction = hit.Direction, Amount = hit.Damage,
+                });
             if (target.Health <= 0f && target.State == PlayerLifeState.Alive) target.Die(DeathCause.Health, attackerId, hit.Tags);
             return true;
         }
@@ -202,6 +210,84 @@ namespace CanapRena.Gameplay
 
         /// <summary>IPlayerControlWorld: damage to self (MAL_HOTPOTATO).</summary>
         public void DamageSelf(int playerId, float amount, AugTag tags) => GetPlayer(playerId)?.DamageSelf(amount, tags);
+
+        /// <summary>IPlayerControlWorld: heal capped at max health (AUG_DEF_VAMP).</summary>
+        public void HealSelf(int playerId, float amount) => GetPlayer(playerId)?.Heal(amount);
+
+        /// <summary>IPlayerControlWorld: damage thrown back at the attacker (AUG_DEF_THORNS). Straight to ReceiveHit: no OnHit, no OnHurt, so two reflecting players never loop.</summary>
+        public void ReflectDamage(int defenderId, int attackerId, float amount, float knockback, AugTag tags)
+        {
+            var defender = GetPlayer(defenderId);
+            var attacker = GetPlayer(attackerId);
+            if (defender == null || attacker == null || defender == attacker || attacker.IsRemoved || defender.State != PlayerLifeState.Alive || amount <= 0f) return;
+            Vector3 offset = PlayerSimulation.Planar(attacker.Position - defender.Position);
+            var hit = new HitInfo
+            {
+                AttackerId = defenderId, SubjectId = defenderId, Tags = tags, Generation = 0, Damage = amount, Knockback = knockback,
+                Direction = offset.sqrMagnitude > Epsilon * Epsilon ? offset.normalized : -defender.Facing,
+            };
+            if (!attacker.ReceiveHit(hit)) return;
+            Emit(new GameplayEvent(GameplayEventKind.Hit, defenderId, attackerId, defenderId, tags, attacker.Position, hit.Direction, amount));
+            if (attacker.Health <= 0f && attacker.State == PlayerLifeState.Alive) attacker.Die(DeathCause.Health, defenderId, tags);
+        }
+
+        /// <summary>IPlayerControlWorld: strikes chained by the player (AUG_MELEE_THIRD).</summary>
+        public int GetStrikeChain(int playerId) => GetPlayer(playerId)?.StrikeChain ?? 0;
+
+        // ---- Spell recast queue (AUG_PRISM_ECHO) ----
+
+        struct Recast
+        {
+            public bool Active;
+            public int OwnerId;
+            public float TimeLeft;
+            public Vector3 Direction;
+            public AugTag Tags;
+            public float Damage, Speed, Radius, Knockback, Range;
+        }
+
+        const int MaxRecasts = 16;
+        readonly Recast[] _recasts = new Recast[MaxRecasts];
+
+        /// <summary>IPlayerControlWorld: the base spell flies again after a delay, from the owner's position at that moment, generation 1 (queue full: dropped).</summary>
+        public void RecastSpell(int playerId, int sourceProjectileId, float delaySeconds, float damageFactor)
+        {
+            var owner = GetPlayer(playerId);
+            var source = FindProjectile(sourceProjectileId);
+            if (owner == null || owner.IsRemoved || source == null || delaySeconds <= 0f || damageFactor <= 0f) return;
+            for (int i = 0; i < MaxRecasts; i++)
+            {
+                if (_recasts[i].Active) continue;
+                _recasts[i] = new Recast
+                {
+                    Active = true, OwnerId = playerId, TimeLeft = delaySeconds, Direction = source.Direction, Tags = source.Tags,
+                    Damage = source.Damage * damageFactor, Speed = source.Speed, Radius = source.Radius, Knockback = source.Knockback, Range = source.InitialRange,
+                };
+                return;
+            }
+        }
+
+        /// <summary>Forgets the queued recasts of a player (death) or of everyone (-1: round end).</summary>
+        internal void ClearRecasts(int ownerId)
+        {
+            for (int i = 0; i < MaxRecasts; i++) if (ownerId < 0 || _recasts[i].OwnerId == ownerId) _recasts[i].Active = false;
+        }
+
+        void StepRecasts(float dt)
+        {
+            for (int i = 0; i < MaxRecasts; i++)
+            {
+                if (!_recasts[i].Active) continue;
+                _recasts[i].TimeLeft -= dt;
+                if (_recasts[i].TimeLeft > Epsilon) continue;
+                var r = _recasts[i];
+                _recasts[i].Active = false;
+                var owner = GetPlayer(r.OwnerId);
+                if (owner == null || owner.IsRemoved || owner.State != PlayerLifeState.Alive) continue;
+                var echo = CreateProjectile(owner.Id, owner.Position, r.Direction, r.Tags, 1, r.Damage, r.Speed, r.Radius, r.Knockback, r.Range);
+                echo.CastPending = true;
+            }
+        }
 
         /// <summary>
         /// IPlayerControlWorld: one base spell out of everyN leaves with an angle error (MAL_WOBBLY). The angle comes from
@@ -288,9 +374,60 @@ namespace CanapRena.Gameplay
                 RemainingDistance = range,
                 BouncesLeft = stats != null ? Mathf.Max(0, Mathf.RoundToInt(stats.Get(StatIds.Bounces, tags))) : 0,
                 BounceDamageFalloff = stats != null ? Mathf.Clamp01(stats.Get(StatIds.BounceDamageFalloff, tags)) : 0f,
+                InitialRange = range,
             };
+            if (stats != null)
+            {
+                p.PierceLeft = Mathf.Max(0, Mathf.RoundToInt(stats.Get(StatIds.Pierce, tags)));
+                p.SeekTurnRate = Mathf.Max(0f, stats.Get(StatIds.SeekTurnRate, tags));
+                p.SeekCone = Mathf.Clamp(stats.Get(StatIds.SeekCone, tags), 0f, 180f);
+                p.BoomerangReturn = stats.Get(StatIds.BoomerangReturn, tags) > 0.5f;
+                float factor = stats.Get(StatIds.BoomerangReturnDamage, tags);
+                p.ReturnDamageFactor = factor > 0f ? factor : DefaultReturnDamageFactor;
+                if (p.PierceLeft > 0 || p.BoomerangReturn) p.HitIds = new List<int>(4);
+            }
             _pendingProjectiles.Add(p);
             return p;
+        }
+
+        const float DefaultReturnDamageFactor = 0.7f;
+
+        /// <summary>Turns the projectile toward the nearest living enemy inside its cone (AUG_PROJ_SEEK). Never its owner, never a target it already hit.</summary>
+        void ApplySeek(ProjectileState p, float dt)
+        {
+            float cosCone = Mathf.Cos(p.SeekCone * Mathf.Deg2Rad);
+            Vector3 forward = PlayerSimulation.Planar(p.Direction);
+            if (forward.sqrMagnitude < Epsilon) return;
+            forward.Normalize();
+            float bestSqr = float.MaxValue;
+            Vector3 best = Vector3.zero;
+            bool found = false;
+            for (int t = 0; t < _players.Count; t++)
+            {
+                var target = _players[t];
+                if (target.Id == p.OwnerId || target.Id == p.IgnoreTargetId || target.State != PlayerLifeState.Alive || p.HasHit(target.Id)) continue;
+                Vector3 to = PlayerSimulation.Planar(target.Position - p.Position);
+                float sqr = to.sqrMagnitude;
+                if (sqr < Epsilon || sqr >= bestSqr) continue;
+                if (Vector3.Dot(forward, to) < cosCone * Mathf.Sqrt(sqr)) continue;
+                bestSqr = sqr;
+                best = to;
+                found = true;
+            }
+            if (!found) return;
+            p.Direction = Vector3.RotateTowards(forward, best / Mathf.Sqrt(bestSqr), p.SeekTurnRate * Mathf.Deg2Rad * dt, 0f).normalized;
+        }
+
+        /// <summary>Return leg of a boomerang: aims at the owner's current position. False when the projectile is over (arrived, or the owner is gone).</summary>
+        bool SteerToOwner(ProjectileState p)
+        {
+            var owner = GetPlayer(p.OwnerId);
+            if (owner == null || owner.IsRemoved || owner.State != PlayerLifeState.Alive) return false;
+            Vector3 to = PlayerSimulation.Planar(owner.Position - p.Position);
+            float distance = to.magnitude;
+            if (distance <= owner.HitRadius + p.Radius) return false;
+            p.Direction = to / distance;
+            return true;
         }
 
         ProjectileState FindProjectile(int id)
@@ -589,6 +726,7 @@ namespace CanapRena.Gameplay
                 for (int t = 0; t < _players.Count; t++)
                 {
                     var target = _players[t];
+                    if (attacker.State != PlayerLifeState.Alive) break; // killed by a reflect earlier in this strike
                     if (target == attacker || target.State != PlayerLifeState.Alive || attacker.HasStrikeHit(target.Id)) continue;
                     Vector3 offset = PlayerSimulation.Planar(target.Position - attacker.Position);
                     float distance = offset.magnitude;
@@ -614,6 +752,11 @@ namespace CanapRena.Gameplay
                 var p = _projectiles[i];
                 if (!p.Alive) continue;
                 ApplyMagnets(p, dt);
+                if (p.Returning)
+                {
+                    if (!SteerToOwner(p)) { p.Alive = false; continue; }
+                }
+                else if (p.SeekTurnRate > 0f && p.SeekCone > 0f) ApplySeek(p, dt);
                 float travel = Mathf.Min(p.Speed * dt, p.RemainingDistance);
                 // A wall, cover or hillside on the path cuts the travel: targets beyond it cannot be reached this step.
                 bool bounces = false;
@@ -630,7 +773,7 @@ namespace CanapRena.Gameplay
                 for (int t = 0; t < _players.Count; t++)
                 {
                     var target = _players[t];
-                    if (target.Id == p.OwnerId || target.Id == p.IgnoreTargetId || target.State != PlayerLifeState.Alive) continue;
+                    if (target.Id == p.OwnerId || target.Id == p.IgnoreTargetId || target.State != PlayerLifeState.Alive || p.HasHit(target.Id)) continue;
                     Vector3 toTarget = PlayerSimulation.Planar(target.Position - start);
                     float along = stepSqr > Epsilon * Epsilon ? Mathf.Clamp01(Vector3.Dot(toTarget, planarStep) / stepSqr) : 0f;
                     float reach = p.Radius + target.HitRadius;
@@ -657,6 +800,8 @@ namespace CanapRena.Gameplay
                     // An invulnerable (dashing) target lets the projectile through, to the next one on the path.
                     if (ApplyHit(GetPlayer(p.OwnerId), target, hit))
                     {
+                        p.HitIds?.Add(target.Id);
+                        if (p.PierceLeft > 0) { p.PierceLeft--; continue; }
                         p.Alive = false;
                         hitTargetId = target.Id;
                         break;
@@ -674,11 +819,23 @@ namespace CanapRena.Gameplay
                         p.BouncesLeft--;
                         p.Damage *= 1f - p.BounceDamageFalloff;
                         p.Direction = impactDirection.normalized;
+                        DispatchBounce(p);
                     }
                     else p.Alive = false;
                 }
                 if (p.Trail.Active) DropSegments(start, p.Position, ref p.TrailCarry, in p.Trail);
-                if (p.Alive && p.RemainingDistance <= 0f) p.Alive = false;
+                if (p.Alive && p.RemainingDistance <= 0f)
+                {
+                    if (p.BoomerangReturn && !p.Returning)
+                    {
+                        // End of range: turn around for a fresh pass at reduced damage; every target can be hit once more.
+                        p.Returning = true;
+                        p.Damage *= p.ReturnDamageFactor;
+                        p.RemainingDistance = Mathf.Max(1f, p.InitialRange) * 2f;
+                        p.HitIds?.Clear();
+                    }
+                    else p.Alive = false;
+                }
                 if (!p.Alive) DispatchImpact(p, impactDirection, hitTargetId);
             }
             _projectiles.RemoveAll(IsDead);
@@ -769,6 +926,17 @@ namespace CanapRena.Gameplay
             }
             else { flipX = true; flipZ = true; }
             return new Vector3(flipX ? -d.x : d.x, d.y, flipZ ? -d.z : d.z);
+        }
+
+        void DispatchBounce(ProjectileState p)
+        {
+            var owner = GetPlayer(p.OwnerId);
+            if (owner == null || owner.IsRemoved) return;
+            owner.Loadout.Dispatch(TriggerKind.OnBounce, new TriggerArgs
+            {
+                SubjectTags = p.Tags, SubjectId = p.Id, TargetId = -1, Generation = p.Generation,
+                Position = p.Position, Direction = p.Direction, Amount = p.Damage,
+            });
         }
 
         void DispatchImpact(ProjectileState p, Vector3 direction, int hitTargetId)

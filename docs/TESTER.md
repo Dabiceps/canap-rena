@@ -45,6 +45,35 @@ Compte à rebours, puis le round. Au bout de 50 s, c'est la mort subite : l'arè
 6. **Gel pendant un dash** : si un joueur gelé est en plein dash, le dash s'arrête net (et son invulnérabilité aussi). À revoir en playtest.
 7. **Provisoire, à confirmer** : la prime garde sa relance permanente en plus du bonus au hasard ; le repli de rareté (rareté vide) reste propre à chaque joueur.
 
+## Augmentations 11 à 25 (J2 passe 3)
+15 augmentations et 2 fusions de plus (25 augmentations au total hors malus). Le choix est **provisoire** (à valider ou remplacer).
+
+**Forcer une augmentation (outil de test)** : dans `IlotTest`, sélectionne l'objet qui porte `MatchHost`, remplis la liste **Debug Give** dans l'inspecteur (une ligne par id, ex. `AUG_PRISM_NOVA`), puis Play. Tous les joueurs reçoivent ces augmentations au niveau 1 au début du match. Un id inconnu donne un avertissement jaune dans la Console (« give: unknown augmentation »), rien ne plante. En build ou en ligne de commande : `-give AUG_PRISM_NOVA,FUS_PINBALL`. Les fusions se donnent directement par ce moyen ; en jeu normal, elles n'apparaissent qu'avec leurs deux parents. Vide la liste pour revenir au jeu normal.
+
+| Id | Quoi regarder |
+|---|---|
+| `AUG_STAT_TURBO` Turbo | Tu cours visiblement plus vite (+12 %, +6 % par niveau). |
+| `AUG_DEF_HEART` Gros cœur | PV max +25 (jauge plus longue, 125 PV). La taille du perso ne change pas (hors passe). |
+| `AUG_MELEE_ARC` Grand arc | La frappe touche sur 200° et plus loin (+30 %) : un adversaire sur le côté ou un peu derrière est touché. |
+| `AUG_PROJ_BIG` Gros calibre | Le sort est plus gros, fait +25 % de dégâts, mais vole 20 % moins vite. |
+| `AUG_PRISM_TITAN` Titan | +50 PV max, recul subi -40 %, vitesse -12 %. Pas de changement de taille ni de pas qui tremblent (hors passe). |
+| `AUG_PRISM_NOVA` Œil du cyclone | Toutes les 4 s, 8 sorts partent en cercle autour de toi, sans que tu fasses rien. |
+| `AUG_KILL_FIREWORK` Feu d'artifice | Quand tu élimines quelqu'un, 8 projectiles partent de l'endroit où il est tombé. |
+| `AUG_PROJ_PIERCE` Perforant | Le sort traverse le premier joueur et touche le second (une seule fois chacun). Un peu plus rapide. |
+| `AUG_PROJ_SEEK` Tête chercheuse | Le sort s'incurve vers l'ennemi le plus proche dans un cône de 60° devant lui ; il ne vise ni toi ni un joueur mort. |
+| `AUG_PROJ_BOOMERANG` Boomerang | En fin de portée le sort revient vers toi et peut retoucher à 70 % des dégâts. **Sans Perforant**, un tir qui touche à l'aller disparaît à ce moment (décision actée) ; donne aussi `AUG_PROJ_PIERCE` pour voir l'aller-retour complet. |
+| `AUG_DEF_VAMP` Vampire | Quand tu touches, tu récupères 12 % des dégâts en PV (jamais au-dessus du max). |
+| `AUG_DEF_THORNS` Hérisson | Un coup de **mêlée** reçu renvoie 30 % des dégâts et repousse l'attaquant ; un sort ne renvoie rien. Un coup qui te tue ne renvoie rien non plus. |
+| `AUG_DASH_IMPACT` Atterrissage | Petite explosion (2 m, 10 dégâts, sans te toucher) là où le dash se termine. Rien si le dash est coupé par un gel, ni si tu tombes dans le vide. |
+| `AUG_MELEE_THIRD` Troisième temps | Une onde de choc de 2 m (10 dégâts) à la 3e frappe d'un enchaînement (moins de 0,8 s entre deux frappes). Provisoire : elle repart aussi aux 6e, 9e... frappes. |
+| `AUG_PRISM_ECHO` Écho | Chaque sort se relance une fois 0,35 s plus tard, à 60 % des dégâts ; l'écho ne s'écho pas. Rien ne part après la mort ni la fin du round. |
+| `FUS_PINBALL` Flipper | Donne aussi (ou laisse venir) `AUG_PROJ_BOUNCE` et `AUG_PROJ_EXPLODE` : chaque rebond du sort contre un mur bas déclenche une explosion à 60 %, +1 rebond. |
+| `FUS_INFERNO` Comète de feu | Avec Comète (`AUG_PROJ_TRAIL`) et Brasier (`AUG_ELEM_FIRE`) : une cible touchée par la traînée brûle 6 dégâts/s pendant 3 s, en plus de la brûlure de Brasier. **Provisoire** : la valeur est fixe, pas un vrai « x2 » de Brasier. |
+
+Les fusions **s'ajoutent** à leurs parents (ils restent dans ton équipement) : provisoire, le design dit « remplace ».
+**Limites** : pas de VFX ni de son propres à ces augmentations (passe de juice) ; la taille de Gros cœur et de Titan est hors passe ; `UI/AugmentationTexts` ne couvre pas encore ces cartes (textes de `fr.json`).
+**À tester aussi** : une partie normale sans `Debug Give`, pour sentir la variété des offres (le round 6 prismatique a maintenant 3 prismatiques à tirer).
+
 ## Sons
 Placeholders (frappe, touche, dash, sort, mort, explosion, décompte, carte choisie), volume modéré. Ils ne sont là que pour juger le ressenti des coups, pas la musique ni le mixage final.
 

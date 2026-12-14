@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1c0de00000000000000000000000001, type: 3}
+  m_Name: AUG_DEF_VAMP
+  m_EditorClassIdentifier: 
+  id: AUG_DEF_VAMP
+  nameKey: AUG_DEF_VAMP.name
+  descKey: AUG_DEF_VAMP.desc
+  rarity: {fileID: 11400000, guid: b2000000000000000000000000000002, type: 2}
+  family: {fileID: 11400000, guid: c3b00000000000000000000000000001, type: 2}
+  tags: 32768
+  maxLevel: 3
+  values:
+  - entries:
+    - key: fraction
+      value: 0.12
+  - entries:
+    - key: fraction
+      value: 0.17
+  - entries:
+    - key: fraction
+      value: 0.22
+  vfxId: 
+  sfxId: 
+  iconId: icon_aug_def_vamp
+  fusionParents: []
+  effects:
+  - trigger: 1
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1000
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: HealOnHitEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        fractionKey: fraction

@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace CanapRena.Core.Augmentations
 {
@@ -12,6 +13,8 @@ namespace CanapRena.Core.Augmentations
         public string durationKey = "duration";
         public string damageKey = "damage";
         public string radiusKey = "radius";
+        [Tooltip("Optional: when set, damage = the subject's Args.Amount x this value (ex. Flipper: an explosion at 60 % of the rebounding projectile) instead of damageKey.")]
+        public string damageFactorKey;
         public int maxSourceGeneration = 1;
 
         public void Execute(EffectContext context)
@@ -30,7 +33,7 @@ namespace CanapRena.Core.Augmentations
                 Position = context.Args.Position,
                 Direction = context.Args.Direction,
                 Duration = context.GetValue(durationKey),
-                Damage = context.GetValue(damageKey),
+                Damage = string.IsNullOrEmpty(damageFactorKey) ? context.GetValue(damageKey) : context.Args.Amount * context.GetValue(damageFactorKey, 1f),
                 Radius = context.GetValue(radiusKey),
             };
             context.World.Spawn(in request);

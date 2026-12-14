@@ -43,6 +43,8 @@ namespace CanapRena.Match
         [SerializeField] int matchSeed = 20261214;
         [Tooltip("Index in players of the keyboard player who picks draft cards with 1/2/3. -1 = everybody auto.")]
         [SerializeField] int keyboardPlayerIndex = 0;
+        [Tooltip("Test tool: augmentation ids (AUG_..., FUS_...) every player receives at level 1 when the match starts, e.g. AUG_PRISM_NOVA. Empty = normal game. The -give command line argument adds to this list.")]
+        [SerializeField] string[] debugGive = Array.Empty<string>();
 
         // Lobby (not in -demo, not in automated runs with -quitAfter): 4 player slots (scene player + clones, inactive until
         // they join), one device per slot. Stage Lobby -> Launching (slots activated one per frame, so the simulation ids
@@ -326,9 +328,31 @@ namespace CanapRena.Match
             }
             var rings = _map.CollapseRings != null && _map.CollapseRings.Count > 0 ? _map.CollapseRings : null;
             _round.StartMatch(spawns, ids, rings, yaws);
+            GiveDebugAugmentations();
             GameplayWorldHost.Instance.Round = _round;
             _started = true;
             BuildHud();
+        }
+
+        // Test tool (debugGive field, -give argument): unknown id = warning, never an exception.
+        void GiveDebugAugmentations()
+        {
+            var wanted = new List<string>(debugGive ?? Array.Empty<string>());
+            wanted.AddRange(LaunchOptions.Give);
+            if (wanted.Count == 0) return;
+            var registry = AugmentationRegistry.Discover();
+            foreach (string raw in wanted)
+            {
+                string id = raw == null ? string.Empty : raw.Trim();
+                if (!registry.TryGet(id, out var definition))
+                {
+                    Debug.LogWarning($"[MatchHost] give: unknown augmentation '{id}', ignored.", this);
+                    continue;
+                }
+                for (int i = 0; i < players.Length; i++)
+                    if (players[i] != null && players[i].Simulation != null) players[i].Simulation.Loadout.Acquire(definition);
+                Debug.Log($"[MatchHost] give: {id} to {players.Length} player(s).", this);
+            }
         }
 
         void BuildHud()

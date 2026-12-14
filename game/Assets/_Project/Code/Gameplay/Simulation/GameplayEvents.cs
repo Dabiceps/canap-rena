@@ -28,6 +28,8 @@ namespace CanapRena.Gameplay
         StatusLock = 11,
         /// <summary>A forced dash (hiccup) is announced. PlayerId = the player, Amount = seconds before it starts.</summary>
         DashTelegraph = 12,
+        /// <summary>A player was healed (AUG_DEF_VAMP). PlayerId = the player, Amount = health actually gained, Tags = DEF.</summary>
+        Heal = 13,
     }
 
     public enum DeathCause

@@ -12,6 +12,7 @@ namespace CanapRena.Match.Demo
     ///   -captureEvery &lt;s&gt;    seconds between screenshots (default 5)
     ///   -quitAfter &lt;s&gt;       the player quits by itself (exit code 0) after that many seconds
     ///   -suddenDeathStart &lt;s&gt; trial only: overrides RoundTuning.suddenDeathStart on the in-memory instance (never the asset)
+    ///   -give id1,id2         every player gets these augmentations (level 1) at the start of the match (test tool; a fusion can be given directly)
     /// </summary>
     public static class LaunchOptions
     {
@@ -28,6 +29,23 @@ namespace CanapRena.Match.Demo
         /// <summary>-suddenDeathStart seconds, NaN when absent (the in-memory RoundTuning is then left untouched).</summary>
         public static float SuddenDeathStart { get; private set; } = float.NaN;
 
+        /// <summary>Ids of -give, empty when absent.</summary>
+        public static string[] Give { get; private set; } = System.Array.Empty<string>();
+
+        /// <summary>"a, b,,c" -> { a, b, c }: split on commas, trimmed, empty entries dropped.</summary>
+        public static string[] ParseIdList(string list)
+        {
+            if (string.IsNullOrWhiteSpace(list)) return System.Array.Empty<string>();
+            var parts = list.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            var ids = new System.Collections.Generic.List<string>(parts.Length);
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string id = parts[i].Trim();
+                if (id.Length > 0) ids.Add(id);
+            }
+            return ids.ToArray();
+        }
+
         /// <summary>Pure parsing, testable without a player.</summary>
         public static void Parse(string[] args)
         {
@@ -37,6 +55,7 @@ namespace CanapRena.Match.Demo
             CaptureEvery = DefaultCaptureEvery;
             QuitAfter = 0f;
             SuddenDeathStart = float.NaN;
+            Give = System.Array.Empty<string>();
             if (args == null) return;
             for (int i = 0; i < args.Length; i++)
             {
@@ -51,6 +70,7 @@ namespace CanapRena.Match.Demo
                 {
                     if (TryFloat(args[++i], out float v) && v > 0f) QuitAfter = v;
                 }
+                else if (Is(args[i], "-give") && i + 1 < args.Length) Give = ParseIdList(args[++i]);
                 else if (Is(args[i], "-suddenDeathStart") && i + 1 < args.Length)
                 {
                     if (TryFloat(args[++i], out float v) && v > 0f) SuddenDeathStart = v;

@@ -36,6 +36,17 @@ namespace CanapRena.Gameplay
         /// <summary>Fraction of damage lost per rebound (0.1 = -10 %).</summary>
         public const string BounceDamageFalloff = "BounceDamageFalloff";
 
+        /// <summary>Targets a projectile passes through before stopping (base 0, scoped PROJ by AUG_PROJ_PIERCE).</summary>
+        public const string Pierce = "Pierce";
+        /// <summary>Degrees per second (base 0 = off) at which a projectile turns toward the nearest enemy (AUG_PROJ_SEEK).</summary>
+        public const string SeekTurnRate = "SeekTurnRate";
+        /// <summary>Half-angle in degrees of the homing cone around the projectile direction.</summary>
+        public const string SeekCone = "SeekCone";
+        /// <summary>1 = the projectile comes back to its owner at the end of its range (base 0, AUG_PROJ_BOOMERANG).</summary>
+        public const string BoomerangReturn = "BoomerangReturn";
+        /// <summary>Damage multiplier on the return leg (0.7 = 70 %). 0 or less = default 0.7.</summary>
+        public const string BoomerangReturnDamage = "BoomerangReturnDamage";
+
         /// <summary>Multiplier (base 1) on acceleration and braking (MAL_SOAP).</summary>
         public const string Acceleration = "Acceleration";
         /// <summary>Multiplier (base 1) on the radius at which this player is hit by strikes, spells and explosions (MAL_BIGHEAD).</summary>

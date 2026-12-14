@@ -9,6 +9,8 @@ namespace CanapRena.Core.Augmentations
         AlternatingStep = 0,
         /// <summary>count projectiles spread evenly over angle degrees in total, centred on the subject direction (Fourche: 3 over 60; count 1 = straight ahead).</summary>
         EvenTotal = 1,
+        /// <summary>count projectiles evenly around a full circle of angle degrees (Oeil du cyclone, Feu d'artifice: 8 over 360 = every 45 degrees, no duplicate at the seam).</summary>
+        Ring = 2,
     }
 
     /// <summary>
@@ -30,6 +32,8 @@ namespace CanapRena.Core.Augmentations
         public string rangeKey;
         [Tooltip("The effect does nothing when the subject is of a higher generation.")]
         public int maxSourceGeneration;
+        [Tooltip("Optional stat of the owner (read with the PROJ tag) used as base damage instead of the subject's Args.Amount: for triggers without a damage (Periodic, OnKill). Ex. SpellDamage = a base spell.")]
+        public string baseDamageStat;
 
         public void Execute(EffectContext context)
         {
@@ -38,13 +42,14 @@ namespace CanapRena.Core.Augmentations
             int count = Mathf.RoundToInt(context.GetValue(countKey));
             if (count < 1) return;
             float angle = context.GetValue(angleKey);
-            float damage = context.Args.Amount * context.GetValue(damageFactorKey, 1f);
+            float baseDamage = !string.IsNullOrEmpty(baseDamageStat) && context.OwnerStats != null ? context.OwnerStats.Get(baseDamageStat, AugTag.PROJ) : context.Args.Amount;
+            float damage = baseDamage * context.GetValue(damageFactorKey, 1f);
             float range = string.IsNullOrEmpty(rangeKey) ? 0f : context.GetValue(rangeKey);
             string sourceId = context.Source?.Definition != null ? context.Source.Definition.id : null;
             Vector3 baseDirection = context.Args.Direction;
             for (int i = 0; i < count; i++)
             {
-                float offset = layout == FanLayout.AlternatingStep ? AlternatingOffset(i, angle) : EvenOffset(i, count, angle);
+                float offset = layout == FanLayout.AlternatingStep ? AlternatingOffset(i, angle) : layout == FanLayout.Ring ? RingOffset(i, count, angle) : EvenOffset(i, count, angle);
                 var request = new SpawnRequest
                 {
                     OwnerId = context.OwnerId,
@@ -63,6 +68,8 @@ namespace CanapRena.Core.Augmentations
 
         /// <summary>0 -> +step, 1 -> -step, 2 -> +2 steps, 3 -> -2 steps...</summary>
         public static float AlternatingOffset(int index, float step) => ((index / 2) + 1) * step * (index % 2 == 0 ? 1f : -1f);
+
+        public static float RingOffset(int index, int count, float total) => count <= 0 ? 0f : total * index / count;
 
         public static float EvenOffset(int index, int count, float total) => count <= 1 ? 0f : -total * 0.5f + total * index / (count - 1);
     }

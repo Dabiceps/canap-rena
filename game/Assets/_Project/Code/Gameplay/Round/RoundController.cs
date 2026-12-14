@@ -839,6 +839,8 @@ namespace CanapRena.Gameplay
             _phaseTime = 0;
             // Burns and zones only advance while fighting (Revue 4 point 8).
             _world.HazardsEnabled = phase == RoundPhase.Active || phase == RoundPhase.SuddenDeath;
+            // Nothing keeps flying once the fight is over: shots, zones and queued echoes would land during Draft / Vote (review J2-3 point 2).
+            if (phase == RoundPhase.RoundEnd || phase == RoundPhase.MatchEnd) _world.ClearProjectiles();
         }
 
         static bool Reached(double time, float threshold) => time + Tolerance >= threshold;

@@ -16,5 +16,11 @@ namespace CanapRena.Core.Augmentations
         OnImpact = 7,
         /// <summary>The active frames of a strike begin (Args.Amount = strike damage, Direction = strike direction).</summary>
         OnStrike = 8,
+        /// <summary>A projectile rebounded on the terrain. Args: Amount = its damage after the falloff, Position, Direction = new direction, Generation.</summary>
+        OnBounce = 9,
+        /// <summary>The owner took a hit from another player. Args: TargetId = the attacker, Amount = damage, SubjectTags = tags of the hit (MELEE for a strike, PROJ for a spell...), Position, Direction = hit direction.</summary>
+        OnHurt = 10,
+        /// <summary>A dash ran its full length (not cut by a freeze, a death or a fall). Args: Position = where it ended, Direction = dash direction, SubjectTags = DASH.</summary>
+        OnDashEnd = 11,
     }
 }

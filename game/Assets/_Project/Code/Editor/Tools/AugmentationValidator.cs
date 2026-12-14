@@ -21,7 +21,7 @@ namespace CanapRena.EditorTools
         public const string DefaultFolder = "Assets/_Project/Data/Augmentations";
         public const string DefaultReportPath = "Logs/augmentation-validation.txt";
 
-        static readonly Regex IdPattern = new Regex("^(AUG|MAL)_[A-Z0-9]+(_[A-Z0-9]+)*$", RegexOptions.CultureInvariant);
+        static readonly Regex IdPattern = new Regex("^(AUG|MAL|FUS)_[A-Z0-9]+(_[A-Z0-9]+)*$", RegexOptions.CultureInvariant);
         static readonly Regex KeyPattern = new Regex("^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+$", RegexOptions.CultureInvariant);
 
         public readonly struct Issue
@@ -112,7 +112,7 @@ namespace CanapRena.EditorTools
             if (string.IsNullOrEmpty(a.id)) r.Error(file, "id-empty", "id is empty");
             else
             {
-                if (!IdPattern.IsMatch(a.id)) r.Error(file, "id-format", "id '" + a.id + "' must match AUG_UPPER_SNAKE or MAL_UPPER_SNAKE");
+                if (!IdPattern.IsMatch(a.id)) r.Error(file, "id-format", "id '" + a.id + "' must match AUG_UPPER_SNAKE, MAL_UPPER_SNAKE or FUS_UPPER_SNAKE");
                 if (ids.TryGetValue(a.id, out string other)) r.Error(file, "id-duplicate", "id '" + a.id + "' already used by " + other);
                 else ids.Add(a.id, file);
                 if (!string.Equals(a.id, Path.GetFileNameWithoutExtension(file), StringComparison.Ordinal))

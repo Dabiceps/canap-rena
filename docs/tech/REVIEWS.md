@@ -212,3 +212,22 @@ Aucun.
 
 ### Signalements demandés par le brief
 Le repli de rareté reste par joueur (`DrawInSlots`) : une rareté vide pour un joueur seulement le fait diverger. Une rareté fusion peut sortir sur un emplacement partagé et, vide pour un joueur, se replier sur une carte quelconque (note du dev A, acceptable). La prime garde son +1 relance permanent : à confirmer par le client.
+
+
+## Revue J2-3 (augmentations 11 à 25 et 2 fusions) : lots A, B, C
+
+Relu : diff non commité de `Code/Gameplay/Simulation/**`, `Code/Core/Augmentations/**`, assets des 15 augmentations et des 2 fusions, `fr.json`, titres des tests `Passe3*`. Rien lancé, rien corrigé (Unity non ouvert : les nouveaux tests n'ont pas tourné). Cohérence des trois lots vérifiée : `OnBounce = 9`, `OnHurt = 10`, `OnDashEnd = 11` uniques en fin d'enum, un seul point de dispatch chacun (`DispatchBounce`, `ApplyHit`, fin de dash), le renvoi du Hérisson passe par `ReceiveHit` sans OnHit ni OnHurt (pas de boucle), aucun id d'augmentation ni `switch` dans le code, état par joueur dans `PlayerSimulation` (`StrikeChain`, `_sinceLastStrike`) et `GameplayWorld` (file d'écho, taille fixe 16, sans allocation), `MalusTests` et Couronne intacts, parents des deux fusions corrects (Ricochet + Charge creuse, Comète + Brasier), `RAR_FUSION` posée, textes de Gros cœur et Titan sans promesse de taille.
+
+### Bloquant
+1. `AugmentationValidator.cs:24,115` : `IdPattern` refuse `FUS_` : 2 erreurs `id-format` (FUS_PINBALL, FUS_INFERNO), donc le validateur ne peut pas être à 0 erreur. Connu, lead dev : `^(AUG|MAL|FUS)_...` (et mettre à jour le message).
+
+### À corriger
+2. `GameplayWorld.cs:136,271` et `RoundController.cs:293` : la file d'écho n'est vidée qu'à `BeginRound` (via `ClearProjectiles`), pas à la fin du round. Un écho en attente à l'élimination du dernier adversaire part pendant Draft/Vote. Appeler `ClearRecasts(-1)` à la fin du round (lead dev, `Round/`) ou refuser dans `StepRecasts` hors phase de combat. Le test `Passe3BodyTests.cs:298-308` appelle `ClearProjectiles()` à la main : il ne prouve pas la fin de round.
+3. `GameplayWorld.cs:198-203` et `:218-231` : `OnHurt` part avant le test de mort, et `ReflectDamage` ne vérifie pas que le défenseur est vivant. Un coup mortel déclenche quand même le renvoi : mort mutuelle possible (deux `Die`, deux OnKill). Ne dispatcher OnHurt que si `target.Health > 0`, ou refuser le renvoi si le défenseur n'est plus `Alive`. À trancher (peut être voulu : « dernier souffle »).
+4. `PlayerSimulation.cs:269,301-308` : `_dashEnded` est consommé après `MoveOnTerrain` sans tester l'état. La doc de `TriggerKind.OnDashEnd` promet « pas sur une chute ni une mort » ; si la chute ou la mort arrive dans la même frame que la fin du dash, l'explosion d'Atterrissage part quand même. Ajouter `State == Alive` (et remettre `_dashEnded = false` dans `Die`/respawn).
+5. `FUS_INFERNO.asset` (`damagePerSecond: 6`) et `fr.json` (`FUS_INFERNO.desc`) : la brûlure est figée à 6 alors que Brasier monte à 4 puis 5 (soit 8 et 10 pour un vrai x2) ; le texte « x2 (6 dégâts/s) » est faux aux niveaux 2 et 3 de Brasier, et la brûlure du Brasier s'applique en plus sur la même cible. Version simplifiée assumée : soit annoncer « 6 dégâts/s » sans « x2 », soit lire le niveau de Brasier. À signaler au client comme provisoire.
+
+### Détail
+6. `GameplayWorld.cs:803-806,829-840,757` : Boomerang sans Perforant : un tir qui touche à l'aller meurt (il ne revient que s'il va au bout de sa portée) ; pas de test. L'arrivée chez le lanceur ne déclenche pas OnImpact (`continue` ligne 757), et OnImpact ne part qu'à la fin du retour : Charge creuse + Boomerang n'explose pas au bout de la portée. Probablement voulu, à confirmer par le game designer.
+7. `GameplayWorld.cs:387` : `new List<int>(4)` à chaque projectile Perforant ou Boomerang (huit par Œil du cyclone toutes les 4 s avec Perforant). Hors de la règle « zéro allocation par frame » (par tir, pas par frame) mais évitable : réutiliser la liste d'un pool ou un petit tableau fixe.
+8. Tests : pas de test pour Boomerang sans Perforant (item 6), ni pour Seek qui ignore un joueur mort ou son propriétaire (le code le fait, `GameplayWorld.cs:~409`), ni pour `OnDashEnd` coupé par chute. Le Troisième temps se déclenche aussi aux 6e, 9e... frappes (`chain % every`) : c'est la lecture « toutes les 3 frappes » du dev C, à confirmer au client (le GDD dit « la 3e frappe »).

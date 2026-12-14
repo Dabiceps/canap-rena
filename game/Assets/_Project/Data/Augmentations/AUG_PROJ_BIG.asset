@@ -1,0 +1,82 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1c0de00000000000000000000000001, type: 3}
+  m_Name: AUG_PROJ_BIG
+  m_EditorClassIdentifier: 
+  id: AUG_PROJ_BIG
+  nameKey: AUG_PROJ_BIG.name
+  descKey: AUG_PROJ_BIG.desc
+  rarity: {fileID: 11400000, guid: b2000000000000000000000000000001, type: 2}
+  family: {fileID: 11400000, guid: c3000000000000000000000000000001, type: 2}
+  tags: 1
+  maxLevel: 3
+  values:
+  - entries:
+    - key: radiusFactor
+      value: 1.5
+    - key: damageBonus
+      value: 0.25
+    - key: speedFactor
+      value: 0.8
+  - entries:
+    - key: damageBonus
+      value: 0.4
+  - entries:
+    - key: damageBonus
+      value: 0.55
+  vfxId: 
+  sfxId: 
+  iconId: icon_aug_proj_big
+  fusionParents: []
+  effects:
+  - trigger: 0
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1000
+  - trigger: 0
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1001
+  - trigger: 0
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1002
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: StatModifierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        statId: SpellRadius
+        op: 0
+        phase: {fileID: 11400000, guid: f6000000000000000000000000000003, type: 2}
+        valueKey: radiusFactor
+        scope: 1
+    - rid: 1001
+      type: {class: StatModifierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        statId: SpellDamage
+        op: 0
+        phase: {fileID: 11400000, guid: f6000000000000000000000000000002, type: 2}
+        valueKey: damageBonus
+        scope: 1
+    - rid: 1002
+      type: {class: StatModifierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        statId: SpellSpeed
+        op: 0
+        phase: {fileID: 11400000, guid: f6000000000000000000000000000003, type: 2}
+        valueKey: speedFactor
+        scope: 1

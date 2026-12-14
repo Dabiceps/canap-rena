@@ -29,5 +29,23 @@ namespace CanapRena.Gameplay
         internal bool CastPending;
         /// <summary>Player this projectile cannot hit (the one its parent just hit: split shards leave from inside it). -1 = none.</summary>
         public int IgnoreTargetId = -1;
+        /// <summary>Targets it can still pass through (stat Pierce at creation).</summary>
+        public int PierceLeft;
+        /// <summary>Degrees per second (stat SeekTurnRate at creation, 0 = off) toward the nearest enemy inside SeekCone.</summary>
+        public float SeekTurnRate;
+        /// <summary>Half-angle in degrees of the homing cone, around the current direction (stat SeekCone at creation).</summary>
+        public float SeekCone;
+        /// <summary>Comes back to its owner at the end of its range (stat BoomerangReturn at creation).</summary>
+        public bool BoomerangReturn;
+        /// <summary>Damage multiplier applied when the return starts (stat BoomerangReturnDamage at creation).</summary>
+        public float ReturnDamageFactor;
+        /// <summary>Range given at creation: the return leg gets twice this budget at most.</summary>
+        public float InitialRange;
+        /// <summary>True during the return leg.</summary>
+        public bool Returning;
+        /// <summary>Targets already hit during the current pass (only allocated for a piercing or returning projectile).</summary>
+        internal System.Collections.Generic.List<int> HitIds;
+
+        internal bool HasHit(int targetId) => HitIds != null && HitIds.Contains(targetId);
     }
 }

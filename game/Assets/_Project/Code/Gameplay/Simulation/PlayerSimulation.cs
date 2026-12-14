@@ -55,6 +55,8 @@ namespace CanapRena.Gameplay
         bool _strikeActiveFired;
         float _forcedDashDelay;
         bool _forcedDashPending;
+        float _sinceLastStrike = 999f;
+        bool _dashEnded;
 
         public int Id { get; }
         /// <summary>Statuses on this player (burn, frost...): data, read by presentation for their visuals.</summary>
@@ -114,6 +116,8 @@ namespace CanapRena.Gameplay
         public float HitRadius => Tuning.bodyRadius * Mathf.Max(Stats.Get(StatIds.HitboxScale), 0.01f);
         /// <summary>Base spells cast so far (drives MAL_WOBBLY: one cast out of N).</summary>
         public int SpellsCast { get; private set; }
+        /// <summary>Strikes chained so far (AUG_MELEE_THIRD): +1 per strike less than Tuning.strikeChainWindow after the previous, else back to 1. 0 = none since the last respawn.</summary>
+        public int StrikeChain { get; private set; }
         public float MaxHealth => Stats.Get(StatIds.MaxHealth);
         /// <summary>GDD §2.3: 1 + (health lost / 100) x 1.2.</summary>
         public float KnockbackMultiplier => 1f + Mathf.Max(0f, MaxHealth - Health) / 100f * Tuning.knockbackGrowth;
@@ -169,7 +173,10 @@ namespace CanapRena.Gameplay
             _dropSpeed = 0f;
             _strikeHits.Clear();
             _strikeActiveFired = false;
+            StrikeChain = 0;
+            _sinceLastStrike = 999f;
             Statuses.Clear();
+            _dashEnded = false;
             _forcedDashPending = false;
             Teleport(position);
             _fallStartY = position.y;
@@ -233,6 +240,7 @@ namespace CanapRena.Gameplay
             SpellCooldownRemaining = Mathf.Max(0f, SpellCooldownRemaining - dt);
             DashCooldownRemaining = Mathf.Max(0f, DashCooldownRemaining - dt);
             InvulnerableRemaining = Mathf.Max(0f, InvulnerableRemaining - dt);
+            _sinceLastStrike += dt;
             _strikeBuffer -= dt;
             _spellBuffer -= dt;
             _dashBuffer -= dt;
@@ -259,6 +267,7 @@ namespace CanapRena.Gameplay
                 if (ActionTime >= Tuning.dashDuration - Epsilon)
                 {
                     Action = PlayerAction.None;
+                    _dashEnded = true;
                     ActionTime = 0f;
                     MoveVelocity = ActionDirection * Mathf.Min(speed, Stats.Get(StatIds.MoveSpeed));
                 }
@@ -288,6 +297,17 @@ namespace CanapRena.Gameplay
             {
                 Position += new Vector3(displacement.x, 0f, displacement.z);
                 hasGround = _world.Ground == null || _world.Ground.HasGround(Position);
+            }
+
+            if (_dashEnded)
+            {
+                _dashEnded = false;
+                // No landing on a fall or a death in the same frame (review J2-3 point 4).
+                if (State == PlayerLifeState.Alive && hasGround)
+                    Loadout.Dispatch(TriggerKind.OnDashEnd, new TriggerArgs
+                {
+                    SubjectTags = AugTag.DASH, SubjectId = Id, TargetId = -1, Position = Position, Direction = ActionDirection,
+                });
             }
 
             if (hasGround) TimeOffGround = 0f;
@@ -409,6 +429,15 @@ namespace CanapRena.Gameplay
             if (Health <= 0f) Die(DeathCause.Health, LastAttackerId, tags); // never self as attacker (prime): last real attacker or nobody (-1)
         }
 
+        /// <summary>IPlayerControlWorld: heals, capped at max health (AUG_DEF_VAMP). Ignored when not alive.</summary>
+        internal void Heal(float amount)
+        {
+            if (State != PlayerLifeState.Alive || amount <= 0f) return;
+            float before = Health;
+            Health = Mathf.Min(MaxHealth, Health + amount);
+            if (Health > before) _world.Emit(new GameplayEvent(GameplayEventKind.Heal, Id, -1, Id, AugTag.DEF, Position, Vector3.zero, Health - before));
+        }
+
         internal bool HasStrikeHit(int targetId) => _strikeHits.Contains(targetId);
 
         internal void RegisterStrikeHit(int targetId) => _strikeHits.Add(targetId);
@@ -418,6 +447,8 @@ namespace CanapRena.Gameplay
             if (State == PlayerLifeState.Dead) return;
             State = PlayerLifeState.Dead;
             DeathStamp = _world.NextDeathStamp();
+            _world.ClearRecasts(Id);
+            _dashEnded = false;
             _forcedDashPending = false;
             Statuses.Clear();
             Action = PlayerAction.None;
@@ -513,6 +544,8 @@ namespace CanapRena.Gameplay
             if (!_strikeActiveFired && (Action == PlayerAction.StrikeActive || Action == PlayerAction.StrikeRecovery))
             {
                 _strikeActiveFired = true;
+                StrikeChain = StrikeChain > 0 && _sinceLastStrike < Tuning.strikeChainWindow ? StrikeChain + 1 : 1;
+                _sinceLastStrike = 0f;
                 Loadout.Dispatch(TriggerKind.OnStrike, new TriggerArgs
                 {
                     SubjectTags = AugTag.MELEE, SubjectId = CurrentStrikeId, TargetId = -1, Position = Position, Direction = ActionDirection,

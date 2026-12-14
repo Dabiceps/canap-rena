@@ -57,6 +57,8 @@ namespace CanapRena.Gameplay
 
         [Header("Buffers")]
         [Min(0f)] public float inputBuffer = 0.12f;
+        [Tooltip("Max seconds between two strikes for the second to continue a chain (AUG_MELEE_THIRD, GDD §4.6).")]
+        [Min(0f)] public float strikeChainWindow = 0.8f;
         [Min(0f)] public float coyoteTime = 0.1f;
 
         [Header("Not in §9.1 (proposals)")]
