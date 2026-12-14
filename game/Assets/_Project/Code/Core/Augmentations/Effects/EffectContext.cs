@@ -30,6 +30,8 @@ namespace CanapRena.Core.Augmentations
         public int TargetId;
         /// <summary>Generation of the subject (GDD §4.3: base spell g0, child g+1, max depth 2).</summary>
         public int Generation;
+        /// <summary>Magnitude of the subject: damage of the projectile / strike / hit that fired the trigger (0 if none).</summary>
+        public float Amount;
         public Vector3 Position;
         public Vector3 Direction;
     }

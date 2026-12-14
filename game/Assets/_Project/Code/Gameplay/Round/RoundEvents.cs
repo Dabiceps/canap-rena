@@ -8,6 +8,8 @@ namespace CanapRena.Gameplay
         SuddenDeath = 3,
         RoundEnd = 4,
         MatchEnd = 5,
+        /// <summary>Between RoundEnd and the next Countdown: players pick one of 3 cards.</summary>
+        Draft = 6,
     }
 
     public enum RoundEventKind
@@ -27,6 +29,10 @@ namespace CanapRena.Gameplay
         RoundDrawn = 6,
         /// <summary>PlayerId = winner of the match (-1 = nobody left).</summary>
         MatchWon = 7,
+        /// <summary>Draft phase opened (cards drawn): read them with RoundController.GetDraft.</summary>
+        DraftOpened = 8,
+        /// <summary>PlayerId chose card CardIndex (AugmentationId), already applied to its loadout. Index -1 if no card.</summary>
+        DraftCardChosen = 9,
     }
 
     /// <summary>Round event for presentation (UI, VFX, SFX, camera). The simulation only emits.</summary>
@@ -45,8 +51,13 @@ namespace CanapRena.Gameplay
         public readonly float Delay;
         /// <summary>Seconds of fight since the round went Active (0 before).</summary>
         public readonly float RoundTime;
+        /// <summary>DraftCardChosen: index 0-2 of the chosen card, otherwise -1.</summary>
+        public readonly int CardIndex;
+        /// <summary>DraftCardChosen: id of the chosen augmentation, otherwise null.</summary>
+        public readonly string AugmentationId;
 
-        public RoundEvent(RoundEventKind kind, int round, int playerId = -1, int ring = -1, int cells = 0, float delay = 0f, float roundTime = 0f)
+        public RoundEvent(RoundEventKind kind, int round, int playerId = -1, int ring = -1, int cells = 0, float delay = 0f, float roundTime = 0f,
+            int cardIndex = -1, string augmentationId = null)
         {
             Kind = kind;
             Round = round;
@@ -55,6 +66,8 @@ namespace CanapRena.Gameplay
             Cells = cells;
             Delay = delay;
             RoundTime = roundTime;
+            CardIndex = cardIndex;
+            AugmentationId = augmentationId;
         }
     }
 

@@ -31,5 +31,7 @@ namespace CanapRena.Core.Augmentations
         public float Duration;
         public float Damage;
         public float Radius;
+        /// <summary>Projectile only: distance to fly in metres. 0 = Duration x speed if Duration is set, else the owner's range stat.</summary>
+        public float Range;
     }
 }

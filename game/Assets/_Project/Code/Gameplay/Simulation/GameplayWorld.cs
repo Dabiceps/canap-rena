@@ -10,7 +10,7 @@ namespace CanapRena.Gameplay
     /// (lists iterated in order, no randomness, no Unity time). Implements IEffectWorld for augmentation effects.
     /// Usage: AddPlayer, then each fixed step SetCommand for every player and Step(dt).
     /// </summary>
-    public sealed class GameplayWorld : IEffectWorld
+    public sealed class GameplayWorld : IEffectWorld, IStatusWorld
     {
         const float Epsilon = 1e-4f;
 
@@ -20,6 +20,14 @@ namespace CanapRena.Gameplay
         readonly List<ProjectileState> _pendingProjectiles = new List<ProjectileState>();
         readonly List<SpawnRequest> _unhandledSpawns = new List<SpawnRequest>();
         readonly List<SweepHit> _sweepHits = new List<SweepHit>();
+        readonly List<SpawnRequest> _pendingExplosions = new List<SpawnRequest>();
+        readonly List<int> _groupScratch = new List<int>(16);
+        readonly List<TrailSpec> _dashTrails = new List<TrailSpec>();
+        readonly List<float> _dashTrailCarry = new List<float>();
+        ZoneState[] _zones = System.Array.Empty<ZoneState>();
+        float _zoneTimer;
+        float _zoneTickInterval = 0.25f;
+        int _impactTargetId = -1;
         readonly ResolutionOrder _order;
         int _nextObjectId = 1;
 
@@ -41,7 +49,7 @@ namespace CanapRena.Gameplay
         public IAugmentationEventSink AugmentationEvents { get; }
         public IReadOnlyList<PlayerSimulation> Players => _players;
         public IReadOnlyList<ProjectileState> Projectiles => _projectiles;
-        /// <summary>Effect spawns of kinds not simulated yet (Strike, Explosion, Zone, Summon: J1 step 4). Cleared each step.</summary>
+        /// <summary>Effect spawns of kinds not simulated yet (Strike, Summon). Projectiles, zones and explosions are simulated. Cleared each step.</summary>
         public IReadOnlyList<SpawnRequest> UnhandledSpawns => _unhandledSpawns;
         public int TickCount { get; private set; }
 
@@ -61,8 +69,19 @@ namespace CanapRena.Gameplay
             var player = new PlayerSimulation(_players.Count, tuning, position, this, _order);
             _players.Add(player);
             _commands.Add(default);
+            _dashTrails.Add(default);
+            _dashTrailCarry.Add(0f);
+            if (_players.Count == 1)
+            {
+                _zoneTickInterval = Mathf.Max(0.05f, tuning.zoneTickInterval);
+                _zones = new ZoneState[Mathf.Max(1, tuning.zonePoolSize)];
+                for (int i = 0; i < _zones.Length; i++) _zones[i] = new ZoneState();
+            }
             return player;
         }
+
+        /// <summary>The fixed pool of ground zones (trail segments): presentation reads Active entries. Allocated when the first player is added.</summary>
+        public IReadOnlyList<ZoneState> Zones => _zones;
 
         public PlayerSimulation GetPlayer(int id) => id >= 0 && id < _players.Count ? _players[id] : null;
 
@@ -82,13 +101,20 @@ namespace CanapRena.Gameplay
             return true;
         }
 
-        /// <summary>Removes every projectile in flight or about to fly (start of a round). No event.</summary>
+        /// <summary>
+        /// Removes every projectile in flight or about to fly, every ground zone, every trail being laid and every queued
+        /// explosion (start of a round). No event.
+        /// </summary>
         public void ClearProjectiles()
         {
             for (int i = 0; i < _projectiles.Count; i++) _projectiles[i].Alive = false;
             for (int i = 0; i < _pendingProjectiles.Count; i++) _pendingProjectiles[i].Alive = false;
             _projectiles.Clear();
             _pendingProjectiles.Clear();
+            _pendingExplosions.Clear();
+            for (int i = 0; i < _zones.Length; i++) _zones[i].Active = false;
+            for (int i = 0; i < _dashTrails.Count; i++) _dashTrails[i] = default;
+            _zoneTimer = 0f;
         }
 
         /// <summary>Command for the next Step only (consumed by it).</summary>
@@ -105,18 +131,32 @@ namespace CanapRena.Gameplay
                 _players[i].Step(_commands[i], dt);
                 _commands[i] = default;
             }
-            FlushPendingProjectiles();
+            StepDashTrails();
+            Settle();
             ResolveStrikes();
             StepProjectiles(dt);
-            FlushPendingProjectiles();
+            Settle();
             for (int i = 0; i < _players.Count; i++)
             {
                 var p = _players[i];
                 if (p.State != PlayerLifeState.Alive) continue;
                 p.Loadout.Tick(dt, new TriggerArgs { SubjectId = p.Id, TargetId = -1, Position = p.Position, Direction = p.Facing });
             }
-            FlushPendingProjectiles();
+            Settle();
+            StepZones(dt);
+            Settle();
             TickCount++;
+        }
+
+        /// <summary>Flushes spawned projectiles (firing their OnCast) and resolves queued explosions until nothing is left. Bounded by the generation cap.</summary>
+        void Settle()
+        {
+            for (int guard = 0; guard < 8; guard++)
+            {
+                FlushPendingProjectiles();
+                if (_pendingExplosions.Count > 0) ResolveExplosions();
+                if (_pendingProjectiles.Count == 0 && _pendingExplosions.Count == 0) return;
+            }
         }
 
         /// <summary>Applies a hit and its consequences: Hit event, OnHit trigger, death and OnKill/OnDeath at 0 HP.</summary>
@@ -128,17 +168,32 @@ namespace CanapRena.Gameplay
             attacker?.Loadout.Dispatch(TriggerKind.OnHit, new TriggerArgs
             {
                 SubjectTags = hit.Tags, SubjectId = hit.SubjectId, TargetId = target.Id, Generation = hit.Generation,
-                Position = target.Position, Direction = hit.Direction,
+                Position = target.Position, Direction = hit.Direction, Amount = hit.Damage,
             });
             if (target.Health <= 0f && target.State == PlayerLifeState.Alive) target.Die(DeathCause.Health, attackerId, hit.Tags);
             return true;
         }
 
-        /// <summary>IEffectWorld: effects spawn offensive objects. Projectiles are simulated; other kinds are listed in UnhandledSpawns.</summary>
+        /// <summary>IStatusWorld: a status is data on the target (burn, frost...). Ignored for an unknown target or the source itself.</summary>
+        public void ApplyStatus(in StatusRequest request)
+        {
+            var target = GetPlayer(request.TargetId);
+            if (target == null || target.IsRemoved || request.TargetId == request.SourceId) return;
+            target.ApplyStatus(in request);
+        }
+
+        /// <summary>
+        /// IEffectWorld: effects spawn offensive objects. Projectiles fly, zones lie on the ground (or become a trail
+        /// following the subject), explosions go off at the end of the step. Strike and Summon are listed in UnhandledSpawns.
+        /// Objects above PlayerTuning.maxOffensiveGeneration are dropped (GDD §4.3).
+        /// </summary>
         public void Spawn(in SpawnRequest request)
         {
             var owner = GetPlayer(request.OwnerId);
             if (owner == null || owner.IsRemoved) return;
+            if (request.Generation > owner.Tuning.maxOffensiveGeneration) return;
+            if (request.Kind == OffensiveKind.Zone) { SpawnZone(owner, in request); return; }
+            if (request.Kind == OffensiveKind.Explosion) { _pendingExplosions.Add(request); return; }
             if (request.Kind != OffensiveKind.Projectile)
             {
                 _unhandledSpawns.Add(request);
@@ -147,25 +202,186 @@ namespace CanapRena.Gameplay
             var tags = request.Tags | AugTag.PROJ;
             var stats = owner.Stats;
             float speed = stats.Get(StatIds.SpellSpeed, tags);
-            float range = request.Duration > 0f ? speed * request.Duration : stats.Get(StatIds.SpellRange, tags);
+            float range = request.Range > 0f ? request.Range
+                : request.Duration > 0f ? speed * request.Duration : stats.Get(StatIds.SpellRange, tags);
             float radius = request.Radius > 0f ? request.Radius : stats.Get(StatIds.SpellRadius, tags);
             float knockback = stats.Get(StatIds.SpellKnockback, tags) * stats.Get(StatIds.Knockback, tags);
             Vector3 dir = PlayerSimulation.Planar(request.Direction);
             dir = dir.sqrMagnitude > Epsilon ? dir.normalized : owner.Facing;
-            CreateProjectile(owner.Id, request.Position, dir, tags, request.Generation, request.Damage, speed, radius, knockback, range);
+            var spawned = CreateProjectile(owner.Id, request.Position, dir, tags, request.Generation, request.Damage, speed, radius, knockback, range);
+            spawned.CastPending = true;
+            spawned.IgnoreTargetId = _impactTargetId;
         }
 
         internal ProjectileState CreateProjectile(int ownerId, Vector3 position, Vector3 direction, AugTag tags, int generation,
             float damage, float speed, float radius, float knockback, float range)
         {
+            var stats = GetPlayer(ownerId)?.Stats;
             var p = new ProjectileState
             {
                 Id = NextObjectId(), OwnerId = ownerId, Tags = tags, Generation = generation, Position = position,
                 Direction = direction, Speed = speed, Radius = radius, Damage = damage, Knockback = knockback,
                 RemainingDistance = range,
+                BouncesLeft = stats != null ? Mathf.Max(0, Mathf.RoundToInt(stats.Get(StatIds.Bounces, tags))) : 0,
+                BounceDamageFalloff = stats != null ? Mathf.Clamp01(stats.Get(StatIds.BounceDamageFalloff, tags)) : 0f,
             };
             _pendingProjectiles.Add(p);
             return p;
+        }
+
+        ProjectileState FindProjectile(int id)
+        {
+            for (int i = 0; i < _projectiles.Count; i++) if (_projectiles[i].Id == id) return _projectiles[i];
+            for (int i = 0; i < _pendingProjectiles.Count; i++) if (_pendingProjectiles[i].Id == id) return _pendingProjectiles[i];
+            return null;
+        }
+
+        // ---- Zones, trails ----
+
+        void SpawnZone(PlayerSimulation owner, in SpawnRequest request)
+        {
+            var spec = new TrailSpec
+            {
+                Active = true, OwnerId = owner.Id, GroupId = NextObjectId(), Tags = request.Tags, Generation = request.Generation,
+                Duration = request.Duration, DamagePerSecond = request.Damage, Radius = request.Radius,
+            };
+            float spacing = owner.Tuning.zoneSegmentSpacing;
+            bool dashTrail = request.Tags.HasAny(AugTag.DASH) && request.FollowSubjectId == owner.Id;
+            if (!dashTrail && request.FollowSubjectId == 0) { AddZone(in spec, request.Position); return; }
+            if (dashTrail)
+            {
+                // Dash trail: laid along the path while the owner dashes (StepDashTrails). First segment at the start.
+                _dashTrails[owner.Id] = spec;
+                _dashTrailCarry[owner.Id] = spacing;
+                return;
+            }
+            var subject = FindProjectile(request.FollowSubjectId);
+            if (subject == null) return;
+            subject.Trail = spec;
+            subject.TrailCarry = spacing;
+        }
+
+        void AddZone(in TrailSpec spec, Vector3 position)
+        {
+            if (spec.Duration <= 0f) return;
+            for (int i = 0; i < _zones.Length; i++)
+            {
+                var z = _zones[i];
+                if (z.Active) continue;
+                z.Active = true;
+                z.Id = NextObjectId();
+                z.GroupId = spec.GroupId;
+                z.OwnerId = spec.OwnerId;
+                z.Tags = spec.Tags;
+                z.Generation = spec.Generation;
+                z.Position = position;
+                z.Radius = spec.Radius;
+                z.DamagePerSecond = spec.DamagePerSecond;
+                z.Duration = spec.Duration;
+                z.Remaining = spec.Duration;
+                Emit(new GameplayEvent(GameplayEventKind.ZoneStarted, spec.OwnerId, -1, z.Id, spec.Tags, position, Vector3.zero, spec.Radius));
+                return;
+            }
+        }
+
+        /// <summary>Drops a zone segment every <c>zoneSegmentSpacing</c> metres along from -> to. <paramref name="carry"/> = distance since the last drop.</summary>
+        void DropSegments(Vector3 from, Vector3 to, ref float carry, in TrailSpec spec)
+        {
+            float spacing = Mathf.Max(0.05f, GetPlayer(spec.OwnerId)?.Tuning.zoneSegmentSpacing ?? 0.5f);
+            Vector3 d = to - from;
+            float length = d.magnitude;
+            Vector3 dir = length > 1e-6f ? d / length : Vector3.zero;
+            float remaining = length;
+            float need = spacing - carry;
+            while (need <= remaining)
+            {
+                AddZone(in spec, from + dir * (length - remaining + need));
+                remaining -= need;
+                need = spacing;
+            }
+            carry = spacing - need + remaining;
+        }
+
+        void StepDashTrails()
+        {
+            for (int i = 0; i < _dashTrails.Count; i++)
+            {
+                var spec = _dashTrails[i];
+                if (!spec.Active) continue;
+                var p = _players[i];
+                float carry = _dashTrailCarry[i];
+                DropSegments(p.PreviousPosition, p.Position, ref carry, in spec);
+                _dashTrailCarry[i] = carry;
+                if (p.Action != PlayerAction.Dash || p.State != PlayerLifeState.Alive) _dashTrails[i] = default;
+            }
+        }
+
+        void StepZones(float dt)
+        {
+            for (int i = 0; i < _zones.Length; i++)
+            {
+                var z = _zones[i];
+                if (!z.Active) continue;
+                z.Remaining -= dt;
+                if (z.Remaining <= 0f) z.Active = false;
+            }
+            _zoneTimer += dt;
+            if (_zoneTimer < _zoneTickInterval) return;
+            _zoneTimer -= _zoneTickInterval;
+            for (int t = 0; t < _players.Count; t++)
+            {
+                var target = _players[t];
+                if (target.State != PlayerLifeState.Alive) continue;
+                _groupScratch.Clear();
+                for (int i = 0; i < _zones.Length; i++)
+                {
+                    var z = _zones[i];
+                    if (!z.Active || z.OwnerId == target.Id || z.DamagePerSecond <= 0f) continue;
+                    float reach = z.Radius + target.Tuning.bodyRadius;
+                    Vector3 offset = PlayerSimulation.Planar(target.Position - z.Position);
+                    if (offset.sqrMagnitude > reach * reach || Mathf.Abs(target.Position.y - z.Position.y) > target.Tuning.bodyHeight) continue;
+                    if (_groupScratch.Contains(z.GroupId)) continue;
+                    _groupScratch.Add(z.GroupId);
+                    var owner = GetPlayer(z.OwnerId);
+                    var hit = new HitInfo
+                    {
+                        AttackerId = z.OwnerId, SubjectId = z.GroupId, Tags = z.Tags, Generation = z.Generation,
+                        Damage = z.DamagePerSecond * _zoneTickInterval, Knockback = 0f, Direction = Vector3.zero,
+                    };
+                    ApplyHit(owner, target, hit);
+                    if (target.State != PlayerLifeState.Alive) break;
+                }
+            }
+        }
+
+        // ---- Explosions ----
+
+        void ResolveExplosions()
+        {
+            for (int e = 0; e < _pendingExplosions.Count; e++)
+            {
+                var r = _pendingExplosions[e];
+                var owner = GetPlayer(r.OwnerId);
+                if (owner == null || owner.IsRemoved) continue;
+                Emit(new GameplayEvent(GameplayEventKind.Explosion, owner.Id, -1, 0, r.Tags, r.Position, Vector3.zero, r.Radius));
+                for (int t = 0; t < _players.Count; t++)
+                {
+                    var target = _players[t];
+                    if (target == owner || target.State != PlayerLifeState.Alive) continue;
+                    Vector3 offset = PlayerSimulation.Planar(target.Position - r.Position);
+                    float reach = r.Radius + target.Tuning.bodyRadius;
+                    if (offset.sqrMagnitude > reach * reach) continue;
+                    float distance = offset.magnitude;
+                    var hit = new HitInfo
+                    {
+                        AttackerId = owner.Id, SubjectId = 0, Tags = r.Tags, Generation = r.Generation, Damage = r.Damage,
+                        Knockback = owner.Tuning.explosionKnockback,
+                        Direction = distance > Epsilon ? offset / distance : Vector3.zero,
+                    };
+                    ApplyHit(owner, target, hit);
+                }
+            }
+            _pendingExplosions.Clear();
         }
 
         internal int NextObjectId() => _nextObjectId++;
@@ -246,7 +462,7 @@ namespace CanapRena.Gameplay
                 for (int t = 0; t < _players.Count; t++)
                 {
                     var target = _players[t];
-                    if (target.Id == p.OwnerId || target.State != PlayerLifeState.Alive) continue;
+                    if (target.Id == p.OwnerId || target.Id == p.IgnoreTargetId || target.State != PlayerLifeState.Alive) continue;
                     Vector3 toTarget = PlayerSimulation.Planar(target.Position - start);
                     float along = stepSqr > Epsilon * Epsilon ? Mathf.Clamp01(Vector3.Dot(toTarget, planarStep) / stepSqr) : 0f;
                     float reach = p.Radius + target.Tuning.bodyRadius;
@@ -261,6 +477,7 @@ namespace CanapRena.Gameplay
                         _sweepHits[at] = new SweepHit(along, t);
                     }
                 }
+                int hitTargetId = -1;
                 for (int h = 0; h < _sweepHits.Count; h++)
                 {
                     var target = _players[_sweepHits[h].PlayerIndex];
@@ -273,20 +490,33 @@ namespace CanapRena.Gameplay
                     if (ApplyHit(GetPlayer(p.OwnerId), target, hit))
                     {
                         p.Alive = false;
+                        hitTargetId = target.Id;
                         break;
                     }
                 }
+                Vector3 impactDirection = p.Direction;
                 if (hitTerrain && p.Alive)
                 {
-                    p.Alive = false;
-                    // Amount = 1 when the surface would bounce the projectile (rebounds are not simulated yet).
+                    // Amount = 1 when the surface bounces (the projectile then rebounds if it has rebounds left).
                     Emit(new GameplayEvent(GameplayEventKind.ProjectileImpact, p.OwnerId, -1, p.Id, p.Tags, p.Position, p.Direction,
                         bounces ? 1f : 0f));
+                    impactDirection = ReflectOnTerrain(Terrain, p, start, travel);
+                    if (bounces && p.BouncesLeft > 0)
+                    {
+                        p.BouncesLeft--;
+                        p.Damage *= 1f - p.BounceDamageFalloff;
+                        p.Direction = impactDirection.normalized;
+                    }
+                    else p.Alive = false;
                 }
-                if (p.RemainingDistance <= 0f) p.Alive = false;
+                if (p.Trail.Active) DropSegments(start, p.Position, ref p.TrailCarry, in p.Trail);
+                if (p.Alive && p.RemainingDistance <= 0f) p.Alive = false;
+                if (!p.Alive) DispatchImpact(p, impactDirection, hitTargetId);
             }
-            _projectiles.RemoveAll(p => !p.Alive);
+            _projectiles.RemoveAll(IsDead);
         }
+
+        static readonly System.Predicate<ProjectileState> IsDead = p => !p.Alive;
 
         /// <summary>
         /// Walks the projectile's leading edge along this step's travel. Blocked = a solid volume crossing the
@@ -333,11 +563,80 @@ namespace CanapRena.Gameplay
             return terrain.TryGetGroundHeight(x, z, out float ground) && ground > y + top;
         }
 
+        static bool SolidAt(ITerrain terrain, float x, float z, float y, float bottom, float top)
+        {
+            if (terrain.IsBlockedAt(x, z, y + bottom, y + top, out _)) return true;
+            return terrain.TryGetGroundHeight(x, z, out float ground) && ground > y + top;
+        }
+
+        /// <summary>
+        /// Direction of a projectile after hitting the terrain: the component along the surface normal is flipped.
+        /// The normal axis is read from the cells of the last free point and of the first blocked point
+        /// (grid terrain: cells are 1 m, surfaces are axis aligned). Unknown surface (started inside): straight back.
+        /// </summary>
+        Vector3 ReflectOnTerrain(ITerrain terrain, ProjectileState p, Vector3 start, float freeTravel)
+        {
+            var tuning = GetPlayer(p.OwnerId)?.Tuning;
+            float bottom = tuning != null ? tuning.projectileSliceBottom : PlayerTuning.DefaultProjectileSliceBottom;
+            float top = tuning != null ? tuning.projectileSliceTop : PlayerTuning.DefaultProjectileSliceTop;
+            Vector3 d = p.Direction;
+            float reachFree = freeTravel + p.Radius;
+            float reachBlocked = reachFree + 0.02f;
+            float xF = start.x + d.x * reachFree, zF = start.z + d.z * reachFree;
+            float xB = start.x + d.x * reachBlocked, zB = start.z + d.z * reachBlocked;
+            bool changesX = Mathf.FloorToInt(xF) != Mathf.FloorToInt(xB);
+            bool changesZ = Mathf.FloorToInt(zF) != Mathf.FloorToInt(zB);
+            bool flipX, flipZ;
+            if (changesX && !changesZ) { flipX = true; flipZ = false; }
+            else if (changesZ && !changesX) { flipX = false; flipZ = true; }
+            else if (changesX && changesZ)
+            {
+                // Corner: the wall is on the axis whose neighbour cell is solid.
+                bool sideX = SolidAt(terrain, xB, zF, start.y, bottom, top);
+                bool sideZ = SolidAt(terrain, xF, zB, start.y, bottom, top);
+                flipX = sideX || !sideZ;
+                flipZ = sideZ || !sideX;
+                if (sideX && !sideZ) flipZ = false;
+                if (sideZ && !sideX) flipX = false;
+            }
+            else { flipX = true; flipZ = true; }
+            return new Vector3(flipX ? -d.x : d.x, d.y, flipZ ? -d.z : d.z);
+        }
+
+        void DispatchImpact(ProjectileState p, Vector3 direction, int hitTargetId)
+        {
+            var owner = GetPlayer(p.OwnerId);
+            if (owner == null || owner.IsRemoved) return;
+            _impactTargetId = hitTargetId;
+            owner.Loadout.Dispatch(TriggerKind.OnImpact, new TriggerArgs
+            {
+                SubjectTags = p.Tags, SubjectId = p.Id, TargetId = hitTargetId, Generation = p.Generation,
+                Position = p.Position, Direction = direction, Amount = p.Damage,
+            });
+            _impactTargetId = -1;
+        }
+
+        /// <summary>Moves spawned projectiles into flight, then fires OnCast for those created by an effect (so inheritable PROJ effects apply to them).</summary>
         void FlushPendingProjectiles()
         {
-            if (_pendingProjectiles.Count == 0) return;
-            _projectiles.AddRange(_pendingProjectiles);
-            _pendingProjectiles.Clear();
+            int n = _pendingProjectiles.Count;
+            if (n == 0) return;
+            int first = _projectiles.Count;
+            for (int i = 0; i < n; i++) _projectiles.Add(_pendingProjectiles[i]);
+            _pendingProjectiles.RemoveRange(0, n);
+            for (int i = first; i < first + n; i++)
+            {
+                var p = _projectiles[i];
+                if (!p.CastPending) continue;
+                p.CastPending = false;
+                var owner = GetPlayer(p.OwnerId);
+                if (!p.Alive || owner == null || owner.IsRemoved) continue;
+                owner.Loadout.Dispatch(TriggerKind.OnCast, new TriggerArgs
+                {
+                    SubjectTags = p.Tags, SubjectId = p.Id, TargetId = -1, Generation = p.Generation,
+                    Position = p.Position, Direction = p.Direction, Amount = p.Damage,
+                });
+            }
         }
     }
 }

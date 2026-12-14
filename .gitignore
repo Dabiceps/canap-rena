@@ -28,3 +28,7 @@ node_modules/
 Thumbs.db
 
 archive/
+
+# Captures QA (tools/capture.mjs)
+docs/qa/captures/**/*.mp4
+docs/qa/captures/**/*.png

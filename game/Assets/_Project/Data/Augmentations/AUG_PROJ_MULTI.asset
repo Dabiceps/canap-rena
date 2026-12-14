@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1c0de00000000000000000000000001, type: 3}
+  m_Name: AUG_PROJ_MULTI
+  m_EditorClassIdentifier: 
+  id: AUG_PROJ_MULTI
+  nameKey: aug.proj_multi.name
+  descKey: aug.proj_multi.desc
+  rarity: {fileID: 11400000, guid: b2000000000000000000000000000002, type: 2}
+  family: {fileID: 11400000, guid: c3000000000000000000000000000001, type: 2}
+  tags: 1
+  maxLevel: 3
+  values:
+  - entries:
+    - key: count
+      value: 2
+    - key: angle
+      value: 15
+    - key: damageFactor
+      value: 0.7
+  - entries:
+    - key: count
+      value: 3
+  - entries:
+    - key: count
+      value: 4
+  vfxId: vfx_proj_multi
+  sfxId: sfx_proj_multi
+  iconId: icon_aug_proj_multi
+  fusionParents: []
+  effects:
+  - trigger: 2
+    subjectFilter: 1
+    period: 0
+    effect:
+      rid: 1000
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: SpawnProjectilesEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        tags: 0
+        layout: 0
+        countKey: count
+        angleKey: angle
+        damageFactorKey: damageFactor
+        rangeKey:
+        maxSourceGeneration: 0

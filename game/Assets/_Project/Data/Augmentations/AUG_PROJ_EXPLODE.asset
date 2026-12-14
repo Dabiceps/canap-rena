@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1c0de00000000000000000000000001, type: 3}
+  m_Name: AUG_PROJ_EXPLODE
+  m_EditorClassIdentifier: 
+  id: AUG_PROJ_EXPLODE
+  nameKey: aug.proj_explode.name
+  descKey: aug.proj_explode.desc
+  rarity: {fileID: 11400000, guid: b2000000000000000000000000000002, type: 2}
+  family: {fileID: 11400000, guid: c3000000000000000000000000000001, type: 2}
+  tags: 9
+  maxLevel: 3
+  values:
+  - entries:
+    - key: radius
+      value: 1.5
+    - key: damage
+      value: 8
+  - entries:
+    - key: radius
+      value: 1.8
+    - key: damage
+      value: 11
+  - entries:
+    - key: radius
+      value: 2.1
+    - key: damage
+      value: 14
+  vfxId: vfx_proj_explode
+  sfxId: sfx_proj_explode
+  iconId: icon_aug_proj_explode
+  fusionParents: []
+  effects:
+  - trigger: 7
+    subjectFilter: 1
+    period: 0
+    effect:
+      rid: 1000
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: SpawnObjectEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        kind: 2
+        tags: 8
+        followSubject: 0
+        durationKey: duration
+        damageKey: damage
+        radiusKey: radius
+        maxSourceGeneration: 1

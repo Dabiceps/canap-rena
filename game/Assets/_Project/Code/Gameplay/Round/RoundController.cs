@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CanapRena.Core;
+using CanapRena.Core.Augmentations;
 using UnityEngine;
 
 namespace CanapRena.Gameplay
@@ -29,6 +30,15 @@ namespace CanapRena.Gameplay
         int[] _rings = Array.Empty<int>();
         int[] _scores = Array.Empty<int>();
 
+        // Draft (optional, see ConfigureDraft)
+        readonly DraftService _draftService = new DraftService();
+        IReadOnlyList<AugmentationDefinition> _draftCandidates;
+        IReadOnlyList<SynergyRule> _draftRules;
+        IDraftChooser _draftChooser = new FirstCardChooser();
+        int _draftSeed;
+        PlayerDraft[] _drafts = Array.Empty<PlayerDraft>();
+        bool[] _draftManual = Array.Empty<bool>();
+
         double _phaseTime;
         double _roundTime;
         double _suddenDeathTime;
@@ -54,11 +64,56 @@ namespace CanapRena.Gameplay
         /// <summary>False during the countdown and after the match: the host sends empty commands.</summary>
         public bool AcceptsInput => Phase == RoundPhase.Active || Phase == RoundPhase.SuddenDeath || Phase == RoundPhase.RoundEnd;
 
+        /// <summary>Seconds left before the draft auto-choice (0 outside the Draft phase).</summary>
+        public float DraftTimeLeft => Phase == RoundPhase.Draft ? Mathf.Max(0f, _tuning.draftTimeout - (float)_phaseTime) : 0f;
+
         public RoundController(GameplayWorld world, RoundTuning tuning, IRoundEventSink events = null)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _tuning = tuning != null ? tuning : throw new ArgumentNullException(nameof(tuning));
             _events = events;
+        }
+
+        /// <summary>
+        /// Enables the draft between rounds: cards are drawn from candidates (registry.All), seeded by matchSeed.
+        /// Without this call (or with RoundTuning.draftEnabled false, or no candidate) there is no Draft phase.
+        /// chooser = auto choice strategy (default: first card).
+        /// </summary>
+        public void ConfigureDraft(IReadOnlyList<AugmentationDefinition> candidates, int matchSeed, IDraftChooser chooser = null,
+            IReadOnlyList<SynergyRule> rules = null)
+        {
+            _draftCandidates = candidates;
+            _draftSeed = matchSeed;
+            _draftChooser = chooser ?? new FirstCardChooser();
+            _draftRules = rules;
+        }
+
+        /// <summary>Manual players wait for ChooseDraftCard (until the timeout); others are auto-chosen as the draft opens.</summary>
+        public void SetDraftManual(int playerId, bool manual)
+        {
+            if (playerId < 0) return;
+            if (playerId >= _draftManual.Length) Array.Resize(ref _draftManual, playerId + 1);
+            _draftManual[playerId] = manual;
+        }
+
+        /// <summary>Draft of a player for the current (or last) draft phase; null if none.</summary>
+        public PlayerDraft GetDraft(int playerId)
+        {
+            for (int i = 0; i < _ids.Length && i < _drafts.Length; i++)
+                if (_ids[i] == playerId) return _drafts[i];
+            return null;
+        }
+
+        /// <summary>Picks card index 0-2 for the player during the Draft phase. False if not drafting, already chosen or bad index.</summary>
+        public bool ChooseDraftCard(int playerId, int index)
+        {
+            if (Phase != RoundPhase.Draft) return false;
+            var draft = GetDraft(playerId);
+            if (draft == null || draft.HasChosen || index < 0 || index >= draft.Cards.Count) return false;
+            var p = _world.GetPlayer(playerId);
+            if (p == null || p.IsRemoved) return false;
+            ApplyChoice(draft, p, index);
+            return true;
         }
 
         /// <summary>Rounds won by a player id (0 if unknown).</summary>
@@ -126,6 +181,9 @@ namespace CanapRena.Gameplay
                     break;
                 case RoundPhase.RoundEnd:
                     if (Reached(_phaseTime, _tuning.roundEndPause)) NextRound();
+                    break;
+                case RoundPhase.Draft:
+                    StepDraft();
                     break;
             }
         }
@@ -235,7 +293,81 @@ namespace CanapRena.Gameplay
                 EndMatch(SoleParticipant());
                 return;
             }
+            if (DraftActive) BeginDraft();
+            else BeginRound();
+        }
+
+        bool DraftActive => _tuning.draftEnabled && _draftCandidates != null && _draftCandidates.Count > 0;
+
+        void BeginDraft()
+        {
+            SetPhase(RoundPhase.Draft);
+            if (_drafts.Length != _ids.Length)
+            {
+                _drafts = new PlayerDraft[_ids.Length];
+                for (int i = 0; i < _drafts.Length; i++) _drafts[i] = new PlayerDraft();
+            }
+            for (int i = 0; i < _ids.Length; i++)
+            {
+                int id = _ids[i];
+                var draft = _drafts[i];
+                var p = _world.GetPlayer(id);
+                draft.Reset(id, id < _draftManual.Length && _draftManual[id]);
+                if (p == null || p.IsRemoved) continue;
+                _draftService.Draw(_draftCandidates, p.Loadout, DraftRandom.Derive(_draftSeed, RoundNumber, id),
+                    _tuning.draftExcludedRarityIds, _draftRules, draft.CardList);
+            }
+            Emit(new RoundEvent(RoundEventKind.DraftOpened, RoundNumber));
+            for (int i = 0; i < _ids.Length; i++)
+            {
+                var draft = _drafts[i];
+                var p = _world.GetPlayer(_ids[i]);
+                if (p == null || p.IsRemoved || draft.Manual || draft.Cards.Count == 0) continue;
+                AutoChoose(draft, p);
+            }
+        }
+
+        void StepDraft()
+        {
+            if (Reached(_phaseTime, _tuning.draftTimeout))
+            {
+                for (int i = 0; i < _ids.Length; i++)
+                {
+                    var draft = _drafts[i];
+                    var p = _world.GetPlayer(_ids[i]);
+                    if (p == null || p.IsRemoved || draft.HasChosen || draft.Cards.Count == 0) continue;
+                    AutoChoose(draft, p);
+                }
+            }
+            for (int i = 0; i < _ids.Length; i++)
+            {
+                var draft = _drafts[i];
+                var p = _world.GetPlayer(_ids[i]);
+                if (p == null || p.IsRemoved || draft.HasChosen || draft.Cards.Count == 0) continue;
+                return; // somebody still has to choose
+            }
+            // Everybody else left during the draft: the match is over.
+            if (_initialParticipants >= 2 && CountParticipants() < 2)
+            {
+                EndMatch(SoleParticipant());
+                return;
+            }
             BeginRound();
+        }
+
+        void AutoChoose(PlayerDraft draft, PlayerSimulation player)
+        {
+            int index = _draftChooser.Choose(draft.PlayerId, draft.Cards, RoundNumber);
+            if (index < 0 || index >= draft.Cards.Count) index = 0;
+            ApplyChoice(draft, player, index);
+        }
+
+        void ApplyChoice(PlayerDraft draft, PlayerSimulation player, int index)
+        {
+            draft.ChosenIndex = index;
+            var card = draft.Cards[index];
+            player.Loadout.Acquire(card);
+            Emit(new RoundEvent(RoundEventKind.DraftCardChosen, RoundNumber, draft.PlayerId, cardIndex: index, augmentationId: card.id));
         }
 
         void EndMatch(int winnerId)

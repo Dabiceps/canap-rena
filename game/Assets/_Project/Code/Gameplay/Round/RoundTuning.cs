@@ -26,5 +26,13 @@ namespace CanapRena.Gameplay
         [Header("Match")]
         [Tooltip("Rounds won to win the match (lobby: 3 / 5 / 7).")]
         [Min(1)] public int roundsToWin = 5;
+
+        [Header("Draft (between two rounds)")]
+        [Tooltip("False = no draft phase, the next round starts right after the round end pause.")]
+        public bool draftEnabled = true;
+        [Tooltip("Max seconds of the draft; at 0 the auto choice is applied to whoever has not chosen (GDD 8 s, brief 12 s).")]
+        [Min(0f)] public float draftTimeout = 12f;
+        [Tooltip("Rarity ids never offered by the draft (prismatic is out of J1). Malus rarities are always excluded.")]
+        public string[] draftExcludedRarityIds = { "RAR_PRISMATIC" };
     }
 }

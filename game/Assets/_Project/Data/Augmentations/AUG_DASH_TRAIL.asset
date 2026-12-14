@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1c0de00000000000000000000000001, type: 3}
+  m_Name: AUG_DASH_TRAIL
+  m_EditorClassIdentifier: 
+  id: AUG_DASH_TRAIL
+  nameKey: aug.dash_trail.name
+  descKey: aug.dash_trail.desc
+  rarity: {fileID: 11400000, guid: b2000000000000000000000000000001, type: 2}
+  family: {fileID: 11400000, guid: c3000000000000000000000000000003, type: 2}
+  tags: 20
+  maxLevel: 3
+  values:
+  - entries:
+    - key: duration
+      value: 2.5
+    - key: damage
+      value: 8
+    - key: radius
+      value: 0.5
+  - entries:
+    - key: damage
+      value: 11
+  - entries:
+    - key: damage
+      value: 14
+  vfxId: vfx_dash_trail
+  sfxId: sfx_dash_trail
+  iconId: icon_aug_dash_trail
+  fusionParents: []
+  effects:
+  - trigger: 3
+    subjectFilter: 4
+    period: 0
+    effect:
+      rid: 1000
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: SpawnObjectEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        kind: 3
+        tags: 20
+        followSubject: 1
+        durationKey: duration
+        damageKey: damage
+        radiusKey: radius
+        maxSourceGeneration: 1

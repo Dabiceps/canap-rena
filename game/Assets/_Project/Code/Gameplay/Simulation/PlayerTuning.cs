@@ -86,6 +86,18 @@ namespace CanapRena.Gameplay
         public const float DefaultProjectileSliceTop = 0.9f;
         public const float DefaultProjectileProbeSpacing = 0.2f;
 
+        [Header("Offensive objects (zones, explosions, statuses; not in §9.1)")]
+        [Tooltip("Distance between two segments of a trail zone (m).")]
+        [Min(0.05f)] public float zoneSegmentSpacing = 0.5f;
+        [Tooltip("Seconds between two damage ticks of zones and between two StatusDamage events.")]
+        [Min(0.05f)] public float zoneTickInterval = 0.25f;
+        [Tooltip("Knockback speed of an explosion (m/s, before the target multiplier).")]
+        public float explosionKnockback = 6f;
+        [Tooltip("An effect cannot spawn an object of a higher generation (GDD §4.3: depth 2).")]
+        [Min(0)] public int maxOffensiveGeneration = 2;
+        [Tooltip("Zones alive at the same time in the world (fixed pool, read when the first player is added).")]
+        [Min(1)] public int zonePoolSize = 128;
+
         /// <summary>Writes the stat bases. Generic multipliers (Knockback, KnockbackTaken) start at 1.</summary>
         public void ApplyBaseStats(StatSheet stats)
         {

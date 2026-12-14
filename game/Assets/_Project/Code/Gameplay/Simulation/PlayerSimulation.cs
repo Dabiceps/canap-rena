@@ -52,8 +52,11 @@ namespace CanapRena.Gameplay
         float _fallStartY;
         float _fallSpeed;
         float _dropSpeed;
+        bool _strikeActiveFired;
 
         public int Id { get; }
+        /// <summary>Statuses on this player (burn, frost...): data, read by presentation for their visuals.</summary>
+        public StatusSet Statuses { get; } = new StatusSet();
         public PlayerTuning Tuning { get; }
         public StatSheet Stats { get; }
         public AugmentationLoadout Loadout { get; }
@@ -156,6 +159,8 @@ namespace CanapRena.Gameplay
             _fallSpeed = 0f;
             _dropSpeed = 0f;
             _strikeHits.Clear();
+            _strikeActiveFired = false;
+            Statuses.Clear();
             Teleport(position);
             _fallStartY = position.y;
             return true;
@@ -190,7 +195,7 @@ namespace CanapRena.Gameplay
             KnockbackVelocity = Vector3.zero;
         }
 
-        internal void Step(in PlayerCommand command, float dt)
+        internal void Step(in PlayerCommand rawCommand, float dt)
         {
             PreviousPosition = Position;
             if (State == PlayerLifeState.Dead) return;
@@ -199,6 +204,11 @@ namespace CanapRena.Gameplay
                 StepFalling(dt);
                 return;
             }
+
+            // Statuses first: damage over time may kill, a lock (freeze) takes the commands away.
+            StepStatuses(dt);
+            if (State != PlayerLifeState.Alive) return;
+            PlayerCommand command = Statuses.IsLocked ? default : rawCommand;
 
             // Timers first, then this step's presses (buffered for inputBuffer seconds).
             SpellCooldownRemaining = Mathf.Max(0f, SpellCooldownRemaining - dt);
@@ -238,6 +248,7 @@ namespace CanapRena.Gameplay
                 AdvanceStrike(dt);
                 float maxSpeed = Stats.Get(StatIds.MoveSpeed);
                 if (IsStriking) maxSpeed *= Tuning.strikeMoveSpeedFactor;
+                maxSpeed *= Statuses.SpeedMultiplier;
                 Vector3 target = move * maxSpeed;
                 float baseSpeed = Mathf.Max(Stats.Get(StatIds.MoveSpeed), Epsilon);
                 float rate = move.sqrMagnitude > 0f
@@ -317,8 +328,36 @@ namespace CanapRena.Gameplay
             Vector3 dir = Planar(hit.Direction);
             dir = dir.sqrMagnitude > Epsilon ? dir.normalized : -Facing;
             // Multiplier computed after the damage (the blow that brings you low sends you far).
-            KnockbackVelocity = dir * (hit.Knockback * KnockbackMultiplier * Stats.Get(StatIds.KnockbackTaken));
+            // A hit without knockback (zone tick, status) leaves the current knockback alone.
+            if (hit.Knockback > 0f) KnockbackVelocity = dir * (hit.Knockback * KnockbackMultiplier * Stats.Get(StatIds.KnockbackTaken));
             return true;
+        }
+
+        /// <summary>Applies or refreshes a status on this player (INTEGRATION.md: statuses are data). Ignored when not alive.</summary>
+        internal void ApplyStatus(in StatusRequest request)
+        {
+            if (State != PlayerLifeState.Alive) return;
+            int stacks = Statuses.Apply(in request, out bool lockStarted);
+            _world.Emit(new GameplayEvent(GameplayEventKind.StatusApplied, request.SourceId, Id, Id, request.Tags, Position, Vector3.zero, stacks));
+            if (!lockStarted) return;
+            if (IsStriking) { Action = PlayerAction.None; ActionTime = 0f; }
+            _strikeBuffer = 0f;
+            _spellBuffer = 0f;
+            _dashBuffer = 0f;
+            _world.Emit(new GameplayEvent(GameplayEventKind.StatusLock, request.SourceId, Id, Id, request.Tags, Position, Vector3.zero, request.LockDuration));
+        }
+
+        void StepStatuses(float dt)
+        {
+            float damage = Statuses.Advance(dt, out int sourceId, out AugTag tags);
+            if (damage > 0f)
+            {
+                Health = Mathf.Max(0f, Health - damage);
+                if (sourceId != Id) LastAttackerId = sourceId;
+            }
+            if (Statuses.AccumulateEvent(damage, sourceId, tags, dt, Tuning.zoneTickInterval, out float total, out int source, out AugTag eventTags))
+                _world.Emit(new GameplayEvent(GameplayEventKind.StatusDamage, source, Id, Id, eventTags, Position, Vector3.zero, total));
+            if (Health <= 0f && State == PlayerLifeState.Alive) Die(DeathCause.Health, sourceId, tags);
         }
 
         internal bool HasStrikeHit(int targetId) => _strikeHits.Contains(targetId);
@@ -329,6 +368,7 @@ namespace CanapRena.Gameplay
         {
             if (State == PlayerLifeState.Dead) return;
             State = PlayerLifeState.Dead;
+            Statuses.Clear();
             Action = PlayerAction.None;
             MoveVelocity = Vector3.zero;
             KnockbackVelocity = Vector3.zero;
@@ -370,6 +410,7 @@ namespace CanapRena.Gameplay
             ActionTime = 0f;
             ActionDirection = Aim;
             CurrentStrikeId = _world.NextObjectId();
+            _strikeActiveFired = false;
             _strikeHits.Clear();
             _world.Emit(new GameplayEvent(GameplayEventKind.Strike, Id, -1, CurrentStrikeId, AugTag.MELEE, Position, ActionDirection));
         }
@@ -389,7 +430,7 @@ namespace CanapRena.Gameplay
             _world.Emit(new GameplayEvent(GameplayEventKind.Cast, Id, -1, projectile.Id, tags, Position, Aim));
             Loadout.Dispatch(TriggerKind.OnCast, new TriggerArgs
             {
-                SubjectTags = tags, SubjectId = projectile.Id, TargetId = -1, Generation = 0, Position = Position, Direction = Aim,
+                SubjectTags = tags, SubjectId = projectile.Id, TargetId = -1, Generation = 0, Position = Position, Direction = Aim, Amount = projectile.Damage,
             });
         }
 
@@ -405,6 +446,15 @@ namespace CanapRena.Gameplay
             }
             else if (ActionTime >= activeEnd - Epsilon) Action = PlayerAction.StrikeRecovery;
             else if (ActionTime >= Tuning.strikeStartup - Epsilon) Action = PlayerAction.StrikeActive;
+            if (!_strikeActiveFired && (Action == PlayerAction.StrikeActive || Action == PlayerAction.StrikeRecovery))
+            {
+                _strikeActiveFired = true;
+                Loadout.Dispatch(TriggerKind.OnStrike, new TriggerArgs
+                {
+                    SubjectTags = AugTag.MELEE, SubjectId = CurrentStrikeId, TargetId = -1, Position = Position, Direction = ActionDirection,
+                    Amount = Stats.Get(StatIds.StrikeDamage, AugTag.MELEE),
+                });
+            }
         }
 
         void StartFalling()

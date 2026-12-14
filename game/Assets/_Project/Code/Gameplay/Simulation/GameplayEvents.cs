@@ -16,6 +16,16 @@ namespace CanapRena.Gameplay
         /// point, Direction = its flight direction, Amount = 1 if the surface bounces (rebound not simulated yet), else 0.
         /// </summary>
         ProjectileImpact = 6,
+        /// <summary>A ground zone (trail segment) appeared. PlayerId = owner, SubjectId = zone id, Position = centre, Amount = radius, Tags = zone tags.</summary>
+        ZoneStarted = 7,
+        /// <summary>An explosion went off. PlayerId = owner, Position = centre, Amount = radius, Tags = explosion tags.</summary>
+        Explosion = 8,
+        /// <summary>A status was applied or refreshed. PlayerId = source, OtherId = target, Tags = status tags (FIRE, FROST), Amount = stacks.</summary>
+        StatusApplied = 9,
+        /// <summary>Damage dealt by a status, summed over a tick interval. PlayerId = source, OtherId = target, Tags = status tags, Amount = damage.</summary>
+        StatusDamage = 10,
+        /// <summary>The stacks of a status were full: the target is locked (frozen). PlayerId = source, OtherId = target, Amount = lock seconds.</summary>
+        StatusLock = 11,
     }
 
     public enum DeathCause

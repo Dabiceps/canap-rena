@@ -4,7 +4,8 @@
     "references": [
         "CanapRena.Core",
         "CanapRena.Gameplay",
-        "CanapRena.Level"
+        "CanapRena.Level",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

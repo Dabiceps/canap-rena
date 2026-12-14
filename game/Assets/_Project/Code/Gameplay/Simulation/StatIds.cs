@@ -30,5 +30,10 @@ namespace CanapRena.Gameplay
         public const string Knockback = "Knockback";
         /// <summary>Generic multiplier (base 1) on knockback received (DEF augmentations).</summary>
         public const string KnockbackTaken = "KnockbackTaken";
+
+        /// <summary>Rebounds a projectile gets on bouncing surfaces (base 0, scoped PROJ by AUG_PROJ_BOUNCE).</summary>
+        public const string Bounces = "Bounces";
+        /// <summary>Fraction of damage lost per rebound (0.1 = -10 %).</summary>
+        public const string BounceDamageFalloff = "BounceDamageFalloff";
     }
 }
