@@ -70,6 +70,12 @@ namespace CanapRena.Match
             if (arenaRoot == null) arenaRoot = ArenaBuilder.Build(_map, Vector3.zero).Root;
             _blocks = ArenaBuilder.CollectBlocks(arenaRoot);
             if (roundTuning == null) roundTuning = ScriptableObject.CreateInstance<RoundTuning>();
+            if (!float.IsNaN(LaunchOptions.SuddenDeathStart))
+            {
+                roundTuning = Instantiate(roundTuning); // in-memory copy: the asset on disk is never touched
+                roundTuning.suddenDeathStart = LaunchOptions.SuddenDeathStart;
+                Debug.Log($"[MatchHost] suddenDeathStart={LaunchOptions.SuddenDeathStart.ToString(System.Globalization.CultureInfo.InvariantCulture)}", this);
+            }
 
             var host = GameplayWorldHost.Instance;
             host.World.Terrain = _terrain;
@@ -87,7 +93,7 @@ namespace CanapRena.Match
             for (int i = 0; i < registry.Errors.Count; i++) Debug.LogWarning("[MatchHost] registry: " + registry.Errors[i], this);
             var rules = AssetDiscovery.FindAll<SynergyRule>();
             rules.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
-            IDraftChooser chooser = _demo ? new SeededRandomDraftChooser(matchSeed) : null;
+            IDraftChooser chooser = _demo ? new DemoDraftChooser(matchSeed) : null;
             _round.ConfigureDraft(registry.All, matchSeed, chooser, rules);
             Debug.Log($"[MatchHost] draft: {registry.All.Count} augmentations, seed {matchSeed}{(_demo ? ", demo" : "")}.", this);
         }
@@ -97,7 +103,7 @@ namespace CanapRena.Match
         void InstallDemo()
         {
             var center = new Vector3(_map.Width * 0.5f, 0f, _map.Depth * 0.5f);
-            float safeRadius = Mathf.Max(2f, Mathf.Min(_map.Width, _map.Depth) * 0.5f - 4f);
+            float safeRadius = Mathf.Max(2f, Mathf.Min(_map.Width, _map.Depth) * 0.5f - 1f); // ILOT: spawns sit 7.1 m from the centre, open edge from 7.6 m
             for (int i = 0; i < players.Length; i++)
             {
                 var agent = players[i];

@@ -4,6 +4,7 @@
     "references": [
         "CanapRena.Core",
         "CanapRena.Gameplay",
+        "CanapRena.Match",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

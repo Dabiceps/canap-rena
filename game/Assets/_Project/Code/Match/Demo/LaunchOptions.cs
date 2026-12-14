@@ -11,6 +11,7 @@ namespace CanapRena.Match.Demo
     ///   -capture &lt;folder&gt;    in-engine screenshots + events.log in that folder (see Match/Capture)
     ///   -captureEvery &lt;s&gt;    seconds between screenshots (default 5)
     ///   -quitAfter &lt;s&gt;       the player quits by itself (exit code 0) after that many seconds
+    ///   -suddenDeathStart &lt;s&gt; trial only: overrides RoundTuning.suddenDeathStart on the in-memory instance (never the asset)
     /// </summary>
     public static class LaunchOptions
     {
@@ -24,6 +25,9 @@ namespace CanapRena.Match.Demo
         /// <summary>Seconds before the automatic quit, 0 = never.</summary>
         public static float QuitAfter { get; private set; }
 
+        /// <summary>-suddenDeathStart seconds, NaN when absent (the in-memory RoundTuning is then left untouched).</summary>
+        public static float SuddenDeathStart { get; private set; } = float.NaN;
+
         /// <summary>Pure parsing, testable without a player.</summary>
         public static void Parse(string[] args)
         {
@@ -32,6 +36,7 @@ namespace CanapRena.Match.Demo
             CaptureFolder = null;
             CaptureEvery = DefaultCaptureEvery;
             QuitAfter = 0f;
+            SuddenDeathStart = float.NaN;
             if (args == null) return;
             for (int i = 0; i < args.Length; i++)
             {
@@ -45,6 +50,10 @@ namespace CanapRena.Match.Demo
                 else if (Is(args[i], "-quitAfter") && i + 1 < args.Length)
                 {
                     if (TryFloat(args[++i], out float v) && v > 0f) QuitAfter = v;
+                }
+                else if (Is(args[i], "-suddenDeathStart") && i + 1 < args.Length)
+                {
+                    if (TryFloat(args[++i], out float v) && v > 0f) SuddenDeathStart = v;
                 }
             }
         }
