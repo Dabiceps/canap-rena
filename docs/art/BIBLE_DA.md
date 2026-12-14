@@ -94,6 +94,13 @@ On reprend un **ton et un niveau de rendu**. Jamais de personnage, race, classe,
 
 ## 9. Questions au client
 
+**Réponses du client (2026-12-14)** :
+1. Rendu : tester les deux en vrai dans Unity (passe « Test de rendu A/B », `coordination/DA.md`).
+2. Ton : adulte mais avec de la couleur, plus proche de Waven que de Castlevania (la proposition du §1 et du §3 est confirmée).
+3. Persos : on part sur 4 gabarits différents et on teste aussi la variante à un seul gabarit ; on jugera ensuite l'intérêt et l'équilibrage. En attendant, la hitbox de gameplay reste la même pour les 4 (le gabarit est visuel), pour ne rien déséquilibrer. Couleurs des joueurs : pas encore tranché, la proposition rouge / bleu / jaune / vert reste en place.
+
+Questions posées :
+
 1. **Rendu** : 3D peinte à la Arcane (coups de pinceau visibles, plus riche, plus long à produire) ou 3D toon plus propre à la Hades et Wakfu (contours nets, aplats) ?
 2. **Ton** : quel dosage de sombre et de chaud ? Adulte mais plein d'aventure et de couleurs (proposé), ou plus dramatique et contrasté, proche de Castlevania ?
 3. **Persos** : 4 gabarits très différents (proposé), ou un même gabarit avec tenues et accessoires qui changent ? Et les 4 couleurs rouge / bleu / jaune / vert te conviennent-elles ?

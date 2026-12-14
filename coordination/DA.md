@@ -109,3 +109,45 @@ Risques : (1) SVG dessiné par un modèle : persos maladroits, à dire au client
 ### À noter pour le client (hors passe)
 - La vraie production (persos 3D, VFX en jeu, UI Toolkit) ne démarre qu'après son choix ; une passe de production sera à chiffrer alors.
 - Si les croquis SVG ne suffisent pas à trancher, un outil de génération d'images externe serait nécessaire (choix du client).
+
+
+---
+
+## Test de rendu A/B (bible de DA §9, question 1)
+
+Décision client : tester en vrai dans Unity A « peint à la Arcane » (textures peintes, coups de pinceau visibles, lumière en partie peinte dans l'albedo, cel doux) contre B « toon propre à la Hades / Wakfu » (aplats, 2 à 3 bandes de cel nettes, contours sur les persos, spéculaire stylisé).
+
+```
+Rôle : tech-artist. Modèle : sonnet. Effort : medium. Limite : 25 min (au-delà de 15 min : feu vert client à demander par le boss). Le dev ne lance jamais Unity.
+Objectif : que le client compare A et B sur l'arène réelle du jeu, à la même caméra, d'une touche ; pas de rendu final, un test de style.
+Lis (et rien d'autre) : docs/art/BIBLE_DA.md §3, §4, §7 ; game/Assets/_Project/Code/Level/ArenaBuilder.cs (l.11-47 : matériaux par type de bloc, Shader.Find URP/Lit) ; Level/TemporaryBlockPool.cs (matériau des piliers) ; Presentation/FxMaterials.cs et PresentationDirector.cs l.90-120 (matériau joueur) ; Core/PlayerPalette.cs ; Match/Demo/LaunchOptions.cs l.50-80 (style des options) ; Code/Editor/ProjectSetupIlotTest.cs (modèle de scène de dev) ; Rendering/URP_Pipeline.asset (HDR, ombres, MSAA : lecture seule) ; Assets/DefaultVolumeProfile.asset. Grep avant Read.
+Livrable (tout sous game/Assets/_Project/Art/LookTest/, avec .meta, aucun fichier existant modifié) :
+ - CanapRena.LookTest.asmdef (refs Core, Level, Presentation, Match ; define-free) ; Runtime/ et Editor/ (asmdef Editor séparé).
+ - Shaders/LookA_Painted.shader, LookB_Toon.shader, LookB_Outline.shader (HLSL URP, ShadowCaster + DepthOnly inclus, pas de Shader Graph).
+ - Runtime/PaintedTextures.cs : génération procédurale (bruit, coups de pinceau directionnels, arêtes éclaircies, mousse, fissures + liseré chaud sur le destructible) en Texture2D 512 ou 1024, une par kit (sol, mur, couvert, destructible, pilier temporaire, bord de chute), sans asset binaire versionné.
+ - Runtime/LookSwitcher.cs : enum Look { Default, A, B } ; F1 = A, F2 = B, F3 = Default ; option de lancement `-look A|B` lue par ce script lui-même (Environment.GetCommandLineArgs, insensible à la casse) ; ne touche pas LaunchOptions.cs. Il remplace par Renderer les matériaux des ArenaBlock (par Kind, Destructible) et des joueurs, mémorise les originaux pour revenir à Default, et applique aussi aux blocs créés plus tard (piliers, TemporaryBlockPool) par balayage à l'événement terrain ou toutes les 0,5 s si pas d'événement exploitable.
+ - Runtime/LookPostFx.cs : un Volume global par look (bloom, color grading chaud/froid, vignette) créé en code, sans toucher DefaultVolumeProfile ; A : tons plus doux, grain léger exclu ; B : contraste net.
+ - Editor/LookTestSetup.cs : menu « Canap'Rena/Look Test/Créer la scène » qui produit Scenes/Dev/LookTest.unity (arène de test via ArenaBuilder, 4 joueurs placeholders immobiles aux 4 couleurs de PlayerPalette, caméra de jeu, lumière clé chaude oblique + remplissage froid) ; menu « Capturer A et B » qui prend une capture caméra de jeu par look dans docs/art/lookTest/A.png et B.png (ou, à défaut, `-look A -capture`).
+Contrats :
+ - Look par défaut = Default = comportement actuel strictement : sans -look et sans touche, aucun matériau, aucune lumière ni aucun volume n'est changé. Le LookSwitcher ne s'auto-installe qu'en scène LookTest ou si -look est présent (RuntimeInitializeOnLoadMethod conditionnel).
+ - Palette §3 : sol clair #B9A58A, sol sombre/joints #6F6254 (jamais plus sombre), mur #8A7D70, mousse #6E7F5A, ombre froide #2B2A3A, vide #14131F, lumière chaude #FFC77A ; joueurs #D8403A #2F7FE0 #F2B91E #2FB58A, couleur lue via PlayerPalette, pas recopiée. Décor jamais rouge.
+ - Lisibilité §4 (prime sur la beauté) : sol praticable clair et calme ; bord de chute sombre + liseré clair ; murs et couverts plus foncés et plus saturés que le sol ; destructible = fissures + liseré chaud, même code partout ; les 4 joueurs distincts à 4 m, en noir et blanc aussi ; liseré de lumière au bord des persos.
+ - A : texture peinte + lumière en partie cuite dans l'albedo, cel doux (rampe à seuil adouci), ombre violet froid, pas de contour. B : aplats de la couleur, 2 à 3 bandes nettes, spéculaire stylisé, contour inversé 2 à 3 px sur les persos seulement, couleur sombre teintée, pas de contour décor.
+ - Budget : 60 i/s à 4 joueurs ; 1 matériau par kit, pas de texture > 1024, pas d'AO ni de profondeur de champ, aucune lumière dynamique ajoutée hors clé + remplissage, GPU instancing / SRP Batcher compatible (CBUFFER URP).
+ - Aucun test existant cassé (EditMode 439, PlayMode 4) : pas de dépendance ajoutée aux asmdef existants, aucun .cs existant modifié, aucun test à écrire sauf un EditMode minimal du parsing `-look` (optionnel).
+Hors périmètre : nouveaux modèles de persos, VFX, UI, sons, Shader Graph, packs payants, modification de ArenaBuilder / PresentationDirector / LaunchOptions, refactor, doc au-delà du rapport.
+Arrêt : tu t'arrêtes quand tous les fichiers ci-dessus existent, avec leurs .meta, que le code est relu pour la compilation (usings, asmdef, noms de propriétés URP exacts) et que le rapport donne les 3 commandes du lead dev. Si tu bloques : rends ce qui est fait, sans insister.
+Sous-agents : aucun.
+Rapport : 10 lignes au plus : fichiers créés, risques de compilation ou de shader, comment lancer.
+Si on coupe : d'abord le volume post-process de A (garder celui de B seul), puis les textures de pilier et de bord de chute (couleur unie), puis le menu de capture (capture par le lead dev). Jamais : le commutateur F1/F2/-look, le retour à Default, la lisibilité §4.
+```
+
+### Pour le lead dev (après le tech-artist, dans la copie du scratchpad)
+1. Ouvrir le projet, laisser compiler ; si erreur de shader ou de compilation, la renvoyer au tech-artist (un seul tour).
+2. Menu « Canap'Rena/Look Test/Créer la scène », jouer la scène : F1, F2, F3 doivent changer le rendu sans erreur console.
+3. Lancer `-look A` puis `-look B`, prendre la capture de la caméra de jeu par look, mesurer les i/s à 4 joueurs, lancer EditMode 439 et PlayMode 4 : tout vert.
+4. Le boss montre les deux captures au client avec la ligne « test de style, pas le rendu final », note sa réponse dans `DECISIONS.md` (A, B, ou mélange sol de A et persos de B).
+
+### Coût et alternatives
+Un agent neuf (tech-artist Sonnet medium), environ 150 000 à 250 000 tokens (4 shaders, génération de textures, 3 scripts, 1 éditeur) ; une passe Unity du lead dev (compilation, scène, 2 captures, 2 suites de tests) ; zéro Opus. Durée estimée 20 à 25 min : au-dessus de 15 min, feu vert client requis.
+Alternative moins chère : un seul look nouveau (B, plus simple) comparé au rendu actuel, environ -80 000 ; mais le client veut A contre B. Autre piste : fixer d'abord le seul sol et les murs en A/B (pas de joueurs ni de post-process), environ -40 %, à garder en coupe si ça déborde.

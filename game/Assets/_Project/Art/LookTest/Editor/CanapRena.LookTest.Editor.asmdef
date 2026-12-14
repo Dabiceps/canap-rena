@@ -1,0 +1,20 @@
+{
+    "name": "CanapRena.LookTest.Editor",
+    "rootNamespace": "CanapRena.EditorTools",
+    "references": [
+        "CanapRena.Core",
+        "CanapRena.Level",
+        "CanapRena.LookTest"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

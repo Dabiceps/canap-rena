@@ -103,3 +103,11 @@ Placeholders (frappe, touche, dash, sort, mort, explosion, décompte, carte choi
 - Tout ce qui bug (lobby, manette au tirage), avec ce que tu faisais à ce moment-là.
 
 Arrête le jeu avec Play une deuxième fois. Le score repart à zéro à chaque Play.
+
+## Test de rendu A / B (style, pas le rendu final)
+Compare deux looks sur la vraie arène, à la même caméra : **A** = peint à la Arcane (textures peintes, cel doux), **B** = toon propre à la Hades (aplats, bandes nettes, contour sur les persos).
+1. Ouvre la scène `Assets/_Project/Scenes/Dev/LookTest.unity` (créée par le menu `Canap'Rena/Look Test/Créer la scène` si elle manque), puis **Play**.
+2. Clique une fois dans la vue Game, puis : **F1** = look A, **F2** = look B, **F3** = rendu actuel du jeu (retour à zéro).
+3. Dans la vraie scène de jeu (ou un build `.exe`) : ajoute l'option de lancement `-look A` ou `-look B` (éditeur : ligne de commande du Unity ; build : le `.exe` lancé avec `-look B`). F1, F2, F3 marchent aussi en match. Sans `-look`, rien ne change.
+4. À savoir : le premier F1 ou F2 fige l'écran une fraction de seconde (textures générées). Tant qu'un look est actif, les murs ne deviennent plus transparents quand un perso passe derrière (le fondu revient avec F3). Les murs rebondissants restent bleu-vert et les dalles de glace bleu pâle, dans les deux looks.
+5. Captures de la caméra de jeu, post-process compris : `docs/art/lookTest/A.png` et `B.png` (menu `Canap'Rena/Look Test/Capturer A et B en jeu (avec post-process)`). Le menu `Capturer A et B` (hors Play) ne rend pas le post-process.
