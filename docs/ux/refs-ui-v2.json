@@ -1,0 +1,263 @@
+{
+  "_note": "22 pages réellement ouvertes avec WebFetch le 2026-12-15. Les outils de l'agent lisent le texte des pages, pas les images : « retenu » ne reprend que ce que le texte de la page établit (ou « non documenté » sinon). Les pages d'archives (Interface In Game) ne donnent que des titres d'écrans et des étiquettes, donc servent de preuve d'existence des écrans-types, pas de description visuelle. Refusées à l'ouverture (403, 402, 404) et donc NON listées : gameuidatabase.com, fandom Valorant/Overwatch HUD, Epic Help Rocket League, rocketleague.com, medium Smash Ultimate, uxdesign.cc Guilty Gear, interfaceingame hades-ii/brawlhalla/splitgate/supervive.",
+  "refs": [
+    {
+      "jeu": "League of Legends", "ecran": "Barre de vie (en jeu)",
+      "url": "https://wiki.leagueoflegends.com/en-us/Health_bar",
+      "retenu": {
+        "hierarchie": "Un seul objet (la barre) porte tous les états par des variantes de bordure et de couche : bouclier, vie grise récente, indicateurs de capacité. Rien n'est ajouté hors de la barre.",
+        "typo": "Non documenté (la barre de champion n'affiche pas de chiffre).",
+        "espacement": "Non documenté.",
+        "contraste": "Lecture par relation : soi, allié, ennemi ont chacun une barre distincte ; une variante daltonien existe pour la barre de soi.",
+        "animation": "Segment gris pour les dégâts récents (la perte se voit un instant), effets transitoires de burst et de soin."
+      }
+    },
+    {
+      "jeu": "League of Legends", "ecran": "Santé (règles d'affichage de la barre)",
+      "url": "https://wiki.leagueoflegends.com/en-us/Health",
+      "retenu": {
+        "hierarchie": "Petites unités : barre fine ; gros monstres : barre large et chiffre exact au-dessus ; champions : pas de chiffre sur la barre. La taille de la barre dit l'importance.",
+        "typo": "Chiffre seulement pour les gros monstres.",
+        "espacement": "Non documenté.",
+        "contraste": "Barre verte pour soi, bleue pour les alliés, rouge pour les ennemis (couleur = relation).",
+        "animation": "Segment gris = dégâts récents entre la vie et le bouclier ; graduations tous les 100 PV, segments tous les 1 000 PV (échelle lisible sans chiffre)."
+      }
+    },
+    {
+      "jeu": "League of Legends", "ecran": "Article Riot « Clarity in League » (principes de lisibilité)",
+      "url": "https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/",
+      "retenu": {
+        "hierarchie": "Ce qui compte le plus à l'instant T doit attirer le plus l'œil ; l'importance dicte l'emphase.",
+        "typo": "Non documenté.",
+        "espacement": "Non documenté.",
+        "contraste": "Silhouette reconnaissable même dans l'ombre ; peu de bruit visuel et sonore ajouté, car le bruit s'additionne en combat.",
+        "animation": "La direction d'un projectile doit se lire même sans mouvement."
+      }
+    },
+    {
+      "jeu": "League of Legends (diffusion esport)", "ecran": "Refonte du HUD de diffusion",
+      "url": "https://lolesports.com/en-US/news/summer-broadcast-updates-the-hud",
+      "retenu": {
+        "hierarchie": "La barre du haut porte l'information la plus décisive (l'or passe au centre, car il pèse plus que les kills) ; les compteurs d'objectifs sont redessinés pour montrer la progression plus vite.",
+        "typo": "Système de design refait (police, icônes) mais sans détail dans l'article.",
+        "espacement": "Non documenté ; la plupart des blocs gardent leur place d'avant (stabilité).",
+        "contraste": "Noms des joueurs en blanc plutôt qu'en couleur de camp ; la couleur de camp est remplacée par l'identité d'équipe.",
+        "animation": "Non documenté."
+      }
+    },
+    {
+      "jeu": "Valorant", "ecran": "Article Riot « shaders and gameplay clarity »",
+      "url": "https://www.riotgames.com/en/news/valorant-shaders-and-gameplay-clarity",
+      "retenu": {
+        "hierarchie": "La lisibilité de compétition prime : tout ce qui porte de l'information est identique à tous les réglages graphiques.",
+        "typo": "Non documenté.",
+        "espacement": "Non documenté.",
+        "contraste": "Le perso doit toujours ressortir du décor (persos lointains éclaircis) ; ennemis cerclés de rouge, alliés de bleu neutre ; pas d'ombres dynamiques dans l'espace de jeu ; un liseré (fresnel) cerne le perso, plus marqué sur les arêtes hautes. Direction : on pose un liseré sombre autour de l'UI qui passe sur le sable.",
+        "animation": "Non documenté."
+      }
+    },
+    {
+      "jeu": "Valorant", "ecran": "Choix de la typographie (UI et titres)",
+      "url": "https://madegooddesigns.com/?p=9235",
+      "retenu": {
+        "hierarchie": "Grands chiffres et titres en condensée forte, le reste discret.",
+        "typo": "Sans-serif condensée industrielle (de type DIN Next), avec une condensée plus marquée pour les grands chiffres et titres ; les polices sous licence ne sont pas confirmées publiquement (source secondaire).",
+        "espacement": "Non documenté.",
+        "contraste": "Non documenté.",
+        "animation": "Non documenté."
+      }
+    },
+    {
+      "jeu": "Valorant", "ecran": "Écrans répertoriés (achat, scoreboard, victoire, sélection d'agent, lobby)",
+      "url": "https://interfaceingame.com/games/valorant/",
+      "retenu": {
+        "hierarchie": "Écrans-types confirmés : Buy phase, Scoreboard, Select character, Lobby, Victory/Defeat, Clutch/Ace (séparation nette entre écrans en jeu, overlays et menus).",
+        "typo": "Non documenté (titres d'écrans seulement).",
+        "espacement": "Non documenté.",
+        "contraste": "Non documenté.",
+        "animation": "Écrans événementiels (Ace, Clutch, Headshot) marqués comme vidéos."
+      }
+    },
+    {
+      "jeu": "League of Legends", "ecran": "Écrans répertoriés (choix de champion, match trouvé, boutique, scoreboard)",
+      "url": "https://interfaceingame.com/games/league-of-legends/",
+      "retenu": {
+        "hierarchie": "Écrans-types confirmés : Choose your champion, Match found (overlay), Buy items, Scoreboard, Spell hover (infobulle).",
+        "typo": "Non documenté.",
+        "espacement": "Non documenté.",
+        "contraste": "Non documenté.",
+        "animation": "Rampage et Victory marqués comme vidéos."
+      }
+    },
+    {
+      "jeu": "Teamfight Tactics (mobile)", "ecran": "Écrans répertoriés (acheter, vendre, choisir un champion, préparer le combat)",
+      "url": "https://interfaceingame.com/games/teamfight-tactics/",
+      "retenu": {
+        "hierarchie": "Boucle d'écrans courts et séparés : Pick a free champion, Buy champion, Sell champion, Prepare fight, Damage dealt ; un écran par décision.",
+        "typo": "Non documenté.",
+        "espacement": "Non documenté.",
+        "contraste": "Non documenté.",
+        "animation": "Non documenté."
+      }
+    },
+    {
+      "jeu": "Super Smash Bros. Ultimate", "ecran": "Compteur de dégâts (panneau de joueur)",
+      "url": "https://www.ssbwiki.com/Damage_Meter",
+      "retenu": {
+        "hierarchie": "Panneau compact posé sur le jeu en bas d'écran : le pourcentage est l'info principale, les stocks en icônes sous le nom ; il rétrécit à partir de 5 joueurs.",
+        "typo": "Pourcentage à une décimale (dixièmes), nom du perso ou du joueur sur une barre sombre.",
+        "espacement": "Non documenté en valeurs.",
+        "contraste": "Le chiffre passe de blanc à rouge puis bordeaux à mesure des dégâts (l'état se lit par la couleur du chiffre) ; l'arrière-plan prend la couleur du joueur : rouge (J1), bleu (J2), jaune (J3), vert (J4), gris pour l'ordinateur. Notre palette de joueurs suit le même ordre.",
+        "animation": "Le panneau fume à partir de 120 % et plus fort ensuite ; la flamme enveloppe le panneau du KO."
+      }
+    },
+    {
+      "jeu": "Super Smash Bros. Ultimate", "ecran": "Format du pourcentage de dégâts",
+      "url": "https://www.ssbwiki.com/Damage",
+      "retenu": {
+        "hierarchie": "Un seul nombre résume l'état du joueur (0 à 999 %).",
+        "typo": "Affichage à une décimale dans Ultimate.",
+        "espacement": "Non documenté.",
+        "contraste": "Non documenté.",
+        "animation": "Non documenté."
+      }
+    },
+    {
+      "jeu": "Super Smash Bros. Ultimate", "ecran": "Écrans répertoriés (sélection du combattant, score, résumé)",
+      "url": "https://interfaceingame.com/games/super-smash-bros-ultimate/",
+      "retenu": {
+        "hierarchie": "Écrans-types : Select fighter, Press a button (écran de démarrage), Game summary, Score, Fight ; l'écran « Press a button » justifie le lobby appuie-pour-rejoindre.",
+        "typo": "Non documenté.",
+        "espacement": "Non documenté.",
+        "contraste": "Non documenté.",
+        "animation": "Non documenté."
+      }
+    },
+    {
+      "jeu": "Hades", "ecran": "Choix de bienfait (boon) à 3 offres",
+      "url": "https://saschb2b.github.io/game-mechanics/games/hades/boons-and-gods",
+      "retenu": {
+        "hierarchie": "Trois offres, un choix ; chaque offre montre l'effet chiffré exact, la statistique touchée et l'emplacement modifié (Attaque, Sprint, Lancer) ; une infobulle à droite explique les termes.",
+        "typo": "Non documenté.",
+        "espacement": "Non documenté.",
+        "contraste": "Rareté par la couleur (blanc commun, bleu rare, violet épique) : on la double ici d'une forme (nombre de crans) pour les daltoniens.",
+        "animation": "Non documenté."
+      }
+    },
+    {
+      "jeu": "Hades", "ecran": "Écrans répertoriés (boons d'Aphrodite et d'Hermès, mirroir, pacte)",
+      "url": "https://interfaceingame.com/games/hades/",
+      "retenu": {
+        "hierarchie": "Écrans-types : Boons of Aphrodite / Hermes (overlay), Mirror of night, Keepsakes ; le choix de bienfait est un overlay posé sur le jeu, pas un écran de menu.",
+        "typo": "Non documenté.",
+        "espacement": "Non documenté.",
+        "contraste": "Non documenté.",
+        "animation": "Non documenté."
+      }
+    },
+    {
+      "jeu": "Hades", "ecran": "Typographie de l'interface",
+      "url": "https://madegooddesigns.com/?p=10604",
+      "retenu": {
+        "hierarchie": "Le décor stylisé est réservé aux titres ; le corps de texte reste neutre.",
+        "typo": "Texte d'interface en sans-serif claire et lisible, lettrage décoratif seulement pour les titres et noms. On garde la moitié lisible et on abandonne le décor (ce que le client refuse).",
+        "espacement": "Non documenté.",
+        "contraste": "Non documenté.",
+        "animation": "Non documenté."
+      }
+    },
+    {
+      "jeu": "Rocket League", "ecran": "Écrans répertoriés (tir au but, 30 secondes, Go, remplacement)",
+      "url": "https://interfaceingame.com/games/rocket-league/",
+      "retenu": {
+        "hierarchie": "Informations de match sous forme d'événements brefs en overlay (Go, 30 Seconds remaining, Shot on goal, Winner) plutôt que d'éléments permanents.",
+        "typo": "Non documenté.",
+        "espacement": "Non documenté.",
+        "contraste": "Non documenté.",
+        "animation": "Les événements (Shot on goal, Winner, Challenge complete) sont marqués comme vidéos."
+      }
+    },
+    {
+      "jeu": "Brawl Stars", "ecran": "Écrans répertoriés (bataille, brawlers restants, victoire)",
+      "url": "https://interfaceingame.com/games/brawl-stars/",
+      "retenu": {
+        "hierarchie": "Écrans-types : Battle (en jeu), Brawlers left (compteur de survivants), Victory, Select Brawler.",
+        "typo": "Non documenté.",
+        "espacement": "Non documenté.",
+        "contraste": "Non documenté.",
+        "animation": "Non documenté."
+      }
+    },
+    {
+      "jeu": "TowerFall Ascension", "ecran": "Écrans répertoriés (sélection du personnage, score, instant replay)",
+      "url": "https://interfaceingame.com/games/towerfall-ascension/",
+      "retenu": {
+        "hierarchie": "Jeu de combat à 4 en canapé : Select character, Score summary, Awards, Paused, Press start.",
+        "typo": "Non documenté.",
+        "espacement": "Non documenté.",
+        "contraste": "Non documenté.",
+        "animation": "Instant replay présent."
+      }
+    },
+    {
+      "jeu": "Fall Guys", "ecran": "Écrans répertoriés (lobby, compte à rebours, qualifié, éliminé)",
+      "url": "https://interfaceingame.com/games/fall-guys/",
+      "retenu": {
+        "hierarchie": "Écrans-types : Lobby, Countdown, Qualified, Eliminated, Round over ; états d'issue courts et distincts.",
+        "typo": "Non documenté.",
+        "espacement": "Non documenté.",
+        "contraste": "Non documenté.",
+        "animation": "Non documenté."
+      }
+    },
+    {
+      "jeu": "Apex Legends", "ecran": "Écrans répertoriés (menu en cercle, ping, bouclier)",
+      "url": "https://interfaceingame.com/games/apex-legends/",
+      "retenu": {
+        "hierarchie": "Écrans-types : Ping menu, Circle menu, Shield, Select legend ; sélection de légende comme étape de lobby.",
+        "typo": "Non documenté.",
+        "espacement": "Non documenté.",
+        "contraste": "Non documenté.",
+        "animation": "Non documenté."
+      }
+    },
+    {
+      "jeu": "Overwatch 2", "ecran": "Écrans répertoriés (sélection de héros, stats en jeu)",
+      "url": "https://interfaceingame.com/games/overwatch-2/",
+      "retenu": {
+        "hierarchie": "Écrans-types : Character Selection, Stats (overlay en jeu), Kill Camera, Character Info.",
+        "typo": "Non documenté.",
+        "espacement": "Non documenté.",
+        "contraste": "Non documenté.",
+        "animation": "Non documenté."
+      }
+    },
+    {
+      "jeu": "Archive Interface In Game", "ecran": "Accueil (catégories Menu, In game, Overlay, Settings)",
+      "url": "https://www.interfaceingame.com/",
+      "retenu": {
+        "hierarchie": "Archive classée par type d'écran (Menu, In game, Overlay, Settings) : sert de grille pour ranger nos 4 écrans.",
+        "typo": "Non documenté.",
+        "espacement": "Non documenté.",
+        "contraste": "Non documenté.",
+        "animation": "Non documenté."
+      }
+    },
+    {
+      "jeu": "Teamfight Tactics", "ecran": "Wiki officiel de la communauté (page d'accueil)",
+      "url": "https://wiki.leagueoflegends.com/en-us/Teamfight_Tactics",
+      "retenu": {
+        "hierarchie": "Page ouverte mais ne décrit pas l'interface : aucun principe retenu (listée par honnêteté).",
+        "typo": "Non documenté.",
+        "espacement": "Non documenté.",
+        "contraste": "Non documenté.",
+        "animation": "Non documenté."
+      }
+    }
+  ],
+  "pistes": {
+    "A": ["League of Legends : Barre de vie (graduations et segment gris)", "Valorant : choix de la typographie (condensée)", "Smash Ultimate : Compteur de dégâts (étiquette de couleur de joueur)"],
+    "B": ["Smash Ultimate : Compteur de dégâts (panneau compact posé sur le jeu)", "Hades : Écrans répertoriés (le choix est un overlay sur le jeu)", "League of Legends : Article Clarity (hiérarchie, peu de bruit)"],
+    "C": ["League of Legends (diffusion) : noms en blanc, couleur réservée à l'identité", "Valorant : Article shaders (liseré sombre, contraste d'abord)", "Hades : Choix de bienfait à 3 offres (effet chiffré lisible)"]
+  }
+}

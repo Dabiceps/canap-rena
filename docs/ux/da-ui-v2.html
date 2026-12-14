@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>DA d'UI v2 : 3 pistes sobres</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;color:#111;font:16px/24px "Segoe UI",Arial,sans-serif;max-width:1280px;margin:0 auto;padding:48px 32px 96px}
+h1{font-size:32px;line-height:40px;margin-bottom:8px}
+h2{font-size:24px;line-height:32px;margin:64px 0 8px;border-top:1px solid #ccc;padding-top:24px}
+p,li{max-width:80ch;margin-bottom:8px}
+ul{padding-left:24px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}
+.grid img{width:100%;display:block;border:1px solid #ddd}
+.grid span{display:block;font-size:14px;color:#666;margin-bottom:4px}
+table{border-collapse:collapse;margin:16px 0;width:100%}
+td,th{border:1px solid #ddd;padding:8px;text-align:left;vertical-align:top;font-size:14px;line-height:20px}
+a{color:#111}
+</style></head><body>
+<h1>DA d'UI v2 : trois pistes sobres</h1>
+<p>Remplace la v1 (refusée : « trop IA, pas clean »). Fond de tous les écrans : la vraie capture <code>docs/art/lookTest/C.png</code>. Couleurs : neutres plus la couleur du joueur, utilisée seulement pour dire « à qui » (ring, repère, étiquette). La rareté est dite par la forme (nombre de crans) et le texte, jamais par la couleur. Grille de base 8 px. Pictos de sorts : ceux de la v1, inchangés (aucun ajout). Références : <a href="refs-ui-v2.json">refs-ui-v2.json</a> (22 pages ouvertes ; lire sa note sur les limites).</p>
+<table>
+<tr><th>Piste</th><th>Police (une seule famille)</th><th>Forme</th><th>Références principales</th></tr>
+<tr><td>A. Condensée tactique</td><td>Barlow Condensed (repli : Arial Narrow)</td><td>Angles droits, filet de 1 px, barre à graduations</td><td>League of Legends, barre de vie (graduations, segment gris) ; Valorant, typographie condensée ; Smash Ultimate, étiquette de couleur du joueur</td></tr>
+<tr><td>B. Sans cadre doux</td><td>Figtree (repli : Segoe UI)</td><td>Texte posé sur le jeu avec contour sombre, surfaces plates, 3 rayons (16 / 8 / 4)</td><td>Smash Ultimate, panneau compact sur le jeu ; Hades, le choix est un overlay ; League of Legends, article « Clarity » (hiérarchie, peu de bruit)</td></tr>
+<tr><td>C. Surfaces claires</td><td>Archivo (repli : Arial)</td><td>Cartes claires, texte noir, état sélectionné inversé en noir, rayon 4</td><td>League of Legends diffusion, noms en blanc et couleur réservée à l'identité ; Valorant, article shaders (contraste et liseré d'abord) ; Hades, effet chiffré lisible à 3 offres</td></tr>
+</table>
+
+<h2>A. Condensée tactique</h2>
+<p><b>Intention :</b> un HUD d'outil de compétition, dense en information et pauvre en décor ; tout passe par le texte condensé, un filet et du contraste. <b>Police :</b> Barlow Condensed, une condensée proche des chiffres condensés des FPS compétitifs (Valorant, source secondaire) : beaucoup de texte tient dans un quart d'écran à grande taille. <b>Risques :</b> ton « militaire », capitales lourdes sur les noms ; cartes un peu vides en bas.</p>
+<div class="grid">
+<div><span>HUD</span><img src="captures/daui2-a-hud.png"></div><div><span>Choix</span><img src="captures/daui2-a-choix.png"></div>
+<div><span>Vote</span><img src="captures/daui2-a-vote.png"></div><div><span>Lobby</span><img src="captures/daui2-a-lobby.png"></div>
+</div>
+
+<h2>B. Sans cadre doux</h2>
+<p><b>Intention :</b> l'UI disparaît dans le jeu : sur la scène, texte blanc contouré et barre fine sans boîte ; hors scène, surfaces sombres plates et lisibles. <b>Police :</b> Figtree, géométrique neutre et ouverte, bonne à grande distance sans être enfantine. <b>Risques :</b> proche d'une UI de produit web ; rayons de 16 px à surveiller pour ne pas virer « jouet ».</p>
+<div class="grid">
+<div><span>HUD</span><img src="captures/daui2-b-hud.png"></div><div><span>Choix</span><img src="captures/daui2-b-choix.png"></div>
+<div><span>Vote</span><img src="captures/daui2-b-vote.png"></div><div><span>Lobby</span><img src="captures/daui2-b-lobby.png"></div>
+</div>
+
+<h2>C. Surfaces claires</h2>
+<p><b>Intention :</b> contraste maximal : cartes blanches, texte noir, sélection par inversion (noir) ; la plus lisible à 3 m. <b>Police :</b> Archivo, grotesque solide à forte graisse, lisible en gros comme en petit. <b>Risques :</b> grandes surfaces blanches éblouissantes sur TV dans un salon sombre ; très marquée, à valider avec le client.</p>
+<div class="grid">
+<div><span>HUD</span><img src="captures/daui2-c-hud.png"></div><div><span>Choix</span><img src="captures/daui2-c-choix.png"></div>
+<div><span>Vote</span><img src="captures/daui2-c-vote.png"></div><div><span>Lobby</span><img src="captures/daui2-c-lobby.png"></div>
+</div>
+
+<h2>Limites connues</h2>
+<ul>
+<li>Les références ont été lues en texte : les principes retenus viennent de leurs descriptions, pas d'un examen des captures d'écran des jeux. Le niveau de finition « League of Legends » n'est donc visé que par principes (hiérarchie, contraste, sobriété), pas par comparaison image à image.</li>
+<li>Les pictos v1 gardent leur trait épais et arrondi : ils sont le maillon le moins « pro » de l'ensemble et mélangent pleins et traits.</li>
+<li>Rareté volontairement neutre (crans) : peut paraître terne ; à tester avec le client.</li>
+<li>Noms et pourcentages du HUD à 20 px : à vérifier à 3 m sur TV réelle ; les anneaux sont placés à la main sur la capture C.png.</li>
+<li>Pas de comparatif ni d'états désactivés de boutons hors lobby (hors périmètre de cette passe).</li>
+</ul>
+</body></html>
