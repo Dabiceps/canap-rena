@@ -206,7 +206,7 @@ namespace CanapRena.Gameplay
             }
 
             // Statuses first: damage over time may kill, a lock (freeze) takes the commands away.
-            StepStatuses(dt);
+            if (_world.HazardsEnabled) StepStatuses(dt);
             if (State != PlayerLifeState.Alive) return;
             PlayerCommand command = Statuses.IsLocked ? default : rawCommand;
 

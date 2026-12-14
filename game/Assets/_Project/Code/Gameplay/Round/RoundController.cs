@@ -417,6 +417,8 @@ namespace CanapRena.Gameplay
         {
             Phase = phase;
             _phaseTime = 0;
+            // Burns and zones only advance while fighting (Revue 4 point 8).
+            _world.HazardsEnabled = phase == RoundPhase.Active || phase == RoundPhase.SuddenDeath;
         }
 
         static bool Reached(double time, float threshold) => time + Tolerance >= threshold;

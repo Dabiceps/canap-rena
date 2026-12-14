@@ -28,6 +28,26 @@ namespace CanapRena.EditorTools.Tests
             foreach (var id in J1Ids) Assert.IsTrue(registry.TryGet(id, out _), "missing " + id);
         }
 
+        // A new ScriptableObject type under Data/ that is not in DiscoveryManifestBuilder.Types would be missing from builds.
+        [Test]
+        public void Manifest_CoversEveryDataAssetType()
+        {
+            var missing = new System.Collections.Generic.SortedSet<string>();
+            foreach (var guid in AssetDatabase.FindAssets("", new[] { DiscoveryManifestBuilder.DataFolder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!path.EndsWith(".asset", System.StringComparison.Ordinal)) continue;
+                var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
+                if (asset == null) continue;
+                // Tuning assets are referenced by the scene, never discovered by type (Editor.Tools cannot see Gameplay).
+                if (asset.GetType().Name == "PlayerTuning" || asset.GetType().Name == "RoundTuning") continue;
+                bool listed = false;
+                foreach (var t in DiscoveryManifestBuilder.Types) if (t.IsInstanceOfType(asset)) { listed = true; break; }
+                if (!listed) missing.Add(asset.GetType().Name + " (" + path + ")");
+            }
+            Assert.IsEmpty(missing, "Add these types to DiscoveryManifestBuilder.Types: " + string.Join("; ", missing));
+        }
+
         [Test]
         public void Manifest_ListsEveryAugmentation_WithoutAssetDatabaseLookup()
         {

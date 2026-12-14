@@ -18,6 +18,14 @@ namespace CanapRena.Core.Augmentations
         Summon = 4,
     }
 
+    /// <summary>What a spawned zone follows: nothing (lies where it is), the projectile that fired the trigger (trail), or its owner (dash trail).</summary>
+    public enum FollowKind
+    {
+        None = 0,
+        Projectile = 1,
+        Owner = 2,
+    }
+
     public struct SpawnRequest
     {
         public int OwnerId;
@@ -25,6 +33,8 @@ namespace CanapRena.Core.Augmentations
         public OffensiveKind Kind;
         public AugTag Tags;
         public int Generation;
+        /// <summary>Explicit follow mode; the simulation never guesses it from tags or ids. FollowSubjectId is read only for Projectile.</summary>
+        public FollowKind Follow;
         public int FollowSubjectId;
         public Vector3 Position;
         public Vector3 Direction;

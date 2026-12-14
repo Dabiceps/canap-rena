@@ -27,9 +27,22 @@ namespace CanapRena.Gameplay
         ZoneState[] _zones = System.Array.Empty<ZoneState>();
         float _zoneTimer;
         float _zoneTickInterval = 0.25f;
+        readonly List<float> _amountScratch = new List<float>(16);
+        readonly List<ZoneDamage> _zoneDamage = new List<ZoneDamage>(32);
         int _impactTargetId = -1;
         readonly ResolutionOrder _order;
         int _nextObjectId = 1;
+
+        /// <summary>Zone damage already dealt step by step, waiting for its grouped Hit event (one per target and trail per interval).</summary>
+        struct ZoneDamage
+        {
+            public int TargetId;
+            public int OwnerId;
+            public int GroupId;
+            public AugTag Tags;
+            public int Generation;
+            public float Amount;
+        }
 
         readonly struct SweepHit
         {
@@ -38,6 +51,11 @@ namespace CanapRena.Gameplay
             public SweepHit(float along, int playerIndex) { Along = along; PlayerIndex = playerIndex; }
         }
 
+        /// <summary>
+        /// Whether statuses (burn, frost...) and ground zones advance. The only place of the rule: the round host sets it
+        /// (true in Active and SuddenDeath, false elsewhere, e.g. RoundEnd and Draft). Default true: a bare world always runs them.
+        /// </summary>
+        public bool HazardsEnabled { get; set; } = true;
         public IGroundProbe Ground { get; set; }
         /// <summary>
         /// The arena as the simulation reads it (INTEGRATION.md « Terrain »), plugged by the scene. Optional: null =
@@ -114,6 +132,7 @@ namespace CanapRena.Gameplay
             _pendingExplosions.Clear();
             for (int i = 0; i < _zones.Length; i++) _zones[i].Active = false;
             for (int i = 0; i < _dashTrails.Count; i++) _dashTrails[i] = default;
+            _zoneDamage.Clear();
             _zoneTimer = 0f;
         }
 
@@ -246,9 +265,8 @@ namespace CanapRena.Gameplay
                 Duration = request.Duration, DamagePerSecond = request.Damage, Radius = request.Radius,
             };
             float spacing = owner.Tuning.zoneSegmentSpacing;
-            bool dashTrail = request.Tags.HasAny(AugTag.DASH) && request.FollowSubjectId == owner.Id;
-            if (!dashTrail && request.FollowSubjectId == 0) { AddZone(in spec, request.Position); return; }
-            if (dashTrail)
+            if (request.Follow == FollowKind.None) { AddZone(in spec, request.Position); return; }
+            if (request.Follow == FollowKind.Owner)
             {
                 // Dash trail: laid along the path while the owner dashes (StepDashTrails). First segment at the start.
                 _dashTrails[owner.Id] = spec;
@@ -316,8 +334,45 @@ namespace CanapRena.Gameplay
             }
         }
 
+        /// <summary>
+        /// Zones live and hurt at every step: a target inside takes dps x dt (the last step of a zone only its remaining time),
+        /// so entering late or leaving early costs in proportion. The Hit event stays grouped: once per target and trail
+        /// every zoneTickInterval, carrying the damage dealt since the previous one.
+        /// </summary>
         void StepZones(float dt)
         {
+            if (!HazardsEnabled) return;
+            for (int t = 0; t < _players.Count; t++)
+            {
+                var target = _players[t];
+                if (target.State != PlayerLifeState.Alive) continue;
+                _groupScratch.Clear();
+                _amountScratch.Clear();
+                AugTag lastTags = AugTag.None;
+                for (int i = 0; i < _zones.Length; i++)
+                {
+                    var z = _zones[i];
+                    if (!z.Active || z.OwnerId == target.Id || z.DamagePerSecond <= 0f) continue;
+                    float reach = z.Radius + target.Tuning.bodyRadius;
+                    Vector3 offset = PlayerSimulation.Planar(target.Position - z.Position);
+                    if (offset.sqrMagnitude > reach * reach || Mathf.Abs(target.Position.y - z.Position.y) > target.Tuning.bodyHeight) continue;
+                    float amount = z.DamagePerSecond * Mathf.Min(dt, z.Remaining);
+                    int seen = _groupScratch.IndexOf(z.GroupId);
+                    if (seen >= 0) { if (amount > _amountScratch[seen]) _amountScratch[seen] = amount; continue; }
+                    _groupScratch.Add(z.GroupId);
+                    _amountScratch.Add(amount);
+                    var hit = new HitInfo { AttackerId = z.OwnerId, SubjectId = z.GroupId, Tags = z.Tags, Generation = z.Generation, Damage = amount };
+                    if (!target.ReceiveHit(hit)) continue;
+                    AccumulateZoneDamage(target.Id, in hit);
+                    lastTags = hit.Tags;
+                    if (target.Health <= 0f) break;
+                }
+                if (target.Health <= 0f && target.State == PlayerLifeState.Alive)
+                {
+                    FlushZoneDamage(target.Id);
+                    target.Die(DeathCause.Health, target.LastAttackerId, lastTags);
+                }
+            }
             for (int i = 0; i < _zones.Length; i++)
             {
                 var z = _zones[i];
@@ -328,29 +383,39 @@ namespace CanapRena.Gameplay
             _zoneTimer += dt;
             if (_zoneTimer < _zoneTickInterval) return;
             _zoneTimer -= _zoneTickInterval;
-            for (int t = 0; t < _players.Count; t++)
+            FlushZoneDamage(-1);
+        }
+
+        void AccumulateZoneDamage(int targetId, in HitInfo hit)
+        {
+            for (int i = 0; i < _zoneDamage.Count; i++)
             {
-                var target = _players[t];
-                if (target.State != PlayerLifeState.Alive) continue;
-                _groupScratch.Clear();
-                for (int i = 0; i < _zones.Length; i++)
+                var d = _zoneDamage[i];
+                if (d.TargetId != targetId || d.GroupId != hit.SubjectId) continue;
+                d.Amount += hit.Damage;
+                _zoneDamage[i] = d;
+                return;
+            }
+            _zoneDamage.Add(new ZoneDamage { TargetId = targetId, OwnerId = hit.AttackerId, GroupId = hit.SubjectId, Tags = hit.Tags, Generation = hit.Generation, Amount = hit.Damage });
+        }
+
+        /// <summary>Emits the grouped Hit events (and OnHit) of the damage dealt so far; <paramref name="targetId"/> -1 = every target.</summary>
+        void FlushZoneDamage(int targetId)
+        {
+            for (int i = 0; i < _zoneDamage.Count; )
+            {
+                var d = _zoneDamage[i];
+                if (targetId >= 0 && d.TargetId != targetId) { i++; continue; }
+                _zoneDamage.RemoveAt(i);
+                var target = GetPlayer(d.TargetId);
+                var attacker = GetPlayer(d.OwnerId);
+                if (target == null || d.Amount <= 0f) continue;
+                Emit(new GameplayEvent(GameplayEventKind.Hit, d.OwnerId, target.Id, d.GroupId, d.Tags, target.Position, Vector3.zero, d.Amount));
+                attacker?.Loadout.Dispatch(TriggerKind.OnHit, new TriggerArgs
                 {
-                    var z = _zones[i];
-                    if (!z.Active || z.OwnerId == target.Id || z.DamagePerSecond <= 0f) continue;
-                    float reach = z.Radius + target.Tuning.bodyRadius;
-                    Vector3 offset = PlayerSimulation.Planar(target.Position - z.Position);
-                    if (offset.sqrMagnitude > reach * reach || Mathf.Abs(target.Position.y - z.Position.y) > target.Tuning.bodyHeight) continue;
-                    if (_groupScratch.Contains(z.GroupId)) continue;
-                    _groupScratch.Add(z.GroupId);
-                    var owner = GetPlayer(z.OwnerId);
-                    var hit = new HitInfo
-                    {
-                        AttackerId = z.OwnerId, SubjectId = z.GroupId, Tags = z.Tags, Generation = z.Generation,
-                        Damage = z.DamagePerSecond * _zoneTickInterval, Knockback = 0f, Direction = Vector3.zero,
-                    };
-                    ApplyHit(owner, target, hit);
-                    if (target.State != PlayerLifeState.Alive) break;
-                }
+                    SubjectTags = d.Tags, SubjectId = d.GroupId, TargetId = target.Id, Generation = d.Generation,
+                    Position = target.Position, Direction = Vector3.zero, Amount = d.Amount,
+                });
             }
         }
 

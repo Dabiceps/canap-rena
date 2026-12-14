@@ -1,81 +1,82 @@
-// QA capture (tools-dev, J1 pass 4): runs the build in -mute -demo, records its window with ffmpeg (gdigrab),
-// extracts still frames and ONE contact sheet (6 frames) for the QA to read.
-// Usage: node tools/capture.mjs [--exe path] [--duration 40] [--shots 3,10,20,30] [--out dir]
-// Default exe: game/Builds/J1_P4/CanapRena.exe. Output: docs/qa/captures/<date>/ (video.mp4, shot_*.png, contact.png).
-// ffmpeg must be on PATH (or FFMPEG_PATH). No npm dependency.
+// QA capture (tools-dev, J1 pass 5). The game photographs itself (-capture) and writes events.log; this script
+// only launches the exe, waits for it to quit (-quitAfter), and builds ONE contact sheet from the PNGs with ffmpeg.
+// Usage: node tools/capture.mjs [--exe path] [--duration 40] [--every 5] [--out dir]
+// Default exe: game/Builds/J1_P5/CanapRena.exe. Output: docs/qa/captures/<date>/ (shot_*.png, events.log, contact.png).
+// ffmpeg must be on PATH (or FFMPEG_PATH) for the sheet. No npm dependency.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const opt = { exe: join(root, 'game', 'Builds', 'J1_P4', 'CanapRena.exe'), duration: 40, shots: [3, 10, 20, 30], out: null };
+const opt = { exe: join(root, 'game', 'Builds', 'J1_P5', 'CanapRena.exe'), duration: 40, every: 5, out: null };
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i += 2) {
   const v = argv[i + 1];
   if (argv[i] === '--exe') opt.exe = resolve(v);
   else if (argv[i] === '--duration') opt.duration = Number(v);
-  else if (argv[i] === '--shots') opt.shots = v.split(',').map(Number).filter(n => Number.isFinite(n));
+  else if (argv[i] === '--every') opt.every = Number(v);
   else if (argv[i] === '--out') opt.out = resolve(v);
   else { console.error('Unknown argument ' + argv[i]); process.exit(2); }
 }
 if (!(opt.duration > 0)) { console.error('Bad --duration'); process.exit(2); }
+if (!(opt.every > 0)) { console.error('Bad --every'); process.exit(2); }
 if (!existsSync(opt.exe)) { console.error('Failed: exe not found: ' + opt.exe); process.exit(2); }
 
 const ffmpeg = process.env.FFMPEG_PATH || 'ffmpeg';
 const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
 const outDir = opt.out ?? join(root, 'docs', 'qa', 'captures', stamp);
 mkdirSync(outDir, { recursive: true });
-const video = join(outDir, 'video.mp4');
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+function killTree(pid) { spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' }); }
 
-function windowTitle(pid) {
-  const ps = spawnSync('powershell', ['-NoProfile', '-Command', `(Get-Process -Id ${pid} -ErrorAction SilentlyContinue).MainWindowTitle`], { encoding: 'utf8' });
-  return (ps.stdout || '').trim();
-}
+// A previous run may have left an exe behind (it would lock files and steal the GPU).
+spawnSync('taskkill', ['/IM', 'CanapRena.exe', '/F'], { stdio: 'ignore' });
 
-function killTree(pid) {
-  spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
-}
-
-const game = spawn(opt.exe, ['-mute', '-demo', '-force-d3d11', '-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720'], { stdio: 'ignore' });
-let exitCode = 0;
-// Never leave the exe running: kill it on any exit path, including Ctrl+C.
+const args = ['-mute', '-demo', '-capture', outDir, '-captureEvery', String(opt.every), '-quitAfter', String(opt.duration),
+  '-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720'];
+const game = spawn(opt.exe, args, { stdio: 'ignore' });
 const cleanup = () => { if (game.pid && game.exitCode === null) killTree(game.pid); };
 process.on('exit', cleanup);
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK']) process.on(sig, () => { cleanup(); process.exit(130); });
-game.on('error', (e) => { console.error('exe error: ' + e.message); });
-try {
-  if (!game.pid) throw new Error('could not start the exe');
-  let title = '';
-  for (let i = 0; i < 40 && !title; i++) { await sleep(500); title = windowTitle(game.pid); }
-  if (!title) throw new Error('game window not found after 20 s');
-  console.log('Window: ' + title);
-  await sleep(1500); // let the scene settle
 
-  const rec = spawnSync(ffmpeg, [
-    '-y', '-loglevel', 'error', '-f', 'gdigrab', '-framerate', '30', '-i', 'title=' + title,
-    '-t', String(opt.duration), '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', video,
-  ], { stdio: 'inherit', timeout: (opt.duration + 30) * 1000, killSignal: 'SIGKILL' });
-  if (rec.error || rec.status !== 0 || !existsSync(video)) throw new Error('ffmpeg recording failed' + (rec.error ? ': ' + rec.error.message : ''));
+let exitCode = 0;
+const timeoutMs = (opt.duration + 30) * 1000;
+const done = await new Promise(res => {
+  const timer = setTimeout(() => { killTree(game.pid); res('timeout'); }, timeoutMs);
+  game.on('error', e => { clearTimeout(timer); console.error('exe error: ' + e.message); res('error'); });
+  game.on('exit', code => { clearTimeout(timer); res(code); });
+});
+if (done === 'timeout') { console.error(`Failed: the game did not quit within ${opt.duration + 30} s, killed.`); exitCode = 1; }
+else if (done === 'error') exitCode = 1;
+else if (done !== 0) { console.error('Game exit code: ' + done); exitCode = 1; }
 
-  for (const t of opt.shots) {
-    if (t >= opt.duration) continue;
-    spawnSync(ffmpeg, ['-y', '-loglevel', 'error', '-ss', String(t), '-i', video, '-frames:v', '1', join(outDir, `shot_${String(t).padStart(3, '0')}s.png`)], { stdio: 'inherit' });
-  }
-  // Contact sheet: 6 frames evenly spaced over the video, 3x2.
-  const sheet = spawnSync(ffmpeg, [
-    '-y', '-loglevel', 'error', '-i', video,
-    '-vf', `fps=6/${opt.duration},scale=640:-1,tile=3x2`, '-frames:v', '1', join(outDir, 'contact.png'),
-  ], { stdio: 'inherit' });
-  if (sheet.status !== 0) console.error('Contact sheet failed (stills and video are kept).');
-  console.log('Output: ' + outDir);
-  console.log('Read: ' + join(outDir, 'contact.png'));
-} catch (e) {
-  console.error('Failed: ' + e.message);
-  exitCode = 1;
-} finally {
-  if (game.pid && game.exitCode === null) killTree(game.pid);
+// PNGs: a still image (all files the same size) or no file means the capture failed.
+const pngs = existsSync(outDir) ? readdirSync(outDir).filter(f => /^shot_.*\.png$/.test(f)).sort() : [];
+const sizes = pngs.map(f => statSync(join(outDir, f)).size);
+const empty = pngs.length === 0 || (pngs.length > 1 && new Set(sizes).size === 1);
+if (empty) { console.log('capture vide : ' + (pngs.length === 0 ? 'aucun PNG' : `${pngs.length} PNG de même taille (${sizes[0]} octets)`)); exitCode = exitCode || 1; }
+
+let sheet = null;
+if (pngs.length > 0) {
+  // At most 9 frames, evenly picked, 3x3 tiles of 640 px: one readable image.
+  const pick = pngs.length <= 9 ? pngs : Array.from({ length: 9 }, (_, i) => pngs[Math.round(i * (pngs.length - 1) / 8)]);
+  const cols = Math.min(3, pick.length), rows = Math.ceil(pick.length / cols);
+  const inputs = pick.flatMap(f => ['-i', join(outDir, f)]);
+  const filter = pick.map((_, i) => `[${i}:v]scale=640:-1[s${i}]`).join(';') + ';' +
+    pick.map((_, i) => `[s${i}]`).join('') + `xstack=inputs=${pick.length}:layout=` +
+    pick.map((_, i) => `${(i % cols) * 640}_${Math.floor(i / cols) * 360}`).join('|') + '[out]';
+  const target = join(outDir, 'contact.png');
+  const r = spawnSync(ffmpeg, ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', filter, '-map', '[out]', '-frames:v', '1', target], { stdio: 'inherit' });
+  if (r.status === 0 && existsSync(target)) sheet = target;
+  else console.error('Contact sheet failed (the PNGs are kept).');
+}
+
+const logPath = join(outDir, 'events.log');
+console.log('Sheet: ' + (sheet ?? '(none)'));
+console.log('Log: ' + (existsSync(logPath) ? logPath : '(missing)'));
+if (existsSync(logPath)) {
+  const lines = readFileSync(logPath, 'utf8').split(/\r?\n/).filter(l => /\bphase\b|\bsummary\b/.test(l));
+  console.log(lines.join('\n') || '(no phase / summary line)');
 }
 process.exit(exitCode);

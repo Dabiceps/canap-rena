@@ -25,6 +25,7 @@ namespace CanapRena.Core.Augmentations
                 Kind = kind,
                 Tags = tags,
                 Generation = context.Args.Generation + 1,
+                Follow = !followSubject ? FollowKind.None : context.Trigger == TriggerKind.OnDash ? FollowKind.Owner : FollowKind.Projectile,
                 FollowSubjectId = followSubject ? context.Args.SubjectId : 0,
                 Position = context.Args.Position,
                 Direction = context.Args.Direction,

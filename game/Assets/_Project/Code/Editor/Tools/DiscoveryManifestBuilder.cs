@@ -18,7 +18,7 @@ namespace CanapRena.EditorTools
         public const string ManifestPath = "Assets/_Project/Resources/" + DiscoveryManifest.ResourceName + ".asset";
 
         // Every type read through AssetDiscovery.FindAll (or referenced by those assets).
-        static readonly Type[] Types =
+        public static readonly Type[] Types =
         {
             typeof(AugmentationDefinition), typeof(FamilyDefinition), typeof(RarityDefinition),
             typeof(ResolutionPhase), typeof(SynergyRule),

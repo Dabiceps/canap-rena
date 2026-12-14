@@ -1,9 +1,10 @@
 // Windows build of IlotTest from the command line (tools-dev, J1 pass 4).
-// Usage: node tools/build.mjs [outputFolder]      (default Builds/J1_P4, relative to game/)
+// Usage: node tools/build.mjs [outputFolder]      (default Builds/J1_P5, relative to the project)
+// Env: PROJECT_PATH (default <root>/game; the log follows it), UNITY_PATH, BUILD_TIMEOUT_MIN (default 30).
 // Unity is found from game/ProjectSettings/ProjectVersion.txt (UNITY_PATH overrides the exe path).
 // Only the lines that matter are printed (error CS|Exception|Failed|Build succeeded, 30 max). Exit code = Unity's.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
@@ -33,7 +34,7 @@ function findUnity() {
   throw new Error(`Unity ${version} not found (looked in: ${bases.join(', ') || 'nothing'}). Set UNITY_PATH.`);
 }
 
-const out = process.argv[2] ?? 'Builds/J1_P4';
+const out = process.argv[2] ?? 'Builds/J1_P5';
 const outAbs = isAbsolute(out) ? out : join(project, out);
 const logDir = join(project, 'Logs');
 mkdirSync(logDir, { recursive: true });
@@ -52,12 +53,17 @@ const args = [
 ];
 console.log('Unity: ' + unity);
 console.log('Output: ' + join(outAbs, 'CanapRena.exe'));
-const r = spawnSync(unity, args, { stdio: 'ignore' });
+const timeoutMin = Number(process.env.BUILD_TIMEOUT_MIN) || 30;
+if (existsSync(logFile)) rmSync(logFile); // a stale log must not pass for this run's
+const r = spawnSync(unity, args, { stdio: 'ignore', timeout: timeoutMin * 60 * 1000, killSignal: 'SIGKILL' });
 
 let lines = [];
 if (existsSync(logFile)) {
   lines = readFileSync(logFile, 'utf8').split(/\r?\n/).filter(l => /error CS|Exception|Failed|Build succeeded/.test(l));
+} else {
+  console.error('Failed: no build log written: projet déjà ouvert dans Unity ? (use PROJECT_PATH to build a copy)');
 }
+if (r.error && r.error.code === 'ETIMEDOUT') console.error(`Failed: Unity killed after ${timeoutMin} min (BUILD_TIMEOUT_MIN to change).`);
 console.log(lines.slice(0, 30).join('\n') || '(no matching line, see ' + logFile + ')');
 if (r.error) { console.error('Failed: ' + r.error.message); process.exit(2); }
 process.exit(r.status ?? 1);

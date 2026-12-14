@@ -18,6 +18,8 @@ namespace CanapRena.Match.Demo
         const float SpellPeriod = 1.1f, SpellJitter = 0.6f;
         const float StrikePeriod = 0.45f, StrikeJitter = 0.2f;
         const float DashPeriod = 2.6f, DashJitter = 1.4f;
+        // Not a bot, but it must not stay pinned against a wall: below this travel per check, sidestep for a while.
+        const float StuckCheckPeriod = 0.6f, StuckTravel = 0.25f, EscapeDuration = 1.5f;
         const float StrafeFlipPeriod = 1.4f, StrafeFlipJitter = 1f;
 
         PlayerAgent _agent;
@@ -27,6 +29,9 @@ namespace CanapRena.Match.Demo
         long _steps;
         float _nextSpell, _nextStrike, _nextDash, _nextFlip;
         float _strafeSign = 1f;
+        Vector3 _lastPos;
+        float _nextStuckCheck, _escapeUntil;
+        Vector2 _escapeDir;
 
         /// <summary>center = arena centre in simulation coordinates; safeRadius = distance from it where the pull back starts.</summary>
         public void Configure(int seed, Vector3 center, float safeRadius)
@@ -41,6 +46,9 @@ namespace CanapRena.Match.Demo
             _nextDash = 2f + Jitter(DashJitter);
             _nextFlip = StrafeFlipPeriod + Jitter(StrafeFlipJitter);
             _strafeSign = _rng.NextInt(2) == 0 ? 1f : -1f;
+            _lastPos = Vector3.zero;
+            _nextStuckCheck = 0f;
+            _escapeUntil = -1f;
         }
 
         float Jitter(float range) => (float)_rng.NextDouble() * range;
@@ -78,6 +86,20 @@ namespace CanapRena.Match.Demo
                 float pull = Mathf.Clamp01((fromCenter - _safeRadius) / 2f) * 2f;
                 move = (move + toCenter / fromCenter * pull).normalized;
             }
+
+            // Stuck detection (simulation time): little travel since the last check -> sidestep perpendicular to the aim.
+            if (t >= _nextStuckCheck)
+            {
+                if (_nextStuckCheck > 0f && (pos - _lastPos).sqrMagnitude < StuckTravel * StuckTravel)
+                {
+                    _escapeUntil = t + EscapeDuration;
+                    _strafeSign = -_strafeSign;
+                    _escapeDir = new Vector2(-aim.y, aim.x) * _strafeSign;
+                }
+                _lastPos = pos;
+                _nextStuckCheck = t + StuckCheckPeriod;
+            }
+            if (t < _escapeUntil) move = _escapeDir;
 
             command.Move = move;
             command.Aim = aim;

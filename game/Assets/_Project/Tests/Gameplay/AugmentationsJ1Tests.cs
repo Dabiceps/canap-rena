@@ -280,14 +280,17 @@ namespace CanapRena.Tests.Gameplay
             Assert.AreEqual(100f, a.Health, "the owner is immune to its own trail");
             Assert.Greater(sink.Count(GameplayEventKind.ZoneStarted), 10, "a segment every 0.5 m");
             int ticks = 0;
+            float reported = 0f;
             foreach (var e in sink.Events)
             {
                 if (e.Kind != GameplayEventKind.Hit || !e.Tags.HasAll(AugTag.TRAIL)) continue;
-                Assert.AreEqual(6f * 0.25f, e.Amount, 1e-4f, "6 damage/s, tick of 0.25 s, never doubled by overlapping segments");
+                Assert.LessOrEqual(e.Amount, 6f * 0.25f + 1e-3f, "6 damage/s over a 0.25 s event, never doubled by overlapping segments");
+                reported += e.Amount;
                 ticks++;
             }
             Assert.Greater(ticks, 0);
-            Assert.AreEqual(100f - ticks * 1.5f, b.Health, Tol);
+            Assert.GreaterOrEqual(100f - b.Health, reported - 1e-3f);
+            Assert.LessOrEqual(100f - b.Health, reported + 1.5f + 1e-3f, "only the damage since the last grouped event is not reported yet");
 
             world.ClearProjectiles();
             Assert.AreEqual(0, CountActive(world), "round start clears the zones");
@@ -320,14 +323,17 @@ namespace CanapRena.Tests.Gameplay
 
             Assert.GreaterOrEqual(sink.Count(GameplayEventKind.ZoneStarted), 8, "4 m dash, a segment every 0.5 m");
             int ticks = 0;
+            float reported = 0f;
             foreach (var e in sink.Events)
             {
                 if (e.Kind != GameplayEventKind.Hit || !e.Tags.HasAll(AugTag.TRAIL | AugTag.DASH)) continue;
-                Assert.AreEqual(8f * 0.25f, e.Amount, 1e-4f);
+                Assert.LessOrEqual(e.Amount, 8f * 0.25f + 1e-3f);
+                reported += e.Amount;
                 ticks++;
             }
             Assert.Greater(ticks, 0);
-            Assert.AreEqual(100f - ticks * 2f, b.Health, Tol);
+            Assert.GreaterOrEqual(100f - b.Health, reported - 1e-3f);
+            Assert.LessOrEqual(100f - b.Health, reported + 2f + 1e-3f);
             Assert.AreEqual(100f, a.Health);
         }
 
