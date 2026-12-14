@@ -9,7 +9,7 @@ namespace CanapRena.Input
     /// fixed step. Move and aim are made camera-relative on the ground plane; the dead zone is the simulation's.
     /// Mouse aim is used only while the keyboard/mouse is the last device used (a gamepad player keeps the aim assist).
     /// </summary>
-    public sealed class PlayerInputSource : PlayerCommandSource
+    public sealed class PlayerInputSource : PlayerCommandSource, IDeviceBoundSource
     {
         [SerializeField] bool useKeyboardMouse = true;
         [Tooltip("-1 = Gamepad.current, -2 = no gamepad (keyboard-only player), else index in Gamepad.all.")]
@@ -24,10 +24,34 @@ namespace CanapRena.Input
         bool _dash;
         bool _usingGamepad;
 
+        bool _bound;
+        Gamepad _boundPad;
+
+        /// <summary>
+        /// Lobby binding: -1 (or any negative id) = keyboard + mouse only; else that gamepad only, no keyboard.
+        /// Replaces the serialized gamepadIndex / useKeyboardMouse.
+        /// </summary>
+        public void BindDevice(int deviceId)
+        {
+            _bound = true;
+            _strike = _spell = _dash = false;
+            if (deviceId < 0)
+            {
+                useKeyboardMouse = true;
+                _boundPad = null;
+                _usingGamepad = false;
+                return;
+            }
+            useKeyboardMouse = false;
+            _boundPad = InputSystem.GetDeviceById(deviceId) as Gamepad;
+            _usingGamepad = true;
+        }
+
         Gamepad Pad
         {
             get
             {
+                if (_bound) return _boundPad != null && _boundPad.added ? _boundPad : null;
                 if (gamepadIndex < -1) return null;
                 if (gamepadIndex < 0) return Gamepad.current;
                 var all = Gamepad.all;

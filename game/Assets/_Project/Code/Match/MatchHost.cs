@@ -6,6 +6,7 @@ using CanapRena.Core.Augmentations;
 using CanapRena.Gameplay;
 using CanapRena.Level;
 using CanapRena.Match.Demo;
+using CanapRena.Match.Lobby;
 using CanapRena.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -41,6 +42,24 @@ namespace CanapRena.Match
         [SerializeField] int matchSeed = 20261214;
         [Tooltip("Index in players of the keyboard player who picks draft cards with 1/2/3. -1 = everybody auto.")]
         [SerializeField] int keyboardPlayerIndex = 0;
+
+        // Lobby (not in -demo, not in automated runs with -quitAfter): 4 player slots (scene player + clones, inactive until
+        // they join), one device per slot. Stage Lobby -> Launching (slots activated one per frame, so the simulation ids
+        // follow the slot order, hence the colours) -> Running (the match; `players` then holds the joined agents).
+        enum Stage { Lobby, Launching, Running }
+
+        Stage _stage = Stage.Running;
+        bool _lobbyMode;
+        PlayerAgent[] _slots;
+        LobbyRoster _roster;
+        LobbyScreen _lobbyScreen;
+        readonly string[] _slotLabels = new string[LobbyRoster.MaxPlayers];
+        int _launchIndex;
+        int[] _focus = new int[LobbyRoster.MaxPlayers];
+        bool[] _stickLatched = new bool[LobbyRoster.MaxPlayers];
+        Gamepad[] _pads = new Gamepad[LobbyRoster.MaxPlayers]; // by index in players; null = keyboard
+        MatchHud _hud;
+        RoundPhase _lastPhase = RoundPhase.Active;
 
         ArenaMap _map;
         GridTerrain _terrain;
@@ -87,7 +106,149 @@ namespace CanapRena.Match
 
             _demo = LaunchOptions.Demo;
             if (_demo) InstallDemo();
+            else if (LaunchOptions.QuitAfter <= 0f) SetupLobby();
             ConfigureDraft();
+        }
+
+        // ---- Lobby --------------------------------------------------------------------------------------------------
+
+        void SetupLobby()
+        {
+            PlayerAgent template = null;
+            for (int i = 0; i < players.Length && template == null; i++)
+                if (players[i] != null && players[i].GetComponent<IDeviceBoundSource>() != null) template = players[i];
+            if (template == null)
+            {
+                Debug.LogWarning("[MatchHost] lobby off: no scene player with a device-bound source, scene players are used as they are.", this);
+                return;
+            }
+            _slots = new PlayerAgent[LobbyRoster.MaxPlayers];
+            for (int i = 0; i < _slots.Length; i++)
+            {
+                var a = i < players.Length ? players[i] : null;
+                if (a == null || a.GetComponent<IDeviceBoundSource>() == null)
+                {
+                    // Clone of the scene player: fresh instance, not started yet (its Start registers it when it is activated).
+                    var go = Instantiate(template.gameObject, template.transform.parent);
+                    go.name = "Player " + (i + 1);
+                    a = go.GetComponent<PlayerAgent>();
+                }
+                _slots[i] = a;
+            }
+            // Scene players that are not a slot (more than 4) never play in the lobby flow.
+            for (int i = 0; i < players.Length; i++)
+                if (players[i] != null && Array.IndexOf(_slots, players[i]) < 0) players[i].gameObject.SetActive(false);
+            // Awake runs before any Start: deactivating now keeps every slot unregistered until it joins and the match launches.
+            for (int i = 0; i < _slots.Length; i++) _slots[i].gameObject.SetActive(false);
+
+            _roster = new LobbyRoster();
+            _lobbyMode = true;
+            _stage = Stage.Lobby;
+            _lobbyScreen = LobbyScreen.Create(transform);
+            RefreshLobbyScreen();
+            _lobbyScreen.Show(true);
+            Debug.Log("[MatchHost] lobby: press Enter (keyboard) or A/south (gamepad) to join, 2 to 4 players.", this);
+        }
+
+        void RefreshLobbyScreen()
+        {
+            for (int s = 0; s < LobbyRoster.MaxPlayers; s++)
+                _lobbyScreen.SetSlot(s, _roster.IsSlotJoined(s), _roster.IsSlotJoined(s) ? _slotLabels[s] : "");
+            _lobbyScreen.SetReady(_roster.CanStart);
+        }
+
+        static bool EnterPressed(Keyboard k) => k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame;
+
+        string LabelOf(Gamepad pad)
+        {
+            var all = Gamepad.all;
+            for (int i = 0; i < all.Count; i++)
+                if (all[i] == pad) return UiStrings.PadLabel + " " + (i + 1);
+            return UiStrings.PadLabel;
+        }
+
+        void UpdateLobby()
+        {
+            var k = Keyboard.current;
+            var pads = Gamepad.all;
+
+            // Start first: only a player who joined before this frame can start, so the press that joins never also starts.
+            if (_roster.CanStart)
+            {
+                bool start = k != null && EnterPressed(k) && _roster.IsJoined(LobbyRoster.KeyboardDevice);
+                for (int i = 0; i < pads.Count && !start; i++)
+                    if (pads[i].startButton.wasPressedThisFrame && _roster.IsJoined(pads[i].deviceId)) start = true;
+                if (start)
+                {
+                    BeginLaunch();
+                    return;
+                }
+            }
+
+            bool changed = false;
+            if (k != null)
+            {
+                if (EnterPressed(k) && _roster.TryJoin(LobbyRoster.KeyboardDevice, out int s))
+                {
+                    _slotLabels[s] = UiStrings.KeyboardLabel;
+                    changed = true;
+                }
+                if (k.escapeKey.wasPressedThisFrame) changed |= LeaveLobby(LobbyRoster.KeyboardDevice);
+            }
+            for (int i = 0; i < pads.Count; i++)
+            {
+                var pad = pads[i];
+                if (pad.buttonSouth.wasPressedThisFrame && _roster.TryJoin(pad.deviceId, out int s))
+                {
+                    _slotLabels[s] = LabelOf(pad);
+                    changed = true;
+                }
+                if (pad.buttonEast.wasPressedThisFrame) changed |= LeaveLobby(pad.deviceId);
+            }
+            if (changed) RefreshLobbyScreen();
+        }
+
+        // Leaving shifts the players after it up one slot: shift their labels too.
+        bool LeaveLobby(int deviceId)
+        {
+            int slot = _roster.SlotOf(deviceId);
+            if (slot < 0) return false;
+            int count = _roster.Count;
+            for (int i = slot; i < count - 1; i++) _slotLabels[i] = _slotLabels[i + 1];
+            _slotLabels[count - 1] = null;
+            _roster.Leave(deviceId);
+            return true;
+        }
+
+        void BeginLaunch()
+        {
+            int n = _roster.Count;
+            var joined = new PlayerAgent[n];
+            for (int i = 0; i < n; i++)
+            {
+                joined[i] = _slots[i];
+                int device = _roster.DeviceAt(i);
+                _slots[i].GetComponent<IDeviceBoundSource>().BindDevice(device);
+                _pads[i] = device >= 0 ? InputSystem.GetDeviceById(device) as Gamepad : null;
+            }
+            players = joined;
+            _lobbyScreen.Show(false);
+            _launchIndex = 0;
+            _stage = Stage.Launching;
+        }
+
+        // One slot per frame, waiting for the previous one to register: simulation id i = slot i.
+        void UpdateLaunch()
+        {
+            if (_launchIndex > 0 && players[_launchIndex - 1].Simulation == null) return;
+            if (_launchIndex < players.Length)
+            {
+                players[_launchIndex].gameObject.SetActive(true);
+                _launchIndex++;
+                return;
+            }
+            _stage = Stage.Running;
+            TryStartMatch();
         }
 
         void ConfigureDraft()
@@ -131,6 +292,7 @@ namespace CanapRena.Match
         void TryStartMatch()
         {
             if (_started || _round == null) return;
+            if (_lobbyMode && _stage != Stage.Running) return; // still in the lobby / activating the slots
             var ids = new List<int>();
             var spawns = new List<Vector3>();
             var yaws = new List<float>();
@@ -146,7 +308,17 @@ namespace CanapRena.Match
                 yaws.Add(spawn.YawDegrees);
             }
             if (ids.Count == 0) return;
-            if (!_demo && keyboardPlayerIndex >= 0 && keyboardPlayerIndex < players.Length && players[keyboardPlayerIndex] != null)
+            if (_lobbyMode)
+            {
+                // Every human picks: the keyboard player with 1/2/3, each gamepad player with left/right + south.
+                for (int i = 0; i < players.Length; i++)
+                {
+                    int id = players[i].Simulation.Id;
+                    _round.SetDraftManual(id, true);
+                    if (_pads[i] == null) _keyboardPlayerId = id;
+                }
+            }
+            else if (!_demo && keyboardPlayerIndex >= 0 && keyboardPlayerIndex < players.Length && players[keyboardPlayerIndex] != null)
             {
                 _keyboardPlayerId = players[keyboardPlayerIndex].Simulation.Id;
                 _round.SetDraftManual(_keyboardPlayerId, true);
@@ -163,7 +335,7 @@ namespace CanapRena.Match
             var sims = new List<PlayerSimulation>(players.Length);
             for (int i = 0; i < players.Length; i++)
                 if (players[i] != null && players[i].Simulation != null) sims.Add(players[i].Simulation);
-            MatchHud.Create(transform, _round, sims.ToArray(), _keyboardPlayerId);
+            _hud = MatchHud.Create(transform, _round, sims.ToArray(), _keyboardPlayerId);
         }
 
         // End of match: Enter or the gamepad south button reloads the active scene (launch options stay, so -demo replays in demo).
@@ -192,27 +364,79 @@ namespace CanapRena.Match
 
         void Update()
         {
+            if (_stage == Stage.Lobby) { UpdateLobby(); return; }
+            if (_stage == Stage.Launching) { UpdateLaunch(); return; }
             if (!_started) TryStartMatch();
             if (_terrain != null && _terrain.Version != _drawnVersion)
             {
                 _drawnVersion = _terrain.Version;
                 ArenaBuilder.Sync(_blocks, _terrain);
             }
-            ReadDraftKeys();
+            ReadDraftInput();
             ReadRestart();
         }
 
-        // Debug draft choice of the keyboard player (no UI yet): 1/2/3 = card 0/1/2.
-        void ReadDraftKeys()
+        // Draft choice. Keyboard player: 1/2/3 = card 0/1/2. Gamepad players (lobby): left stick or d-pad left/right moves the
+        // focus, south confirms. The HUD focus is set when the draft opens (card 0), on each move, and cleared on a choice
+        // and when the draft closes. Nobody pressing: the existing automatic choice at the timeout.
+        void ReadDraftInput()
         {
-            if (_keyboardPlayerId < 0 || _round == null || _round.Phase != RoundPhase.Draft) return;
+            if (_round == null || !_started) return;
+            var phase = _round.Phase;
+            bool drafting = phase == RoundPhase.Draft;
+            if (drafting != (_lastPhase == RoundPhase.Draft)) SetAllFocus(drafting ? 0 : -1);
+            _lastPhase = phase;
+            if (!drafting) return;
+
             var k = Keyboard.current;
-            if (k == null) return;
-            int index = -1;
-            if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame) index = 0;
-            else if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) index = 1;
-            else if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) index = 2;
-            if (index >= 0) _round.ChooseDraftCard(_keyboardPlayerId, index);
+            if (_keyboardPlayerId >= 0 && k != null)
+            {
+                int index = -1;
+                if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame) index = 0;
+                else if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) index = 1;
+                else if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) index = 2;
+                if (index >= 0 && _round.ChooseDraftCard(_keyboardPlayerId, index)) _hud?.SetDraftFocus(_keyboardPlayerId, -1);
+            }
+            if (!_lobbyMode) return;
+            for (int i = 0; i < players.Length; i++)
+            {
+                var pad = _pads[i];
+                var agent = players[i];
+                if (pad == null || !pad.added || agent == null || agent.Simulation == null) continue;
+                int id = agent.Simulation.Id;
+                var draft = _round.GetDraft(id);
+                if (draft == null || draft.HasChosen || draft.Cards.Count == 0) continue;
+                int dir = DraftFocusNav.StickStep(pad.leftStick.ReadValue().x, ref _stickLatched[i]);
+                if (pad.dpad.left.wasPressedThisFrame) dir = -1;
+                else if (pad.dpad.right.wasPressedThisFrame) dir = 1;
+                if (dir != 0)
+                {
+                    int next = DraftFocusNav.Move(_focus[i], dir, draft.Cards.Count);
+                    if (next != _focus[i])
+                    {
+                        _focus[i] = next;
+                        _hud?.SetDraftFocus(id, next);
+                    }
+                }
+                if (pad.buttonSouth.wasPressedThisFrame && _round.ChooseDraftCard(id, Mathf.Max(0, _focus[i])))
+                    _hud?.SetDraftFocus(id, -1);
+            }
+        }
+
+        // Focus of every human player (-1 = none) on the HUD; the local focus restarts on card 0 each draft.
+        void SetAllFocus(int index)
+        {
+            if (_demo || (!_lobbyMode && _keyboardPlayerId < 0)) return;
+            for (int i = 0; i < players.Length && i < _focus.Length; i++)
+            {
+                _focus[i] = Mathf.Max(0, index);
+                _stickLatched[i] = false;
+                var agent = players[i];
+                if (agent == null || agent.Simulation == null) continue;
+                int id = agent.Simulation.Id;
+                // Gamepads only: the keyboard picks directly with 1/2/3, so it has no focus to show.
+                if (_pads[i] != null && _hud != null) _hud.SetDraftFocus(id, index);
+            }
         }
 
         public void OnRoundEvent(in RoundEvent e)

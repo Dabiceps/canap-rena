@@ -1,29 +1,39 @@
 # Tester Canap'Rena dans Unity
 
 1. Ouvre Unity Hub, puis le projet `arene-canape/game` (Unity 6000.3.11f1).
-   Si Unity est déjà ouvert : reviens dessus, il recompile tout seul les derniers changements (attends la fin de la barre de chargement).
+   Si Unity est déjà ouvert : reviens dessus, il recompile tout seul les derniers changements (attends la fin de la barre de chargement ; les 8 sons s'importent à ce moment).
 2. Dans la fenêtre Project, ouvre la scène `Assets/_Project/Scenes/Dev/IlotTest.unity`.
-3. Branche une manette si tu veux jouer à 2.
+3. Branche 1 à 3 manettes si tu veux jouer à plusieurs (4 joueurs max, clavier compris).
 4. Appuie sur **Play** (▶ en haut). Clique une fois dans la vue Game pour qu'elle reçoive le clavier.
 
-## Touches
+## Lobby (avant le match)
+- **Rejoindre** : Entrée au clavier, bouton Sud (A / ✕) à la manette. Chacun prend une couleur.
+- **Lancer** : Entrée ou Start d'un joueur déjà rejoint (2 joueurs minimum).
+- **Quitter** : Échap au clavier, bouton Est (B / ○) à la manette.
 
-| Action | Joueur 1 (clavier + souris) | Joueur 2 (première manette) |
+## Touches en match
+
+| Action | Clavier + souris | Manette |
 |---|---|---|
 | Bouger | ZQSD ou flèches | stick gauche |
 | Viser | souris | stick droit |
 | Frapper (épée) | J ou clic gauche | X (Xbox) / ▢ (PS) |
 | Sort | K ou clic droit | B / ○, ou RB |
 | Dash | Espace | A / ✕, ou LB |
-| Choisir une carte (tirage) | 1, 2 ou 3 | choix automatique pour l'instant |
+| Choisir une carte (tirage) | 1, 2 ou 3 | stick gauche ou croix gauche/droite pour viser, A / ✕ pour valider |
 | Rejouer (fin de match) | Entrée | A / ✕ |
 
+Sans choix à la fin du temps du tirage, la carte est choisie automatiquement.
+
 ## Déroulé d'un match
-Compte à rebours, puis le round. Au bout de 50 s, c'est la mort subite : l'arène rétrécit par anneaux. Ensuite, chaque joueur tire 3 cartes d'augmentation et en garde une. Le premier à 5 rounds gagne.
+Compte à rebours, puis le round. Au bout de 50 s, c'est la mort subite : l'arène rétrécit par anneaux. Ensuite, chaque joueur tire 3 cartes d'augmentation (nom et effet écrits dessus) et en garde une. Le premier à 5 rounds gagne.
+
+## Sons
+Placeholders (frappe, touche, dash, sort, mort, explosion, décompte, carte choisie), volume modéré. Ils ne sont là que pour juger le ressenti des coups, pas la musique ni le mixage final.
 
 ## Ce qui est utile à me remonter
-- Le feel : vitesse, poids des coups, dash, lisibilité des effets.
+- Le feel : vitesse, poids des coups, dash, lisibilité des effets et des cartes.
 - Les augmentations qui te paraissent nulles ou trop fortes.
-- Tout ce qui bug, avec ce que tu faisais à ce moment-là.
+- Tout ce qui bug (lobby, manette au tirage), avec ce que tu faisais à ce moment-là.
 
 Arrête le jeu avec Play une deuxième fois. Le score repart à zéro à chaque Play.

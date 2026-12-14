@@ -24,5 +24,11 @@ namespace CanapRena.UI
         public const string Replay = "Entrée ou A : rejouer";
         public const string AugmentationIdPrefix = "AUG_";
         public const string RarityIdPrefix = "RAR_";
+        public const string LobbyTitle = "Appuie pour rejoindre";
+        public const string LobbyJoinPrompt = "Appuie pour rejoindre";
+        public const string LobbyStartHint = "Start ou Entrée : lancer";
+        public const string KeyboardLabel = "Clavier";
+        public const string PadLabel = "Manette";
+        public const string LobbyNeedPlayers = "Il faut au moins 2 joueurs";
     }
 }

@@ -1,0 +1,173 @@
+using System;
+using CanapRena.Gameplay;
+using UnityEngine;
+
+namespace CanapRena.Presentation
+{
+    /// <summary>
+    /// Placeholder sound player, hooked at launch (no scene change). Finds the GameplayWorldHost by polling (the scene may be
+    /// reloaded on replay), plays short 2D clips from a small AudioSource pool on gameplay events, and watches the round
+    /// controller (countdown, go, draft pick) by polling its public state. One-way: the simulation never knows this code.
+    /// Respects the <c>-mute</c> launch option (nothing is loaded, nothing plays).
+    /// </summary>
+    public sealed class SfxPlayer : MonoBehaviour
+    {
+        const int PoolSize = 8;
+        const float MasterVolume = 0.6f;
+        const float PitchSpread = 0.05f;
+        const float ScanInterval = 0.4f;
+        const float MinRepeat = 0.04f; // same clip, same moment: one play only (no stacking on multi-hits)
+        const int MaxPlayers = 4;
+
+        enum Id { Strike, Hit, Dash, Spell, Death, Explosion, Countdown, Pick, Count }
+
+        static readonly string[] ClipNames = { "strike", "hit", "dash", "spell", "death", "explosion", "countdown", "pick" };
+        static readonly float[] ClipVolumes = { 0.8f, 1f, 0.6f, 0.8f, 1f, 1f, 0.7f, 0.8f };
+
+        readonly AudioClip[] _clips = new AudioClip[(int)Id.Count];
+        readonly float[] _lastPlayed = new float[(int)Id.Count];
+        readonly bool[] _chosen = new bool[MaxPlayers];
+        AudioSource[] _sources;
+        int _next;
+        GameplayWorldHost _host;
+        float _nextScan;
+        RoundPhase _phase = RoundPhase.Idle;
+        int _lastTick = -1;
+        System.Random _rng;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            if (IsMuted()) return;
+            if (FindAnyObjectByType<SfxPlayer>() != null) return;
+            var go = new GameObject("SfxPlayer");
+            DontDestroyOnLoad(go);
+            go.AddComponent<SfxPlayer>();
+        }
+
+        static bool IsMuted()
+        {
+            var args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length; i++)
+                if (string.Equals(args[i], "-mute", StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
+
+        void Awake()
+        {
+            _rng = new System.Random(20260);
+            for (int i = 0; i < _clips.Length; i++)
+            {
+                _clips[i] = Resources.Load<AudioClip>("Sfx/" + ClipNames[i]);
+                _lastPlayed[i] = -10f;
+            }
+            _sources = new AudioSource[PoolSize];
+            for (int i = 0; i < PoolSize; i++)
+            {
+                var s = gameObject.AddComponent<AudioSource>();
+                s.playOnAwake = false;
+                s.spatialBlend = 0f; // 2D
+                _sources[i] = s;
+            }
+        }
+
+        void OnDestroy()
+        {
+            if (_host != null) _host.GameplayEventRaised -= OnEvent;
+        }
+
+        void Update()
+        {
+            if (Time.unscaledTime >= _nextScan)
+            {
+                _nextScan = Time.unscaledTime + ScanInterval;
+                if (_host == null)
+                {
+                    _host = FindAnyObjectByType<GameplayWorldHost>();
+                    if (_host != null) _host.GameplayEventRaised += OnEvent;
+                }
+            }
+            WatchRound();
+        }
+
+        void OnEvent(GameplayEvent e)
+        {
+            switch (e.Kind)
+            {
+                case GameplayEventKind.Strike: Play(Id.Strike); break;
+                case GameplayEventKind.Hit: Play(Id.Hit); break;
+                case GameplayEventKind.Dash: Play(Id.Dash); break;
+                case GameplayEventKind.Cast: Play(Id.Spell); break;
+                case GameplayEventKind.Death: Play(Id.Death); break;
+                case GameplayEventKind.Explosion: Play(Id.Explosion); break;
+            }
+        }
+
+        // The round controller exposes its state, not an event stream, to this assembly: poll the phase.
+        void WatchRound()
+        {
+            var round = _host != null ? _host.Round : null;
+            if (round == null) { _phase = RoundPhase.Idle; return; }
+
+            var phase = round.Phase;
+            if (phase != _phase)
+            {
+                if (phase == RoundPhase.Countdown) _lastTick = -1;
+                else if (_phase == RoundPhase.Countdown && phase == RoundPhase.Active) PlayPitched(Id.Countdown, 1.5f); // go
+                if (phase == RoundPhase.Draft) SnapshotChosen(round); // stale choices from the last draft must not ring
+                _phase = phase;
+            }
+
+            if (phase == RoundPhase.Countdown)
+            {
+                int tick = (int)round.PhaseTime;
+                if (tick != _lastTick)
+                {
+                    _lastTick = tick;
+                    PlayPitched(Id.Countdown, 1f);
+                }
+            }
+            else if (phase == RoundPhase.Draft)
+            {
+                for (int p = 0; p < MaxPlayers; p++)
+                {
+                    var d = round.GetDraft(p);
+                    bool has = d != null && d.HasChosen;
+                    if (has && !_chosen[p]) Play(Id.Pick);
+                    _chosen[p] = has;
+                }
+            }
+        }
+
+        void SnapshotChosen(RoundController round)
+        {
+            for (int p = 0; p < MaxPlayers; p++)
+            {
+                var d = round.GetDraft(p);
+                _chosen[p] = d != null && d.HasChosen;
+            }
+        }
+
+        void Play(Id id)
+        {
+            float pitch = 1f + ((float)_rng.NextDouble() * 2f - 1f) * PitchSpread;
+            PlayPitched(id, pitch);
+        }
+
+        void PlayPitched(Id id, float pitch)
+        {
+            var clip = _clips[(int)id];
+            if (clip == null || _sources == null) return;
+            float now = Time.unscaledTime;
+            if (now - _lastPlayed[(int)id] < MinRepeat) return;
+            _lastPlayed[(int)id] = now;
+
+            var s = _sources[_next];
+            _next = (_next + 1) % PoolSize; // round robin: the oldest sound is stolen when all 8 are busy
+            s.clip = clip;
+            s.pitch = pitch;
+            s.volume = MasterVolume * ClipVolumes[(int)id];
+            s.Play();
+        }
+    }
+}

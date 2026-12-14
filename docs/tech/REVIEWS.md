@@ -132,3 +132,37 @@ Conforme. Aucun `switch` ni `if` sur un id d'augmentation dans `Code/` (grep `AU
 
 ### Les contrôles du brief
 (1) compilation : OK, voir point 1. (2) effets : héritage PROJ assuré par `FlushPendingProjectiles` (OnCast re-déclenché pour les projectiles nés d'un effet, génération plafonnée par `maxOffensiveGeneration`, `maxSourceGeneration` coupe la récursion des éclats) et couvert par 4 tests d'interaction ; rebond sans tunnelage (la position repart du dernier point libre, `BouncesLeft` fini, donc pas de boucle infinie) ; `Settle` borné à 8 tours ; zones en pool fixe, statuts en liste à capacité 8, `IsDead` prédicat statique : aucune allocation par pas relevée. Ordre des phases inchangé. (3) tirage : pas de blocage (joueur retiré ignoré, timeout à 0 immédiat, partie terminée si moins de 2 participants), pas de Draft après `MatchEnd`, déterminisme par `DraftRandom` (SplitMix64) dérivé de (graine, round, joueur). (4) registre en build : voir 4. (5) outils : voir 1, 2, 3 ; `.gitignore` couvre `game/Builds/`, `game/Logs/` et les captures `.mp4` / `.png`.
+
+---
+
+## Revue 8 (2026-12-14) : lobby 1 à 4, manette au tirage, noms de cartes, sons
+
+Diff relu : `Match/MatchHost.cs`, `Match/Lobby/*`, `Input/PlayerInputSource.cs`, `Gameplay/Agents/IDeviceBoundSource.cs`, `UI/LobbyScreen.cs`, `UI/MatchHud.cs`, `UI/AugmentationTexts.cs`, `UI/UiStrings.cs`, `Presentation/Sfx/SfxPlayer.cs`, `Tests/Gameplay/LobbyTests.cs`. Lecture directe (fichiers non indexés à jour).
+Verdict : 0 bloquant, 3 à corriger, 5 détails. Aucune erreur de compilation trouvée à la lecture (Unity non lancé).
+
+### Point 1 : compilation
+- Signatures `LobbyScreen` (`Create(Transform)`, `Show(bool)`, `SetSlot(int,bool,string)`, `SetReady(bool)`) identiques à l'appel de `MatchHost.cs:147-150, 155-158`. `MatchHud.SetDraftFocus(int,int)` et `MatchHud.Create` (retourne `MatchHud`) cohérents avec `MatchHost`.
+- asmdef : `CanapRena.Match` référence Core, Gameplay, Level, UI, InputSystem : suffisant, car `MatchHost` ne voit que `IDeviceBoundSource` (Gameplay) et jamais `PlayerInputSource` (Input) : pas de dépendance Match vers Input. `CanapRena.Input` (réf. Gameplay) implémente l'interface : OK. `SfxPlayer` (Presentation, réf. Core, Gameplay, Level) n'utilise que `GameplayWorldHost`, `RoundController`, `GameplayEventKind` (Gameplay) : OK. `UI` (réf. Core, Gameplay) : `PlayerPalette` est dans Core : OK. `Tests.Gameplay` référence déjà `CanapRena.Match` : `LobbyTests` compile.
+- Les 10 ids de `AugmentationTexts` existent tous dans les assets (`AUG_*`).
+
+### Point 2 : clonage des joueurs
+- Ordre Awake/Start sain : `SetupLobby` tourne dans l'Awake de `MatchHost`, avant tout Start de la scène ; `Instantiate` d'un joueur actif lance l'Awake du clone mais son Start est différé par le `SetActive(false)` immédiat. Aucun joueur ne s'enregistre avant le lancement ; les références sérialisées du clone (`commandSource`) sont remappées sur le clone.
+- Ids = slots : `UpdateLaunch` active un slot par frame et attend `Simulation != null` avant le suivant ; `World.AddPlayer` est séquentiel, donc id = slot = couleur. `-demo` et `-quitAfter` ne passent pas par `SetupLobby` (`Stage.Running` par défaut) : comportement inchangé. `TryStartMatch` est bloqué tant que le stade n'est pas `Running`. Les tests existants n'instancient pas `MatchHost`.
+
+### Point 3 : conflits de touches
+- Un appui ne déclenche jamais deux choses : en lobby, le lancement est évalué avant la jonction et exige un joueur déjà joint avant la frame (`MatchHost.cs:~172-181`), puis `return` ; le Sud qui rejoint ne lance pas, le Start ne rejoint pas. Pendant le tirage, Sud = confirme (`ReadDraftInput`) et le Dash latché par `PlayerInputSource` est lu puis jeté par `GameplayWorldHost.FixedUpdate` (`AcceptsInput` faux en Draft) : pas de dash fantôme. À `MatchEnd`, Sud/Entrée recharge la scène, le tirage n'est plus actif : pas de double effet. Après rechargement, le lobby repart avec des `wasPressedThisFrame` neufs : pas de rejoin involontaire.
+
+### À corriger
+1. `MatchHost.cs:387, 427-440` (`SetAllFocus`) : le joueur clavier reçoit lui aussi le focus 0 à l'ouverture du tirage, mais rien au clavier ne déplace le focus (1/2/3 choisit directement). Il voit la carte 0 surlignée « comme sélectionnée » alors qu'aucune touche ne la confirme. Passer le focus à -1 pour l'id clavier, ou ne l'appeler que pour les manettes (`_pads[i] != null`).
+2. `MatchHost.cs:166-167, 193` (et `UiStrings`) : textes en dur dans le code d'hôte (« Clavier », « Manette n ») : les déplacer dans `UiStrings` (le log `:150` est du debug, toléré). De plus `LabelOf` numérote par rang dans `Gamepad.all` : débrancher une manette entre la jonction et l'affichage change le numéro. À figer au moment de la jonction (c'est déjà le cas dans `_slotLabels`, donc seulement la chaîne à sortir).
+3. `UI/AugmentationTexts.cs:20-29` : table d'ids écrite à la main avec des valeurs chiffrées recopiées des données (« 8 dégâts », « -12 % », « 2 s »...). Ce n'est pas un `switch` et l'id inconnu retombe sur l'id lisible, donc conforme à la modularité (aucun champ joueur, aucun test d'id dans la logique), mais ces nombres divergeront dès que le game designer règle les augmentations. Acceptable pour J1 si noté dans `INTEGRATION.md` : « textes et valeurs des cartes à passer en données/tables de chaînes au J2 ».
+
+### Détail
+4. `MatchHost.cs:~245-255` : rien n'assert que `Simulation.Id == slot`. Un `Debug.LogWarning` dans `TryStartMatch` si `ids[i] != i` en mode lobby sécuriserait la couleur/le spawn si un autre système enregistre un joueur avant.
+5. `MatchHost.cs:~237` : `_pads[i] == null` sert à désigner le joueur clavier ; une manette débranchée entre la jonction et le lancement (`GetDeviceById` nul) devient « clavier ». Cas limite sans conséquence en jeu (le choix tombe en automatique).
+6. `?.` sur `_hud` (MonoBehaviour) contourne le null Unity : sans effet ici (`_hud` est nul ou valide), mais préférer `if (_hud != null)`.
+7. `SfxPlayer.cs:48-53` : le parsing de `-mute` est dupliqué (Presentation ne voit pas `LaunchOptions` dans Match). Aucune allocation par événement (pool de 8 `AudioSource`, `System.Random` seul, tableaux préalloués, `Resources.Load` une fois dans l'Awake) ; rien n'est créé en `-mute` (retour avant le `GameObject`) ; `LaunchOptions` coupe en plus le listener. OK. Seul reste le doublon de parsing.
+8. Tests : `LobbyTests` couvre `LobbyRoster` et `DraftFocusNav` (logique pure). Le lancement séquentiel et le clonage dépendent de la scène : à valider par la passe Unity du lead dev (lobby à 2 puis 4 joueurs, couleurs et ordre de spawn, tirage à la manette, retour au lobby après `MatchEnd`).
+
+### Les contrôles du brief
+(1) compilation : OK. (2) clonage : OK (corriger point 4 en garde-fou). (3) touches : aucun double déclenchement, un point d'UX (point 1). (4) `SfxPlayer` : OK, aucune allocation par événement, rien en `-mute`.

@@ -21,7 +21,7 @@ namespace CanapRena.UI
         sealed class CardView
         {
             public Image Border, Background;
-            public Text Label, Number;
+            public Text Label, Rarity, Desc, Number;
         }
 
         sealed class PlayerView
@@ -32,6 +32,7 @@ namespace CanapRena.UI
             public Text Score, Loadout, DraftHeader;
             public CardView[] Cards = new CardView[CardsPerRow];
             public int ScoreSig = int.MinValue, LoadoutSig = int.MinValue, DraftSig = int.MinValue;
+            public int Focus = -1;
         }
 
         RoundController _round;
@@ -121,7 +122,9 @@ namespace CanapRena.UI
                     var cv = new CardView();
                     cv.Border = MakeImage(panel, "Card" + i + "_" + c, UiStyle.Text, TopLeft(x, top - 38f, CardWidth, CardHeight));
                     cv.Background = MakeImage(cv.Border.transform, "Bg", UiStyle.Card, Stretch(6f));
-                    cv.Label = MakeText(cv.Background.transform, "Label", 30, TextAnchor.MiddleCenter, UiStyle.Text, Stretch(14f));
+                    cv.Label = MakeText(cv.Background.transform, "Label", 30, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(50f, -8f, CardWidth - 130f, 40f));
+                    cv.Rarity = MakeText(cv.Background.transform, "Rarity", 18, TextAnchor.UpperRight, UiStyle.TextDim, TopLeft(CardWidth - 190f, -10f, 170f, 26f));
+                    cv.Desc = MakeText(cv.Background.transform, "Desc", 22, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(16f, -58f, CardWidth - 44f, 90f));
                     cv.Number = MakeText(cv.Background.transform, "Number", 24, TextAnchor.UpperLeft, UiStyle.TextDim, TopLeft(10f, -6f, 60f, 30f));
                     v.Cards[c] = cv;
                 }
@@ -205,7 +208,7 @@ namespace CanapRena.UI
                 for (int k = 0; k < instances.Count; k++)
                 {
                     if (k > 0) _sb.Append(", ");
-                    AppendReadable(_sb, instances[k].Definition.id, UiStrings.AugmentationIdPrefix);
+                    AugmentationTexts.AppendName(_sb, instances[k].Definition.id);
                     if (instances[k].Level > 1) _sb.Append(" x").Append(instances[k].Level);
                 }
                 v.Loadout.text = _sb.ToString();
@@ -227,6 +230,7 @@ namespace CanapRena.UI
                 var v = _views[i];
                 var draft = _round.GetDraft(v.Sim.Id);
                 int sig = draft == null ? 0 : draft.ChosenIndex + 2;
+                sig = sig * 31 + v.Focus;
                 if (draft != null) for (int c = 0; c < draft.Cards.Count; c++) sig = sig * 31 + draft.Cards[c].GetInstanceID();
                 if (sig == v.DraftSig) continue;
                 v.DraftSig = sig;
@@ -244,16 +248,23 @@ namespace CanapRena.UI
                     var def = draft.Cards[c];
                     bool chosen = draft.ChosenIndex == c;
                     bool dimmed = draft.HasChosen && !chosen;
-                    var border = UiStyle.Rarity(def.rarity);
+                    bool focused = !draft.HasChosen && v.Focus == c;
+                    var border = focused ? UiStyle.Text : UiStyle.Rarity(def.rarity);
                     cv.Border.color = dimmed ? border * UiStyle.Dimmed : border;
-                    cv.Background.color = chosen ? UiStyle.CardChosen : UiStyle.Card;
-                    cv.Background.rectTransform.offsetMin = new Vector2(chosen ? 0f : 6f, chosen ? 0f : 6f);
-                    cv.Background.rectTransform.offsetMax = new Vector2(chosen ? 0f : -6f, chosen ? 0f : -6f);
+                    cv.Background.color = chosen || focused ? UiStyle.CardChosen : UiStyle.Card;
+                    cv.Background.rectTransform.offsetMin = new Vector2(chosen || focused ? 0f : 6f, chosen || focused ? 0f : 6f);
+                    cv.Background.rectTransform.offsetMax = new Vector2(chosen || focused ? 0f : -6f, chosen || focused ? 0f : -6f);
+                    _sb.Clear();
+                    AugmentationTexts.AppendName(_sb, def.id);
+                    cv.Label.text = _sb.ToString();
                     cv.Label.color = dimmed ? UiStyle.TextDim : v.Color;
                     _sb.Clear();
-                    AppendReadable(_sb, def.id, UiStrings.AugmentationIdPrefix);
-                    if (def.rarity != null) { _sb.Append('\n'); AppendReadable(_sb, def.rarity.id, UiStrings.RarityIdPrefix); }
-                    cv.Label.text = _sb.ToString();
+                    if (def.rarity != null) AugmentationTexts.AppendReadable(_sb, def.rarity.id, UiStrings.RarityIdPrefix);
+                    cv.Rarity.text = _sb.ToString();
+                    _sb.Clear();
+                    AugmentationTexts.AppendDescription(_sb, def.id);
+                    cv.Desc.text = _sb.ToString();
+                    cv.Desc.color = dimmed ? UiStyle.TextDim : UiStyle.Text;
                     cv.Number.text = v.Sim.Id == _keyboardPlayerId ? (c + 1).ToString() : "";
                 }
             }
@@ -287,12 +298,19 @@ namespace CanapRena.UI
             _endScore.text = _sb.ToString();
         }
 
-        /// <summary>"AUG_FIRE_BALL" -> "FIRE BALL" (id shown until the augmentation names go through the string table).</summary>
-        static void AppendReadable(StringBuilder sb, string id, string prefix)
+        /// <summary>Highlights the card <paramref name="cardIndex"/> a player is aiming at (not yet confirmed); -1 clears it.</summary>
+        public void SetDraftFocus(int playerId, int cardIndex)
         {
-            if (string.IsNullOrEmpty(id)) return;
-            int start = id.StartsWith(prefix, System.StringComparison.Ordinal) ? prefix.Length : 0;
-            for (int i = start; i < id.Length; i++) sb.Append(id[i] == '_' ? ' ' : id[i]);
+            if (_views == null) return;
+            for (int i = 0; i < _views.Length; i++)
+            {
+                var v = _views[i];
+                if (v.Sim.Id != playerId) continue;
+                if (v.Focus == cardIndex) return;
+                v.Focus = cardIndex;
+                v.DraftSig = int.MinValue; // forces a redraw of this row
+                return;
+            }
         }
 
         // ---- uGUI helpers --------------------------------------------------------------------------------------
