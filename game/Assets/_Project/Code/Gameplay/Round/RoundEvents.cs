@@ -45,7 +45,7 @@ namespace CanapRena.Gameplay
         VoteCast = 13,
         /// <summary>CardIndex won (AugmentationId of the card, Amount = 1 when decided by the draw), already applied.</summary>
         VoteResolved = 14,
-        /// <summary>PlayerId = killer of the crown holder, OtherId = the holder: +1 reroll and +1 card next draft.</summary>
+        /// <summary>PlayerId = killer of the crown holder, OtherId = the holder: +1 reroll and a bonus draw at the next draft.</summary>
         PrimeAwarded = 15,
         /// <summary>PlayerId rerolled their offer (RoundController.GetDraft has the new cards).</summary>
         Rerolled = 16,
@@ -53,6 +53,9 @@ namespace CanapRena.Gameplay
         PrismaticRound = 17,
         /// <summary>A temporary malus ended: PlayerId = bearer, AugmentationId = the malus.</summary>
         MalusExpired = 18,
+        /// <summary>A bonus draw was won at the opening of the draft (first eliminated, prime): PlayerId, Amount = DraftBonusKind
+        /// (0 = 4th card, 1 = free reroll for this round, 2 = one card a rarity higher), CardIndex = the upgraded card for kind 2, otherwise -1.</summary>
+        DraftBonus = 19,
     }
 
     /// <summary>Round event for presentation (UI, VFX, SFX, camera). The simulation only emits.</summary>

@@ -40,8 +40,12 @@ namespace CanapRena.Gameplay
         bool[] _draftManual = Array.Empty<bool>();
         int[] _rerolls = Array.Empty<int>();       // by player id: rerolls left
         int[] _rerollsUsed = Array.Empty<int>();   // by player id, this match (seeds the next reroll)
-        int[] _bonusCards = Array.Empty<int>();    // by player id: prime cards for the next offer
-        int _firstEliminated = -1;                 // first player out of the current round (4 cards at the draft)
+        int[] _bonusDraws = Array.Empty<int>();    // by player id: bonus draws won for the next offer (first out, prime)
+        int[] _freeRerolls = Array.Empty<int>();   // by player id: free rerolls valid until the next round opens
+        readonly List<string> _sharedSlots = new List<string>(4);   // rarity of each card slot, rolled once per round (same for all players)
+        List<string>[] _slotRarities = Array.Empty<List<string>>(); // by player id: slots of the current offer (after a rarity bonus)
+        readonly List<RoundEvent> _bonusEvents = new List<RoundEvent>(4);   // bonus draws of the opening draft, emitted after DraftOpened
+        int _firstEliminated = -1;                 // first player out of the current round (bonus draws at the draft)
 
         // Crown (GDD 5)
         int[] _streak = Array.Empty<int>();        // by player id: rounds won in a row
@@ -163,7 +167,8 @@ namespace CanapRena.Gameplay
         /// <summary>Card index the player voted for, -1 = none.</summary>
         public int GetVoteOf(int voterId) => voterId >= 0 && voterId < _votes.Length ? _votes[voterId] : -1;
 
-        public int RerollsLeft(int playerId) => playerId >= 0 && playerId < _rerolls.Length ? _rerolls[playerId] : 0;
+        /// <summary>Rerolls the player can still spend: the match reserve plus the free rerolls of this round (bonus draw).</summary>
+        public int RerollsLeft(int playerId) => playerId >= 0 && playerId < _rerolls.Length ? _rerolls[playerId] + _freeRerolls[playerId] : 0;
 
         /// <summary>
         /// Spends one reroll: the offer is replaced by another one with no card in common with the old one (same size).
@@ -177,18 +182,19 @@ namespace CanapRena.Gameplay
             if (draft == null || draft.HasChosen || draft.Cards.Count == 0 || p == null || p.IsRemoved) return false;
             _scratch.Clear();
             for (int i = 0; i < draft.Cards.Count; i++) _scratch.Add(draft.Cards[i]);
-            int count = _scratch.Count;
-            _rerollsUsed[playerId]++;
-            ulong seed = DraftRandom.Derive(_draftSeed ^ (0x2545F491 * _rerollsUsed[playerId]), RoundNumber, playerId);
-            _draftService.DrawByRarity(_draftCandidates, p.Loadout, seed, _tuning.draftExcludedRarityIds, _draftRules, draft.CardList,
-                count, _tuning.BandFor(RoundNumber), _tuning.rarityTiers, GuaranteedRarity(), _scratch);
+            var slots = _slotRarities[playerId];
+            if (slots == null || slots.Count == 0) return false;
+            ulong seed = DraftRandom.Derive(_draftSeed ^ (0x2545F491 * (_rerollsUsed[playerId] + 1)), RoundNumber, playerId);
+            _draftService.DrawInSlots(_draftCandidates, p.Loadout, seed, _tuning.draftExcludedRarityIds, _draftRules, draft.CardList,
+                slots, _tuning.rarityTiers, _scratch); // same rarities per slot as the offer being replaced
             if (draft.CardList.Count == 0)
             {
                 // Nothing else to offer: keep the old offer, spend nothing.
                 for (int i = 0; i < _scratch.Count; i++) draft.CardList.Add(_scratch[i]);
                 return false;
             }
-            _rerolls[playerId]--;
+            _rerollsUsed[playerId]++; // only a successful reroll changes the seed of the next one
+            if (_freeRerolls[playerId] > 0) _freeRerolls[playerId]--; else _rerolls[playerId]--; // the free reroll of the round goes first
             Emit(new RoundEvent(RoundEventKind.Rerolled, RoundNumber, playerId));
             return true;
         }
@@ -226,7 +232,9 @@ namespace CanapRena.Gameplay
             _votes = new int[maxId + 1];
             _rerolls = new int[maxId + 1];
             _rerollsUsed = new int[maxId + 1];
-            _bonusCards = new int[maxId + 1];
+            _bonusDraws = new int[maxId + 1];
+            _freeRerolls = new int[maxId + 1];
+            _slotRarities = new List<string>[maxId + 1];
             for (int i = 0; i < _ids.Length; i++)
             {
                 _rerolls[_ids[i]] = _tuning.rerollsPerMatch;
@@ -296,6 +304,7 @@ namespace CanapRena.Gameplay
             }
             _roundTime = 0;
             _firstEliminated = -1;
+            Array.Clear(_freeRerolls, 0, _freeRerolls.Length); // a free reroll lives until the next round opens
             _suddenDeathTime = 0;
             _nextAnnounce = 0;
             _nextCollapse = 0;
@@ -417,9 +426,6 @@ namespace CanapRena.Gameplay
             _tuning.prismaticRound > 0 && RoundNumber == _tuning.prismaticRound && !string.IsNullOrEmpty(_tuning.prismaticRarityId)
                 ? _tuning.prismaticRarityId : null;
 
-        /// <summary>Hard cap of an offer (the HUD lays out 4 cards per row). Provisional decision, see DECISIONS.md.</summary>
-        public const int MaxOfferCards = 4;
-
         void BeginDraft()
         {
             SetPhase(RoundPhase.Draft);
@@ -431,6 +437,11 @@ namespace CanapRena.Gameplay
             string guaranteed = GuaranteedRarity();
             var band = _tuning.BandFor(RoundNumber);
             if (guaranteed != null) Emit(new RoundEvent(RoundEventKind.PrismaticRound, RoundNumber));
+            // One rarity per slot for the whole round (a slot more for the 4th card bonus): the seed depends on no player, so
+            // everybody sees the same rarities at the same slots. Only the augmentation drawn in each rarity is per player.
+            int baseCards = Mathf.Max(1, _tuning.cardsPerOffer);
+            _draftService.RollSlotRarities(_draftCandidates, _tuning.draftExcludedRarityIds, DraftRandom.Derive(_draftSeed ^ SharedRaritySalt, RoundNumber, -1),
+                baseCards + 1, band, _tuning.rarityTiers, guaranteed, _sharedSlots);
             for (int i = 0; i < _ids.Length; i++)
             {
                 int id = _ids[i];
@@ -438,15 +449,18 @@ namespace CanapRena.Gameplay
                 var p = _world.GetPlayer(id);
                 draft.Reset(id, id < _draftManual.Length && _draftManual[id]);
                 if (p == null || p.IsRemoved) continue;
-                // 3 cards, +1 for the first player out of the round, +1 per prime (GDD 3.4, 5.6).
-                // The first out and the prime add up to one extra card at most; the offer is capped (the HUD shows 4 per row).
-                int extra = Mathf.Min(1, (id == _firstEliminated ? _tuning.firstEliminatedBonusCards : 0) + _bonusCards[id]);
-                int count = Mathf.Min(MaxOfferCards, _tuning.cardsPerOffer + extra);
-                _bonusCards[id] = 0;
-                _draftService.DrawByRarity(_draftCandidates, p.Loadout, DraftRandom.Derive(_draftSeed, RoundNumber, id),
-                    _tuning.draftExcludedRarityIds, _draftRules, draft.CardList, count, band, _tuning.rarityTiers, guaranteed);
+                var slots = _slotRarities[id] ?? (_slotRarities[id] = new List<string>(baseCards + 1));
+                slots.Clear();
+                for (int s = 0; s < baseCards && s < _sharedSlots.Count; s++) slots.Add(_sharedSlots[s]);
+                int draws = _bonusDraws[id] + (id == _firstEliminated ? _tuning.firstEliminatedBonuses : 0);
+                _bonusDraws[id] = 0;
+                DrawBonuses(id, draws, slots);
+                _draftService.DrawInSlots(_draftCandidates, p.Loadout, DraftRandom.Derive(_draftSeed, RoundNumber, id),
+                    _tuning.draftExcludedRarityIds, _draftRules, draft.CardList, slots, _tuning.rarityTiers);
             }
             Emit(new RoundEvent(RoundEventKind.DraftOpened, RoundNumber));
+            for (int i = 0; i < _bonusEvents.Count; i++) Emit(_bonusEvents[i]);
+            _bonusEvents.Clear();
             for (int i = 0; i < _ids.Length; i++)
             {
                 var draft = _drafts[i];
@@ -454,6 +468,89 @@ namespace CanapRena.Gameplay
                 if (p == null || p.IsRemoved || draft.Manual || draft.Cards.Count == 0) continue;
                 AutoChoose(draft, p);
             }
+        }
+
+        const int SharedRaritySalt = 0x3C6EF372;
+        const int BonusSalt = 0x5BD1E995;
+
+        // Resolves the bonus draws of one player at the opening of the draft (seeded by round, player and bonus rank). Mutates the slot rarities of the
+        // player (4th card slot, rarity up) and the free rerolls; the events are queued for after DraftOpened.
+        void DrawBonuses(int id, int draws, List<string> slots)
+        {
+            bool extraCard = false;
+            for (int rank = 0; rank < draws; rank++)
+            {
+                var rng = new DraftRandom(DraftRandom.Derive(_draftSeed ^ BonusSalt, RoundNumber, id * 16 + rank));
+                int upSlot = PickUpgradableSlot(ref rng, slots);
+                bool canExtra = !extraCard && _sharedSlots.Count > slots.Count;
+                float wCard = canExtra ? _tuning.BonusWeight(DraftBonusKind.ExtraCard) : 0f;
+                float wReroll = _tuning.BonusWeight(DraftBonusKind.FreeReroll);
+                float wUp = upSlot >= 0 ? _tuning.BonusWeight(DraftBonusKind.RarityUp) : 0f;
+                float total = wCard + wReroll + wUp;
+                DraftBonusKind kind;
+                if (total > 0f)
+                {
+                    float roll = (float)rng.NextDouble() * total;
+                    kind = roll < wCard ? DraftBonusKind.ExtraCard : roll < wCard + wReroll ? DraftBonusKind.FreeReroll : DraftBonusKind.RarityUp;
+                    if (kind == DraftBonusKind.ExtraCard && !canExtra) kind = DraftBonusKind.FreeReroll; // float edge
+                    if (kind == DraftBonusKind.RarityUp && upSlot < 0) kind = DraftBonusKind.FreeReroll;
+                }
+                else
+                {
+                    // The chosen weights all point at a bonus that cannot apply (no card to upgrade, 4th card already given): fall back
+                    // on what can, at equal odds. A free reroll always can.
+                    int options = 1 + (canExtra ? 1 : 0) + (upSlot >= 0 ? 1 : 0);
+                    int n = rng.NextInt(options);
+                    kind = n == 0 ? DraftBonusKind.FreeReroll : n == 1 && canExtra ? DraftBonusKind.ExtraCard : DraftBonusKind.RarityUp;
+                }
+                int cardIndex = -1;
+                switch (kind)
+                {
+                    case DraftBonusKind.ExtraCard:
+                        extraCard = true;
+                        slots.Add(_sharedSlots[slots.Count]);
+                        break;
+                    case DraftBonusKind.FreeReroll:
+                        _freeRerolls[id]++;
+                        break;
+                    default:
+                        slots[upSlot] = _tuning.rarityTiers[IndexOfTier(slots[upSlot]) + 1];
+                        cardIndex = upSlot;
+                        break;
+                }
+                _bonusEvents.Add(new RoundEvent(RoundEventKind.DraftBonus, RoundNumber, id, cardIndex: cardIndex, amount: (int)kind));
+            }
+        }
+
+        int IndexOfTier(string rarityId)
+        {
+            var tiers = _tuning.rarityTiers;
+            if (tiers != null)
+                for (int i = 0; i < tiers.Length; i++)
+                    if (string.Equals(tiers[i], rarityId, StringComparison.Ordinal)) return i;
+            return -1;
+        }
+
+        // A random slot whose rarity has a tier above it (silver, gold); -1 = none (all prismatic, or outside the tiers).
+        int PickUpgradableSlot(ref DraftRandom rng, List<string> slots)
+        {
+            int eligible = 0;
+            var tiers = _tuning.rarityTiers;
+            int top = tiers != null ? tiers.Length - 1 : -1;
+            for (int s = 0; s < slots.Count; s++)
+            {
+                int t = IndexOfTier(slots[s]);
+                if (t >= 0 && t < top) eligible++;
+            }
+            if (eligible == 0) return -1;
+            int pick = rng.NextInt(eligible);
+            for (int s = 0; s < slots.Count; s++)
+            {
+                int t = IndexOfTier(slots[s]);
+                if (t < 0 || t >= top) continue;
+                if (pick-- == 0) return s;
+            }
+            return -1;
         }
 
         void StepDraft()
@@ -515,7 +612,7 @@ namespace CanapRena.Gameplay
                     if (k != null && !k.IsRemoved && killer < _rerolls.Length)
                     {
                         _rerolls[killer] += _tuning.primeRerolls;
-                        _bonusCards[killer] += _tuning.primeBonusCards;
+                        _bonusDraws[killer] += _tuning.primeBonuses;
                         Emit(new RoundEvent(RoundEventKind.PrimeAwarded, RoundNumber, killer, otherId: holder));
                     }
                 }

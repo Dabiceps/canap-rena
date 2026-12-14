@@ -585,6 +585,7 @@ namespace CanapRena.Match
         {
             switch (e.Kind)
             {
+                case RoundEventKind.RoundStarted: RefreshAllRerolls(); break; // a free reroll expires when the round opens
                 case RoundEventKind.RoundWon: _lastEvent = $"Round {e.Round} : joueur {e.PlayerId}"; break;
                 case RoundEventKind.RoundDrawn: _lastEvent = $"Round {e.Round} : égalité"; break;
                 case RoundEventKind.MatchWon: _lastEvent = $"Partie : joueur {e.PlayerId}"; ShowPodium(e.PlayerId); break;
@@ -612,6 +613,11 @@ namespace CanapRena.Match
                     RefreshAllRerolls();
                     break;
                 case RoundEventKind.Rerolled: RefreshAllRerolls(); break;
+                case RoundEventKind.DraftBonus:
+                    _lastEvent = $"Bonus tirage : joueur {e.PlayerId} type {e.Amount}";
+                    _hud?.ShowBanner(MatchTexts.ForBonus((DraftBonusKind)e.Amount), e.Amount == (int)DraftBonusKind.RarityUp);
+                    RefreshAllRerolls();
+                    break;
                 case RoundEventKind.PrismaticRound: _lastEvent = "Round prismatique"; _hud?.ShowBanner(MatchTexts.PrismaticRound, true); break;
                 case RoundEventKind.DraftCardChosen: _lastEvent = $"Tirage : joueur {e.PlayerId} prend {e.AugmentationId}"; break;
             }

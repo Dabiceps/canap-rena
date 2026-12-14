@@ -61,6 +61,29 @@ namespace CanapRena.Tests.Gameplay
         }
 
         [Test]
+        public void Dash_IsCutByAFreeze_ActionClearedAndIFramesEnded()
+        {
+            var world = World();
+            var p = world.AddPlayer(Tuning(), Vector3.zero);
+            Run(world, 3, (t, id) => new PlayerCommand { Move = new Vector2(1f, 0f), Dash = t == 0 });
+            Assert.AreEqual(PlayerAction.Dash, p.Action);
+            Assert.IsTrue(p.IsInvulnerable);
+
+            var freeze = new StatusRequest { SourceId = 99, TargetId = p.Id, StatusId = "TEST_FROST", Duration = 3f, SlowPerStack = 0.1f, MaxStacks = 2, LockDuration = 1f };
+            world.ApplyStatus(in freeze);
+            world.ApplyStatus(in freeze);
+            Assert.IsTrue(p.Statuses.IsLocked);
+
+            Run(world, 1, (t, id) => new PlayerCommand { Move = new Vector2(1f, 0f) });
+            Assert.AreEqual(PlayerAction.None, p.Action, "the dash stops dead");
+            Assert.IsFalse(p.IsInvulnerable, "its i-frames end with it");
+            float x = p.Position.x;
+            Run(world, 10, (t, id) => new PlayerCommand { Move = new Vector2(1f, 0f), Dash = true });
+            Assert.AreEqual(x, p.Position.x, 1e-4f, "frozen: no more displacement, no new dash");
+            Assert.AreEqual(PlayerAction.None, p.Action);
+        }
+
+        [Test]
         public void Dash_IsInvulnerableDuringIFramesOnly()
         {
             var world = World();

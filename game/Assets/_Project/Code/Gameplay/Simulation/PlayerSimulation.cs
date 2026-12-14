@@ -227,6 +227,7 @@ namespace CanapRena.Gameplay
             if (_world.HazardsEnabled) StepStatuses(dt);
             if (State != PlayerLifeState.Alive) return;
             PlayerCommand command = Statuses.IsLocked ? default : rawCommand;
+            if (Statuses.IsLocked) CancelDashOnLock();
 
             // Timers first, then this step's presses (buffered for inputBuffer seconds).
             SpellCooldownRemaining = Mathf.Max(0f, SpellCooldownRemaining - dt);
@@ -436,6 +437,18 @@ namespace CanapRena.Gameplay
             if (_dashBuffer > 0f && DashCooldownRemaining <= 0f) StartDash(move);
             else if (_strikeBuffer > 0f) StartStrike();
             else if (_spellBuffer > 0f && SpellCooldownRemaining <= 0f) CastSpell();
+        }
+
+        // Client decision 2026-12-14: a freeze stops a dash dead. The dash is cleared with its pending forced dash and its invulnerability
+        // (the only source of InvulnerableRemaining); the speed it had is lost with it.
+        void CancelDashOnLock()
+        {
+            _forcedDashPending = false;
+            if (Action != PlayerAction.Dash) return;
+            Action = PlayerAction.None;
+            ActionTime = 0f;
+            InvulnerableRemaining = 0f;
+            MoveVelocity = Vector3.zero;
         }
 
         void StartDash(Vector3 move)

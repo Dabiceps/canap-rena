@@ -25,6 +25,28 @@ namespace CanapRena.Gameplay
         public RarityBand(int fromRound, params RarityWeight[] weights) { this.fromRound = fromRound; this.weights = weights; }
     }
 
+    /// <summary>The three bonuses of the random draw granted to the first eliminated player and to the prime (decision 2026-12-14).</summary>
+    public enum DraftBonusKind
+    {
+        /// <summary>A 4th card in the offer (the only exception to 3 cards).</summary>
+        ExtraCard = 0,
+        /// <summary>One free reroll, valid for this draft only (never added to the match reserve).</summary>
+        FreeReroll = 1,
+        /// <summary>One card of the offer is drawn one rarity higher (tier order of RoundTuning.rarityTiers).</summary>
+        RarityUp = 2,
+    }
+
+    /// <summary>Weight of one bonus in the random draw.</summary>
+    [Serializable]
+    public sealed class DraftBonusWeight
+    {
+        public DraftBonusKind kind;
+        [Min(0f)] public float weight = 1f;
+
+        public DraftBonusWeight() { }
+        public DraftBonusWeight(DraftBonusKind kind, float weight) { this.kind = kind; this.weight = weight; }
+    }
+
     /// <summary>Round loop tuning. Defaults = GDD (sudden death at 50 s, one ring every 5 s announced 1.5 s ahead, first to 5).</summary>
     [CreateAssetMenu(menuName = "CanapRena/Gameplay/Round Tuning", fileName = "RoundTuning")]
     public sealed class RoundTuning : ScriptableObject
@@ -59,10 +81,19 @@ namespace CanapRena.Gameplay
         public string[] draftExcludedRarityIds = Array.Empty<string>();
         [Tooltip("Cards offered to a player (GDD 3).")]
         [Min(1)] public int cardsPerOffer = 3;
-        [Tooltip("Extra cards for the first player eliminated in the round (GDD 3.4).")]
-        [Min(0)] public int firstEliminatedBonusCards = 1;
-        [Tooltip("Extra cards at the next offer of the player who eliminated the crown holder (GDD 5.6).")]
-        [Min(0)] public int primeBonusCards = 1;
+        [Tooltip("Random bonus draws for the first player eliminated in the round (GDD 3.4, decision 2026-12-14).")]
+        [UnityEngine.Serialization.FormerlySerializedAs("firstEliminatedBonusCards")]
+        [Min(0)] public int firstEliminatedBonuses = 1;
+        [Tooltip("Random bonus draws at the next offer of the player who eliminated the crown holder (GDD 5.6). The permanent reroll is primeRerolls.")]
+        [UnityEngine.Serialization.FormerlySerializedAs("primeBonusCards")]
+        [Min(0)] public int primeBonuses = 1;
+        [Tooltip("Weights of the bonus draw: 4th card / free reroll for this round / one card one rarity higher. A kind not listed has weight 0.")]
+        public DraftBonusWeight[] draftBonusWeights =
+        {
+            new DraftBonusWeight(DraftBonusKind.ExtraCard, 1f),
+            new DraftBonusWeight(DraftBonusKind.FreeReroll, 1f),
+            new DraftBonusWeight(DraftBonusKind.RarityUp, 1f),
+        };
         [Tooltip("Rerolls each player gets at the start of the match (GDD 3.4).")]
         [Min(0)] public int rerollsPerMatch = 1;
         [Tooltip("Rerolls gained by the prime (GDD 5.6).")]
@@ -112,6 +143,16 @@ namespace CanapRena.Gameplay
                 if (best == null || b.fromRound >= best.fromRound) best = b;
             }
             return best;
+        }
+
+        /// <summary>Weight of a bonus kind in the bonus draw (0 if not listed).</summary>
+        public float BonusWeight(DraftBonusKind kind)
+        {
+            float total = 0f;
+            if (draftBonusWeights == null) return 0f;
+            for (int i = 0; i < draftBonusWeights.Length; i++)
+                if (draftBonusWeights[i] != null && draftBonusWeights[i].kind == kind) total += draftBonusWeights[i].weight;
+            return total;
         }
 
         /// <summary>Wins in a row needed for the crown, from the number of players of the match.</summary>

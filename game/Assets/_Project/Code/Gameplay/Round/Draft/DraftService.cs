@@ -7,7 +7,7 @@ namespace CanapRena.Gameplay
     /// <summary>
     /// Pure, deterministic draw of the cards offered between two rounds.
     /// <see cref="Draw"/>: weights from OfferWeighting (rarity offerWeight, synergy rules, fusion parents, max level = 0).
-    /// <see cref="DrawByRarity"/> (the match): the rarity of each card is rolled first from a band of weights per round
+    /// <see cref="RollSlotRarities"/> + <see cref="DrawInSlots"/> (the match): the rarity of each slot is rolled once per round (shared by all players) from a band of weights per round
     /// (RoundTuning.rarityBands), then an augmentation of that rarity is picked with OfferWeighting; an empty rarity falls back
     /// to the tier below (then above). Excluded: rarities listed in <c>excludedRarityIds</c>, malus rarities, weight 0.
     /// No duplicate in a draw. Same candidates, loadout and seed: same cards. Reuses its buffers.
@@ -19,6 +19,7 @@ namespace CanapRena.Gameplay
         readonly List<AugmentationDefinition> _pool = new List<AugmentationDefinition>(32);
         readonly List<float> _weights = new List<float>(32);
         readonly List<RarityDefinition> _extras = new List<RarityDefinition>(4);
+        readonly List<string> _slotScratch = new List<string>(8);
 
         /// <summary>Fills <paramref name="result"/> (cleared first) with up to <see cref="CardCount"/> cards.</summary>
         public void Draw(IReadOnlyList<AugmentationDefinition> candidates, AugmentationLoadout loadout, ulong seed,
@@ -37,9 +38,10 @@ namespace CanapRena.Gameplay
         }
 
         /// <summary>
-        /// Draws <paramref name="count"/> cards by rarity. <paramref name="band"/> gives the rarity weights (null = no weighted roll: only the rarities
-        /// outside <paramref name="tiers"/>, e.g. fusion, are rolled at their offerWeight; with none, the whole pool is drawn by offerWeight), <paramref name="tiers"/> the rarity ids from low to high (fallback order), <paramref name="guaranteedRarityId"/>
-        /// forces the rarity of the first card (prismatic round), <paramref name="avoid"/> are never offered (reroll).
+        /// Draws <paramref name="count"/> cards by rarity, rolling the rarity of each slot with this player's own seed. Kept for callers
+        /// without shared rarities; the match uses <see cref="RollSlotRarities"/> once per round, then <see cref="DrawInSlots"/> per player.
+        /// <paramref name="band"/> gives the rarity weights (null = no weighted roll), <paramref name="tiers"/> the rarity ids from low to high
+        /// (fallback order), <paramref name="guaranteedRarityId"/> forces the rarity of the first card, <paramref name="avoid"/> are never offered.
         /// </summary>
         public void DrawByRarity(IReadOnlyList<AugmentationDefinition> candidates, AugmentationLoadout loadout, ulong seed,
             IReadOnlyList<string> excludedRarityIds, IReadOnlyList<SynergyRule> rules, List<AugmentationDefinition> result,
@@ -47,13 +49,59 @@ namespace CanapRena.Gameplay
             IReadOnlyList<AugmentationDefinition> avoid = null)
         {
             if (result == null) throw new ArgumentNullException(nameof(result));
+            _slotScratch.Clear();
+            var rng = new DraftRandom(seed);
+            RollSlots(ref rng, candidates, excludedRarityIds, count, band, tiers, guaranteedRarityId, _slotScratch);
+            DrawInSlots(candidates, loadout, rng.NextULong(), excludedRarityIds, rules, result, _slotScratch, tiers, avoid);
+        }
+
+        /// <summary>
+        /// Rolls the rarity of <paramref name="count"/> card slots from the band, with a seed that depends on no player: every player
+        /// of the round gets the same list. <paramref name="guaranteedRarityId"/> forces slot 0. A rarity of the candidates that is in neither the
+        /// band nor the tiers (fusion) is rolled at its offerWeight. Entries can be null (nothing to roll).
+        /// </summary>
+        public void RollSlotRarities(IReadOnlyList<AugmentationDefinition> candidates, IReadOnlyList<string> excludedRarityIds, ulong seed,
+            int count, RarityBand band, IReadOnlyList<string> tiers, string guaranteedRarityId, List<string> result)
+        {
+            if (result == null) throw new ArgumentNullException(nameof(result));
+            result.Clear();
+            var rng = new DraftRandom(seed);
+            RollSlots(ref rng, candidates, excludedRarityIds, count, band, tiers, guaranteedRarityId, result);
+        }
+
+        void RollSlots(ref DraftRandom rng, IReadOnlyList<AugmentationDefinition> candidates, IReadOnlyList<string> excludedRarityIds,
+            int count, RarityBand band, IReadOnlyList<string> tiers, string guaranteedRarityId, List<string> result)
+        {
+            result.Clear();
+            _extras.Clear();
+            if (candidates != null)
+                for (int i = 0; i < candidates.Count; i++)
+                {
+                    var c = candidates[i];
+                    if (c == null || c.rarity == null || c.rarity.isMalus || c.rarity.offerWeight <= 0f || IsExcluded(c.rarity.id, excludedRarityIds)) continue;
+                    if (InBand(band, c.rarity.id) || IndexOf(tiers, c.rarity.id) >= 0 || _extras.Contains(c.rarity)) continue;
+                    _extras.Add(c.rarity);
+                }
+            for (int n = 0; n < count; n++)
+                result.Add(n == 0 && !string.IsNullOrEmpty(guaranteedRarityId) ? guaranteedRarityId : RollRarity(ref rng, band));
+        }
+
+        /// <summary>
+        /// Draws one card per entry of <paramref name="slotRarities"/>, in that rarity (empty: the tier below, then above). No duplicate,
+        /// nothing from <paramref name="avoid"/>. The augmentation drawn depends on <paramref name="seed"/> and the loadout (per player).
+        /// </summary>
+        public void DrawInSlots(IReadOnlyList<AugmentationDefinition> candidates, AugmentationLoadout loadout, ulong seed,
+            IReadOnlyList<string> excludedRarityIds, IReadOnlyList<SynergyRule> rules, List<AugmentationDefinition> result,
+            IReadOnlyList<string> slotRarities, IReadOnlyList<string> tiers, IReadOnlyList<AugmentationDefinition> avoid = null)
+        {
+            if (result == null) throw new ArgumentNullException(nameof(result));
             result.Clear();
             BuildPool(candidates, loadout, excludedRarityIds, rules, avoid);
             var rng = new DraftRandom(seed);
+            int count = slotRarities != null ? slotRarities.Count : 0;
             for (int n = 0; n < count && _pool.Count > 0; n++)
             {
-                string rarityId = n == 0 && !string.IsNullOrEmpty(guaranteedRarityId) ? guaranteedRarityId : RollRarity(ref rng, band, tiers);
-                int pick = PickInRarity(ref rng, rarityId, tiers);
+                int pick = PickInRarity(ref rng, slotRarities[n], tiers);
                 if (pick < 0) pick = PickWeighted(ref rng, null);
                 result.Add(_pool[pick]);
                 RemoveAt(pick);
@@ -77,22 +125,15 @@ namespace CanapRena.Gameplay
             }
         }
 
-        // Rarity roll: the band's weights (a tier the band does not list has weight 0), plus every rarity of the pool that is in
-        // neither the band nor the tiers (fusion) at its offerWeight.
-        string RollRarity(ref DraftRandom rng, RarityBand band, IReadOnlyList<string> tiers)
+        // Rarity roll: the band's weights (a tier the band does not list has weight 0), plus the rarities collected in _extras
+        // (in neither the band nor the tiers: fusion) at their offerWeight.
+        string RollRarity(ref DraftRandom rng, RarityBand band)
         {
-            _extras.Clear();
             double total = 0.0;
             if (band != null && band.weights != null)
                 for (int i = 0; i < band.weights.Length; i++)
                     if (band.weights[i] != null) total += band.weights[i].weight;
-            for (int i = 0; i < _pool.Count; i++)
-            {
-                var r = _pool[i].rarity;
-                if (InBand(band, r.id) || IndexOf(tiers, r.id) >= 0 || _extras.Contains(r)) continue;
-                _extras.Add(r);
-                total += r.offerWeight;
-            }
+            for (int i = 0; i < _extras.Count; i++) total += _extras[i].offerWeight;
             if (total <= 0.0) return null;
             double roll = rng.NextDouble() * total;
             if (band != null && band.weights != null)

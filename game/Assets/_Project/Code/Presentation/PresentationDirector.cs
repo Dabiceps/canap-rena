@@ -31,6 +31,7 @@ namespace CanapRena.Presentation
         readonly List<PlayerAgent> _stale = new List<PlayerAgent>();
         readonly Dictionary<int, Material> _playerMaterials = new Dictionary<int, Material>();
         FxPool _pool;
+        FeelController _feel;
         GameplayWorldHost _host;
         float _nextScan;
 
@@ -43,7 +44,12 @@ namespace CanapRena.Presentation
             go.AddComponent<PresentationDirector>();
         }
 
-        void Awake() => _pool = new FxPool(transform);
+        void Awake()
+        {
+            _pool = new FxPool(transform);
+            _feel = gameObject.AddComponent<FeelController>();
+            _feel.Fader.Agents = _agents;
+        }
 
         void OnDestroy() => Unsubscribe();
 
@@ -146,6 +152,9 @@ namespace CanapRena.Presentation
                     pos += up;
                     _pool.Flash(pos, FlashColor, 1.3f, 0.1f);
                     _pool.Burst(pos, SparkColor, 6, 3f, 0.12f, 0.3f);
+                    _agents.TryGetValue(e.PlayerId, out var attacker);
+                    _agents.TryGetValue(e.OtherId, out var victim);
+                    _feel.OnHit(e.Amount, attacker, victim);
                     break;
                 }
                 case GameplayEventKind.Fall:

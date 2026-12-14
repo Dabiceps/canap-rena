@@ -19,6 +19,62 @@ namespace CanapRena.Gameplay
 
         public PlayerSimulation Simulation { get; private set; }
 
+        // Visual hit-stop (presentation hook): freezes the displayed pose, never the simulation.
+        float _freezeUntil;
+        float _catchUp = 0.06f;
+        bool _wasFrozen;
+        Vector3 _catchOffset;
+        Animator[] _animators;
+        ParticleSystem[] _particles;
+        float[] _animatorSpeeds;      // speed before the freeze, restored as is
+        bool[] _particlesWerePlaying; // only these are resumed at the thaw
+        bool _playbackFrozen;
+
+        /// <summary>
+        /// Freezes the displayed pose, animation and particles for <paramref name="seconds"/> (added to what remains,
+        /// total capped at <paramref name="cap"/>). Afterwards the visual rejoins the simulation within about <paramref name="catchUp"/> s.
+        /// </summary>
+        public void FreezeVisual(float seconds, float cap, float catchUp)
+        {
+            float remaining = Mathf.Max(_freezeUntil - Time.time, 0f);
+            _freezeUntil = Time.time + CanapRena.Core.FreezeMath.Extend(remaining, seconds, cap);
+            _catchUp = Mathf.Max(catchUp, 0.001f);
+            if (_animators == null)
+            {
+                _animators = GetComponentsInChildren<Animator>(true);
+                _animatorSpeeds = new float[_animators.Length];
+            }
+            if (_particles == null)
+            {
+                _particles = GetComponentsInChildren<ParticleSystem>(true);
+                _particlesWerePlaying = new bool[_particles.Length];
+            }
+            if (!_playbackFrozen) SetFrozenPlayback(true); // a second hit during a freeze must not overwrite the saved state
+        }
+
+        void SetFrozenPlayback(bool frozen)
+        {
+            _playbackFrozen = frozen;
+            if (_animators != null)
+                for (int i = 0; i < _animators.Length; i++)
+                {
+                    if (_animators[i] == null) continue;
+                    if (frozen) { _animatorSpeeds[i] = _animators[i].speed; _animators[i].speed = 0f; }
+                    else _animators[i].speed = _animatorSpeeds[i];
+                }
+            if (_particles != null)
+                for (int i = 0; i < _particles.Length; i++)
+                {
+                    if (_particles[i] == null) continue;
+                    if (frozen)
+                    {
+                        _particlesWerePlaying[i] = _particles[i].isPlaying;
+                        if (_particlesWerePlaying[i]) _particles[i].Pause(false);
+                    }
+                    else if (_particlesWerePlaying[i]) _particles[i].Play(false);
+                }
+        }
+
         void Start()
         {
             if (tuning == null)
@@ -44,10 +100,22 @@ namespace CanapRena.Gameplay
         {
             if (Simulation == null) return;
 
+            if (Time.time < _freezeUntil) { _wasFrozen = true; return; }
+            bool justUnfrozen = _wasFrozen;
+            if (justUnfrozen)
+            {
+                _wasFrozen = false;
+                SetFrozenPlayback(false);
+            }
+
             // Fraction of the fixed step elapsed since the last simulation step (Unity: Time.time - Time.fixedTime).
             float step = Time.fixedDeltaTime;
             float alpha = step > 0f ? Mathf.Clamp01((Time.time - Time.fixedTime) / step) : 1f;
-            transform.position = Vector3.Lerp(Simulation.PreviousPosition, Simulation.Position, alpha);
+            var simPos = Vector3.Lerp(Simulation.PreviousPosition, Simulation.Position, alpha);
+            if (justUnfrozen) _catchOffset = transform.position - simPos; // no visible jump after a hit-stop
+            if (_catchOffset.sqrMagnitude > 1e-8f) _catchOffset *= Mathf.Exp(-3f * Time.deltaTime / _catchUp);
+            else _catchOffset = Vector3.zero;
+            transform.position = simPos + _catchOffset;
 
             var look = Simulation.LookDirection;
             look.y = 0f;

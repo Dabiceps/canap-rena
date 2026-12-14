@@ -542,6 +542,7 @@ namespace CanapRena.Tests.Gameplay
         public void Prime_GoesToTheKillerOfTheHolder_RerollAndOneMoreCard()
         {
             var s = Sim.Create(3, draft: true);
+            Weights(s.Tuning, 1f, 0f, 0f); // the bonus draw can only give the 4th card
             s.Start();
             s.GetToFirstVote();
             s.TickUntil(() => s.Round.Phase == RoundPhase.Countdown);
@@ -695,6 +696,26 @@ namespace CanapRena.Tests.Gameplay
         }
 
         [Test]
+        public void Reroll_Failed_SpendsNothing_KeepsTheOffer_AndNoEvent()
+        {
+            // Pool of exactly the 3 offered cards: nothing else to draw, the reroll fails.
+            var s = Sim.Create(2, draft: true, candidates: Pool(3, 0, 0, 0));
+            NoBonus(s.Tuning);
+            s.Round.SetDraftManual(0, true);
+            s.Round.SetDraftManual(1, true);
+            s.Start();
+            s.PlayRound(0);
+            s.TickUntil(() => s.Round.Phase == RoundPhase.Draft);
+            var before = new List<AugmentationDefinition>(s.Round.GetDraft(0).Cards);
+            int left = s.Round.RerollsLeft(0);
+            Assert.IsFalse(s.Round.TryReroll(0));
+            Assert.IsFalse(s.Round.TryReroll(0), "still nothing to draw, still nothing spent");
+            Assert.AreEqual(left, s.Round.RerollsLeft(0));
+            CollectionAssert.AreEqual(before, s.Round.GetDraft(0).Cards);
+            Assert.AreEqual(0, s.Log.Count(RoundEventKind.Rerolled));
+        }
+
+        [Test]
         public void Reroll_RefusedOutsideTheDraft_AndOnceChosen()
         {
             var s = Sim.Create(2, draft: true);
@@ -712,6 +733,7 @@ namespace CanapRena.Tests.Gameplay
         public void Draft_FirstEliminatedSeesFourCards()
         {
             var s = Sim.Create(2, draft: true);
+            Weights(s.Tuning, 1f, 0f, 0f); // the bonus draw can only give the 4th card
             s.Start();
             s.PlayRound(0); // player 1 out first
             s.TickUntil(() => s.Round.Phase == RoundPhase.Draft);
@@ -723,6 +745,7 @@ namespace CanapRena.Tests.Gameplay
         public void Draft_FirstEliminatedOfThree_IsTheOneWhoDiedFirst()
         {
             var s = Sim.Create(3, draft: true);
+            Weights(s.Tuning, 1f, 0f, 0f); // the bonus draw can only give the 4th card
             s.Start();
             s.TickUntilFight();
             s.Kill(2, 0);
@@ -738,6 +761,7 @@ namespace CanapRena.Tests.Gameplay
         public void Draft_FirstEliminatedIsTheFirstToDieInTime_NotTheLowestId()
         {
             var s = Sim.Create(3, draft: true);
+            Weights(s.Tuning, 1f, 0f, 0f); // the bonus draw can only give the 4th card
             s.Start();
             s.TickUntilFight();
             s.Kill(2, 0); // same frame: player 2 dies before player 1
@@ -748,9 +772,10 @@ namespace CanapRena.Tests.Gameplay
         }
 
         [Test]
-        public void Draft_FirstEliminatedPlusPrime_IsCappedAtFourCards()
+        public void Draft_FirstEliminatedPlusPrime_TwoBonusDraws_AtMostOneFourthCard()
         {
             var s = Sim.Create(3, draft: true);
+            Weights(s.Tuning, 1f, 0f, 0f); // the bonus draw can only give the 4th card
             s.Start();
             s.GetToFirstVote();
             s.TickUntil(() => s.Round.Phase == RoundPhase.Countdown);
@@ -762,7 +787,16 @@ namespace CanapRena.Tests.Gameplay
             s.TickUntil(() => s.Round.Phase == RoundPhase.Draft);
             Assert.AreEqual(1, s.Log.Count(RoundEventKind.PrimeAwarded));
             Assert.AreEqual(1, s.Log.Last(RoundEventKind.PrimeAwarded).PlayerId);
-            Assert.AreEqual(RoundController.MaxOfferCards, s.Round.GetDraft(1).Cards.Count, "3 + first out + prime = 5, capped to 4");
+            Assert.AreEqual(4, s.Round.GetDraft(1).Cards.Count, "two bonus draws, but only one 4th card");
+            int cards = 0, others = 0;
+            for (int i = 0; i < s.Log.Events.Count; i++)
+            {
+                var e = s.Log.Events[i];
+                if (e.Kind != RoundEventKind.DraftBonus || e.PlayerId != 1 || e.Round != s.Round.RoundNumber) continue; // this draft only (earlier rounds also gave bonuses)
+                if (e.Amount == (int)DraftBonusKind.ExtraCard) cards++; else others++;
+            }
+            Assert.AreEqual(1, cards);
+            Assert.AreEqual(1, others, "the second draw retired the 4th card and fell on another bonus");
             Assert.AreEqual(3, s.Round.GetDraft(2).Cards.Count);
         }
 
@@ -779,6 +813,242 @@ namespace CanapRena.Tests.Gameplay
                 service.DrawByRarity(pool, loadout, (ulong)seed, tuning.draftExcludedRarityIds, null, cards, 3, null, tuning.rarityTiers);
                 Assert.AreEqual(3, cards.Count);
                 CollectionAssert.AllItemsAreUnique(cards);
+            }
+        }
+
+        // ---- Shared rarities, 3 cards, random bonus (J2 pass 2, block A) ----
+
+        static void Weights(RoundTuning t, float card, float reroll, float up) =>
+            t.draftBonusWeights = new[]
+            {
+                new DraftBonusWeight(DraftBonusKind.ExtraCard, card),
+                new DraftBonusWeight(DraftBonusKind.FreeReroll, reroll),
+                new DraftBonusWeight(DraftBonusKind.RarityUp, up),
+            };
+
+        static void NoBonus(RoundTuning t)
+        {
+            t.firstEliminatedBonuses = 0;
+            t.primeBonuses = 0;
+        }
+
+        static List<AugmentationDefinition> BigPool() => Pool(14, 14, 14, 2);
+
+        static int TierOf(RoundTuning t, AugmentationDefinition def) => System.Array.IndexOf(t.rarityTiers, def.rarity.id);
+
+        [Test]
+        public void Draft_NormalOffer_IsThreeCards()
+        {
+            var s = Sim.Create(3, draft: true, candidates: BigPool());
+            NoBonus(s.Tuning);
+            s.Start();
+            s.PlayRound(0);
+            s.TickUntil(() => s.Round.Phase == RoundPhase.Draft);
+            for (int id = 0; id < 3; id++) Assert.AreEqual(3, s.Round.GetDraft(id).Cards.Count, "player " + id);
+            Assert.AreEqual(0, s.Log.Count(RoundEventKind.DraftBonus));
+        }
+
+        [Test]
+        public void Rarity_SharedByAllPlayers_AtEachSlot_OverSeedsAndRounds()
+        {
+            bool augmentationsDiffered = false;
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                var s = Sim.Create(3, draft: true, seed: seed * 977, candidates: BigPool());
+                NoBonus(s.Tuning);
+                s.Tuning.prismaticRound = 0;
+                s.Start();
+                for (int round = 0; round < 6; round++)
+                {
+                    s.PlayRound(round % 3); // winners rotate: never a crown
+                    s.TickUntil(() => s.Round.Phase == RoundPhase.Draft);
+                    var c0 = s.Round.GetDraft(0).Cards;
+                    var c1 = s.Round.GetDraft(1).Cards;
+                    var c2 = s.Round.GetDraft(2).Cards;
+                    Assert.AreEqual(3, c0.Count);
+                    for (int i = 0; i < 3; i++)
+                    {
+                        Assert.AreEqual(c0[i].rarity.id, c1[i].rarity.id, $"seed {seed} round {round} slot {i}");
+                        Assert.AreEqual(c0[i].rarity.id, c2[i].rarity.id, $"seed {seed} round {round} slot {i}");
+                        augmentationsDiffered |= c0[i] != c1[i] || c0[i] != c2[i];
+                    }
+                    s.TickUntil(() => s.Round.Phase == RoundPhase.Countdown);
+                }
+            }
+            Assert.IsTrue(augmentationsDiffered, "only the augmentation differs between players");
+        }
+
+        [Test]
+        public void Rarity_PrismaticRound_FirstSlotIsPrismaticForEveryone()
+        {
+            var s = Sim.Create(3, draft: true, candidates: BigPool());
+            NoBonus(s.Tuning);
+            s.Tuning.prismaticRound = 1;
+            s.Start();
+            s.PlayRound(0);
+            s.TickUntil(() => s.Round.Phase == RoundPhase.Draft);
+            for (int id = 0; id < 3; id++) Assert.AreEqual("RAR_PRISMATIC", s.Round.GetDraft(id).Cards[0].rarity.id, "player " + id);
+            Assert.AreEqual(1, s.Log.Count(RoundEventKind.PrismaticRound));
+        }
+
+        [Test]
+        public void Bonus_ExtraCard_FirstEliminatedGetsAFourthCard_OthersKeepThree()
+        {
+            var s = Sim.Create(3, draft: true, candidates: BigPool());
+            Weights(s.Tuning, 1f, 0f, 0f);
+            s.Tuning.prismaticRound = 0;
+            s.Start();
+            s.TickUntilFight();
+            s.Kill(2, 0);
+            s.Tick();
+            s.Kill(1, 0);
+            s.TickUntil(() => s.Round.Phase == RoundPhase.Draft);
+            Assert.AreEqual(4, s.Round.GetDraft(2).Cards.Count);
+            Assert.AreEqual(3, s.Round.GetDraft(1).Cards.Count);
+            Assert.AreEqual(3, s.Round.GetDraft(0).Cards.Count);
+            Assert.AreEqual(1, s.Log.Count(RoundEventKind.DraftBonus));
+            var e = s.Log.Last(RoundEventKind.DraftBonus);
+            Assert.AreEqual(2, e.PlayerId);
+            Assert.AreEqual((int)DraftBonusKind.ExtraCard, e.Amount);
+            Assert.AreEqual(s.Tuning.rerollsPerMatch, s.Round.RerollsLeft(2), "no reroll from this bonus");
+        }
+
+        [Test]
+        public void Bonus_FreeReroll_IsSpentFirst_AndExpiresWhenTheNextRoundOpens()
+        {
+            var s = Sim.Create(2, draft: true, candidates: BigPool());
+            Weights(s.Tuning, 0f, 1f, 0f);
+            s.Round.SetDraftManual(0, true);
+            s.Round.SetDraftManual(1, true);
+            s.Start();
+            s.PlayRound(0); // player 1 out first
+            s.TickUntil(() => s.Round.Phase == RoundPhase.Draft);
+            Assert.AreEqual(3, s.Round.GetDraft(1).Cards.Count);
+            Assert.AreEqual(s.Tuning.rerollsPerMatch + 1, s.Round.RerollsLeft(1));
+            Assert.AreEqual(s.Tuning.rerollsPerMatch, s.Round.RerollsLeft(0));
+            Assert.AreEqual((int)DraftBonusKind.FreeReroll, s.Log.Last(RoundEventKind.DraftBonus).Amount);
+
+            Assert.IsTrue(s.Round.TryReroll(1));
+            Assert.AreEqual(s.Tuning.rerollsPerMatch, s.Round.RerollsLeft(1), "the free one went first, the reserve is intact");
+            Assert.IsTrue(s.Round.ChooseDraftCard(0, 0));
+            Assert.IsTrue(s.Round.ChooseDraftCard(1, 0));
+            s.TickUntil(() => s.Round.Phase == RoundPhase.Countdown);
+            Assert.AreEqual(s.Tuning.rerollsPerMatch, s.Round.RerollsLeft(1));
+
+            // Unused free reroll: gone at the next round, never added to the reserve.
+            s.PlayRound(0);
+            s.TickUntil(() => s.Round.Phase == RoundPhase.Draft);
+            Assert.AreEqual(s.Tuning.rerollsPerMatch + 1, s.Round.RerollsLeft(1));
+            Assert.IsTrue(s.Round.ChooseDraftCard(0, 0));
+            Assert.IsTrue(s.Round.ChooseDraftCard(1, 0));
+            s.TickUntil(() => s.Round.Phase == RoundPhase.Countdown);
+            Assert.AreEqual(s.Tuning.rerollsPerMatch, s.Round.RerollsLeft(1), "expired");
+        }
+
+        [Test]
+        public void Bonus_RarityUp_OneCardIsOneTierHigherThanTheSharedSlot()
+        {
+            for (int seed = 1; seed <= 10; seed++)
+            {
+                var s = Sim.Create(2, draft: true, seed: seed * 31, candidates: BigPool());
+                Weights(s.Tuning, 0f, 0f, 1f);
+                s.Tuning.prismaticRound = 0;
+                s.Tuning.rarityBands = new[] { new RarityBand(1, new RarityWeight("RAR_SILVER", 1f), new RarityWeight("RAR_GOLD", 1f)) };
+                s.Start();
+                s.PlayRound(0);
+                s.TickUntil(() => s.Round.Phase == RoundPhase.Draft);
+                var e = s.Log.Last(RoundEventKind.DraftBonus);
+                Assert.AreEqual(1, e.PlayerId);
+                Assert.AreEqual((int)DraftBonusKind.RarityUp, e.Amount);
+                var plain = s.Round.GetDraft(0).Cards;
+                var boosted = s.Round.GetDraft(1).Cards;
+                Assert.AreEqual(3, boosted.Count);
+                for (int i = 0; i < 3; i++)
+                {
+                    int expected = TierOf(s.Tuning, plain[i]) + (i == e.CardIndex ? 1 : 0);
+                    Assert.AreEqual(expected, TierOf(s.Tuning, boosted[i]), $"seed {seed} slot {i}");
+                }
+            }
+        }
+
+        [Test]
+        public void Bonus_RarityUp_NeverRaisesAPrismaticCard()
+        {
+            for (int seed = 1; seed <= 10; seed++)
+            {
+                var s = Sim.Create(2, draft: true, seed: seed * 17, candidates: BigPool());
+                Weights(s.Tuning, 0f, 0f, 1f); // only the rarity up has weight, but nothing can rise: another bonus is drawn
+                s.Tuning.prismaticRound = 0;
+                s.Tuning.rarityBands = new[] { new RarityBand(1, new RarityWeight("RAR_PRISMATIC", 1f)) };
+                s.Start();
+                s.PlayRound(0);
+                s.TickUntil(() => s.Round.Phase == RoundPhase.Draft);
+                Assert.AreEqual(1, s.Log.Count(RoundEventKind.DraftBonus));
+                Assert.AreNotEqual((int)DraftBonusKind.RarityUp, s.Log.Last(RoundEventKind.DraftBonus).Amount, "seed " + seed);
+                var cards = s.Round.GetDraft(1).Cards;
+                for (int i = 0; i < cards.Count; i++) Assert.AreEqual("RAR_PRISMATIC", cards[i].rarity.id);
+            }
+        }
+
+        [Test]
+        public void Bonus_ZeroWeights_StillGivesABonusThatCanApply()
+        {
+            var s = Sim.Create(2, draft: true, candidates: BigPool());
+            Weights(s.Tuning, 0f, 0f, 0f);
+            s.Start();
+            s.PlayRound(0);
+            s.TickUntil(() => s.Round.Phase == RoundPhase.Draft);
+            Assert.AreEqual(1, s.Log.Count(RoundEventKind.DraftBonus));
+        }
+
+        [Test]
+        public void Bonus_SameSeed_SameBonusAndSameCards()
+        {
+            var runs = new List<string>[2];
+            for (int run = 0; run < 2; run++)
+            {
+                var s = Sim.Create(3, draft: true, seed: 2024, candidates: BigPool());
+                s.Start();
+                runs[run] = new List<string>();
+                for (int round = 0; round < 3; round++)
+                {
+                    s.PlayRound(round % 3);
+                    s.TickUntil(() => s.Round.Phase == RoundPhase.Draft);
+                    for (int id = 0; id < 3; id++)
+                    {
+                        var cards = s.Round.GetDraft(id).Cards;
+                        for (int i = 0; i < cards.Count; i++) runs[run].Add(cards[i].id);
+                    }
+                    s.TickUntil(() => s.Round.Phase == RoundPhase.Countdown);
+                }
+                for (int i = 0; i < s.Log.Events.Count; i++)
+                    if (s.Log.Events[i].Kind == RoundEventKind.DraftBonus)
+                        runs[run].Add($"{s.Log.Events[i].PlayerId}:{s.Log.Events[i].Amount}:{s.Log.Events[i].CardIndex}");
+            }
+            CollectionAssert.AreEqual(runs[0], runs[1]);
+        }
+
+        [Test]
+        public void Reroll_KeepsTheRarityOfEachSlot()
+        {
+            for (int seed = 1; seed <= 8; seed++)
+            {
+                var s = Sim.Create(2, draft: true, seed: seed * 53, candidates: BigPool());
+                NoBonus(s.Tuning);
+                s.Round.SetDraftManual(0, true);
+                s.Round.SetDraftManual(1, true);
+                s.Start();
+                s.PlayRound(0);
+                s.TickUntil(() => s.Round.Phase == RoundPhase.Draft);
+                var before = new List<AugmentationDefinition>(s.Round.GetDraft(0).Cards);
+                Assert.IsTrue(s.Round.TryReroll(0));
+                var after = s.Round.GetDraft(0).Cards;
+                Assert.AreEqual(3, after.Count);
+                for (int i = 0; i < 3; i++)
+                {
+                    Assert.AreEqual(before[i].rarity.id, after[i].rarity.id, $"seed {seed} slot {i}");
+                    CollectionAssert.DoesNotContain(before, after[i]);
+                }
             }
         }
 
