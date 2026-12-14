@@ -53,6 +53,8 @@ namespace CanapRena.Gameplay
         float _fallSpeed;
         float _dropSpeed;
         bool _strikeActiveFired;
+        float _forcedDashDelay;
+        bool _forcedDashPending;
 
         public int Id { get; }
         /// <summary>Statuses on this player (burn, frost...): data, read by presentation for their visuals.</summary>
@@ -105,7 +107,13 @@ namespace CanapRena.Gameplay
         /// <summary>Seconds without ground under the feet (coyote time).</summary>
         public float TimeOffGround { get; private set; }
         public int LastAttackerId { get; private set; } = -1;
+        /// <summary>Order of death in the match (world counter, -1 while alive): tells who died first, even within one step.</summary>
+        public int DeathStamp { get; private set; } = -1;
 
+        /// <summary>Radius at which strikes, spells and explosions touch this player: body radius x HitboxScale stat (MAL_BIGHEAD). Terrain collisions keep the body radius.</summary>
+        public float HitRadius => Tuning.bodyRadius * Mathf.Max(Stats.Get(StatIds.HitboxScale), 0.01f);
+        /// <summary>Base spells cast so far (drives MAL_WOBBLY: one cast out of N).</summary>
+        public int SpellsCast { get; private set; }
         public float MaxHealth => Stats.Get(StatIds.MaxHealth);
         /// <summary>GDD §2.3: 1 + (health lost / 100) x 1.2.</summary>
         public float KnockbackMultiplier => 1f + Mathf.Max(0f, MaxHealth - Health) / 100f * Tuning.knockbackGrowth;
@@ -152,6 +160,7 @@ namespace CanapRena.Gameplay
             InvulnerableRemaining = 0f;
             TimeOffGround = 0f;
             LastAttackerId = -1;
+            DeathStamp = -1;
             AimActive = false;
             _strikeBuffer = 0f;
             _spellBuffer = 0f;
@@ -161,6 +170,7 @@ namespace CanapRena.Gameplay
             _strikeHits.Clear();
             _strikeActiveFired = false;
             Statuses.Clear();
+            _forcedDashPending = false;
             Teleport(position);
             _fallStartY = position.y;
             return true;
@@ -235,6 +245,7 @@ namespace CanapRena.Gameplay
             AimActive = command.Aim.magnitude > Tuning.stickDeadZone;
             Aim = ComputeAim(command.Aim);
 
+            StepForcedDash(move, dt);
             TryStartBufferedAction(move);
 
             Vector3 displacement;
@@ -259,9 +270,10 @@ namespace CanapRena.Gameplay
                 maxSpeed *= Statuses.SpeedMultiplier;
                 Vector3 target = move * maxSpeed;
                 float baseSpeed = Mathf.Max(Stats.Get(StatIds.MoveSpeed), Epsilon);
+                float accelScale = Mathf.Max(Stats.Get(StatIds.Acceleration), 0.01f);
                 float rate = move.sqrMagnitude > 0f
-                    ? baseSpeed / Tuning.accelerationTime
-                    : baseSpeed / Tuning.decelerationTime;
+                    ? baseSpeed / Tuning.accelerationTime * accelScale
+                    : baseSpeed / Tuning.decelerationTime * accelScale;
                 MoveVelocity = Vector3.MoveTowards(MoveVelocity, target, rate * dt);
                 displacement = MoveVelocity * dt;
             }
@@ -368,6 +380,34 @@ namespace CanapRena.Gameplay
             if (Health <= 0f && State == PlayerLifeState.Alive) Die(DeathCause.Health, sourceId, tags);
         }
 
+        /// <summary>IPlayerControlWorld: announces then triggers a dash by itself (hiccup). Ignored while one is pending.</summary>
+        internal void RequestForcedDash(float telegraphSeconds)
+        {
+            if (State != PlayerLifeState.Alive || _forcedDashPending) return;
+            _forcedDashPending = true;
+            _forcedDashDelay = Mathf.Max(0f, telegraphSeconds);
+            _world.Emit(new GameplayEvent(GameplayEventKind.DashTelegraph, Id, -1, Id, AugTag.DASH, Position, Facing, _forcedDashDelay));
+        }
+
+        void StepForcedDash(Vector3 move, float dt)
+        {
+            if (!_forcedDashPending) return;
+            _forcedDashDelay -= dt;
+            // Waits for the end of the current action; the cooldown and the buffers are ignored (it is involuntary).
+            if (_forcedDashDelay > 0f || Action != PlayerAction.None) return;
+            _forcedDashPending = false;
+            StartDash(move);
+        }
+
+        /// <summary>IPlayerControlWorld: damage to self (bomb). Ignores i-frames, no knockback; a death is credited to the last attacker if any.</summary>
+        internal void DamageSelf(float amount, AugTag tags)
+        {
+            if (State != PlayerLifeState.Alive || amount <= 0f) return;
+            Health = Mathf.Max(0f, Health - amount);
+            _world.Emit(new GameplayEvent(GameplayEventKind.Hit, Id, Id, Id, tags, Position, Vector3.zero, amount));
+            if (Health <= 0f) Die(DeathCause.Health, LastAttackerId, tags); // never self as attacker (prime): last real attacker or nobody (-1)
+        }
+
         internal bool HasStrikeHit(int targetId) => _strikeHits.Contains(targetId);
 
         internal void RegisterStrikeHit(int targetId) => _strikeHits.Add(targetId);
@@ -376,6 +416,8 @@ namespace CanapRena.Gameplay
         {
             if (State == PlayerLifeState.Dead) return;
             State = PlayerLifeState.Dead;
+            DeathStamp = _world.NextDeathStamp();
+            _forcedDashPending = false;
             Statuses.Clear();
             Action = PlayerAction.None;
             MoveVelocity = Vector3.zero;
@@ -427,6 +469,7 @@ namespace CanapRena.Gameplay
         {
             _spellBuffer = 0f;
             const AugTag tags = AugTag.PROJ;
+            SpellsCast++;
             SpellCooldownRemaining = Stats.Get(StatIds.SpellCooldown, tags);
             float speed = Stats.Get(StatIds.SpellSpeed, tags);
             var projectile = _world.CreateProjectile(Id, Position, Aim, tags, 0,

@@ -19,3 +19,5 @@ MonoBehaviour:
   isMalus: 0
   requiresFusionParents: 0
   frameStyleId: frame_prismatic
+  frameColor: {r: 0.85, g: 0.45, b: 1, a: 1}
+  animatedFrame: 1

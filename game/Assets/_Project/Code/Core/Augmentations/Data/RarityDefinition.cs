@@ -17,6 +17,10 @@ namespace CanapRena.Core.Augmentations
         [Tooltip("Only offered when all fusionParents are owned.")]
         public bool requiresFusionParents;
         public string frameStyleId;
+        [Tooltip("Colour of the card frame (read by the UI, no switch on the rarity id).")]
+        public Color frameColor = Color.white;
+        [Tooltip("Animated frame (prismatic, fusion).")]
+        public bool animatedFrame;
         [Tooltip("Effect phase of this rarity's augmentations on a same trigger (wins over the family's). Empty = family's, else default.")]
         public ResolutionPhase resolutionPhase;
     }

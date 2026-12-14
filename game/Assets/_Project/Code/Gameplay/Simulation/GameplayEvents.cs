@@ -26,6 +26,8 @@ namespace CanapRena.Gameplay
         StatusDamage = 10,
         /// <summary>The stacks of a status were full: the target is locked (frozen). PlayerId = source, OtherId = target, Amount = lock seconds.</summary>
         StatusLock = 11,
+        /// <summary>A forced dash (hiccup) is announced. PlayerId = the player, Amount = seconds before it starts.</summary>
+        DashTelegraph = 12,
     }
 
     public enum DeathCause

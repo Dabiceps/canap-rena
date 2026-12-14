@@ -166,3 +166,27 @@ Verdict : 0 bloquant, 3 à corriger, 5 détails. Aucune erreur de compilation tr
 
 ### Les contrôles du brief
 (1) compilation : OK. (2) clonage : OK (corriger point 4 en garde-fou). (3) touches : aucun double déclenchement, un point d'UX (point 1). (4) `SfxPlayer` : OK, aucune allocation par événement, rien en `-mute`.
+
+## Revue J2-1 (Couronne, malus, raretés) : lots A, B, C
+
+Périmètre : diff depuis ea50e98 sous `game/Assets/_Project/`. Lecture directe (pas de Unity). Compilation entre lots : noms de champ et signatures cohérents (`frameColor`/`animatedFrame` posés sur les 5 RAR_*, `RoundPhase.Vote`, toutes les méthodes `MatchHud` appelées existent avec la bonne signature, les 10 `MAL_*.name` et les AUG_* sont dans `fr.json`). Les `nameKey` des raretés (`rarity.silver`...) et des familles (`family.*`) ne sont pas dans `fr.json`, mais `AugmentationTexts.AppendRarityName` retombe sur `RAR_*.name`, qui existe.
+
+### Bloquant
+Aucun.
+
+### À corriger tout de suite
+1. `MatchHud.cs:18,143,376` (`CardsPerRow = 4`) face à `RoundController.cs:432` : une offre peut compter 5 cartes (3 + 1 premier éliminé + 1 prime) et plus si la prime se cumule. La carte 5 n'est ni affichée ni choisissable (la touche 5 n'existe pas, `DraftFocusNav.Move` est borné par `Cards.Count`, donc le focus se déplace sur une carte invisible). Soit plafonner l'offre à 4 dans `BeginDraft`, soit passer la grille à 5 ou 6 cases.
+2. `RoundController.cs:349-352` : `_firstEliminated` est le premier id non vivant dans l'ordre des ids, pas le premier mort dans le temps, et il n'est lu qu'au moment du test de fin. Deux morts dans la même frame ou un mort avant la frame de test donnent le bonus au mauvais joueur. À fixer sur l'événement de mort (ou au premier passage qui voit `State != Alive`, en choisissant le plus petit `TimeOfDeath` s'il existe).
+3. `DraftService.cs` (`RollRarity`, doc de `DrawByRarity`) : la doc dit « band null = chaque rareté à son offerWeight », mais une rareté listée dans `tiers` et absente de la bande a un poids 0, donc avec `BandFor` = null (aucune bande) seul le pool « extras » est tiré, puis `PickInRarity(null)` retombe sur tout le pool. Le comportement est correct par accident, la doc est fausse. Corriger le commentaire, ajouter un test « aucune bande configurée ».
+
+### À corriger (pas urgent)
+4. `RoundController.cs:496-509` (`ResolveRoundOutcome`) : la prime est comptée si `LastAttackerId` du porteur est vivant ou non, y compris un tueur éliminé ensuite ; et un porteur qui gagne à nouveau relance un vote à chaque round (`_votePending` à chaque victoire au-dessus du seuil). À confirmer avec le GDD §5 (le dev A doit trancher). Aucun test ne couvre « le porteur regagne ».
+5. `GameplayWorld.cs:215` (`DeviateSpell`) : déterministe (hash joueur, lancers, tick), mais chaque projectile d'une salve (`AUG_PROJ_MULTI`) passe par `Generation == 0` et peut donc dévier ensemble ; OK si voulu. `PlayerSimulation.cs:397` (`DamageSelf`) émet un `Hit` avec l'attaquant = soi : vérifier que `LastAttackerId` et les déclencheurs OnHit des augmentations ne le traitent pas comme un coup reçu.
+6. `MatchHost.cs:593-615` : `_lastEvent` en chaînes en dur (« Vote ouvert », « Round prismatique »...) ; c'est du texte de debug, mais à passer dans `MatchTexts` pour rester cohérent.
+
+### Contrôles du boss
+1. Compilation entre lots : OK (voir plus haut).
+2. Logique : `ResolveRoundOutcome` (prime, série remise à 0 sur nul, expiration `EndRound` : un malus tombe dès que le porteur ne gagne pas, sinon après `maxMalusRounds`, ordre PrimeAwarded, MalusExpired, CrownLost, CrownAwarded) cohérent. `RollRarity` : poids de bande puis extras, repli vers le palier inférieur puis supérieur, un seul tirage par carte, ordre du pool stable. `0x2545F491 * n` est du `int`, `_draftSeed` aussi : pas d'erreur de type.
+3. Modularité : aucun id de malus ni de rareté en dur dans `Code/` hors `RoundTuning` (`rarityTiers`, `rarityBands`, `prismaticRarityId`). Pas de switch sur un type d'augmentation ; MAL_* passent par des effets génériques et des stats (`StatIds`).
+4. Tests existants : `draftTimeout` 8, exclusion vidée, 3 cartes par défaut ne cassent rien, car `DraftTests.Sim` fixe son timeout et ne teste que le joueur 0 (3 cartes, le joueur 1 tué en premier reçoit 4) ; aucun `RoundTuning.asset` en place ; le vote ne s'ouvre qu'avec un tirage configuré, et `DraftTests` joue à 2 joueurs (seuil de couronne 3 victoires, le match finit à 3). Risque : un futur test à 3-4 joueurs avec `ConfigureDraft` verra une phase Vote dès le round 3.
+5. Déterminisme : vote tiré à graine (`_draftSeed ^ 0x1F83D9AB`, round, porteur), cartes mélangées à graine, Wobbly et Patate sans état aléatoire. OK. Les votes des bots/démo sont à graine dans `MatchHost.OnVoteOpened`.

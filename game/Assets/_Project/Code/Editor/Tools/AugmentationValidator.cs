@@ -21,8 +21,8 @@ namespace CanapRena.EditorTools
         public const string DefaultFolder = "Assets/_Project/Data/Augmentations";
         public const string DefaultReportPath = "Logs/augmentation-validation.txt";
 
-        static readonly Regex IdPattern = new Regex("^AUG_[A-Z0-9]+(_[A-Z0-9]+)*$", RegexOptions.CultureInvariant);
-        static readonly Regex KeyPattern = new Regex("^[a-z0-9_]+(\\.[a-z0-9_]+)+$", RegexOptions.CultureInvariant);
+        static readonly Regex IdPattern = new Regex("^(AUG|MAL)_[A-Z0-9]+(_[A-Z0-9]+)*$", RegexOptions.CultureInvariant);
+        static readonly Regex KeyPattern = new Regex("^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+$", RegexOptions.CultureInvariant);
 
         public readonly struct Issue
         {
@@ -112,7 +112,7 @@ namespace CanapRena.EditorTools
             if (string.IsNullOrEmpty(a.id)) r.Error(file, "id-empty", "id is empty");
             else
             {
-                if (!IdPattern.IsMatch(a.id)) r.Error(file, "id-format", "id '" + a.id + "' must match AUG_UPPER_SNAKE");
+                if (!IdPattern.IsMatch(a.id)) r.Error(file, "id-format", "id '" + a.id + "' must match AUG_UPPER_SNAKE or MAL_UPPER_SNAKE");
                 if (ids.TryGetValue(a.id, out string other)) r.Error(file, "id-duplicate", "id '" + a.id + "' already used by " + other);
                 else ids.Add(a.id, file);
                 if (!string.Equals(a.id, Path.GetFileNameWithoutExtension(file), StringComparison.Ordinal))
@@ -202,7 +202,7 @@ namespace CanapRena.EditorTools
         static void CheckTextKey(string file, string field, string key, Report r)
         {
             if (string.IsNullOrEmpty(key)) r.Error(file, "text-missing", field + " is empty");
-            else if (!KeyPattern.IsMatch(key)) r.Error(file, "text-format", field + " '" + key + "' must look like aug.some_id.name");
+            else if (!KeyPattern.IsMatch(key)) r.Error(file, "text-format", field + " '" + key + "' must look like <id>.name (or aug.some_id.name)");
         }
 
         static void CheckEffectKeysAndPhases(string file, AugmentationDefinition a, int index, IAugmentationEffect effect, ResolutionOrder order, Report r)

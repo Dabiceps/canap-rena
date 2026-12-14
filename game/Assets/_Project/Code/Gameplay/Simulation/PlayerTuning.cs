@@ -118,6 +118,10 @@ namespace CanapRena.Gameplay
             stats.SetBase(StatIds.DashInvulnerability, dashInvulnerability);
             stats.SetBase(StatIds.Knockback, 1f);
             stats.SetBase(StatIds.KnockbackTaken, 1f);
+            stats.SetBase(StatIds.Acceleration, 1f);
+            stats.SetBase(StatIds.HitboxScale, 1f);
+            stats.SetBase(StatIds.MagnetRadius, 0f);
+            stats.SetBase(StatIds.MagnetTurnRate, 0f);
         }
     }
 }

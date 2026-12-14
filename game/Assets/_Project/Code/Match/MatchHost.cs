@@ -22,7 +22,8 @@ namespace CanapRena.Match
     /// coordinates: the arena must be built with its grid corner at the world origin.
     /// Draft (J1 pass 4): every augmentation of the registry is a candidate, seeded by matchSeed; the keyboard player
     /// picks with the 1/2/3 keys (auto after RoundTuning.draftTimeout), the others are auto (first card).
-    /// -demo (LaunchOptions): every player is driven by a DemoCommandSource and the draft choice is seeded random.
+    /// Crown (J2): vote with the gamepad (left/right + south) or the keys 1-4, reroll with north / R during the draft; non-human voters
+    /// vote seeded. -demo (LaunchOptions): every player is driven by a DemoCommandSource, the draft choice, the votes and some rerolls are seeded.
     /// </summary>
     [DefaultExecutionOrder(100)] // Start after the PlayerAgents registered (default order 0).
     public sealed class MatchHost : MonoBehaviour, IRoundEventSink
@@ -336,6 +337,8 @@ namespace CanapRena.Match
             for (int i = 0; i < players.Length; i++)
                 if (players[i] != null && players[i].Simulation != null) sims.Add(players[i].Simulation);
             _hud = MatchHud.Create(transform, _round, sims.ToArray(), _keyboardPlayerId);
+            _hud.SetCrown(-1);
+            for (int i = 0; i < sims.Count; i++) _hud.SetRerolls(sims[i].Id, _round.RerollsLeft(sims[i].Id));
         }
 
         // End of match: Enter or the gamepad south button reloads the active scene (launch options stay, so -demo replays in demo).
@@ -385,12 +388,15 @@ namespace CanapRena.Match
             var phase = _round.Phase;
             bool drafting = phase == RoundPhase.Draft;
             if (drafting != (_lastPhase == RoundPhase.Draft)) SetAllFocus(drafting ? 0 : -1);
+            if (_lastPhase == RoundPhase.Vote && phase != RoundPhase.Vote) _hud?.HideVote();
             _lastPhase = phase;
+            if (phase == RoundPhase.Vote) { ReadVoteInput(); return; }
             if (!drafting) return;
 
             var k = Keyboard.current;
             if (_keyboardPlayerId >= 0 && k != null)
             {
+                if (k.rKey.wasPressedThisFrame) _round.TryReroll(_keyboardPlayerId);
                 int index = -1;
                 if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame) index = 0;
                 else if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) index = 1;
@@ -418,9 +424,145 @@ namespace CanapRena.Match
                         _hud?.SetDraftFocus(id, next);
                     }
                 }
+                if (pad.buttonNorth.wasPressedThisFrame) _round.TryReroll(id);
                 if (pad.buttonSouth.wasPressedThisFrame && _round.ChooseDraftCard(id, Mathf.Max(0, _focus[i])))
                     _hud?.SetDraftFocus(id, -1);
             }
+        }
+
+        // Crown vote. Keyboard player: 1-4 = card 0-3 (votes at once). Gamepad players (lobby): left stick or d-pad left/right moves
+        // the cursor (shown to everybody), south votes (again to change). The crown holder never votes.
+        void ReadVoteInput()
+        {
+            int holder = _round.CrownHolder;
+            int count = _round.VoteCards.Count;
+            var k = Keyboard.current;
+            if (_keyboardPlayerId >= 0 && _keyboardPlayerId != holder && k != null)
+            {
+                int index = -1;
+                if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame) index = 0;
+                else if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) index = 1;
+                else if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) index = 2;
+                else if (k.digit4Key.wasPressedThisFrame || k.numpad4Key.wasPressedThisFrame) index = 3;
+                if (index >= 0) _round.CastVote(_keyboardPlayerId, index);
+            }
+            if (!_lobbyMode) return;
+            for (int i = 0; i < players.Length; i++)
+            {
+                var pad = _pads[i];
+                var agent = players[i];
+                if (pad == null || !pad.added || agent == null || agent.Simulation == null) continue;
+                int id = agent.Simulation.Id;
+                if (id == holder) continue;
+                int dir = DraftFocusNav.StickStep(pad.leftStick.ReadValue().x, ref _stickLatched[i]);
+                if (pad.dpad.left.wasPressedThisFrame) dir = -1;
+                else if (pad.dpad.right.wasPressedThisFrame) dir = 1;
+                if (dir != 0)
+                {
+                    int next = DraftFocusNav.Move(_focus[i], dir, count);
+                    if (next != _focus[i])
+                    {
+                        _focus[i] = next;
+                        _hud?.SetVoteCursor(id, next);
+                    }
+                }
+                if (pad.buttonSouth.wasPressedThisFrame) _round.CastVote(id, Mathf.Max(0, _focus[i]));
+            }
+        }
+
+        // Players the match does not read a device for (bots, -demo, scene players without keyboard): their votes are seeded.
+        bool IsHuman(int playerId) => !_demo && (_lobbyMode || playerId == _keyboardPlayerId);
+
+        void OnVoteOpened()
+        {
+            var cards = _round.VoteCards;
+            var ids = new string[cards.Count];
+            var malus = new bool[cards.Count];
+            for (int i = 0; i < ids.Length; i++)
+            {
+                ids[i] = cards[i].AugmentationId;
+                malus[i] = cards[i].IsMalus;
+            }
+            int holder = _round.CrownHolder;
+            _hud?.SetVoteCards(holder, ids, malus);
+            for (int i = 0; i < players.Length; i++)
+            {
+                var agent = players[i];
+                if (agent == null || agent.Simulation == null) continue;
+                int id = agent.Simulation.Id;
+                if (i < _focus.Length) { _focus[i] = 0; _stickLatched[i] = false; }
+                bool padPlayer = i < _pads.Length && _pads[i] != null && id != holder;
+                _hud?.SetVoteCursor(id, padPlayer ? 0 : -1);
+            }
+            // Non-human voters vote at once (seeded: same seed, same votes); they never change their mind.
+            for (int i = 0; i < players.Length; i++)
+            {
+                var agent = players[i];
+                if (agent == null || agent.Simulation == null) continue;
+                int id = agent.Simulation.Id;
+                if (id == holder || IsHuman(id) || cards.Count == 0) continue;
+                var rng = new DraftRandom(DraftRandom.Derive(matchSeed ^ 0x51ED270B, _round.RoundNumber, id));
+                _round.CastVote(id, rng.NextInt(cards.Count));
+            }
+        }
+
+        // -demo: some players reroll their offer (seeded), so the capture shows the reroll too.
+        void DemoRerolls()
+        {
+            for (int i = 0; i < players.Length; i++)
+            {
+                var agent = players[i];
+                if (agent == null || agent.Simulation == null) continue;
+                int id = agent.Simulation.Id;
+                var rng = new DraftRandom(DraftRandom.Derive(matchSeed ^ 0x2F0B4A27, _round.RoundNumber, id));
+                if (rng.NextInt(3) == 0) _round.TryReroll(id);
+            }
+        }
+
+        void RefreshAllRerolls()
+        {
+            if (_hud == null) return;
+            for (int i = 0; i < players.Length; i++)
+                if (players[i] != null && players[i].Simulation != null) _hud.SetRerolls(players[i].Simulation.Id, _round.RerollsLeft(players[i].Simulation.Id));
+        }
+
+        // Names of the malus a player carries (the temporary instances of a malus rarity), for the HUD tags.
+        void RefreshMalusTags()
+        {
+            if (_hud == null) return;
+            for (int i = 0; i < players.Length; i++)
+            {
+                var agent = players[i];
+                if (agent == null || agent.Simulation == null) continue;
+                var instances = agent.Simulation.Loadout.Instances;
+                int n = 0;
+                for (int c = 0; c < instances.Count; c++)
+                    if (instances[c].Definition.rarity != null && instances[c].Definition.rarity.isMalus) n++;
+                var tags = new string[n];
+                n = 0;
+                for (int c = 0; c < instances.Count; c++)
+                    if (instances[c].Definition.rarity != null && instances[c].Definition.rarity.isMalus) tags[n++] = instances[c].Definition.id;
+                _hud.SetMalusTags(agent.Simulation.Id, tags);
+            }
+        }
+
+        // Podium: the winner first, then by rounds won (ties: lower id first).
+        void ShowPodium(int winnerId)
+        {
+            if (_hud == null) return;
+            var ids = new List<int>(players.Length);
+            for (int i = 0; i < players.Length; i++)
+                if (players[i] != null && players[i].Simulation != null) ids.Add(players[i].Simulation.Id);
+            ids.Sort((a, b) =>
+            {
+                int sa = a == winnerId ? int.MaxValue : _round.GetScore(a);
+                int sb = b == winnerId ? int.MaxValue : _round.GetScore(b);
+                return sa != sb ? sb.CompareTo(sa) : a.CompareTo(b);
+            });
+            var ranked = ids.ToArray();
+            var scores = new int[ranked.Length];
+            for (int i = 0; i < ranked.Length; i++) scores[i] = _round.GetScore(ranked[i]);
+            _hud.ShowPodium(ranked, scores);
         }
 
         // Focus of every human player (-1 = none) on the HUD; the local focus restarts on card 0 each draft.
@@ -445,14 +587,36 @@ namespace CanapRena.Match
             {
                 case RoundEventKind.RoundWon: _lastEvent = $"Round {e.Round} : joueur {e.PlayerId}"; break;
                 case RoundEventKind.RoundDrawn: _lastEvent = $"Round {e.Round} : égalité"; break;
-                case RoundEventKind.MatchWon: _lastEvent = $"Partie : joueur {e.PlayerId}"; break;
+                case RoundEventKind.MatchWon: _lastEvent = $"Partie : joueur {e.PlayerId}"; ShowPodium(e.PlayerId); break;
                 case RoundEventKind.RingAnnounced: _lastEvent = $"Anneau {e.Ring} dans {e.Delay:0.0} s"; break;
                 case RoundEventKind.RingCollapsed: _lastEvent = $"Anneau {e.Ring} effondré"; break;
                 case RoundEventKind.SuddenDeathStarted: _lastEvent = "Mort subite"; break;
-                case RoundEventKind.DraftOpened: _lastEvent = "Tirage ouvert"; break;
+                case RoundEventKind.DraftOpened:
+                    _lastEvent = "Tirage ouvert";
+                    RefreshAllRerolls();
+                    if (_demo) DemoRerolls();
+                    break;
+                case RoundEventKind.CrownAwarded: _lastEvent = $"Couronne : joueur {e.PlayerId}"; _hud?.SetCrown(e.PlayerId); break;
+                case RoundEventKind.CrownLost: _lastEvent = $"Couronne perdue : joueur {e.PlayerId}"; _hud?.SetCrown(-1); break;
+                case RoundEventKind.VoteOpened: _lastEvent = "Vote ouvert"; OnVoteOpened(); break;
+                case RoundEventKind.VoteCast: _hud?.SetVoteCursor(e.PlayerId, e.CardIndex); break;
+                case RoundEventKind.VoteResolved:
+                    _lastEvent = $"Vote : {e.AugmentationId}{(e.Amount == 1 ? " (tirage)" : "")}";
+                    _hud?.ShowVoteResult(e.CardIndex, e.Amount == 1);
+                    RefreshMalusTags();
+                    break;
+                case RoundEventKind.MalusExpired: _lastEvent = $"Malus fini : joueur {e.PlayerId} {e.AugmentationId}"; RefreshMalusTags(); break;
+                case RoundEventKind.PrimeAwarded:
+                    _lastEvent = $"Prime : joueur {e.PlayerId}";
+                    _hud?.ShowBanner(MatchTexts.Prime, false);
+                    RefreshAllRerolls();
+                    break;
+                case RoundEventKind.Rerolled: RefreshAllRerolls(); break;
+                case RoundEventKind.PrismaticRound: _lastEvent = "Round prismatique"; _hud?.ShowBanner(MatchTexts.PrismaticRound, true); break;
                 case RoundEventKind.DraftCardChosen: _lastEvent = $"Tirage : joueur {e.PlayerId} prend {e.AugmentationId}"; break;
             }
-            if (e.Kind == RoundEventKind.DraftCardChosen) Debug.Log("[MatchHost] " + _lastEvent);
+            if (e.Kind == RoundEventKind.DraftCardChosen || e.Kind == RoundEventKind.VoteResolved || e.Kind == RoundEventKind.CrownAwarded)
+                Debug.Log("[MatchHost] " + _lastEvent);
             RoundEventRaised?.Invoke(e);
         }
 

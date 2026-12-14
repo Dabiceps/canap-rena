@@ -10,6 +10,8 @@ namespace CanapRena.Gameplay
         MatchEnd = 5,
         /// <summary>Between RoundEnd and the next Countdown: players pick one of 3 cards.</summary>
         Draft = 6,
+        /// <summary>Between RoundEnd and Draft, only when somebody holds the crown: the voters pick one of 4 cards. Never renumber.</summary>
+        Vote = 7,
     }
 
     public enum RoundEventKind
@@ -33,6 +35,24 @@ namespace CanapRena.Gameplay
         DraftOpened = 8,
         /// <summary>PlayerId chose card CardIndex (AugmentationId), already applied to its loadout. Index -1 if no card.</summary>
         DraftCardChosen = 9,
+        /// <summary>PlayerId = new holder of the crown.</summary>
+        CrownAwarded = 10,
+        /// <summary>PlayerId = former holder (did not win the round).</summary>
+        CrownLost = 11,
+        /// <summary>Vote phase opened: read RoundController.CrownHolder / VoteCards.</summary>
+        VoteOpened = 12,
+        /// <summary>PlayerId voted for CardIndex (also a changed vote).</summary>
+        VoteCast = 13,
+        /// <summary>CardIndex won (AugmentationId of the card, Amount = 1 when decided by the draw), already applied.</summary>
+        VoteResolved = 14,
+        /// <summary>PlayerId = killer of the crown holder, OtherId = the holder: +1 reroll and +1 card next draft.</summary>
+        PrimeAwarded = 15,
+        /// <summary>PlayerId rerolled their offer (RoundController.GetDraft has the new cards).</summary>
+        Rerolled = 16,
+        /// <summary>The draft opened after the prismatic round: one prismatic card guaranteed per player.</summary>
+        PrismaticRound = 17,
+        /// <summary>A temporary malus ended: PlayerId = bearer, AugmentationId = the malus.</summary>
+        MalusExpired = 18,
     }
 
     /// <summary>Round event for presentation (UI, VFX, SFX, camera). The simulation only emits.</summary>
@@ -55,9 +75,13 @@ namespace CanapRena.Gameplay
         public readonly int CardIndex;
         /// <summary>DraftCardChosen: id of the chosen augmentation, otherwise null.</summary>
         public readonly string AugmentationId;
+        /// <summary>PrimeAwarded: the crown holder who was eliminated, otherwise -1.</summary>
+        public readonly int OtherId;
+        /// <summary>VoteResolved: 1 = decided by the draw (tie or no vote), otherwise 0.</summary>
+        public readonly int Amount;
 
         public RoundEvent(RoundEventKind kind, int round, int playerId = -1, int ring = -1, int cells = 0, float delay = 0f, float roundTime = 0f,
-            int cardIndex = -1, string augmentationId = null)
+            int cardIndex = -1, string augmentationId = null, int otherId = -1, int amount = 0)
         {
             Kind = kind;
             Round = round;
@@ -68,6 +92,8 @@ namespace CanapRena.Gameplay
             RoundTime = roundTime;
             CardIndex = cardIndex;
             AugmentationId = augmentationId;
+            OtherId = otherId;
+            Amount = amount;
         }
     }
 

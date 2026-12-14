@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: AUG_DASH_TRAIL
   m_EditorClassIdentifier: 
   id: AUG_DASH_TRAIL
-  nameKey: aug.dash_trail.name
-  descKey: aug.dash_trail.desc
+  nameKey: AUG_DASH_TRAIL.name
+  descKey: AUG_DASH_TRAIL.desc
   rarity: {fileID: 11400000, guid: b2000000000000000000000000000001, type: 2}
   family: {fileID: 11400000, guid: c3000000000000000000000000000003, type: 2}
   tags: 20

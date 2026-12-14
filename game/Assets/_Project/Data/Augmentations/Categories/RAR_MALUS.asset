@@ -19,3 +19,5 @@ MonoBehaviour:
   isMalus: 1
   requiresFusionParents: 0
   frameStyleId: frame_malus
+  frameColor: {r: 0.9, g: 0.2, b: 0.2, a: 1}
+  animatedFrame: 0

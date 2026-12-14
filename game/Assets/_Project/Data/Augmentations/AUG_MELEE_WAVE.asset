@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: AUG_MELEE_WAVE
   m_EditorClassIdentifier: 
   id: AUG_MELEE_WAVE
-  nameKey: aug.melee_wave.name
-  descKey: aug.melee_wave.desc
+  nameKey: AUG_MELEE_WAVE.name
+  descKey: AUG_MELEE_WAVE.desc
   rarity: {fileID: 11400000, guid: b2000000000000000000000000000002, type: 2}
   family: {fileID: 11400000, guid: c3000000000000000000000000000002, type: 2}
   tags: 3

@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1c0de00000000000000000000000001, type: 3}
+  m_Name: MAL_MAGNET
+  m_EditorClassIdentifier: 
+  id: MAL_MAGNET
+  nameKey: MAL_MAGNET.name
+  descKey: MAL_MAGNET.desc
+  rarity: {fileID: 11400000, guid: b2000000000000000000000000000005, type: 2}
+  family: {fileID: 11400000, guid: c3000000000000000000000000000005, type: 2}
+  tags: 32768
+  maxLevel: 1
+  values:
+  - entries:
+    - key: radius
+      value: 4
+    - key: turnRate
+      value: 40
+  vfxId: 
+  sfxId: 
+  iconId: icon_mal_magnet
+  fusionParents: []
+  effects:
+  - trigger: 0
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1000
+  - trigger: 0
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1001
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: StatModifierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        statId: MagnetRadius
+        op: 0
+        phase: {fileID: 11400000, guid: f6000000000000000000000000000001, type: 2}
+        valueKey: radius
+        scope: 0
+    - rid: 1001
+      type: {class: StatModifierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        statId: MagnetTurnRate
+        op: 0
+        phase: {fileID: 11400000, guid: f6000000000000000000000000000001, type: 2}
+        valueKey: turnRate
+        scope: 0

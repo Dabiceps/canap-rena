@@ -19,3 +19,5 @@ MonoBehaviour:
   isMalus: 0
   requiresFusionParents: 0
   frameStyleId: frame_silver
+  frameColor: {r: 0.75, g: 0.77, b: 0.8, a: 1}
+  animatedFrame: 0

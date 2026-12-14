@@ -28,6 +28,13 @@ Sans choix à la fin du temps du tirage, la carte est choisie automatiquement.
 ## Déroulé d'un match
 Compte à rebours, puis le round. Au bout de 50 s, c'est la mort subite : l'arène rétrécit par anneaux. Ensuite, chaque joueur tire 3 cartes d'augmentation (nom et effet écrits dessus) et en garde une. Le premier à 5 rounds gagne.
 
+## Couronne, vote, raretés (J2 passe 1)
+- **Couronne** : 3 victoires d'affilée (à partir du round 3) ; une couronne s'affiche sur le porteur. En partie à 2 c'est long : lance avec la graine de démo pour accélérer.
+- **Vote** : les joueurs votent pour 1 carte parmi 4 (manette : gauche/droite + Sud ; clavier : 1 à 4) ; la carte gagnante s'applique au porteur.
+- **Reroll** : Nord (Y / △) à la manette ou R au clavier, pendant le tirage ; 1 par partie, +1 de prime.
+- **Cadres de rareté** : argent, or, prismatique (animé) sur les cartes ; round 6 = round prismatique. Une offre fait 4 cartes au plus.
+- **Podium** : à la fin du match, classement des joueurs avec leurs scores.
+
 ## Sons
 Placeholders (frappe, touche, dash, sort, mort, explosion, décompte, carte choisie), volume modéré. Ils ne sont là que pour juger le ressenti des coups, pas la musique ni le mixage final.
 

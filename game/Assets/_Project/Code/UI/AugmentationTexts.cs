@@ -1,53 +1,89 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
+using CanapRena.Core.Augmentations;
+using UnityEngine;
 
 namespace CanapRena.UI
 {
     /// <summary>
-    /// Display texts of the J1 augmentations (id -> name, one-line description), from GDD section 4.6.
-    /// Unknown ids fall back to a readable form of the id. Replaced by the string table keys (nameKey, descKey) later.
+    /// Display texts of augmentations, maluses and rarities, read from Resources/Texts/fr.json (keys "&lt;id&gt;.name",
+    /// "&lt;id&gt;.desc"; rarities "&lt;id&gt;.name"). Loaded once. An unknown id falls back to a readable form of the id,
+    /// an unknown description to nothing. A new augmentation = new lines in the json, no code.
     /// </summary>
     public static class AugmentationTexts
     {
-        public readonly struct Entry
+        const string ResourcePath = "Texts/fr";
+        const string NameSuffix = ".name", DescSuffix = ".desc";
+
+        [Serializable] sealed class FileEntry { public string key; public string value; }
+        [Serializable] sealed class FileData { public FileEntry[] entries; }
+
+        static Dictionary<string, string> _table;
+
+        static Dictionary<string, string> Table
         {
-            public readonly string Name, Description;
-            public Entry(string name, string description) { Name = name; Description = description; }
+            get
+            {
+                if (_table != null) return _table;
+                _table = new Dictionary<string, string>(StringComparer.Ordinal);
+                var asset = Resources.Load<TextAsset>(ResourcePath);
+                if (asset == null) return _table;
+                var data = JsonUtility.FromJson<FileData>(asset.text);
+                if (data?.entries == null) return _table;
+                for (int i = 0; i < data.entries.Length; i++)
+                {
+                    var e = data.entries[i];
+                    if (e != null && !string.IsNullOrEmpty(e.key)) _table[e.key] = e.value ?? "";
+                }
+                return _table;
+            }
         }
 
-        static readonly Dictionary<string, Entry> Table = new Dictionary<string, Entry>
-        {
-            { "AUG_PROJ_BOUNCE", new Entry("Ricochet", "Le projectile rebondit 2 fois, -10 % dégâts par rebond") },
-            { "AUG_PROJ_EXPLODE", new Entry("Charge creuse", "Explose à l'impact : rayon 1,5 m, 8 dégâts") },
-            { "AUG_PROJ_TRAIL", new Entry("Comète", "Traînée au sol 2 s, 6 dégâts/s") },
-            { "AUG_PROJ_SPLIT", new Entry("Fourche", "Se divise en 3 éclats à 40 % des dégâts") },
-            { "AUG_PROJ_MULTI", new Entry("Salve", "+2 projectiles en éventail, 70 % des dégâts chacun") },
-            { "AUG_MELEE_WAVE", new Entry("Lame d'onde", "La frappe lance une onde de 5 m à 50 % des dégâts") },
-            { "AUG_MELEE_BAT", new Entry("Batte", "Recul de la frappe x1,6") },
-            { "AUG_DASH_TRAIL", new Entry("Sillage", "Le dash laisse une traînée 2,5 s, 8 dégâts/s") },
-            { "AUG_ELEM_FIRE", new Entry("Brasier", "Vos dégâts brûlent : 3 dégâts/s pendant 3 s") },
-            { "AUG_ELEM_FROST", new Entry("Givre", "-12 % de vitesse 2 s, cumul x3 puis gel 0,8 s") },
-        };
+        /// <summary>Forces a reload of the file at the next lookup (tests, hot edits).</summary>
+        public static void Reload() => _table = null;
 
-        /// <summary>Appends the display name of <paramref name="id"/> (table, else the id made readable).</summary>
+        /// <summary>Text of an exact key; false if the file has no such line.</summary>
+        public static bool TryGet(string key, out string text)
+        {
+            text = null;
+            return !string.IsNullOrEmpty(key) && Table.TryGetValue(key, out text);
+        }
+
+        /// <summary>Appends the display name of <paramref name="id"/> (file, else the id made readable).</summary>
         public static void AppendName(StringBuilder sb, string id)
         {
-            if (id != null && Table.TryGetValue(id, out var e)) { sb.Append(e.Name); return; }
+            if (Lookup(id, NameSuffix, out var s)) { sb.Append(s); return; }
             AppendReadable(sb, id, UiStrings.AugmentationIdPrefix);
         }
 
         /// <summary>Appends the one-line description of <paramref name="id"/>; nothing for an unknown id.</summary>
         public static void AppendDescription(StringBuilder sb, string id)
         {
-            if (id != null && Table.TryGetValue(id, out var e)) sb.Append(e.Description);
+            if (Lookup(id, DescSuffix, out var s)) sb.Append(s);
+        }
+
+        /// <summary>Appends the name of a rarity (its nameKey, else "&lt;id&gt;.name", else the id made readable).</summary>
+        public static void AppendRarityName(StringBuilder sb, RarityDefinition rarity)
+        {
+            if (rarity == null) return;
+            if (TryGet(rarity.nameKey, out var s) || Lookup(rarity.id, NameSuffix, out s)) { sb.Append(s); return; }
+            AppendReadable(sb, rarity.id, UiStrings.RarityIdPrefix);
         }
 
         /// <summary>"AUG_FIRE_BALL" -> "FIRE BALL".</summary>
         public static void AppendReadable(StringBuilder sb, string id, string prefix)
         {
             if (string.IsNullOrEmpty(id)) return;
-            int start = id.StartsWith(prefix, System.StringComparison.Ordinal) ? prefix.Length : 0;
+            int start = id.StartsWith(prefix, StringComparison.Ordinal) ? prefix.Length : 0;
             for (int i = start; i < id.Length; i++) sb.Append(id[i] == '_' ? ' ' : id[i]);
+        }
+
+        // Lookups run only when a text is rewritten (signature change), so the concatenation does not matter per frame.
+        static bool Lookup(string id, string suffix, out string text)
+        {
+            text = null;
+            return !string.IsNullOrEmpty(id) && Table.TryGetValue(id + suffix, out text);
         }
     }
 }

@@ -15,7 +15,7 @@ namespace CanapRena.UI
         public const string PhaseMatchEnd = "Fin du match";
         public const string DraftTitle = "Choisis une carte";
         public const string DraftSecondsSuffix = " s";
-        public const string KeyboardHint = "touches 1/2/3";
+        public const string KeyboardHint = "touches 1 à 4";
         public const string OwnsNothing = "rien";
         public const string OwnedPrefix = "possède : ";
         public const string MatchWinnerFormat = "Joueur {0} gagne";
@@ -30,5 +30,15 @@ namespace CanapRena.UI
         public const string KeyboardLabel = "Clavier";
         public const string PadLabel = "Manette";
         public const string LobbyNeedPlayers = "Il faut au moins 2 joueurs";
+        public const string PhaseVote = "Vote";
+        public const string VoteTitle = "Vote : une carte pour le couronné";
+        public const string CrownedFormat = "{0} est couronné !";
+        public const string CrownMarker = "Couronne";
+        public const string RerollFormat = "Reroll x {0}";
+        public const string LevelFormat = "Niv {0}";
+        public const string RarityLevelSeparator = " - ";
+        public const string MalusSeparator = ", ";
+        public const string PodiumLineFormat = "{0}   {1}   {2}";
+        public static readonly string[] RankLabels = { "1er", "2e", "3e", "4e" };
     }
 }

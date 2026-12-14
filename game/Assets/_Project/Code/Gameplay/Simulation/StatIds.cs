@@ -35,5 +35,14 @@ namespace CanapRena.Gameplay
         public const string Bounces = "Bounces";
         /// <summary>Fraction of damage lost per rebound (0.1 = -10 %).</summary>
         public const string BounceDamageFalloff = "BounceDamageFalloff";
+
+        /// <summary>Multiplier (base 1) on acceleration and braking (MAL_SOAP).</summary>
+        public const string Acceleration = "Acceleration";
+        /// <summary>Multiplier (base 1) on the radius at which this player is hit by strikes, spells and explosions (MAL_BIGHEAD).</summary>
+        public const string HitboxScale = "HitboxScale";
+        /// <summary>Metres (base 0 = off): enemy projectiles closer than this are bent toward this player (MAL_MAGNET).</summary>
+        public const string MagnetRadius = "MagnetRadius";
+        /// <summary>Degrees per second (base 0) of that deflection.</summary>
+        public const string MagnetTurnRate = "MagnetTurnRate";
     }
 }

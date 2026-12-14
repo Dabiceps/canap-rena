@@ -38,6 +38,23 @@ namespace CanapRena.Gameplay
         int _draftSeed;
         PlayerDraft[] _drafts = Array.Empty<PlayerDraft>();
         bool[] _draftManual = Array.Empty<bool>();
+        int[] _rerolls = Array.Empty<int>();       // by player id: rerolls left
+        int[] _rerollsUsed = Array.Empty<int>();   // by player id, this match (seeds the next reroll)
+        int[] _bonusCards = Array.Empty<int>();    // by player id: prime cards for the next offer
+        int _firstEliminated = -1;                 // first player out of the current round (4 cards at the draft)
+
+        // Crown (GDD 5)
+        int[] _streak = Array.Empty<int>();        // by player id: rounds won in a row
+        bool _votePending;
+        readonly List<VoteCard> _voteCards = new List<VoteCard>(4);
+        readonly List<AugmentationDefinition> _voteDefs = new List<AugmentationDefinition>(4);
+        int[] _votes = Array.Empty<int>();         // by player id: card index, -1 = none
+        int[] _voteCounts = new int[8];
+        bool _voteResolved;
+        double _voteResolvedAt;
+        readonly List<AugmentationDefinition> _scratch = new List<AugmentationDefinition>(16);
+        readonly List<AugmentationDefinition> _scratchMalus = new List<AugmentationDefinition>(16);
+        readonly List<AugmentationDefinition> _expired = new List<AugmentationDefinition>(4);
 
         double _phaseTime;
         double _roundTime;
@@ -66,6 +83,13 @@ namespace CanapRena.Gameplay
 
         /// <summary>Seconds left before the draft auto-choice (0 outside the Draft phase).</summary>
         public float DraftTimeLeft => Phase == RoundPhase.Draft ? Mathf.Max(0f, _tuning.draftTimeout - (float)_phaseTime) : 0f;
+
+        /// <summary>Player holding the crown (won enough rounds in a row), -1 = nobody.</summary>
+        public int CrownHolder { get; private set; } = -1;
+        /// <summary>The 4 cards of the current (or last) vote; empty before the first vote.</summary>
+        public IReadOnlyList<VoteCard> VoteCards => _voteCards;
+        /// <summary>Seconds left to vote (0 outside the Vote phase and once the result is out).</summary>
+        public float VoteTimeLeft => Phase == RoundPhase.Vote && !_voteResolved ? Mathf.Max(0f, _tuning.voteDuration - (float)_phaseTime) : 0f;
 
         public RoundController(GameplayWorld world, RoundTuning tuning, IRoundEventSink events = null)
         {
@@ -119,6 +143,56 @@ namespace CanapRena.Gameplay
         /// <summary>Rounds won by a player id (0 if unknown).</summary>
         public int GetScore(int playerId) => playerId >= 0 && playerId < _scores.Length ? _scores[playerId] : 0;
 
+        /// <summary>Rounds won in a row by a player (the crown counter).</summary>
+        public int GetStreak(int playerId) => playerId >= 0 && playerId < _streak.Length ? _streak[playerId] : 0;
+
+        /// <summary>
+        /// Votes (or changes the vote) for card cardIndex during the Vote phase, until the result. Ignored outside the phase,
+        /// for the crown holder, for a player who left, or for a bad index.
+        /// </summary>
+        public void CastVote(int voterId, int cardIndex)
+        {
+            if (Phase != RoundPhase.Vote || _voteResolved || voterId == CrownHolder) return;
+            if (cardIndex < 0 || cardIndex >= _voteCards.Count || voterId < 0 || voterId >= _votes.Length) return;
+            var p = _world.GetPlayer(voterId);
+            if (p == null || p.IsRemoved) return;
+            _votes[voterId] = cardIndex;
+            Emit(new RoundEvent(RoundEventKind.VoteCast, RoundNumber, voterId, cardIndex: cardIndex));
+        }
+
+        /// <summary>Card index the player voted for, -1 = none.</summary>
+        public int GetVoteOf(int voterId) => voterId >= 0 && voterId < _votes.Length ? _votes[voterId] : -1;
+
+        public int RerollsLeft(int playerId) => playerId >= 0 && playerId < _rerolls.Length ? _rerolls[playerId] : 0;
+
+        /// <summary>
+        /// Spends one reroll: the offer is replaced by another one with no card in common with the old one (same size).
+        /// False (nothing spent) outside the Draft phase, once chosen, without reroll, or if no other card exists.
+        /// </summary>
+        public bool TryReroll(int playerId)
+        {
+            if (Phase != RoundPhase.Draft || RerollsLeft(playerId) <= 0) return false;
+            var draft = GetDraft(playerId);
+            var p = _world.GetPlayer(playerId);
+            if (draft == null || draft.HasChosen || draft.Cards.Count == 0 || p == null || p.IsRemoved) return false;
+            _scratch.Clear();
+            for (int i = 0; i < draft.Cards.Count; i++) _scratch.Add(draft.Cards[i]);
+            int count = _scratch.Count;
+            _rerollsUsed[playerId]++;
+            ulong seed = DraftRandom.Derive(_draftSeed ^ (0x2545F491 * _rerollsUsed[playerId]), RoundNumber, playerId);
+            _draftService.DrawByRarity(_draftCandidates, p.Loadout, seed, _tuning.draftExcludedRarityIds, _draftRules, draft.CardList,
+                count, _tuning.BandFor(RoundNumber), _tuning.rarityTiers, GuaranteedRarity(), _scratch);
+            if (draft.CardList.Count == 0)
+            {
+                // Nothing else to offer: keep the old offer, spend nothing.
+                for (int i = 0; i < _scratch.Count; i++) draft.CardList.Add(_scratch[i]);
+                return false;
+            }
+            _rerolls[playerId]--;
+            Emit(new RoundEvent(RoundEventKind.Rerolled, RoundNumber, playerId));
+            return true;
+        }
+
         /// <summary>
         /// Starts a match and the first round. ids[i] spawns on spawns[i] (modulo if fewer spawns). The spawn's y is replaced
         /// by the ground height when the terrain gives one. collapseRings: ring indices in collapse order (ArenaMap.CollapseRings);
@@ -148,6 +222,20 @@ namespace CanapRena.Gameplay
                 if (_ids[i] > maxId) maxId = _ids[i];
             }
             _scores = new int[maxId + 1];
+            _streak = new int[maxId + 1];
+            _votes = new int[maxId + 1];
+            _rerolls = new int[maxId + 1];
+            _rerollsUsed = new int[maxId + 1];
+            _bonusCards = new int[maxId + 1];
+            for (int i = 0; i < _ids.Length; i++)
+            {
+                _rerolls[_ids[i]] = _tuning.rerollsPerMatch;
+                _votes[_ids[i]] = -1;
+            }
+            CrownHolder = -1;
+            _votePending = false;
+            _voteCards.Clear();
+            _voteDefs.Clear();
             _rings = BuildRings(collapseRings);
             _initialParticipants = CountParticipants();
             RoundNumber = 0;
@@ -185,6 +273,9 @@ namespace CanapRena.Gameplay
                 case RoundPhase.Draft:
                     StepDraft();
                     break;
+                case RoundPhase.Vote:
+                    StepVote();
+                    break;
             }
         }
 
@@ -204,6 +295,7 @@ namespace CanapRena.Gameplay
                 else player.ResetForRound(spawn);
             }
             _roundTime = 0;
+            _firstEliminated = -1;
             _suddenDeathTime = 0;
             _nextAnnounce = 0;
             _nextCollapse = 0;
@@ -250,13 +342,26 @@ namespace CanapRena.Gameplay
         {
             int alive = 0;
             int last = -1;
+            int firstStamp = int.MaxValue;
+            int firstId = -1;
             for (int i = 0; i < _ids.Length; i++)
             {
                 var p = _world.GetPlayer(_ids[i]);
-                if (p == null || p.IsRemoved || p.State != PlayerLifeState.Alive) continue;
+                if (p == null || p.IsRemoved) continue;
+                if (p.State != PlayerLifeState.Alive)
+                {
+                    // First out in time (death order), not the lowest id.
+                    if (_firstEliminated < 0 && p.DeathStamp >= 0 && p.DeathStamp < firstStamp)
+                    {
+                        firstStamp = p.DeathStamp;
+                        firstId = _ids[i];
+                    }
+                    continue;
+                }
                 alive++;
                 last = _ids[i];
             }
+            if (_firstEliminated < 0) _firstEliminated = firstId;
             if (alive > _aliveToEnd) return false;
             if (alive == 1)
             {
@@ -268,6 +373,7 @@ namespace CanapRena.Gameplay
                     EndMatch(last);
                     return true;
                 }
+                ResolveRoundOutcome(last);
             }
             else
             {
@@ -282,6 +388,7 @@ namespace CanapRena.Gameplay
         {
             LastRoundWinnerId = -1;
             Emit(new RoundEvent(RoundEventKind.RoundDrawn, RoundNumber, roundTime: RoundTime));
+            ResolveRoundOutcome(-1);
             SetPhase(RoundPhase.RoundEnd);
         }
 
@@ -293,11 +400,25 @@ namespace CanapRena.Gameplay
                 EndMatch(SoleParticipant());
                 return;
             }
+            if (_votePending && BeginVote()) return;
+            _votePending = false;
+            AfterVote();
+        }
+
+        void AfterVote()
+        {
             if (DraftActive) BeginDraft();
             else BeginRound();
         }
 
         bool DraftActive => _tuning.draftEnabled && _draftCandidates != null && _draftCandidates.Count > 0;
+
+        string GuaranteedRarity() =>
+            _tuning.prismaticRound > 0 && RoundNumber == _tuning.prismaticRound && !string.IsNullOrEmpty(_tuning.prismaticRarityId)
+                ? _tuning.prismaticRarityId : null;
+
+        /// <summary>Hard cap of an offer (the HUD lays out 4 cards per row). Provisional decision, see DECISIONS.md.</summary>
+        public const int MaxOfferCards = 4;
 
         void BeginDraft()
         {
@@ -307,6 +428,9 @@ namespace CanapRena.Gameplay
                 _drafts = new PlayerDraft[_ids.Length];
                 for (int i = 0; i < _drafts.Length; i++) _drafts[i] = new PlayerDraft();
             }
+            string guaranteed = GuaranteedRarity();
+            var band = _tuning.BandFor(RoundNumber);
+            if (guaranteed != null) Emit(new RoundEvent(RoundEventKind.PrismaticRound, RoundNumber));
             for (int i = 0; i < _ids.Length; i++)
             {
                 int id = _ids[i];
@@ -314,8 +438,13 @@ namespace CanapRena.Gameplay
                 var p = _world.GetPlayer(id);
                 draft.Reset(id, id < _draftManual.Length && _draftManual[id]);
                 if (p == null || p.IsRemoved) continue;
-                _draftService.Draw(_draftCandidates, p.Loadout, DraftRandom.Derive(_draftSeed, RoundNumber, id),
-                    _tuning.draftExcludedRarityIds, _draftRules, draft.CardList);
+                // 3 cards, +1 for the first player out of the round, +1 per prime (GDD 3.4, 5.6).
+                // The first out and the prime add up to one extra card at most; the offer is capped (the HUD shows 4 per row).
+                int extra = Mathf.Min(1, (id == _firstEliminated ? _tuning.firstEliminatedBonusCards : 0) + _bonusCards[id]);
+                int count = Mathf.Min(MaxOfferCards, _tuning.cardsPerOffer + extra);
+                _bonusCards[id] = 0;
+                _draftService.DrawByRarity(_draftCandidates, p.Loadout, DraftRandom.Derive(_draftSeed, RoundNumber, id),
+                    _tuning.draftExcludedRarityIds, _draftRules, draft.CardList, count, band, _tuning.rarityTiers, guaranteed);
             }
             Emit(new RoundEvent(RoundEventKind.DraftOpened, RoundNumber));
             for (int i = 0; i < _ids.Length; i++)
@@ -368,6 +497,200 @@ namespace CanapRena.Gameplay
             var card = draft.Cards[index];
             player.Loadout.Acquire(card);
             Emit(new RoundEvent(RoundEventKind.DraftCardChosen, RoundNumber, draft.PlayerId, cardIndex: index, augmentationId: card.id));
+        }
+
+        // ---- Crown, malus, prime (GDD 5) -----------------------------------------------------------------------------------
+
+        // A round ended (winner = -1 for a draw): prime, streaks, malus expiry, crown lost or awarded, vote pending.
+        void ResolveRoundOutcome(int winner)
+        {
+            int holder = CrownHolder;
+            if (holder >= 0 && holder != winner)
+            {
+                var h = _world.GetPlayer(holder);
+                if (h != null && !h.IsRemoved && h.State != PlayerLifeState.Alive)
+                {
+                    int killer = h.LastAttackerId;
+                    var k = killer >= 0 && killer != holder ? _world.GetPlayer(killer) : null;
+                    if (k != null && !k.IsRemoved && killer < _rerolls.Length)
+                    {
+                        _rerolls[killer] += _tuning.primeRerolls;
+                        _bonusCards[killer] += _tuning.primeBonusCards;
+                        Emit(new RoundEvent(RoundEventKind.PrimeAwarded, RoundNumber, killer, otherId: holder));
+                    }
+                }
+            }
+            for (int i = 0; i < _ids.Length; i++)
+            {
+                int id = _ids[i];
+                _streak[id] = id == winner ? _streak[id] + 1 : 0;
+                var p = _world.GetPlayer(id);
+                if (p == null || p.IsRemoved) continue;
+                _expired.Clear();
+                p.Loadout.EndRound(id == winner, _expired);
+                for (int e = 0; e < _expired.Count; e++)
+                    Emit(new RoundEvent(RoundEventKind.MalusExpired, RoundNumber, id, augmentationId: _expired[e].id));
+            }
+            if (holder >= 0 && holder != winner)
+            {
+                CrownHolder = -1;
+                Emit(new RoundEvent(RoundEventKind.CrownLost, RoundNumber, holder));
+            }
+            _votePending = false;
+            if (winner >= 0 && RoundNumber >= _tuning.crownMinRound && _streak[winner] >= _tuning.CrownThreshold(_initialParticipants))
+            {
+                if (CrownHolder != winner)
+                {
+                    CrownHolder = winner;
+                    Emit(new RoundEvent(RoundEventKind.CrownAwarded, RoundNumber, winner));
+                }
+                _votePending = true;
+            }
+        }
+
+        static int TierRank(RarityDefinition rarity, IReadOnlyList<string> tiers)
+        {
+            if (tiers != null)
+                for (int i = 0; i < tiers.Count; i++)
+                    if (string.Equals(tiers[i], rarity.id, StringComparison.Ordinal)) return i;
+            return tiers != null ? tiers.Count : 0; // outside the tiers (fusion): above all
+        }
+
+        // True when the Vote phase opened. False (nothing to vote on, nobody to vote) = straight to the draft.
+        bool BeginVote()
+        {
+            _votePending = false;
+            var holder = CrownHolder >= 0 ? _world.GetPlayer(CrownHolder) : null;
+            if (holder == null || holder.IsRemoved || _draftCandidates == null) return false;
+            int voters = 0;
+            for (int i = 0; i < _ids.Length; i++)
+            {
+                var p = _world.GetPlayer(_ids[i]);
+                if (p != null && !p.IsRemoved && _ids[i] != CrownHolder) voters++;
+            }
+            if (voters == 0) return false;
+            BuildVoteCards(holder);
+            if (_voteCards.Count == 0) return false;
+            for (int i = 0; i < _votes.Length; i++) _votes[i] = -1;
+            if (_voteCounts.Length < _voteCards.Count) _voteCounts = new int[_voteCards.Count];
+            _voteResolved = false;
+            SetPhase(RoundPhase.Vote);
+            Emit(new RoundEvent(RoundEventKind.VoteOpened, RoundNumber, CrownHolder));
+            return true;
+        }
+
+        // 2 augmentations of the holder (highest rarity tier first), then malus not carried yet; no augmentation to remove
+        // = malus only. Shuffled by the seed so the positions say nothing.
+        void BuildVoteCards(PlayerSimulation holder)
+        {
+            _voteCards.Clear();
+            _voteDefs.Clear();
+            var rng = new DraftRandom(DraftRandom.Derive(_draftSeed ^ 0x3C6EF372, RoundNumber, CrownHolder));
+            var tiers = _tuning.rarityTiers;
+            _scratch.Clear();
+            var owned = holder.Loadout.Instances;
+            for (int i = 0; i < owned.Count; i++)
+            {
+                var def = owned[i].Definition;
+                if (def.rarity != null && !def.rarity.isMalus) _scratch.Add(def);
+            }
+            int augCards = Math.Min(_tuning.voteAugmentationCards, _scratch.Count);
+            for (int n = 0; n < augCards; n++)
+            {
+                int top = -1;
+                for (int i = 0; i < _scratch.Count; i++) top = Math.Max(top, TierRank(_scratch[i].rarity, tiers));
+                int among = 0;
+                for (int i = 0; i < _scratch.Count; i++) if (TierRank(_scratch[i].rarity, tiers) == top) among++;
+                int nth = rng.NextInt(among);
+                for (int i = 0; i < _scratch.Count; i++)
+                {
+                    if (TierRank(_scratch[i].rarity, tiers) != top || nth-- > 0) continue;
+                    _voteDefs.Add(_scratch[i]);
+                    _scratch.RemoveAt(i);
+                    break;
+                }
+            }
+            _scratchMalus.Clear();
+            for (int i = 0; i < _draftCandidates.Count; i++)
+            {
+                var c = _draftCandidates[i];
+                if (c != null && c.rarity != null && c.rarity.isMalus && !holder.Loadout.Owns(c)) _scratchMalus.Add(c);
+            }
+            int malusCards = _tuning.voteMalusCards + (_tuning.voteAugmentationCards - augCards);
+            for (int n = 0; n < malusCards && _scratchMalus.Count > 0; n++)
+            {
+                int pick = rng.NextInt(_scratchMalus.Count);
+                _voteDefs.Add(_scratchMalus[pick]);
+                _scratchMalus.RemoveAt(pick);
+            }
+            for (int i = _voteDefs.Count - 1; i > 0; i--)
+            {
+                int j = rng.NextInt(i + 1);
+                (_voteDefs[i], _voteDefs[j]) = (_voteDefs[j], _voteDefs[i]);
+            }
+            for (int i = 0; i < _voteDefs.Count; i++)
+                _voteCards.Add(new VoteCard(_voteDefs[i].id, _voteDefs[i].rarity != null && _voteDefs[i].rarity.isMalus));
+        }
+
+        void StepVote()
+        {
+            if (!_voteResolved)
+            {
+                if (!Reached(_phaseTime, _tuning.voteDuration)) return;
+                ResolveVote();
+            }
+            if (!Reached(_phaseTime - _voteResolvedAt, _tuning.voteResultHold)) return;
+            if (_initialParticipants >= 2 && CountParticipants() < 2)
+            {
+                EndMatch(SoleParticipant());
+                return;
+            }
+            AfterVote();
+        }
+
+        void ResolveVote()
+        {
+            int n = _voteCards.Count;
+            for (int i = 0; i < n; i++) _voteCounts[i] = 0;
+            int max = 0;
+            for (int i = 0; i < _ids.Length; i++)
+            {
+                int id = _ids[i];
+                int v = _votes[id];
+                var p = _world.GetPlayer(id);
+                if (id == CrownHolder || v < 0 || v >= n || p == null || p.IsRemoved) continue;
+                max = Math.Max(max, ++_voteCounts[v]);
+            }
+            // Cards with the most votes (all of them when nobody voted): more than one = seeded draw.
+            int tied = 0;
+            for (int i = 0; i < n; i++) if (_voteCounts[i] == max) tied++;
+            var rng = new DraftRandom(DraftRandom.Derive(_draftSeed ^ 0x1F83D9AB, RoundNumber, CrownHolder));
+            int nth = tied > 1 ? rng.NextInt(tied) : 0;
+            int chosen = 0;
+            for (int i = 0; i < n; i++)
+            {
+                if (_voteCounts[i] != max) continue;
+                if (nth-- == 0) { chosen = i; break; }
+            }
+            _voteResolved = true;
+            _voteResolvedAt = _phaseTime;
+            var def = _voteDefs[chosen];
+            var holder = _world.GetPlayer(CrownHolder);
+            if (holder != null && !holder.IsRemoved)
+            {
+                if (_voteCards[chosen].IsMalus) holder.Loadout.AcquireTemporary(def, _tuning.maxMalusRounds);
+                else RemoveFromHolder(holder, def, ref rng);
+            }
+            Emit(new RoundEvent(RoundEventKind.VoteResolved, RoundNumber, CrownHolder, cardIndex: chosen, augmentationId: def.id, amount: tied > 1 ? 1 : 0));
+        }
+
+        // Removes the augmentation; a fusion gives back one of its two parents (at random) unless it is still owned.
+        static void RemoveFromHolder(PlayerSimulation holder, AugmentationDefinition def, ref DraftRandom rng)
+        {
+            holder.Loadout.Remove(def);
+            if (def.fusionParents == null || def.fusionParents.Count == 0) return;
+            var parent = def.fusionParents[rng.NextInt(def.fusionParents.Count)];
+            if (parent != null && !holder.Loadout.Owns(parent)) holder.Loadout.Acquire(parent);
         }
 
         void EndMatch(int winnerId)

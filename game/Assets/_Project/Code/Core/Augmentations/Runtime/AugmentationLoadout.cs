@@ -65,6 +65,37 @@ namespace CanapRena.Core.Augmentations
             return instance;
         }
 
+        /// <summary>
+        /// Acquires a temporary augmentation (anti-snowball malus): removed by <see cref="EndRound"/> after
+        /// <paramref name="rounds"/> finished rounds, or at once when the owner does not win a round.
+        /// </summary>
+        public AugmentationInstance AcquireTemporary(AugmentationDefinition definition, int rounds)
+        {
+            var instance = Acquire(definition);
+            if (rounds > 0) instance.RoundsLeft = rounds;
+            return instance;
+        }
+
+        /// <summary>
+        /// A round just finished: temporary instances lose one round and are removed when none is left, or at once when
+        /// <paramref name="wonRound"/> is false. Removed definitions are appended to <paramref name="expired"/> (may be null).
+        /// </summary>
+        public int EndRound(bool wonRound, List<AugmentationDefinition> expired = null)
+        {
+            int removed = 0;
+            for (int i = _instances.Count - 1; i >= 0; i--)
+            {
+                var instance = _instances[i];
+                if (!instance.IsTemporary) continue;
+                instance.RoundsLeft--;
+                if (wonRound && instance.RoundsLeft > 0) continue;
+                expired?.Add(instance.Definition);
+                Remove(instance.Definition);
+                removed++;
+            }
+            return removed;
+        }
+
         public bool Remove(AugmentationDefinition definition)
         {
             var instance = Find(definition);

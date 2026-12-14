@@ -21,7 +21,19 @@ namespace CanapRena.UI
         static readonly Color Fusion = new Color(0.2f, 0.85f, 0.85f, 1f);
         static readonly Color Malus = new Color(0.45f, 0.15f, 0.2f, 1f);
 
-        public static Color Rarity(RarityDefinition rarity)
+        /// <summary>Frame colour of a rarity: its data (frameColor) at the given time (animatedFrame cycles the hue slowly).</summary>
+        public static Color Frame(RarityDefinition rarity, float time)
+        {
+            if (rarity == null) return Silver;
+            if (rarity.animatedFrame) return Color.HSVToRGB(Mathf.Repeat(time * 0.15f, 1f), 0.55f, 1f);
+            if (rarity.frameColor.a > 0f) return rarity.frameColor;
+            return Rarity(rarity); // asset without frameColor yet
+        }
+
+        public static Color CrownColor => Gold;
+        public static Color MalusColor => new Color(0.85f, 0.25f, 0.3f, 1f);
+
+        static Color Rarity(RarityDefinition rarity)
         {
             if (rarity == null) return Silver;
             if (rarity.isMalus) return Malus;

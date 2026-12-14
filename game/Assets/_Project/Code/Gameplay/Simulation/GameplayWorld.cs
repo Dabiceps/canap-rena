@@ -10,7 +10,7 @@ namespace CanapRena.Gameplay
     /// (lists iterated in order, no randomness, no Unity time). Implements IEffectWorld for augmentation effects.
     /// Usage: AddPlayer, then each fixed step SetCommand for every player and Step(dt).
     /// </summary>
-    public sealed class GameplayWorld : IEffectWorld, IStatusWorld
+    public sealed class GameplayWorld : IEffectWorld, IStatusWorld, IPlayerControlWorld
     {
         const float Epsilon = 1e-4f;
 
@@ -142,6 +142,9 @@ namespace CanapRena.Gameplay
             if (playerId >= 0 && playerId < _commands.Count) _commands[playerId] = command;
         }
 
+        int _deathStamps;
+        internal int NextDeathStamp() => _deathStamps++;
+
         public void Step(float dt)
         {
             _unhandledSpawns.Clear();
@@ -192,6 +195,47 @@ namespace CanapRena.Gameplay
             });
             if (target.Health <= 0f && target.State == PlayerLifeState.Alive) target.Die(DeathCause.Health, attackerId, hit.Tags);
             return true;
+        }
+
+        /// <summary>IPlayerControlWorld: forced dash after a warning (MAL_HICCUP).</summary>
+        public void RequestForcedDash(int playerId, float telegraphSeconds) => GetPlayer(playerId)?.RequestForcedDash(telegraphSeconds);
+
+        /// <summary>IPlayerControlWorld: damage to self (MAL_HOTPOTATO).</summary>
+        public void DamageSelf(int playerId, float amount, AugTag tags) => GetPlayer(playerId)?.DamageSelf(amount, tags);
+
+        /// <summary>
+        /// IPlayerControlWorld: one base spell out of everyN leaves with an angle error (MAL_WOBBLY). The angle comes from
+        /// a hash of (player, cast count, tick): deterministic, no random state to save.
+        /// </summary>
+        public void DeviateSpell(int playerId, int projectileId, int everyN, float maxAngleDegrees)
+        {
+            var player = GetPlayer(playerId);
+            var projectile = FindProjectile(projectileId);
+            if (player == null || projectile == null || everyN < 1 || maxAngleDegrees <= 0f) return;
+            if (player.SpellsCast % everyN != 0) return;
+            uint h = unchecked((uint)playerId * 73856093u ^ (uint)player.SpellsCast * 19349663u ^ (uint)TickCount * 83492791u);
+            h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
+            float unit = (h & 0xFFFFu) / 32767.5f - 1f;
+            projectile.Direction = Quaternion.AngleAxis(unit * maxAngleDegrees, Vector3.up) * projectile.Direction;
+        }
+
+        /// <summary>Bends the projectile toward every player whose MagnetRadius stat is on and who is not its owner (MAL_MAGNET).</summary>
+        void ApplyMagnets(ProjectileState p, float dt)
+        {
+            for (int t = 0; t < _players.Count; t++)
+            {
+                var target = _players[t];
+                if (target.Id == p.OwnerId || target.State != PlayerLifeState.Alive) continue;
+                float radius = target.Stats.Get(StatIds.MagnetRadius);
+                if (radius <= 0f) continue;
+                float rate = target.Stats.Get(StatIds.MagnetTurnRate);
+                if (rate <= 0f) continue;
+                Vector3 toTarget = PlayerSimulation.Planar(target.Position - p.Position);
+                float distance = toTarget.magnitude;
+                if (distance > radius || distance < Epsilon) continue;
+                Vector3 bent = Vector3.RotateTowards(p.Direction, toTarget / distance, rate * Mathf.Deg2Rad * dt, 0f);
+                p.Direction = bent.normalized;
+            }
         }
 
         /// <summary>IStatusWorld: a status is data on the target (burn, frost...). Ignored for an unknown target or the source itself.</summary>
@@ -354,7 +398,7 @@ namespace CanapRena.Gameplay
                 {
                     var z = _zones[i];
                     if (!z.Active || z.OwnerId == target.Id || z.DamagePerSecond <= 0f) continue;
-                    float reach = z.Radius + target.Tuning.bodyRadius;
+                    float reach = z.Radius + target.HitRadius;
                     Vector3 offset = PlayerSimulation.Planar(target.Position - z.Position);
                     if (offset.sqrMagnitude > reach * reach || Mathf.Abs(target.Position.y - z.Position.y) > target.Tuning.bodyHeight) continue;
                     float amount = z.DamagePerSecond * Mathf.Min(dt, z.Remaining);
@@ -435,7 +479,7 @@ namespace CanapRena.Gameplay
                     var target = _players[t];
                     if (target == owner || target.State != PlayerLifeState.Alive) continue;
                     Vector3 offset = PlayerSimulation.Planar(target.Position - r.Position);
-                    float reach = r.Radius + target.Tuning.bodyRadius;
+                    float reach = r.Radius + target.HitRadius;
                     if (offset.sqrMagnitude > reach * reach) continue;
                     float distance = offset.magnitude;
                     var hit = new HitInfo
@@ -548,7 +592,7 @@ namespace CanapRena.Gameplay
                     if (target == attacker || target.State != PlayerLifeState.Alive || attacker.HasStrikeHit(target.Id)) continue;
                     Vector3 offset = PlayerSimulation.Planar(target.Position - attacker.Position);
                     float distance = offset.magnitude;
-                    if (distance > range + target.Tuning.bodyRadius) continue;
+                    if (distance > range + target.HitRadius) continue;
                     if (distance > Epsilon && Vector3.Angle(attacker.ActionDirection, offset) > halfArc) continue;
                     if (!HasLineOfSight(attacker, target)) continue;
                     var hit = new HitInfo
@@ -569,6 +613,7 @@ namespace CanapRena.Gameplay
             {
                 var p = _projectiles[i];
                 if (!p.Alive) continue;
+                ApplyMagnets(p, dt);
                 float travel = Mathf.Min(p.Speed * dt, p.RemainingDistance);
                 // A wall, cover or hillside on the path cuts the travel: targets beyond it cannot be reached this step.
                 bool bounces = false;
@@ -588,7 +633,7 @@ namespace CanapRena.Gameplay
                     if (target.Id == p.OwnerId || target.Id == p.IgnoreTargetId || target.State != PlayerLifeState.Alive) continue;
                     Vector3 toTarget = PlayerSimulation.Planar(target.Position - start);
                     float along = stepSqr > Epsilon * Epsilon ? Mathf.Clamp01(Vector3.Dot(toTarget, planarStep) / stepSqr) : 0f;
-                    float reach = p.Radius + target.Tuning.bodyRadius;
+                    float reach = p.Radius + target.HitRadius;
                     if ((toTarget - planarStep * along).sqrMagnitude > reach * reach) continue;
                     int at = _sweepHits.Count;
                     _sweepHits.Add(new SweepHit(along, t));

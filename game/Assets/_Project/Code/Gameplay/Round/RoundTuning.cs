@@ -1,7 +1,30 @@
+using System;
 using UnityEngine;
 
 namespace CanapRena.Gameplay
 {
+    /// <summary>Weight of one rarity (by id) in the card draw of a band of rounds.</summary>
+    [Serializable]
+    public sealed class RarityWeight
+    {
+        public string rarityId;
+        [Min(0f)] public float weight;
+
+        public RarityWeight() { }
+        public RarityWeight(string rarityId, float weight) { this.rarityId = rarityId; this.weight = weight; }
+    }
+
+    /// <summary>Rarity weights that apply from round <c>fromRound</c> (inclusive) until the next band starts.</summary>
+    [Serializable]
+    public sealed class RarityBand
+    {
+        [Min(1)] public int fromRound = 1;
+        public RarityWeight[] weights = Array.Empty<RarityWeight>();
+
+        public RarityBand() { }
+        public RarityBand(int fromRound, params RarityWeight[] weights) { this.fromRound = fromRound; this.weights = weights; }
+    }
+
     /// <summary>Round loop tuning. Defaults = GDD (sudden death at 50 s, one ring every 5 s announced 1.5 s ahead, first to 5).</summary>
     [CreateAssetMenu(menuName = "CanapRena/Gameplay/Round Tuning", fileName = "RoundTuning")]
     public sealed class RoundTuning : ScriptableObject
@@ -30,9 +53,68 @@ namespace CanapRena.Gameplay
         [Header("Draft (between two rounds)")]
         [Tooltip("False = no draft phase, the next round starts right after the round end pause.")]
         public bool draftEnabled = true;
-        [Tooltip("Max seconds of the draft; at 0 the auto choice is applied to whoever has not chosen (GDD 8 s, brief 12 s).")]
-        [Min(0f)] public float draftTimeout = 12f;
-        [Tooltip("Rarity ids never offered by the draft (prismatic is out of J1). Malus rarities are always excluded.")]
-        public string[] draftExcludedRarityIds = { "RAR_PRISMATIC" };
+        [Tooltip("Max seconds of the draft; at 0 the auto choice is applied to whoever has not chosen (GDD and decision 2026-12-14: 8 s).")]
+        [Min(0f)] public float draftTimeout = 8f;
+        [Tooltip("Rarity ids never offered by the draft. Malus rarities are always excluded.")]
+        public string[] draftExcludedRarityIds = Array.Empty<string>();
+        [Tooltip("Cards offered to a player (GDD 3).")]
+        [Min(1)] public int cardsPerOffer = 3;
+        [Tooltip("Extra cards for the first player eliminated in the round (GDD 3.4).")]
+        [Min(0)] public int firstEliminatedBonusCards = 1;
+        [Tooltip("Extra cards at the next offer of the player who eliminated the crown holder (GDD 5.6).")]
+        [Min(0)] public int primeBonusCards = 1;
+        [Tooltip("Rerolls each player gets at the start of the match (GDD 3.4).")]
+        [Min(0)] public int rerollsPerMatch = 1;
+        [Tooltip("Rerolls gained by the prime (GDD 5.6).")]
+        [Min(0)] public int primeRerolls = 1;
+
+        [Header("Rarities (GDD 3.5)")]
+        [Tooltip("Rarity ids from the lowest to the highest tier: a rarity with no augmentation falls back to the one before it; the crown vote offers the highest first.")]
+        public string[] rarityTiers = { "RAR_SILVER", "RAR_GOLD", "RAR_PRISMATIC" };
+        [Tooltip("Weight of each rarity per band of rounds (round of the offer = the round just finished). A rarity not listed here (fusion) is rolled with its offerWeight.")]
+        public RarityBand[] rarityBands =
+        {
+            new RarityBand(1, new RarityWeight("RAR_SILVER", 80f), new RarityWeight("RAR_GOLD", 20f)),
+            new RarityBand(4, new RarityWeight("RAR_SILVER", 50f), new RarityWeight("RAR_GOLD", 40f), new RarityWeight("RAR_PRISMATIC", 10f)),
+            new RarityBand(8, new RarityWeight("RAR_SILVER", 30f), new RarityWeight("RAR_GOLD", 50f), new RarityWeight("RAR_PRISMATIC", 20f)),
+        };
+        [Tooltip("Round after which every player is guaranteed one card of prismaticRarityId (GDD 3.5: round 6). 0 = none.")]
+        [Min(0)] public int prismaticRound = 6;
+        public string prismaticRarityId = "RAR_PRISMATIC";
+
+        [Header("Crown (GDD 5)")]
+        [Tooltip("Consecutive round wins to be crowned with 3 or 4 players.")]
+        [Min(1)] public int crownWinsMulti = 2;
+        [Tooltip("Consecutive round wins to be crowned in a duel.")]
+        [Min(1)] public int crownWinsDuel = 3;
+        [Tooltip("No crown before this round is finished (decision 2026-12-14).")]
+        [Min(1)] public int crownMinRound = 3;
+        [Tooltip("Seconds of the vote, always played in full.")]
+        [Min(0f)] public float voteDuration = 4f;
+        [Tooltip("Seconds the result stays on screen (tie animation) before the draft.")]
+        [Min(0f)] public float voteResultHold = 1f;
+        [Tooltip("Augmentation cards of the holder in the vote (the rest are malus).")]
+        [Min(0)] public int voteAugmentationCards = 2;
+        [Tooltip("Malus cards in the vote.")]
+        [Min(0)] public int voteMalusCards = 2;
+        [Tooltip("A malus lasts this many finished rounds at most, and ends as soon as the bearer does not win a round.")]
+        [Min(1)] public int maxMalusRounds = 2;
+
+        /// <summary>The band that applies at a round (highest fromRound not above it); null if none.</summary>
+        public RarityBand BandFor(int round)
+        {
+            RarityBand best = null;
+            if (rarityBands == null) return null;
+            for (int i = 0; i < rarityBands.Length; i++)
+            {
+                var b = rarityBands[i];
+                if (b == null || b.fromRound > round) continue;
+                if (best == null || b.fromRound >= best.fromRound) best = b;
+            }
+            return best;
+        }
+
+        /// <summary>Wins in a row needed for the crown, from the number of players of the match.</summary>
+        public int CrownThreshold(int playerCount) => Mathf.Max(1, playerCount >= 3 ? crownWinsMulti : crownWinsDuel);
     }
 }

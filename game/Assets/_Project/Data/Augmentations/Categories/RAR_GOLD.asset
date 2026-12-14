@@ -19,3 +19,5 @@ MonoBehaviour:
   isMalus: 0
   requiresFusionParents: 0
   frameStyleId: frame_gold
+  frameColor: {r: 1, g: 0.82, b: 0.2, a: 1}
+  animatedFrame: 0
