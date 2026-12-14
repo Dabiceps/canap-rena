@@ -12,7 +12,7 @@ namespace CanapRena.Input
     public sealed class PlayerInputSource : PlayerCommandSource
     {
         [SerializeField] bool useKeyboardMouse = true;
-        [Tooltip("-1 = Gamepad.current, else index in Gamepad.all.")]
+        [Tooltip("-1 = Gamepad.current, -2 = no gamepad (keyboard-only player), else index in Gamepad.all.")]
         [SerializeField] int gamepadIndex = -1;
         [Tooltip("Camera for camera-relative input and mouse aim. Empty = Camera.main.")]
         [SerializeField] Camera viewCamera;
@@ -28,6 +28,7 @@ namespace CanapRena.Input
         {
             get
             {
+                if (gamepadIndex < -1) return null;
                 if (gamepadIndex < 0) return Gamepad.current;
                 var all = Gamepad.all;
                 return gamepadIndex < all.Count ? all[gamepadIndex] : null;

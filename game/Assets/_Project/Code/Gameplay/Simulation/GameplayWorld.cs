@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CanapRena.Core;
 using CanapRena.Core.Augmentations;
 using UnityEngine;
 
@@ -30,6 +31,12 @@ namespace CanapRena.Gameplay
         }
 
         public IGroundProbe Ground { get; set; }
+        /// <summary>
+        /// The arena as the simulation reads it (INTEGRATION.md « Terrain »), plugged by the scene. Optional: null =
+        /// no collisions and the <see cref="Ground"/> probe decides (existing behaviour). When set, it replaces Ground:
+        /// ground height, void, walls and covers block players and projectiles.
+        /// </summary>
+        public ITerrain Terrain { get; set; }
         public IGameplayEventSink Events { get; set; }
         public IAugmentationEventSink AugmentationEvents { get; }
         public IReadOnlyList<PlayerSimulation> Players => _players;
@@ -73,6 +80,15 @@ namespace CanapRena.Gameplay
             for (int i = 0; i < _projectiles.Count; i++) if (_projectiles[i].OwnerId == id) _projectiles[i].Alive = false;
             for (int i = 0; i < _pendingProjectiles.Count; i++) if (_pendingProjectiles[i].OwnerId == id) _pendingProjectiles[i].Alive = false;
             return true;
+        }
+
+        /// <summary>Removes every projectile in flight or about to fly (start of a round). No event.</summary>
+        public void ClearProjectiles()
+        {
+            for (int i = 0; i < _projectiles.Count; i++) _projectiles[i].Alive = false;
+            for (int i = 0; i < _pendingProjectiles.Count; i++) _pendingProjectiles[i].Alive = false;
+            _projectiles.Clear();
+            _pendingProjectiles.Clear();
         }
 
         /// <summary>Command for the next Step only (consumed by it).</summary>
@@ -215,6 +231,9 @@ namespace CanapRena.Gameplay
                 var p = _projectiles[i];
                 if (!p.Alive) continue;
                 float travel = Mathf.Min(p.Speed * dt, p.RemainingDistance);
+                // A wall, cover or hillside on the path cuts the travel: targets beyond it cannot be reached this step.
+                bool bounces = false;
+                bool hitTerrain = Terrain != null && TryFindTerrainImpact(Terrain, p, travel, out travel, out bounces);
                 Vector3 start = p.Position;
                 Vector3 step = p.Direction * travel;
                 p.Position += step;
@@ -257,9 +276,61 @@ namespace CanapRena.Gameplay
                         break;
                     }
                 }
+                if (hitTerrain && p.Alive)
+                {
+                    p.Alive = false;
+                    // Amount = 1 when the surface would bounce the projectile (rebounds are not simulated yet).
+                    Emit(new GameplayEvent(GameplayEventKind.ProjectileImpact, p.OwnerId, -1, p.Id, p.Tags, p.Position, p.Direction,
+                        bounces ? 1f : 0f));
+                }
                 if (p.RemainingDistance <= 0f) p.Alive = false;
             }
             _projectiles.RemoveAll(p => !p.Alive);
+        }
+
+        /// <summary>
+        /// Walks the projectile's leading edge along this step's travel. Blocked = a solid volume crossing the
+        /// slice [y + bottom, y + top] of the projectile (wall, cover; PlayerTuning, default 0.1 to 0.9), or ground
+        /// higher than the slice (mound side). The owner's tuning gives the slice (defaults if the owner is gone).
+        /// On impact, <paramref name="distance"/> is how far it can still travel (bisected, last free point).
+        /// </summary>
+        bool TryFindTerrainImpact(ITerrain terrain, ProjectileState p, float travel, out float distance, out bool bounces)
+        {
+            var tuning = GetPlayer(p.OwnerId)?.Tuning;
+            float bottom = tuning != null ? tuning.projectileSliceBottom : PlayerTuning.DefaultProjectileSliceBottom;
+            float top = tuning != null ? tuning.projectileSliceTop : PlayerTuning.DefaultProjectileSliceTop;
+            float spacing = Mathf.Max(0.02f, tuning != null ? tuning.projectileProbeSpacing : PlayerTuning.DefaultProjectileProbeSpacing);
+            int n = Mathf.Max(1, Mathf.CeilToInt(travel / spacing));
+            for (int i = 0; i <= n; i++)
+            {
+                float d = travel * i / n;
+                if (!ProbeBlocked(terrain, p, d, bottom, top, out _)) continue;
+                float lo = i == 0 ? 0f : travel * (i - 1) / n, hi = d;
+                if (i > 0)
+                {
+                    for (int k = 0; k < 5; k++)
+                    {
+                        float mid = (lo + hi) * 0.5f;
+                        if (ProbeBlocked(terrain, p, mid, bottom, top, out _)) hi = mid; else lo = mid;
+                    }
+                }
+                distance = i == 0 ? 0f : lo;
+                ProbeBlocked(terrain, p, hi, bottom, top, out bounces);
+                return true;
+            }
+            distance = travel;
+            bounces = false;
+            return false;
+        }
+
+        static bool ProbeBlocked(ITerrain terrain, ProjectileState p, float along, float bottom, float top, out bool bounces)
+        {
+            float reach = along + p.Radius;
+            float x = p.Position.x + p.Direction.x * reach, z = p.Position.z + p.Direction.z * reach;
+            float y = p.Position.y;
+            if (terrain.IsBlockedAt(x, z, y + bottom, y + top, out bounces)) return true;
+            bounces = false;
+            return terrain.TryGetGroundHeight(x, z, out float ground) && ground > y + top;
         }
 
         void FlushPendingProjectiles()

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CanapRena.Core;
 using CanapRena.Core.Augmentations;
 using UnityEngine;
 
@@ -50,6 +51,7 @@ namespace CanapRena.Gameplay
         float _dashBuffer;
         float _fallStartY;
         float _fallSpeed;
+        float _dropSpeed;
 
         public int Id { get; }
         public PlayerTuning Tuning { get; }
@@ -152,14 +154,31 @@ namespace CanapRena.Gameplay
             _spellBuffer = 0f;
             _dashBuffer = 0f;
             _fallSpeed = 0f;
+            _dropSpeed = 0f;
             _strikeHits.Clear();
             Teleport(position);
             _fallStartY = position.y;
             return true;
         }
 
-        /// <summary>Same as Respawn: start of a round.</summary>
+        /// <summary>Same as Respawn: start of a round. Facing and Aim are kept.</summary>
         public bool ResetForRound(Vector3 position) => Respawn(position);
+
+        /// <summary>
+        /// Start of a round looking toward <paramref name="facing"/> (planar, normalized here; zero = kept): sets Facing and Aim
+        /// so the player does not reappear turned the way it died.
+        /// </summary>
+        public bool ResetForRound(Vector3 position, Vector3 facing)
+        {
+            if (!Respawn(position)) return false;
+            Vector3 f = Planar(facing);
+            if (f.sqrMagnitude > Epsilon * Epsilon)
+            {
+                Facing = f.normalized;
+                Aim = Facing;
+            }
+            return true;
+        }
 
         /// <summary>Called by the world: out of the game for good, without a death event.</summary>
         internal void MarkRemoved()
@@ -230,14 +249,63 @@ namespace CanapRena.Gameplay
 
             displacement += KnockbackVelocity * dt;
             KnockbackVelocity = Vector3.MoveTowards(KnockbackVelocity, Vector3.zero, Tuning.knockbackDeceleration * dt);
-            Position += new Vector3(displacement.x, 0f, displacement.z);
+            bool hasGround;
+            var terrain = _world.Terrain;
+            if (terrain != null) hasGround = MoveOnTerrain(terrain, displacement, dt);
+            else
+            {
+                Position += new Vector3(displacement.x, 0f, displacement.z);
+                hasGround = _world.Ground == null || _world.Ground.HasGround(Position);
+            }
 
-            if (_world.Ground == null || _world.Ground.HasGround(Position)) TimeOffGround = 0f;
+            if (hasGround) TimeOffGround = 0f;
             else
             {
                 TimeOffGround += dt;
                 if (TimeOffGround > Tuning.coyoteTime + Epsilon) StartFalling();
             }
+        }
+
+        /// <summary>
+        /// Moves against the terrain (walls, covers, mound edges block and slide), follows the ground height (steps
+        /// up at once, drops with gravity), and removes the velocity that pushed into an obstacle. True if there is
+        /// ground under the new position.
+        /// </summary>
+        bool MoveOnTerrain(ITerrain terrain, Vector3 displacement, float dt)
+        {
+            float x = Position.x, z = Position.z, y = Position.y;
+            float wantX = x + displacement.x, wantZ = z + displacement.z;
+            TerrainCollision.Move(terrain, ref x, ref z, ref y, displacement.x, displacement.z,
+                Tuning.bodyRadius, Tuning.stepHeight, Tuning.bodyHeight);
+
+            // The correction (what the obstacle took back) points along the obstacle's normal: a knockback going into
+            // it is absorbed (no sliding "through" it later). The stick velocity is left alone on purpose: it follows
+            // the stick exactly, so walking along a wall loses no speed (MoveTowards would lag on the tangent otherwise).
+            float cx = x - wantX, cz = z - wantZ;
+            float correction = Mathf.Sqrt(cx * cx + cz * cz);
+            if (correction > 1e-5f)
+                KnockbackVelocity = RemoveInto(KnockbackVelocity, cx / correction, cz / correction);
+
+            bool hasGround = terrain.TryGetGroundHeight(x, z, out float ground);
+            if (!hasGround) _dropSpeed = 0f;
+            else
+            {
+                // Ground within stepHeight below the feet (ramp down, one step down): stick to it. Lower ground: gravity.
+                if (ground >= y || y - ground < Tuning.stepHeight) { y = ground; _dropSpeed = 0f; }
+                else
+                {
+                    _dropSpeed += Tuning.fallGravity * dt;
+                    y = Mathf.Max(ground, y - _dropSpeed * dt);
+                }
+            }
+            Position = new Vector3(x, y, z);
+            return hasGround;
+        }
+
+        static Vector3 RemoveInto(Vector3 v, float nx, float nz)
+        {
+            float into = v.x * nx + v.z * nz;
+            return into < 0f ? new Vector3(v.x - nx * into, v.y, v.z - nz * into) : v;
         }
 
         /// <summary>Applies damage and growing knockback. False if dead, falling or invulnerable (dash i-frames).</summary>

@@ -1,0 +1,65 @@
+namespace CanapRena.Gameplay
+{
+    public enum RoundPhase
+    {
+        Idle = 0,
+        Countdown = 1,
+        Active = 2,
+        SuddenDeath = 3,
+        RoundEnd = 4,
+        MatchEnd = 5,
+    }
+
+    public enum RoundEventKind
+    {
+        /// <summary>Players reset on their spawns, terrain renewed, countdown begins.</summary>
+        RoundStarted = 0,
+        /// <summary>Countdown over: inputs accepted.</summary>
+        RoundGo = 1,
+        SuddenDeathStarted = 2,
+        /// <summary>A ring is about to collapse (shake and glow): Ring, Delay.</summary>
+        RingAnnounced = 3,
+        /// <summary>A ring turned to void: Ring, Cells.</summary>
+        RingCollapsed = 4,
+        /// <summary>PlayerId = winner of the round.</summary>
+        RoundWon = 5,
+        /// <summary>Last players died at the same step: no point.</summary>
+        RoundDrawn = 6,
+        /// <summary>PlayerId = winner of the match (-1 = nobody left).</summary>
+        MatchWon = 7,
+    }
+
+    /// <summary>Round event for presentation (UI, VFX, SFX, camera). The simulation only emits.</summary>
+    public readonly struct RoundEvent
+    {
+        public readonly RoundEventKind Kind;
+        /// <summary>1-based round number.</summary>
+        public readonly int Round;
+        /// <summary>Winner for RoundWon / MatchWon, otherwise -1.</summary>
+        public readonly int PlayerId;
+        /// <summary>Ring index k for RingAnnounced / RingCollapsed, otherwise -1.</summary>
+        public readonly int Ring;
+        /// <summary>RingCollapsed: cells turned to void.</summary>
+        public readonly int Cells;
+        /// <summary>RingAnnounced: seconds before the collapse.</summary>
+        public readonly float Delay;
+        /// <summary>Seconds of fight since the round went Active (0 before).</summary>
+        public readonly float RoundTime;
+
+        public RoundEvent(RoundEventKind kind, int round, int playerId = -1, int ring = -1, int cells = 0, float delay = 0f, float roundTime = 0f)
+        {
+            Kind = kind;
+            Round = round;
+            PlayerId = playerId;
+            Ring = ring;
+            Cells = cells;
+            Delay = delay;
+            RoundTime = roundTime;
+        }
+    }
+
+    public interface IRoundEventSink
+    {
+        void OnRoundEvent(in RoundEvent e);
+    }
+}

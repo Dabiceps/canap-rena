@@ -11,6 +11,11 @@ namespace CanapRena.Gameplay
         Hit = 3,
         Fall = 4,
         Death = 5,
+        /// <summary>
+        /// A projectile stopped on a wall, cover or hillside. PlayerId = owner, SubjectId = projectile id, Position = impact
+        /// point, Direction = its flight direction, Amount = 1 if the surface bounces (rebound not simulated yet), else 0.
+        /// </summary>
+        ProjectileImpact = 6,
     }
 
     public enum DeathCause

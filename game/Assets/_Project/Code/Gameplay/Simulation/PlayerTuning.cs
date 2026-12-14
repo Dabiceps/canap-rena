@@ -69,6 +69,23 @@ namespace CanapRena.Gameplay
         [Tooltip("Death once this many meters below the height where the fall started.")]
         public float fallDeathDepth = 5f;
 
+        [Header("Terrain collisions (not in §9.1)")]
+        [Tooltip("Ground more than this above the feet is an obstacle, less is climbed (ramps, low blocks). INTEGRATION.md: 0.4.")]
+        [Min(0f)] public float stepHeight = 0.4f;
+        [Tooltip("Height of the body: a block must cross [feet + stepHeight, feet + bodyHeight] to block.")]
+        [Min(0.1f)] public float bodyHeight = 1.8f;
+
+        [Header("Spell vs terrain (not in §9.1)")]
+        [Tooltip("The spell is blocked by a solid volume crossing [spell y + bottom, spell y + top] (a 1 m cover stops it because it leaves from the feet).")]
+        public float projectileSliceBottom = DefaultProjectileSliceBottom;
+        public float projectileSliceTop = DefaultProjectileSliceTop;
+        [Tooltip("Distance between two terrain probes along the spell's path (m).")]
+        [Min(0.02f)] public float projectileProbeSpacing = DefaultProjectileProbeSpacing;
+
+        public const float DefaultProjectileSliceBottom = 0.1f;
+        public const float DefaultProjectileSliceTop = 0.9f;
+        public const float DefaultProjectileProbeSpacing = 0.2f;
+
         /// <summary>Writes the stat bases. Generic multipliers (Knockback, KnockbackTaken) start at 1.</summary>
         public void ApplyBaseStats(StatSheet stats)
         {

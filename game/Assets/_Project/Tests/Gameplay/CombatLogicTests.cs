@@ -178,6 +178,22 @@ namespace CanapRena.Tests.Gameplay
         }
 
         [Test]
+        public void Projectile_HitsTheSameTargetWhenItDoesNotDash()
+        {
+            // Witness of the test above (REVIEWS.md revue 2 n°2): same layout, b stands still. It is hit for 15, so the
+            // i-frames are what saved the dasher and the projectile does cross b's path.
+            var sink = new RecordingGameplaySink();
+            var world = World(null, sink);
+            var a = world.AddPlayer(Tuning(), Vector3.zero);
+            var b = world.AddPlayer(Tuning(), new Vector3(0f, 0f, 3f));
+
+            Run(world, 25, (t, id) => id == a.Id ? new PlayerCommand { Spell = t == 0 } : default);   // contact at ~17 steps
+
+            Assert.AreEqual(85f, b.Health, "spell damage 15");
+            Assert.AreEqual(1, sink.Count(GameplayEventKind.Hit));
+        }
+
+        [Test]
         public void Projectile_FastEnoughToSkipAStep_StillHitsTheNearestTargetOnItsPath()
         {
             var tuning = Tuning();
@@ -420,6 +436,22 @@ namespace CanapRena.Tests.Gameplay
             Assert.IsFalse(b.Respawn(Vector3.zero));
             Assert.AreEqual(PlayerLifeState.Dead, b.State);
             Assert.IsFalse(world.ApplyHit(a, b, Hit(a.Id, 10f, 7f, Vector3.right)));
+        }
+
+        [Test]
+        public void ClearProjectiles_RemovesFlyingAndPendingProjectiles()
+        {
+            var world = World();
+            var a = world.AddPlayer(Tuning(), Vector3.zero);
+            var b = world.AddPlayer(Tuning(), new Vector3(0f, 0f, 9f));
+            Run(world, 5, (t, id) => id == a.Id ? new PlayerCommand { Spell = t == 0 } : default);
+            Assert.AreEqual(1, world.Projectiles.Count);
+
+            world.ClearProjectiles();
+            Assert.AreEqual(0, world.Projectiles.Count);
+            Run(world, 100);
+
+            Assert.AreEqual(100f, b.Health, "the cleared projectile never lands");
         }
 
         [Test]

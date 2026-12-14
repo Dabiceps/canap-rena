@@ -2,6 +2,7 @@
     "name": "CanapRena.Tests.Level",
     "rootNamespace": "CanapRena.Tests.Level",
     "references": [
+        "CanapRena.Core",
         "CanapRena.Level",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

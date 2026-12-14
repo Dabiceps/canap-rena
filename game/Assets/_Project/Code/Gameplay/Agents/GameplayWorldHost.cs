@@ -22,6 +22,11 @@ namespace CanapRena.Gameplay
         readonly List<PlayerAgent> _agents = new List<PlayerAgent>();
 
         public GameplayWorld World { get; private set; }
+        /// <summary>
+        /// Optional round driver, set by the match host (null = free play, e.g. ControllerTest). Each fixed step:
+        /// commands (empty while !Round.AcceptsInput), World.Step, then Round.Step.
+        /// </summary>
+        public RoundController Round { get; set; }
         public event Action<GameplayEvent> GameplayEventRaised;
         /// <summary>Augmentation presentation hooks (VFX / SFX ids, icon id), relayed from the loadouts.</summary>
         public event Action<AugmentationTriggeredEvent> AugmentationTriggered;
@@ -82,12 +87,18 @@ namespace CanapRena.Gameplay
 
         void FixedUpdate()
         {
+            float dt = Time.fixedDeltaTime;
+            bool acceptsInput = Round == null || Round.AcceptsInput;
             for (int i = 0; i < _agents.Count; i++)
             {
                 var agent = _agents[i];
-                if (agent != null && agent.Simulation != null) World.SetCommand(agent.Simulation.Id, agent.ReadCommand());
+                if (agent == null || agent.Simulation == null) continue;
+                // Always read (consumes the latched presses); send nothing while the round refuses input.
+                var command = agent.ReadCommand();
+                World.SetCommand(agent.Simulation.Id, acceptsInput ? command : default);
             }
-            World.Step(Time.fixedDeltaTime);
+            World.Step(dt);
+            Round?.Step(dt);
 
             if (!_warnedUnhandledSpawns && !UnhandledSpawnsConsumed && World.UnhandledSpawns.Count > 0)
             {

@@ -1,3 +1,4 @@
+using CanapRena.Core;
 using UnityEngine;
 
 namespace CanapRena.Level
@@ -41,6 +42,28 @@ namespace CanapRena.Level
                 spawns[s.Slot] = t;
             }
             return new Result { Root = root, SpawnsBySlot = spawns };
+        }
+
+        /// <summary>The built blocks under an arena root (inactive ones included). Call once, then pass to <see cref="Sync"/>.</summary>
+        public static ArenaBlock[] CollectBlocks(Transform root) => root.GetComponentsInChildren<ArenaBlock>(true);
+
+        /// <summary>
+        /// Shows only what the terrain still has: a void cell (collapsed ring) hides its whole column, a removed
+        /// wall / cover (destroyed block) hides the block and keeps its floor. Call when <see cref="ITerrain.Version"/> moves.
+        /// Requires the arena built with the grid corner at the simulation origin (terrain cell = block X, Z).
+        /// </summary>
+        public static void Sync(ArenaBlock[] blocks, ITerrain terrain)
+        {
+            if (blocks == null || terrain == null) return;
+            for (int i = 0; i < blocks.Length; i++)
+            {
+                var b = blocks[i];
+                if (b == null) continue;
+                bool show = terrain.TryGetGroundHeight(b.X + 0.5f, b.Z + 0.5f, out _);
+                if (show && (b.Kind == CellKind.Wall || b.Kind == CellKind.Cover))
+                    show = terrain.IsBlocked(b.X, b.Z, -1000f, 1000f, out _);
+                if (b.gameObject.activeSelf != show) b.gameObject.SetActive(show);
+            }
         }
 
         static void BuildCell(CellType cell, int x, int z, Transform parent)
