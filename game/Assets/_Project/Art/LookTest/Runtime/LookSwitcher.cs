@@ -15,11 +15,14 @@ namespace CanapRena.LookTest
         Default = 0,
         A = 1,
         B = 2,
+        C = 3,
+        D = 4,
     }
 
     /// <summary>
-    /// Style test (bible de DA, question 1): F1 = look A (painted), F2 = look B (clean toon), F3 = Default (back to the game as it is).
-    /// Also reads the launch option `-look A|B` (case-insensitive) itself; LaunchOptions.cs is untouched.
+    /// Style test (bible de DA, question 1): F1 = look A (painted), F2 = look B (clean toon), F3 = Default (back to the game as it is),
+    /// F4 = look C (continuous painted decor + toon characters), F5 = look D (toon decor + painted characters).
+    /// Also reads the launch option `-look A|B|C|D` (case-insensitive) itself; LaunchOptions.cs is untouched.
     /// Installs itself only in the LookTest scene or when `-look` is on the command line: every other run is unchanged.
     /// Materials are swapped per Renderer (originals remembered and restored). Blocks and players created later
     /// (temporary pillars, pooled slabs, new agents) are caught by a sweep every second.
@@ -38,10 +41,11 @@ namespace CanapRena.LookTest
         Look _startLook = Look.Default;
         float _nextSweep;
         bool _warnedShader;
+        bool _fadeDirty;
+        OcclusionFader _fader;
         readonly Dictionary<Renderer, Material> _originals = new Dictionary<Renderer, Material>();
         readonly HashSet<int> _occupied = new HashSet<int>();
         readonly List<GameObject> _outlines = new List<GameObject>();
-        readonly List<OcclusionFader> _suspended = new List<OcclusionFader>();
         readonly List<Renderer> _dead = new List<Renderer>();
         readonly List<Renderer> _scratch = new List<Renderer>();
         const string FxPrefix = "Fx_";
@@ -59,7 +63,7 @@ namespace CanapRena.LookTest
             return false;
         }
 
-        /// <summary>Parses `-look A|B|Default` (case-insensitive). False when the flag or its value is missing or unknown.</summary>
+        /// <summary>Parses `-look A|B|C|D|Default` (case-insensitive). False when the flag or its value is missing or unknown.</summary>
         public static bool TryParseLook(string[] args, out Look look)
         {
             look = Look.Default;
@@ -70,6 +74,8 @@ namespace CanapRena.LookTest
                 string v = args[i + 1];
                 if (string.Equals(v, "A", StringComparison.OrdinalIgnoreCase)) { look = Look.A; return true; }
                 if (string.Equals(v, "B", StringComparison.OrdinalIgnoreCase)) { look = Look.B; return true; }
+                if (string.Equals(v, "C", StringComparison.OrdinalIgnoreCase)) { look = Look.C; return true; }
+                if (string.Equals(v, "D", StringComparison.OrdinalIgnoreCase)) { look = Look.D; return true; }
                 if (string.Equals(v, "Default", StringComparison.OrdinalIgnoreCase)) { look = Look.Default; return true; }
                 return false;
             }
@@ -86,7 +92,7 @@ namespace CanapRena.LookTest
             var go = new GameObject("LookSwitcher");
             var sw = go.AddComponent<LookSwitcher>();
             if (TryParseLook(args, out var look)) sw._startLook = look;
-            else if (flag) Debug.LogWarning("[LookTest] -look expects A or B; staying on Default.");
+            else if (flag) Debug.LogWarning("[LookTest] -look expects A, B, C or D; staying on Default.");
         }
 
         // ---------- lifecycle ----------
@@ -117,6 +123,8 @@ namespace CanapRena.LookTest
                 if (kb.f1Key.wasPressedThisFrame) SetLook(Look.A);
                 else if (kb.f2Key.wasPressedThisFrame) SetLook(Look.B);
                 else if (kb.f3Key.wasPressedThisFrame) SetLook(Look.Default);
+                else if (kb.f4Key.wasPressedThisFrame) SetLook(Look.C);
+                else if (kb.f5Key.wasPressedThisFrame) SetLook(Look.D);
             }
             if (_look != Look.Default && Time.unscaledTime >= _nextSweep)
             {
@@ -138,10 +146,14 @@ namespace CanapRena.LookTest
                 }
                 return;
             }
+            // The fader lets go of whatever it holds (ghosts of the game, or the previous look) before the swap,
+            // and captures the new materials after it.
+            RescanFader();
             _look = look;
-            if (look != Look.B) DestroyOutlines();
+            if (!LookMaterials.HasOutline(look)) DestroyOutlines();
             if (look == Look.Default) Restore();
             else Sweep();
+            RescanFader();
             LookPostFx.Apply(look);
             Debug.Log("[LookTest] look = " + look);
         }
@@ -156,8 +168,8 @@ namespace CanapRena.LookTest
 
         void Sweep()
         {
-            SuspendFaders();
             PurgeOriginals();
+            _fadeDirty = false;
             var blocks = FindObjectsByType<ArenaBlock>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             _occupied.Clear();
             for (int i = 0; i < blocks.Length; i++)
@@ -174,26 +186,18 @@ namespace CanapRena.LookTest
                 if (b.Temporary && b.Kind == CellKind.Floor) m = LookMaterials.Tinted(_look, Kit.Floor, LookMaterials.Tint.Ice);
                 else if (b.Bounces && !b.Temporary && kit == Kit.Wall) m = LookMaterials.Tinted(_look, Kit.Wall, LookMaterials.Tint.Bounce);
                 else m = LookMaterials.Block(_look, kit);
-                Assign(r, m);
+                if (Assign(r, m, true) && (b.Kind == CellKind.Wall || b.Kind == CellKind.Cover)) _fadeDirty = true;
             }
             SweepPlayers();
+            if (_fadeDirty) RescanFader(); // a block got its look material after the last capture (pooled pillar)
         }
 
-        // OcclusionFader puts its captured material back every frame: it would fight the look (blinking walls).
-        // While a look is on, the faders are switched off; Restore puts the originals back, then turns them on again.
-        void SuspendFaders()
+        // The OcclusionFader stays on with every look. The look shaders fade by dithering (_BaseColor.a, property _LookFade),
+        // and the fader re-captures the block materials when asked: no fight, no blinking.
+        void RescanFader()
         {
-            var f = FindFirstObjectByType<OcclusionFader>();
-            if (f == null || !f.enabled) return;
-            f.enabled = false;
-            _suspended.Add(f);
-        }
-
-        void ResumeFaders()
-        {
-            for (int i = 0; i < _suspended.Count; i++)
-                if (_suspended[i] != null) _suspended[i].enabled = true;
-            _suspended.Clear();
+            if (_fader == null) _fader = FindFirstObjectByType<OcclusionFader>();
+            if (_fader != null) _fader.ForceRescan();
         }
 
         // Renderers destroyed since (rebuilt arena, removed agents) leave the map.
@@ -259,24 +263,27 @@ namespace CanapRena.LookTest
                 if (cur == null || cur.name.StartsWith(FxPrefix, StringComparison.Ordinal)) continue; // FX (FxMaterials) parented under an agent
                 // Only plain URP/Lit character materials are replaced; custom FX materials are left alone.
                 if (!LookMaterials.IsLookMaterial(cur) && (cur.shader == null || cur.shader.name != LitShaderName)) continue;
-                Assign(r, LookMaterials.Player(_look, id));
-                if (_look == Look.B && r is MeshRenderer) EnsureOutline(r, id);
+                Assign(r, LookMaterials.Player(_look, id), false);
+                if (LookMaterials.HasOutline(_look) && r is MeshRenderer) EnsureOutline(r, id);
             }
         }
 
-        void Assign(Renderer r, Material wanted)
+        // Returns true when the material changed. Decor: the fader's property block (fade colour) is dropped with the swap.
+        bool Assign(Renderer r, Material wanted, bool decor)
         {
             var cur = r.sharedMaterial;
-            if (cur == wanted) return;
+            if (cur == wanted) return false;
             if (cur != null && cur.name.EndsWith("_See", StringComparison.Ordinal))
             {
-                // Ghost of a suspended OcclusionFader: the fader still holds the original and fades it back once resumed.
+                // Ghost of the game's fader (switching from Default): the fader let go of it in RescanFader, this is a late arrival.
                 r.SetPropertyBlock(null);
                 r.sharedMaterial = wanted;
-                return;
+                return true;
             }
             if (cur != null && !_originals.ContainsKey(r) && !LookMaterials.IsLookMaterial(cur)) _originals[r] = cur;
+            if (decor) r.SetPropertyBlock(null);
             r.sharedMaterial = wanted;
+            return true;
         }
 
         void EnsureOutline(Renderer source, int id)
@@ -321,9 +328,9 @@ namespace CanapRena.LookTest
                 var cur = r.sharedMaterial;
                 if (cur != null && cur.name.EndsWith("_See", StringComparison.Ordinal)) continue;
                 r.sharedMaterial = pair.Value;
+                if (r.GetComponent<ArenaBlock>() != null) r.SetPropertyBlock(null); // drops a stale fade colour
             }
             _originals.Clear();
-            ResumeFaders(); // after the originals are back: a fader rescan captures the game's materials, never a look's
         }
 
         static void DestroyObject(GameObject go)

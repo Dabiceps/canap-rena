@@ -17,6 +17,7 @@ namespace CanapRena.Presentation
         /// <summary>Optional transparent material asset under Resources (created by the CanapRena menu), see GhostOf.</summary>
         public const string GhostTemplate = "GhostBlock";
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly int LookFadeId = Shader.PropertyToID("_LookFade"); // style-test shaders: dithered fade, no transparent twin
 
         sealed class Entry
         {
@@ -34,6 +35,7 @@ namespace CanapRena.Presentation
         readonly List<int> _selected = new List<int>();
         readonly Dictionary<Material, Material> _ghosts = new Dictionary<Material, Material>();
         readonly List<ArenaBlock> _scratch = new List<ArenaBlock>();
+        readonly Dictionary<Renderer, Entry> _previous = new Dictionary<Renderer, Entry>();
         /// <summary>The director's id to agent map (read each frame, never modified here).</summary>
         public Dictionary<int, PlayerAgent> Agents;
         bool[] _mark = new bool[0];
@@ -118,7 +120,11 @@ namespace CanapRena.Presentation
             // Same block count is not enough: a rebuilt arena (rematch, same map) has new blocks, the old ones are destroyed.
             if (all.Length == _cachedCount && !HasDestroyedEntry()) return;
             _cachedCount = all.Length;
-            ReleaseEntries();
+            // A block whose material is still the captured one keeps its entry and its alpha: the walls being faded
+            // do not blink opaque when a scan only finds new blocks.
+            _previous.Clear();
+            for (int i = 0; i < _entries.Count; i++)
+                if (_entries[i].Renderer != null) _previous[_entries[i].Renderer] = _entries[i];
             _entries.Clear();
             _bounds.Clear();
             for (int i = 0; i < all.Length; i++)
@@ -127,12 +133,23 @@ namespace CanapRena.Presentation
                 if (b.Kind != CellKind.Wall && b.Kind != CellKind.Cover) continue;
                 var r = b.GetComponent<Renderer>();
                 if (r == null || r.sharedMaterial == null) continue;
-                var orig = r.sharedMaterial;
-                var e = new Entry { Block = b, Renderer = r, Original = orig, Ghost = GhostOf(orig) };
-                e.Base = orig.HasProperty(BaseColorId) ? orig.GetColor(BaseColorId) : orig.color;
+                var cur = r.sharedMaterial;
+                if (_previous.TryGetValue(r, out var kept) && (cur == kept.Original || cur == kept.Ghost))
+                {
+                    _previous.Remove(r);
+                    kept.Block = b;
+                    _entries.Add(kept);
+                    _bounds.Add(r.bounds);
+                    continue;
+                }
+                var e = new Entry { Block = b, Renderer = r, Original = cur, Ghost = GhostOf(cur) };
+                e.Base = cur.HasProperty(BaseColorId) ? cur.GetColor(BaseColorId) : cur.color;
                 _entries.Add(e);
                 _bounds.Add(r.bounds);
             }
+            // Entries not kept: give back what this fader set, never a material someone else assigned since.
+            foreach (var kv in _previous) Release(kv.Value);
+            _previous.Clear();
         }
 
         bool HasDestroyedEntry()
@@ -145,13 +162,29 @@ namespace CanapRena.Presentation
         void ReleaseEntries()
         {
             // Blocks that survive go back to their own material; destroyed ones are skipped.
+            for (int i = 0; i < _entries.Count; i++) Release(_entries[i]);
+        }
+
+        static void Release(Entry e)
+        {
+            if (e.Renderer == null) return;
+            var cur = e.Renderer.sharedMaterial;
+            if (cur != e.Original && cur != e.Ghost) return; // swapped by someone else since (style test): not ours
+            e.Renderer.sharedMaterial = e.Original;
+            e.Renderer.SetPropertyBlock(null);
+            e.Alpha = 1f;
+        }
+
+        /// <summary>
+        /// Captures the block materials again (style test: the block materials were swapped). Transparent twins are
+        /// handed back first, so the caller sees the original materials; dithered look materials keep their fade.
+        /// </summary>
+        public void ForceRescan()
+        {
             for (int i = 0; i < _entries.Count; i++)
-            {
-                var e = _entries[i];
-                if (e.Renderer == null) continue;
-                e.Renderer.sharedMaterial = e.Original;
-                e.Renderer.SetPropertyBlock(null);
-            }
+                if (_entries[i].Ghost != _entries[i].Original) Release(_entries[i]);
+            _cachedCount = -1;
+            Rescan();
         }
 
         void OnDestroy()
@@ -163,6 +196,7 @@ namespace CanapRena.Presentation
 
         Material GhostOf(Material orig)
         {
+            if (orig.HasProperty(LookFadeId)) return orig; // fades by dithering _BaseColor.a itself: not cached, never destroyed here
             if (_ghosts.TryGetValue(orig, out var g) && g != null) return g;
             // The Resources template is a real material asset with the transparent keyword enabled: it keeps the URP
             // transparent shader variant in player builds (a keyword set only at runtime can be stripped).

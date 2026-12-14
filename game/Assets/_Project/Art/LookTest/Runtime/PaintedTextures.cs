@@ -24,12 +24,18 @@ namespace CanapRena.LookTest
         const int KitCount = 7;
         static Texture2D[] _painted = new Texture2D[KitCount];
         static Texture2D[] _flat = new Texture2D[KitCount];
+        static Texture2D[] _marks = new Texture2D[KitCount];
+        static Texture2D _world;
+        static Texture2D _noMarks;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
             _painted = new Texture2D[KitCount];
             _flat = new Texture2D[KitCount];
+            _marks = new Texture2D[KitCount];
+            _world = null;
+            _noMarks = null;
         }
 
         struct Style
@@ -49,7 +55,7 @@ namespace CanapRena.LookTest
 
         static Color Hex(uint rgb) => new Color32((byte)((rgb >> 16) & 0xFF), (byte)((rgb >> 8) & 0xFF), (byte)(rgb & 0xFF), 255);
 
-        // Palette section 3: floor #B9A58A, joints #6F6254 (never darker), wall #8A7D70 (pushed a bit more saturated), moss #6E7F5A, warm light #FFC77A.
+        // Palette section 3: floor #B9A58A, joints #6F6254 (never darker), wall #8A7D70 (warm stone: no green-blue), moss #6E7F5A, warm light #FFC77A.
         static Style StyleOf(Kit kit)
         {
             switch (kit)
@@ -57,7 +63,7 @@ namespace CanapRena.LookTest
                 case Kit.Floor:
                     return new Style { Base = Hex(0xB9A58A), Alt = Hex(0xC6B396), Joint = Hex(0x6F6254), Variation = 0.5f, StrokeAmp = 0.07f, Angle = 0.35f, Stretch = 5f, JointWidth = 0.012f, Moss = 0.25f, Seed = 1.7f };
                 case Kit.Wall:
-                    return new Style { Base = Hex(0x86725C), Alt = Hex(0x7A6A5A), Joint = Hex(0x54483E), Variation = 0.8f, StrokeAmp = 0.15f, Angle = 1.3f, Stretch = 4f, JointWidth = 0.016f, Moss = 1f, Seed = 4.2f };
+                    return new Style { Base = Hex(0x8A7D70), Alt = Hex(0x7E7165), Joint = Hex(0x54483E), Variation = 0.8f, StrokeAmp = 0.15f, Angle = 1.3f, Stretch = 4f, JointWidth = 0.016f, Moss = 0.4f, Seed = 4.2f };
                 case Kit.Cover:
                     return new Style { Base = Hex(0x8E7456), Alt = Hex(0x7B6249), Joint = Hex(0x4F3F30), Variation = 0.7f, StrokeAmp = 0.16f, Angle = 0.05f, Stretch = 7f, JointWidth = 0.02f, Moss = 0f, Seed = 7.9f };
                 case Kit.Destructible:
@@ -88,7 +94,10 @@ namespace CanapRena.LookTest
             {
                 Destroy(_painted[i]);
                 Destroy(_flat[i]);
+                Destroy(_marks[i]);
             }
+            Destroy(_world);
+            Destroy(_noMarks);
             ResetStatics();
         }
 
@@ -117,7 +126,7 @@ namespace CanapRena.LookTest
                 anisoLevel = 4,
             };
             tex.SetPixels32(px);
-            tex.Apply(true, false);
+            tex.Apply(true, true); // GPU only: no CPU copy kept
             return tex;
         }
 
@@ -213,6 +222,140 @@ namespace CanapRena.LookTest
             }
 
             return c;
+        }
+
+
+        // ---------- world paint (looks C) ----------
+
+        /// <summary>True for the kits that carry gameplay marks in block UV (cracks, warm rim, light rim).</summary>
+        public static bool HasMarks(Kit kit) => kit == Kit.Destructible || kit == Kit.Pillar || kit == Kit.Edge;
+
+        /// <summary>
+        /// Tileable noise texture for the world-projected paint (512, linear, repeat): R = brush strokes (long along u),
+        /// G = soft tint patches, B = blobs (moss, macro value), A = fine grain. Colours come from the material, not from here.
+        /// </summary>
+        public static Texture2D WorldPaint()
+        {
+            if (_world != null) return _world;
+            const int size = 512;
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float u = (x + 0.5f) / size;
+                float v = (y + 0.5f) / size;
+                float strokes = Step(0.35f, 0.65f, TNoise(u * 3f, v * 15f, 3, 15, 3));
+                float patches = TFbm(u, v, 3, 3, 3, 17);
+                float blobs = TFbm(u, v, 2, 2, 3, 41);
+                float grain = TNoise(u * 8f, v * 80f, 8, 80, 71);
+                px[y * size + x] = new Color(strokes, patches, blobs, grain);
+            }
+            _world = new Texture2D(size, size, TextureFormat.RGBA32, true, true) // linear: data, not colour
+            {
+                name = "LookTex_WorldPaint",
+                wrapMode = TextureWrapMode.Repeat,
+                filterMode = FilterMode.Bilinear,
+                anisoLevel = 8,
+            };
+            _world.SetPixels32(px);
+            _world.Apply(true, true); // GPU only: no CPU copy kept
+            return _world;
+        }
+
+        /// <summary>
+        /// Gameplay marks of a kit as a premultiplied RGBA overlay (cracks, warm rim, light rim), block UV, clamped.
+        /// Kits without marks get a shared transparent texture.
+        /// </summary>
+        public static Texture2D Marks(Kit kit)
+        {
+            if (!HasMarks(kit))
+            {
+                if (_noMarks == null)
+                {
+                    _noMarks = new Texture2D(4, 4, TextureFormat.RGBA32, false, false) { name = "LookTex_NoMarks", wrapMode = TextureWrapMode.Clamp };
+                    var clear = new Color32[16];
+                    _noMarks.SetPixels32(clear);
+                    _noMarks.Apply(false, true);
+                }
+                return _noMarks;
+            }
+            int k = (int)kit;
+            if (_marks[k] != null) return _marks[k];
+            const int size = 512;
+            var s = StyleOf(kit);
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float u = (x + 0.5f) / size;
+                float v = (y + 0.5f) / size;
+                float d = Mathf.Min(Mathf.Min(u, 1f - u), Mathf.Min(v, 1f - v));
+                float r = 0f, g = 0f, b = 0f, a = 0f; // premultiplied
+                if (s.Cracks)
+                {
+                    float ed = WorleyEdge(u * 3.2f + s.Seed, v * 3.2f + s.Seed * 0.5f);
+                    float part = ValueNoise(u * 5f + 7f, v * 5f + 3f + s.Seed);
+                    float crack = (1f - Step(0.02f, 0.06f, ed)) * Step(0.40f, 0.60f, part);
+                    Over(ref r, ref g, ref b, ref a, Hex(0x3B2D26), crack * 0.9f);
+                }
+                if (s.WarmRim) Over(ref r, ref g, ref b, ref a, Hex(0xFFC77A), (1f - Step(0.025f, 0.05f, d)) * 0.85f);
+                if (s.LightRim) Over(ref r, ref g, ref b, ref a, Hex(0xE6D5B0), 1f - Step(0.035f, 0.07f, d));
+                px[y * size + x] = new Color(r, g, b, a);
+            }
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, true, false)
+            {
+                name = "LookTex_Marks_" + kit,
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                anisoLevel = 4,
+            };
+            tex.SetPixels32(px);
+            tex.Apply(true, true); // GPU only: no CPU copy kept
+            _marks[k] = tex;
+            return tex;
+        }
+
+        // "Over" operator on premultiplied colour.
+        static void Over(ref float r, ref float g, ref float b, ref float a, Color top, float alpha)
+        {
+            r = top.r * alpha + r * (1f - alpha);
+            g = top.g * alpha + g * (1f - alpha);
+            b = top.b * alpha + b * (1f - alpha);
+            a = alpha + a * (1f - alpha);
+        }
+
+        static int Mod(int a, int n)
+        {
+            int r = a % n;
+            return r < 0 ? r + n : r;
+        }
+
+        // Value noise that wraps every px / py cells (tileable), seeded.
+        static float TNoise(float x, float y, int px, int py, int seed)
+        {
+            int xi = Mathf.FloorToInt(x), yi = Mathf.FloorToInt(y);
+            float tx = x - xi, ty = y - yi;
+            tx = tx * tx * (3f - 2f * tx);
+            ty = ty * ty * (3f - 2f * ty);
+            int x0 = Mod(xi, px) + seed, x1 = Mod(xi + 1, px) + seed;
+            int y0 = Mod(yi, py) + seed * 3, y1 = Mod(yi + 1, py) + seed * 3;
+            float a = Hash(x0, y0), b = Hash(x1, y0), c = Hash(x0, y1), d = Hash(x1, y1);
+            return Mathf.Lerp(Mathf.Lerp(a, b, tx), Mathf.Lerp(c, d, tx), ty);
+        }
+
+        // Tileable fBm: u, v in 0..1, base period px x py cells, each octave doubles the period.
+        static float TFbm(float u, float v, int px, int py, int octaves, int seed)
+        {
+            float sum = 0f, amp = 0.5f, norm = 0f;
+            for (int i = 0; i < octaves; i++)
+            {
+                sum += TNoise(u * px, v * py, px, py, seed + i * 13) * amp;
+                norm += amp;
+                px *= 2;
+                py *= 2;
+                amp *= 0.5f;
+            }
+            return sum / norm;
         }
 
         static Color Mul(Color a, Color b) => new Color(a.r * b.r, a.g * b.g, a.b * b.b, 1f);

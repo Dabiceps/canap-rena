@@ -151,3 +151,33 @@ Si on coupe : d'abord le volume post-process de A (garder celui de B seul), puis
 ### Coût et alternatives
 Un agent neuf (tech-artist Sonnet medium), environ 150 000 à 250 000 tokens (4 shaders, génération de textures, 3 scripts, 1 éditeur) ; une passe Unity du lead dev (compilation, scène, 2 captures, 2 suites de tests) ; zéro Opus. Durée estimée 20 à 25 min : au-dessus de 15 min, feu vert client requis.
 Alternative moins chère : un seul look nouveau (B, plus simple) comparé au rendu actuel, environ -80 000 ; mais le client veut A contre B. Autre piste : fixer d'abord le seul sol et les murs en A/B (pas de joueurs ni de post-process), environ -40 %, à garder en coupe si ça déborde.
+
+## Test de rendu hybride (suite du test A/B, retour client du 2026-12-14)
+
+Le client aime A (peint) et B (toon) : le peint est plus unique mais « pas fou » tel quel (la texture se répète bloc par bloc, on sent les cubes et les voxels) ; le toon est plus lisible à l'écran. Il veut tester les deux hybrides. Si le décor est peint, il doit être « un peu procédural » : on ne doit pas sentir que la texture suit les cubes.
+
+```
+Rôle : tech-artist. Modèle : sonnet. Effort : medium. Limite : 25 min (au-delà de 15 min : feu vert client à demander par le boss). Le dev ne lance jamais Unity. Ensuite : reviewer, puis lead dev (seul à lancer Unity).
+Objectif : ajouter C « décor peint continu + persos toon (contour) » et D « décor toon + persos peints » à la scène LookTest, et corriger deux défauts de la passe A/B.
+Lis (et rien d'autre) : coordination/INTEGRATION.md (ligne « Intégré par le lead dev » du test A/B) ; docs/art/BIBLE_DA.md §3 et §4 ; tout Art/LookTest/ (Runtime, Shaders, Editor) ; Presentation/Feel/OcclusionFader.cs. Grep avant Read.
+Livrable (sous game/Assets/_Project/Art/LookTest/, avec .meta) :
+ 1. Enum Look { Default, A, B, C, D } ; F4 = C, F5 = D (F1 A, F2 B, F3 Default inchangés) ; `-look A|B|C|D`. C = kits de décor de A (version continue ci-dessous) + joueurs de B (aplats + contour) ; D = kits de décor de B + joueurs de A.
+ 2. Peint continu pour le décor (nouveau shader LookA_PaintedWorld, ou option du shader A) : texture projetée en coordonnées monde (triplanaire par normale, ou planaire monde par face), jamais en UV de bloc, donc sans couture à 1 m. En plus : macro-variation de teinte et de valeur en bruit basse fréquence (échelle de plusieurs mètres) ; usure des arêtes, mousse et saleté selon la position monde et la normale (mousse sur les faces hautes, saleté en bas) ; joints de dalles seulement à une échelle indépendante de la grille de 1 m (ex. 1,37 m décalée et tournée), ou très atténués. Les textures du test A restent la source, régénérées si besoin, 512 max.
+ 3. Critère d'acceptation (le reviewer le juge sur capture) : on ne peut pas compter les blocs du sol à la texture seule. Bords de chute, murs et couverts restent lisibles (§4) : sol clair et calme, murs et couverts plus foncés et plus saturés, bord sombre + liseré clair, destructible = fissures + liseré chaud (les fissures peuvent rester en UV de bloc : c'est un signal de gameplay, pas du décor).
+ 4. Correction murs : pierre chaude selon la palette §3 (#8A7D70 de base, pas de vert-bleu), dans A, C et D.
+ 5. Correction OcclusionFader : garder le fader actif avec les looks (supprimer SuspendFaders/ResumeFaders) et que la transparence derrière les murs remarche, sans clignotement. Solution imposée par le moindre nombre de fichiers touchés : les shaders de décor des looks lisent `_BaseColor.a` en transparence tramée (clip par dither d'écran, sans pass transparent) ; le fader reçoit une seule retouche (GhostOf renvoie le matériau tel quel s'il porte la propriété `_LookFade`, plus une méthode publique `ForceRescan()` appelée par le LookSwitcher à chaque changement de look). Au plus 1 fichier existant modifié (OcclusionFader.cs, moins de 15 lignes) ; si une solution à 0 fichier existant tient en 2 lignes de plus côté LookTest, la préférer. Un test EditMode existant ne doit pas casser.
+ 6. Captures (menu « Capturer tous les looks » et `-look X -capture`) : docs/art/lookTest/A.png, B.png, C.png, D.png depuis la caméra de jeu, plus docs/art/lookTest/sol-gros-plan.png (sol de A ou C en gros plan, pour juger la répétition).
+Contraintes :
+ - Default reste strictement le comportement actuel ; mêmes règles qu'au test A/B (palette §3, couleurs joueurs lues dans PlayerPalette, décor jamais rouge, pas d'AO ni de profondeur de champ, aucune lumière dynamique ajoutée).
+ - Tests : EditMode 439 et PlayMode 4 verts ; pas de dépendance ajoutée aux asmdef existants.
+ - Budget 60 i/s à 4 joueurs : le triplanaire coûte 3 échantillons de texture par texture (9 si on projette 3 kits en une passe) : en limiter le nombre (une texture atlas ou 2 échantillons de bruit réutilisés pour macro et mousse), le noter dans le rapport avec le total d'échantillons par pixel ; à défaut, planaire monde par face dominante (1 échantillon, coupure douce).
+Hors périmètre : modèles, VFX, UI, sons, Shader Graph, ArenaBuilder / PresentationDirector / LaunchOptions, refactor.
+Arrêt : fichiers livrés avec .meta, code relu pour la compilation, rapport (10 lignes) : fichiers, risques de shader, nombre d'échantillons par pixel, commandes du lead dev.
+Si on coupe : d'abord le gros plan et le menu de capture (capture par le lead dev), puis les joints de dalles, puis l'usure de saleté. Jamais : F4/F5/-look, la projection monde, la correction des murs, le fader sans clignotement, la lisibilité §4.
+```
+
+### Après le tech-artist
+Reviewer (une passe, lecture de code seule), puis lead dev : compilation, scène, F1 à F5 sans erreur console, 4 captures + gros plan, i/s à 4 joueurs, murs qui deviennent transparents derrière un joueur sans clignoter en A, B, C et D, EditMode 439 et PlayMode 4. Le boss montre les captures au client (« test de style, pas le rendu final ») et note son choix dans `DECISIONS.md`.
+
+### Coût
+1 agent neuf tech-artist Sonnet medium, environ 150 000 à 250 000 tokens, zéro Opus ; reviewer et passe Unity du lead dev comme au test A/B. Durée 20 à 25 min : feu vert client requis au-delà de 15 min. Alternative moins chère : ne livrer que C (le client penche pour un décor peint lisible) puis D plus tard, environ -30 %.

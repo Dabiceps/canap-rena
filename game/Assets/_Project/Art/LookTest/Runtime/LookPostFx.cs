@@ -38,8 +38,9 @@ namespace CanapRena.LookTest
             }
 
             EnsureVolumes();
-            _volumeA.gameObject.SetActive(look == Look.A);
-            _volumeB.gameObject.SetActive(look == Look.B);
+            // C (painted decor) takes the soft volume of A, D (toon decor) the crisp volume of B.
+            _volumeA.gameObject.SetActive(look == Look.A || look == Look.C);
+            _volumeB.gameObject.SetActive(look == Look.B || look == Look.D);
             EnableCameras();
         }
 

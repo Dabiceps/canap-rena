@@ -9,6 +9,8 @@ Shader "CanapRena/LookTest/A Painted"
         _ShadowTint ("Cold shadow tint", Color) = (0.62, 0.58, 0.80, 1)
         _CelCenter ("Cel centre", Range(0, 1)) = 0.42
         _CelSoft ("Cel softness", Range(0.01, 0.5)) = 0.22
+        _SideTint ("Side faces tint (linear multiplier)", Vector) = (0.70, 0.72, 0.86, 1)
+        [HideInInspector] _LookFade ("Marker read by OcclusionFader (dithered fade)", Float) = 1
         _SideDarken ("Side faces darken", Range(0, 1)) = 0.3
         _RimColor ("Rim light colour", Color) = (1, 0.78, 0.48, 1)
         _RimPower ("Rim power", Range(0.5, 8)) = 3
@@ -26,6 +28,8 @@ Shader "CanapRena/LookTest/A Painted"
             float4 _BaseMap_ST;
             half4 _BaseColor;
             half4 _ShadowTint;
+            half4 _SideTint;
+            half _LookFade;
             half4 _RimColor;
             half _CelCenter;
             half _CelSoft;
@@ -36,6 +40,16 @@ Shader "CanapRena/LookTest/A Painted"
 
         TEXTURE2D(_BaseMap);
         SAMPLER(sampler_BaseMap);
+
+        // Dithered transparency (no transparent pass): OcclusionFader writes the fade into _BaseColor.a.
+        void LookFadeClip(float2 pixel, half alpha)
+        {
+            if (alpha < 0.999h)
+            {
+                float ign = frac(52.9829189 * frac(dot(floor(pixel), float2(0.06711056, 0.00583715))));
+                clip(alpha - ign);
+            }
+        }
         ENDHLSL
 
         Pass
@@ -88,6 +102,7 @@ Shader "CanapRena/LookTest/A Painted"
             half4 frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
+                LookFadeClip(input.positionCS.xy, _BaseColor.a);
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                 half3 albedo = tex.rgb * _BaseColor.rgb;
 
@@ -96,7 +111,7 @@ Shader "CanapRena/LookTest/A Painted"
 
                 // Side faces (walls of the blocks) a bit darker and colder than tops: keeps the floor readable from the iso camera.
                 half side = 1.0h - saturate(abs(N.y));
-                albedo *= lerp(half3(1, 1, 1), half3(0.70h, 0.72h, 0.86h), _SideDarken * side);
+                albedo *= lerp(half3(1, 1, 1), _SideTint.rgb, _SideDarken * side);
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
@@ -211,6 +226,7 @@ Shader "CanapRena/LookTest/A Painted"
 
             half DepthFrag(Varyings input) : SV_Target
             {
+                LookFadeClip(input.positionCS.xy, _BaseColor.a);
                 return input.positionCS.z;
             }
             ENDHLSL

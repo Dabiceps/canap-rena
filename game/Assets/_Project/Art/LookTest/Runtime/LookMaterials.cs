@@ -3,16 +3,21 @@ using UnityEngine;
 
 namespace CanapRena.LookTest
 {
-    /// <summary>Runtime materials of the two looks: one per decor kit, one per player colour, one outline per player. Created once, shared.</summary>
+    /// <summary>
+    /// Runtime materials of the looks: one per decor kit, one per player colour, one outline per player. Created once, shared.
+    /// Decor: A = per-block painted, B and D = flat toon, C = painted in world space (continuous). Players: A and D = painted, B and C = toon + outline.
+    /// </summary>
     public static class LookMaterials
     {
         public const string ShaderA = "CanapRena/LookTest/A Painted";
         public const string ShaderB = "CanapRena/LookTest/B Toon";
+        public const string ShaderWorld = "CanapRena/LookTest/A Painted World";
         public const string ShaderOutline = "CanapRena/LookTest/B Outline";
         public const string NamePrefix = "Look";
         // One material per shader under LookTest/Resources: it pulls the shader into player builds (Shader.Find alone does not).
         const string HolderA = "LookTestShader_A";
         const string HolderB = "LookTestShader_B";
+        const string HolderWorld = "LookTestShader_World";
         const string HolderOutline = "LookTestShader_Outline";
 
         /// <summary>Colour codes of the game kept under the looks (bouncing wall teal, ice slab pale blue), as a multiplier of the kit texture.</summary>
@@ -20,18 +25,19 @@ namespace CanapRena.LookTest
         const int TintCount = 2;
 
         const int KitCount = 7;
-        static Material[] _blocks = new Material[3 * KitCount];
-        static Material[] _players = new Material[3 * 4];
+        const int LookCount = 5; // Default, A, B, C, D
+        static Material[] _blocks = new Material[LookCount * KitCount];
+        static Material[] _players = new Material[LookCount * 4];
         static Material[] _outlines = new Material[4];
-        static Material[] _tinted = new Material[3 * TintCount];
+        static Material[] _tinted = new Material[LookCount * TintCount];
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
-            _blocks = new Material[3 * KitCount];
-            _players = new Material[3 * 4];
+            _blocks = new Material[LookCount * KitCount];
+            _players = new Material[LookCount * 4];
             _outlines = new Material[4];
-            _tinted = new Material[3 * TintCount];
+            _tinted = new Material[LookCount * TintCount];
         }
 
         public static bool IsLookMaterial(Material m) => m != null && m.name.StartsWith(NamePrefix, System.StringComparison.Ordinal);
@@ -39,21 +45,36 @@ namespace CanapRena.LookTest
         /// <summary>True when the shaders of this look are found (they are compiled in the project).</summary>
         public static bool Ready(Look look)
         {
-            if (look == Look.Default) return true;
-            if (FindShader(look == Look.A ? ShaderA : ShaderB) == null) return false;
-            return look != Look.B || FindShader(ShaderOutline) != null;
+            switch (look)
+            {
+                case Look.Default: return true;
+                case Look.A: return FindShader(ShaderA) != null;
+                case Look.B: return FindShader(ShaderB) != null && FindShader(ShaderOutline) != null;
+                case Look.C: return FindShader(ShaderWorld) != null && FindShader(ShaderB) != null && FindShader(ShaderOutline) != null;
+                default: return FindShader(ShaderB) != null && FindShader(ShaderA) != null; // D
+            }
         }
+
+        /// <summary>Characters get the toon outline in B and C (toon characters).</summary>
+        public static bool HasOutline(Look look) => look == Look.B || look == Look.C;
+
+        // Decor style of a look: A painted per block, C painted in world space, B and D flat toon.
+        static bool DecorToon(Look look) => look == Look.B || look == Look.D;
+        // Character style of a look: A and D painted, B and C toon.
+        static bool PlayerToon(Look look) => look == Look.B || look == Look.C;
 
         public static Material Block(Look look, Kit kit)
         {
             int i = (int)look * KitCount + (int)kit;
             if (_blocks[i] != null) return _blocks[i];
-            bool a = look == Look.A;
+            if (look == Look.C) { _blocks[i] = WorldBlock(look, kit); return _blocks[i]; }
+            bool a = !DecorToon(look);
             var m = Create(a ? ShaderA : ShaderB, NamePrefix + look + "_" + kit);
             m.SetTexture("_BaseMap", PaintedTextures.Get(kit, a));
             m.SetColor("_BaseColor", Color.white);
             m.SetFloat("_SideDarken", a ? 0.30f : 0.35f);
             m.SetFloat("_RimStrength", 0f); // no rim light on the decor
+            if (kit == Kit.Wall || kit == Kit.Cover) m.SetVector("_SideTint", WarmSideTint);
             if (!a)
             {
                 // Stylised specular: a small hard highlight on stone / wood, none on the floor (calm, readable).
@@ -70,8 +91,10 @@ namespace CanapRena.LookTest
             int i = (int)look * TintCount + (int)tint;
             if (_tinted[i] != null) return _tinted[i];
             var m = new Material(Block(look, kit)) { name = NamePrefix + look + "_" + kit + "_" + tint, enableInstancing = true };
-            // Ratio game colour / look kit colour (gamma): WallBounce #3F7F86 over wall #8A7D70, IceSlab #A8D4E0 over floor #B9A58A.
-            m.SetColor("_BaseColor", tint == Tint.Bounce ? new Color(0.46f, 1.02f, 1.20f, 1f) : new Color(0.91f, 1.29f, 1.62f, 1f));
+            // Bouncing wall: warm stone with a faint cool shift (client: walls in warm stone, never green-blue; the game teal #3F7F86
+            // turned every arena wall teal). Ice slab: ratio game colour / floor kit colour (gamma), IceSlab #A8D4E0 over floor #B9A58A.
+            var kitBase = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : Color.white; // keeps the C wall multiplier
+            m.SetColor("_BaseColor", kitBase * (tint == Tint.Bounce ? new Color(0.94f, 0.97f, 1.00f, 1f) : new Color(0.91f, 1.29f, 1.62f, 1f)));
             _tinted[i] = m;
             return m;
         }
@@ -81,7 +104,7 @@ namespace CanapRena.LookTest
             int id = ((playerId % 4) + 4) % 4;
             int i = (int)look * 4 + id;
             if (_players[i] != null) return _players[i];
-            bool a = look == Look.A;
+            bool a = !PlayerToon(look);
             var m = Create(a ? ShaderA : ShaderB, NamePrefix + look + "_Player" + id);
             m.SetTexture("_BaseMap", PaintedTextures.Get(Kit.Player, a));
             m.SetColor("_BaseColor", PlayerPalette.Get(id)); // read from the palette, never copied
@@ -92,6 +115,65 @@ namespace CanapRena.LookTest
             _players[i] = m;
             return m;
         }
+
+        static readonly Vector4 WarmSideTint = new Vector4(0.76f, 0.72f, 0.74f, 1f); // side faces of stone: no blue shift
+
+        /// <summary>Decor material of look C: world-space painted shader, one per kit, parameters per kit.</summary>
+        static Material WorldBlock(Look look, Kit kit)
+        {
+            var m = Create(ShaderWorld, NamePrefix + look + "_" + kit);
+            m.SetTexture("_PaintMap", PaintedTextures.WorldPaint());
+            m.SetTexture("_MarksMap", PaintedTextures.Marks(kit));
+            m.SetFloat("_UseMarks", PaintedTextures.HasMarks(kit) ? 1f : 0f);
+            m.SetColor("_BaseColor", Color.white);
+            m.SetFloat("_SideDarken", 0.30f);
+            m.SetFloat("_GroundY", 0f); // floor top is y = 0 in ArenaBuilder
+            m.SetColor("_MossColor", new Color32(0x6E, 0x7F, 0x5A, 0xFF));
+            m.SetColor("_DirtColor", new Color32(0x4A, 0x3F, 0x36, 0xFF));
+            m.SetColor("_JointColor", new Color32(0x6F, 0x62, 0x54, 0xFF));
+            switch (kit)
+            {
+                case Kit.Floor: // clear and calm: timid moss, joints very attenuated
+                    SetKit(m, 0xB9A58A, 0xC6B396, 0.07f, 0.12f, 0.15f, 0.30f, 0f, 0f); // lead dev pass: joints 0.30 -> 0.15, macro 0.07 -> 0.12
+                    break;
+                case Kit.Wall: // warm stone #8A7D70, darker and a touch more saturated than the floor
+                    SetKit(m, 0x8A7D70, 0x7E7165, 0.14f, 0.10f, 0.40f, 0.40f, 0.55f, 0.5f);
+                    m.SetColor("_BaseColor", new Color(1.04f, 0.99f, 0.92f, 1f));
+                    m.SetColor("_JointColor", new Color32(0x54, 0x48, 0x3E, 0xFF));
+                    m.SetVector("_SideTint", WarmSideTint);
+                    break;
+                case Kit.Cover:
+                    SetKit(m, 0x8E7456, 0x7B6249, 0.15f, 0.10f, 0.45f, 0f, 0.5f, 0.5f);
+                    m.SetColor("_JointColor", new Color32(0x4F, 0x3F, 0x30, 0xFF));
+                    m.SetVector("_SideTint", WarmSideTint);
+                    break;
+                case Kit.Destructible: // cracks + warm rim from the marks map
+                    SetKit(m, 0xA88F66, 0x95794F, 0.12f, 0.08f, 0f, 0f, 0.3f, 0.3f);
+                    break;
+                case Kit.Pillar:
+                    SetKit(m, 0x857F84, 0x716C77, 0.12f, 0.08f, 0f, 0f, 0.2f, 0.3f);
+                    break;
+                default: // Edge: dark base (floor joint colour, never darker) + light rim from the marks map
+                    SetKit(m, 0x6F6254, 0x7C6E5E, 0.07f, 0.05f, 0f, 0f, 0.2f, 0f);
+                    break;
+            }
+            return m;
+        }
+
+        // colour, alternate, stroke amplitude, macro value, joint strength, moss, dirt, edge wear
+        static void SetKit(Material m, uint rgb, uint alt, float stroke, float macroValue, float joint, float moss, float dirt, float wear)
+        {
+            m.SetColor("_KitColor", Hex(rgb));
+            m.SetColor("_KitAlt", Hex(alt));
+            m.SetFloat("_StrokeAmp", stroke);
+            m.SetFloat("_MacroValue", macroValue);
+            m.SetFloat("_JointStrength", joint);
+            m.SetFloat("_Moss", moss);
+            m.SetFloat("_Dirt", dirt);
+            m.SetFloat("_EdgeWear", wear);
+        }
+
+        static Color Hex(uint rgb) => new Color32((byte)((rgb >> 16) & 0xFF), (byte)((rgb >> 8) & 0xFF), (byte)(rgb & 0xFF), 255);
 
         /// <summary>Dark outline tinted by the player colour and the cold shadow colour #2B2A3A (never pure black).</summary>
         public static Material Outline(int playerId)
@@ -117,7 +199,7 @@ namespace CanapRena.LookTest
 
         static Shader FindShader(string shaderName)
         {
-            string holder = shaderName == ShaderA ? HolderA : shaderName == ShaderB ? HolderB : HolderOutline;
+            string holder = shaderName == ShaderA ? HolderA : shaderName == ShaderB ? HolderB : shaderName == ShaderWorld ? HolderWorld : HolderOutline;
             var mat = Resources.Load<Material>(holder);
             if (mat != null && mat.shader != null && mat.shader.isSupported) return mat.shader;
             return Shader.Find(shaderName); // editor fallback

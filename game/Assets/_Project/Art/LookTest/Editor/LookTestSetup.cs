@@ -10,7 +10,7 @@ using UnityEngine.Rendering;
 namespace CanapRena.EditorTools
 {
     // Builds the LookTest scene (arena of L'Îlot, 4 still placeholder players, game camera, warm key + cold fill)
-    // and captures the game camera under look A and look B. Style test, not final rendering.
+    // and captures the game camera under the looks A, B, C, D plus a floor close-up (look C). Style test, not final rendering.
     // Never run by the dev: the lead dev runs it.
     //   Unity -batchmode -projectPath game -executeMethod CanapRena.EditorTools.LookTestSetup.CreateAndCapture -quit -logFile -
     // (no -nographics: the capture renders with the GPU)
@@ -93,8 +93,8 @@ namespace CanapRena.EditorTools
             Debug.Log("[LookTestSetup] saved " + ScenePath);
         }
 
-        [MenuItem("Canap'Rena/Look Test/Capturer A et B")]
-        public static void CaptureAB()
+        [MenuItem("Canap'Rena/Look Test/Capturer tous les looks")]
+        public static void CaptureAll()
         {
             if (EditorApplication.isPlaying) { Debug.LogError("[LookTestSetup] leave Play mode first."); return; }
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null) CreateScene();
@@ -110,7 +110,7 @@ namespace CanapRena.EditorTools
             var sw = go.AddComponent<LookSwitcher>();
             try
             {
-                foreach (var look in new[] { Look.A, Look.B })
+                foreach (var look in CaptureLooks)
                 {
                     sw.SetLook(look);
                     sw.ApplyNow();
@@ -118,6 +118,15 @@ namespace CanapRena.EditorTools
                     Capture(cam, file, CaptureWidth, CaptureHeight);
                     Debug.Log("[LookTestSetup] wrote " + file);
                 }
+
+                // Floor close-up (look C): to judge the repetition and the block seams.
+                sw.SetLook(Look.C);
+                sw.ApplyNow();
+                var pose = CloseUp(cam);
+                string closeFile = Path.Combine(folder, CloseUpFile);
+                Capture(cam, closeFile, CaptureWidth, CaptureHeight);
+                pose.Restore(cam);
+                Debug.Log("[LookTestSetup] wrote " + closeFile);
             }
             finally
             {
@@ -134,7 +143,30 @@ namespace CanapRena.EditorTools
         public static void CreateAndCapture()
         {
             CreateScene();
-            CaptureAB();
+            CaptureAll();
+        }
+
+        internal static readonly Look[] CaptureLooks = { Look.A, Look.B, Look.C, Look.D };
+        internal const string CloseUpFile = "sol-gros-plan.png";
+
+        internal struct CameraPose
+        {
+            public Vector3 Position;
+            public float Fov;
+            public void Restore(Camera cam) { cam.transform.position = Position; cam.fieldOfView = Fov; }
+        }
+
+        /// <summary>Moves the camera closer along its own axis, aimed at the same ground point (y = 0), narrower fov. Returns the pose to restore.</summary>
+        internal static CameraPose CloseUp(Camera cam)
+        {
+            var pose = new CameraPose { Position = cam.transform.position, Fov = cam.fieldOfView };
+            var fwd = cam.transform.forward;
+            var p = cam.transform.position;
+            float t = Mathf.Abs(fwd.y) > 0.01f ? -p.y / fwd.y : CameraDistance;
+            var focus = p + fwd * t;
+            cam.transform.position = focus - fwd * 9f;
+            cam.fieldOfView = 36f;
+            return pose;
         }
 
         internal static string CaptureFolder()

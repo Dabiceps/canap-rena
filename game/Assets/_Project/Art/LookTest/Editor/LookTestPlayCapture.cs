@@ -7,8 +7,8 @@ using UnityEngine;
 
 namespace CanapRena.EditorTools
 {
-    // Captures A and B in Play mode (the URP volumes, hence the post-process, are not applied to an edit-mode camera render)
-    // and measures the frame rate of Default, A and B in the LookTest scene (editor, 4 still placeholders: an indication only).
+    // Captures A, B, C, D and the floor close-up in Play mode (the URP volumes, hence the post-process, are not applied to an edit-mode camera render)
+    // and measures the frame rate of Default, A, B, C and D in the LookTest scene (editor, 4 still placeholders: an indication only).
     // Needs a window (no -batchmode): the editor quits by itself once done.
     //   Unity -projectPath game -executeMethod CanapRena.EditorTools.LookTestPlayCapture.CreateAndCapture
     [InitializeOnLoad]
@@ -22,6 +22,7 @@ namespace CanapRena.EditorTools
         const int Height = 1080;
 
         static int _step;
+        static LookTestSetup.CameraPose _pose;
         static int _lastFrame = -1;
         static int _counted;
         static int _waited;
@@ -33,7 +34,7 @@ namespace CanapRena.EditorTools
             if (SessionState.GetBool(StateKey, false)) EditorApplication.update += Tick;
         }
 
-        [MenuItem("Canap'Rena/Look Test/Capturer A et B en jeu (avec post-process)")]
+        [MenuItem("Canap'Rena/Look Test/Capturer tous les looks en jeu (avec post-process)")]
         public static void Capture() => Begin(false);
 
         /// <summary>Command line entry: creates the scene, captures in Play mode, measures, quits the editor.</summary>
@@ -62,25 +63,30 @@ namespace CanapRena.EditorTools
             _lastFrame = Time.frameCount;
             var sw = LookSwitcher.Instance;
 
-            switch (_step)
+            if (_step == 0) // Default
             {
-                case 0: // Default
-                    QualitySettings.vSyncCount = 0;
-                    Application.targetFrameRate = -1;
-                    if (Wait() && Measure()) Next("Default");
-                    break;
-                case 1:
-                    if (sw.Current != Look.A) { sw.SetLook(Look.A); _waited = 0; }
-                    if (Wait() && Measure()) { Shoot(Look.A); Next("A"); }
-                    break;
-                case 2:
-                    if (sw.Current != Look.B) { sw.SetLook(Look.B); _waited = 0; }
-                    if (Wait() && Measure()) { Shoot(Look.B); Next("B"); }
-                    break;
-                default:
-                    Finish();
-                    break;
+                QualitySettings.vSyncCount = 0;
+                Application.targetFrameRate = -1;
+                if (Wait() && Measure()) Next("Default");
             }
+            else if (_step <= LookTestSetup.CaptureLooks.Length) // A, B, C, D
+            {
+                var look = LookTestSetup.CaptureLooks[_step - 1];
+                if (sw.Current != look) { sw.SetLook(look); _waited = 0; }
+                if (Wait() && Measure()) { Shoot(look + ".png"); Next(look.ToString()); }
+            }
+            else if (_step == LookTestSetup.CaptureLooks.Length + 1) // floor close-up under C
+            {
+                var cam = Camera.main;
+                if (cam != null && sw.Current != Look.C) { sw.SetLook(Look.C); _waited = 0; _pose = LookTestSetup.CloseUp(cam); }
+                if (Wait())
+                {
+                    Shoot(LookTestSetup.CloseUpFile);
+                    if (cam != null) _pose.Restore(cam);
+                    _step++;
+                }
+            }
+            else Finish();
         }
 
         static bool Wait() => ++_waited > WarmFrames;
@@ -101,11 +107,11 @@ namespace CanapRena.EditorTools
             _step++;
         }
 
-        static void Shoot(Look look)
+        static void Shoot(string fileName)
         {
             var cam = Camera.main;
             if (cam == null) { Debug.LogError("[LookTestPlayCapture] no main camera"); return; }
-            string file = Path.Combine(LookTestSetup.CaptureFolder(), look + ".png");
+            string file = Path.Combine(LookTestSetup.CaptureFolder(), fileName);
             LookTestSetup.Capture(cam, file, Width, Height);
             Debug.Log("[LookTestPlayCapture] wrote " + file);
         }
