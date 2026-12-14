@@ -4,6 +4,9 @@
 // (walls and covers only), slab joints on a 1.37 m grid that is rotated and offset (independent of the 1 m block grid).
 // Gameplay marks (cracks, warm rim of destructibles, light rim of fall edges) stay in block UV on purpose (_MarksMap).
 // Texture samples per pixel: paint 1 (3 on ramps) + macro 1 + marks 1 (destructible / pillar / fall edge only) = 2 typical, 3 max on blocks, 5 on a marked ramp.
+// Light pass (look C): _EdgeGlow = light rim on the block-UV edges (ramps, fall edges), added AFTER the lighting so it stays
+// visible in shadow (no key light dependency); _BounceMark = pale cool chevrons + pale cool top on bouncing walls. Pure
+// arithmetic (0 extra texture sample), both 0 (off) by default: every other material renders as before.
 // Test de style (docs/art/BIBLE_DA.md section 7), not a final shader. URP forward, SRP Batcher compatible.
 Shader "CanapRena/LookTest/A Painted World"
 {
@@ -42,6 +45,12 @@ Shader "CanapRena/LookTest/A Painted World"
         _GroundY ("Ground level (m)", Float) = 0
         _EdgeWear ("Edge wear (block UV, patchy)", Range(0, 1)) = 0
         _UseMarks ("Use the gameplay marks map", Range(0, 1)) = 0
+        _EdgeGlow ("Light rim on block-UV edges (independent of the key light)", Range(0, 1)) = 0
+        _EdgeWidth ("Light rim width (block UV)", Range(0.01, 0.2)) = 0.07
+        _EdgeColor ("Light rim colour", Color) = (0.96, 0.90, 0.76, 1)
+        _EdgeTopOnly ("Light rim on top faces only (1) or every face (0)", Range(0, 1)) = 0
+        _BounceMark ("Bouncing wall sign (chevrons)", Range(0, 1)) = 0
+        _BounceColor ("Bouncing wall sign colour", Color) = (0.74, 0.78, 0.86, 1)
     }
 
     SubShader
@@ -83,6 +92,12 @@ Shader "CanapRena/LookTest/A Painted World"
             float _GroundY;
             half _EdgeWear;
             half _UseMarks;
+            half _EdgeGlow;
+            half _EdgeWidth;
+            half4 _EdgeColor;
+            half _EdgeTopOnly;
+            half _BounceMark;
+            half4 _BounceColor;
         CBUFFER_END
 
         TEXTURE2D(_PaintMap);
@@ -253,6 +268,17 @@ Shader "CanapRena/LookTest/A Painted World"
                 half side = 1.0h - saturate(abs(N.y));
                 albedo *= lerp(half3(1, 1, 1), _SideTint.rgb, _SideDarken * side);
 
+                // Bouncing walls: pale cool stone on top, discreet chevrons on the sides (world space, continuous over the wall).
+                if (_BounceMark > 0.001h)
+                {
+                    float hs2 = (w.x > w.z) ? P.z : P.x;
+                    float tc = P.y * 2.2 + abs(frac(hs2 + 0.5) - 0.5) * 1.6;
+                    half ft = (half)frac(tc);
+                    half chev = smoothstep(0.28h, 0.34h, ft) * (1.0h - smoothstep(0.60h, 0.66h, ft));
+                    half bm = saturate(chev * (1.0h - (half)w.y) * 0.8h + (half)w.y * 0.5h) * _BounceMark;
+                    albedo = lerp(albedo, _BounceColor.rgb, bm);
+                }
+
                 // Gameplay marks in block UV (cracks, warm rim, light rim): a signal, not decor.
                 if (_UseMarks > 0.5h)
                 {
@@ -268,7 +294,19 @@ Shader "CanapRena/LookTest/A Painted World"
 
                 half3 ambient = SampleSH(N);
                 half3 light = lerp(_ShadowTint.rgb, mainLight.color, ramp) + ambient * 0.3h;
-                return half4(albedo * light, 1.0h);
+                half3 col = albedo * light;
+
+                // Light rim on the block-UV edges (ramps, fall edges): added after the lighting, so shadow does not hide it.
+                if (_EdgeGlow > 0.001h)
+                {
+                    half dE = min(min(input.uv.x, 1.0h - input.uv.x), min(input.uv.y, 1.0h - input.uv.y));
+                    half wobE = (paint.a - 0.5h) * 0.02h;
+                    half rimM = 1.0h - smoothstep(_EdgeWidth * 0.55h, _EdgeWidth, dE + wobE);
+                    half topM = smoothstep(0.45h, 0.65h, N.y);
+                    rimM *= lerp(1.0h, topM, _EdgeTopOnly);
+                    col = lerp(col, _EdgeColor.rgb, saturate(rimM * _EdgeGlow));
+                }
+                return half4(col, 1.0h);
             }
             ENDHLSL
         }

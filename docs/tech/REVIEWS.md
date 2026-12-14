@@ -336,3 +336,36 @@ Aucun.
 - Mineur 1 (battement au rebalayage) : corrigé dans `OcclusionFader.Rescan` (entrée et alpha gardés si le matériau n'a pas changé). Bug plus grave trouvé au passage, non relevé à la relecture : `ReleaseEntries` remettait sans condition le matériau capturé, donc le second `ForceRescan` de `SetLook` rendait aux murs le matériau d'avant le changement de look ; `Release` ne touche plus qu'un matériau posé par le fader. Vérifié en Play (sonde) : 0 remontée d'alpha hors changement de look, alpha gardé par un `ForceRescan` en plein fondu.
 - Mineur 3 (`clip` avant les dérivées) : `LookFadeClip` déplacé après les `ddx/ddy`. Mineur 4 (`V` inutilisé) : retiré. Mineur 5 : `Apply(true, true)` sur les 3 textures générées (les mips restent générés ; `Apply(false, true)` les aurait laissés vides). Marks en sRGB : non traité.
 - Non traités (passe jetable) : 2 (`LookFadeClip` en triple), 6, 7, 8, 9.
+
+
+## Passe lumière du look C (2026-12-15)
+
+Diff relu : `LookA_PaintedWorld.shader`, `LookMaterials.cs`, `LookSwitcher.cs` (sous `Art/LookTest/`). Lecture seule, Unity non lancé.
+
+Vérifié sans défaut : HLSL (noms `col`, `dE`, `bm`, `hs2`... sans collision, `w`/`P`/`N`/`paint` définis avant usage, casts `half` corrects) ; CBUFFER déclaré une seule fois dans le `HLSLINCLUDE` commun, donc identique dans ForwardLit, ShadowCaster et DepthOnly (SRP Batcher OK) ; nouvelles propriétés présentes dans `Properties` et le CBUFFER, valeurs par défaut à 0 (rendu inchangé) ; `ShaderWorld` n'est utilisé que par C ; asmdef LookTest référence déjà `Unity.RenderPipelines.Universal.Runtime` (`GetUniversalAdditionalLightData` et `usePipelineSettings` existent en URP 17.3) ; restauration de la lumière correcte au passage C vers A/B/D/Default (rotation, biais, `usePipelineSettings`) et dans `OnDestroy` ; aucune installation hors scène LookTest ou `-look` (jeu et tests inchangés) ; `_ramps` libéré dans `Free` et réinitialisé dans `ResetStatics`. Échantillons : aucun ajouté.
+
+### Bloquant
+
+Aucun.
+
+### Important
+
+1. `LookSwitcher.cs:199` : `if (_keySaved) return;` ignore le cas où la lumière sauvegardée a été détruite (le switcher est `DontDestroyOnLoad`, `:121`). Après un changement de scène en look C, `_keyLight` est null mais `_keySaved` reste vrai : la nouvelle lumière n'est jamais réorientée et le look C garde la lumière du jeu, sans erreur. Correctif : `if (_keySaved && _keyLight != null) return;` et, si `_keySaved && _keyLight == null`, remettre `_keySaved = false` avant de rechercher. Idéalement refaire `ApplyKeyLight(_look == Look.C)` à la fin de `Sweep` quand la lumière est null.
+
+### Mineur
+
+1. `LookSwitcher.cs:61-62` : `KeyShadowBias = 0.9` et `KeyShadowNormalBias = 1.6` sont proches des maxima du curseur (2 et 3) : risque de décollement de l'ombre (peter-panning) au pied des murs d'1 m et sur les rampes de 0,1 m. À juger sur la capture ; baisser à 0,5 / 1,0 si l'ombre flotte.
+2. `LookMaterials.cs:Ramp` + shader `:302` : le liseré est en UV de bloc, et le cube de la rampe fait 1 m x 1,41 m : le liseré est environ 40 % plus épais dans le sens de la pente que dans la largeur (`_EdgeWidth` 0,09). Correctif si visible : réduire `EdgeWidthRamp` à 0,07, ou calculer la distance au bord en mètres avec `unity_ObjectToWorld` (hors périmètre).
+3. `LookMaterials.cs:Ramp` : `_EdgeTopOnly = 0` place aussi le liseré sur les 4 flancs de 0,1 m ; le flanc est presque entièrement teinté (0,1 m de haut pour 0,09 de largeur en UV), à vérifier sur le gros plan de la rampe.
+4. `LookSwitcher.cs:56-58` : le commentaire garantit « au moins une face visible neutre ou éclairée », mais pour une caméra en -x/+z la face -x est à 0,22 (donc entièrement en teinte d'ombre avec `_CelCenter` 0,42) et la face +z à 0,43 (mi-ombre). Vrai seulement pour la face +z ; le liseré couvre le besoin. Corriger le commentaire.
+5. Tests : aucun test de logique ajouté pour `TryParseLook` ni pour la restauration de la lumière (`ApplyKeyLight(true)` puis `(false)` doit rendre rotation et biais identiques) ; un test EditMode avec une `Light` temporaire suffirait, à faire si C est retenu.
+
+À prévenir : tech-artist (important 1, mineurs 1 à 5) ; lead dev : compiler le shader, puis captures C et gros plan rampe, et regarder l'ombre au pied des murs (mineur 1).
+
+### Suite donnée (lead dev, intégration)
+
+- Important 1 : corrigé comme proposé (`_keySaved && _keyLight != null`, remise à faux sinon, rappel en fin de `Sweep` en C).
+- Mineur 1 : jugé sur les captures, pas de peter-panning visible ; biais gardés à 0,9 / 1,6. Les dents de scie venaient du bord dur des ombres : ombres douces activées dans `URP_Pipeline.asset` (décision du lead dev, tous looks).
+- Mineur 4 : commentaire corrigé.
+- Mineurs 2, 3 et 5 : ouverts (liseré lisible sur le gros plan, rien de gênant à l'œil ; test à faire si C est confirmé).
+- Ajout hors review : bords de chute selon la hauteur (coins du plateau surélevé), voir `INTEGRATION.md`, « Passe lumière du look C ».

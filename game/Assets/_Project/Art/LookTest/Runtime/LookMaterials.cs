@@ -30,6 +30,19 @@ namespace CanapRena.LookTest
         static Material[] _players = new Material[LookCount * 4];
         static Material[] _outlines = new Material[4];
         static Material[] _tinted = new Material[LookCount * TintCount];
+        static Material[] _ramps = new Material[LookCount];
+
+        // ---- Light pass of look C (tuning in one place) ----
+        /// <summary>Shadow light colour of the decor in C (sRGB Color, so linear about 0.50 / 0.46 / 0.72): cold violet, about 50 % of the lit luminance (was 0.62 / 0.58 / 0.80 sRGB, about 33 %). Never black.</summary>
+        public static readonly Color ShadowTintC = new Color(0.735f, 0.710f, 0.860f, 1f);
+        /// <summary>Light rim of the ramps and fall edges in C: pale warm, below the bloom threshold (1.0), readable in shadow.</summary>
+        public static readonly Color EdgeLightC = new Color(0.96f, 0.90f, 0.76f, 1f);
+        public const float EdgeGlowRamp = 0.9f;
+        public const float EdgeGlowFallEdge = 0.9f;
+        public const float EdgeWidthRamp = 0.09f;   // block UV (a ramp is 1 m wide, 1.41 m long)
+        public const float EdgeWidthFallEdge = 0.07f;
+        /// <summary>Bouncing wall sign in C: pale cool stone top + chevrons, one code everywhere (no red).</summary>
+        public static readonly Color BounceMarkC = new Color(0.74f, 0.78f, 0.86f, 1f);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -38,6 +51,7 @@ namespace CanapRena.LookTest
             _players = new Material[LookCount * 4];
             _outlines = new Material[4];
             _tinted = new Material[LookCount * TintCount];
+            _ramps = new Material[LookCount];
         }
 
         public static bool IsLookMaterial(Material m) => m != null && m.name.StartsWith(NamePrefix, System.StringComparison.Ordinal);
@@ -95,7 +109,27 @@ namespace CanapRena.LookTest
             // turned every arena wall teal). Ice slab: ratio game colour / floor kit colour (gamma), IceSlab #A8D4E0 over floor #B9A58A.
             var kitBase = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : Color.white; // keeps the C wall multiplier
             m.SetColor("_BaseColor", kitBase * (tint == Tint.Bounce ? new Color(0.94f, 0.97f, 1.00f, 1f) : new Color(0.91f, 1.29f, 1.62f, 1f)));
+            if (look == Look.C && tint == Tint.Bounce)
+            {
+                m.SetFloat("_BounceMark", 1f);
+                m.SetColor("_BounceColor", BounceMarkC);
+            }
             _tinted[i] = m;
+            return m;
+        }
+
+        /// <summary>Ramp material: the floor kit, plus (look C only) a light rim on every edge that stays visible in shadow.</summary>
+        public static Material Ramp(Look look)
+        {
+            if (look != Look.C) return Block(look, Kit.Floor);
+            int i = (int)look;
+            if (_ramps[i] != null) return _ramps[i];
+            var m = new Material(Block(look, Kit.Floor)) { name = NamePrefix + look + "_Ramp", enableInstancing = true };
+            m.SetFloat("_EdgeGlow", EdgeGlowRamp);
+            m.SetFloat("_EdgeWidth", EdgeWidthRamp);
+            m.SetColor("_EdgeColor", EdgeLightC);
+            m.SetFloat("_EdgeTopOnly", 0f);
+            _ramps[i] = m;
             return m;
         }
 
@@ -128,6 +162,7 @@ namespace CanapRena.LookTest
             m.SetColor("_BaseColor", Color.white);
             m.SetFloat("_SideDarken", 0.30f);
             m.SetFloat("_GroundY", 0f); // floor top is y = 0 in ArenaBuilder
+            m.SetColor("_ShadowTint", ShadowTintC); // lighter cold shadows (light pass)
             m.SetColor("_MossColor", new Color32(0x6E, 0x7F, 0x5A, 0xFF));
             m.SetColor("_DirtColor", new Color32(0x4A, 0x3F, 0x36, 0xFF));
             m.SetColor("_JointColor", new Color32(0x6F, 0x62, 0x54, 0xFF));
@@ -155,6 +190,10 @@ namespace CanapRena.LookTest
                     break;
                 default: // Edge: dark base (floor joint colour, never darker) + light rim from the marks map
                     SetKit(m, 0x6F6254, 0x7C6E5E, 0.07f, 0.05f, 0f, 0f, 0.2f, 0f);
+                    m.SetFloat("_EdgeGlow", EdgeGlowFallEdge); // light rim on the top face, independent of the key light
+                    m.SetFloat("_EdgeWidth", EdgeWidthFallEdge);
+                    m.SetColor("_EdgeColor", EdgeLightC);
+                    m.SetFloat("_EdgeTopOnly", 1f);
                     break;
             }
             return m;
@@ -212,6 +251,7 @@ namespace CanapRena.LookTest
             Free(_players);
             Free(_outlines);
             Free(_tinted);
+            Free(_ramps);
             ResetStatics();
         }
 

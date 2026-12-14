@@ -5,6 +5,7 @@ using CanapRena.Level;
 using CanapRena.Presentation;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 namespace CanapRena.LookTest
@@ -44,11 +45,31 @@ namespace CanapRena.LookTest
         bool _fadeDirty;
         OcclusionFader _fader;
         readonly Dictionary<Renderer, Material> _originals = new Dictionary<Renderer, Material>();
-        readonly HashSet<int> _occupied = new HashSet<int>();
+        readonly Dictionary<int, float> _tops = new Dictionary<int, float>(); // cell -> highest block top (m)
+        const float EdgeDrop = 0.25f; // a neighbour lower by more than this is a drop, so a fall edge
         readonly List<GameObject> _outlines = new List<GameObject>();
         readonly List<Renderer> _dead = new List<Renderer>();
         readonly List<Renderer> _scratch = new List<Renderer>();
         const string FxPrefix = "Fx_";
+
+        // ---- Key light of look C (light pass). The only place these values live. ----
+        // Travel direction of the key light is Euler(KeyElevation, KeyYaw, 0). The light comes from +x and slightly -z, high in the sky:
+        // for each of the 4 camera yaws (45, 135, 225, 315 deg: visible faces = one x face + one z face) the +x face is lit and the
+        // z faces are about edge-on (half-lambert 0.43 / 0.57); the -x face is always in the shadow tint (0.22), the light-independent
+        // edge glow keeps ramps and fall edges readable there. Every ramp slope stays lit
+        // (N.L > 0.18 whatever its direction, so the slope is never in the shade of its own tilt).
+        public const float KeyElevation = 55f;
+        public const float KeyYaw = -75f;
+        // Shadow acne / sawtooth: bias in the light component (usePipelineSettings = false), the URP asset is untouched
+        // (asset: depth 1, normal 1). Higher normal bias for the thin 0.1 m ramp slabs seen at a grazing angle.
+        public const float KeyShadowBias = 0.9f;
+        public const float KeyShadowNormalBias = 1.6f;
+
+        Light _keyLight;
+        bool _keySaved;
+        Quaternion _keyRotation;
+        float _keyBias, _keyNormalBias;
+        bool _keyUsePipeline;
 
         public Look Current => _look;
 
@@ -112,6 +133,7 @@ namespace CanapRena.LookTest
         {
             if (Instance == this) Instance = null;
             Restore();
+            ApplyKeyLight(false);
             LookPostFx.Apply(Look.Default);
         }
 
@@ -154,8 +176,60 @@ namespace CanapRena.LookTest
             if (look == Look.Default) Restore();
             else Sweep();
             RescanFader();
+            ApplyKeyLight(look == Look.C);
             LookPostFx.Apply(look);
             Debug.Log("[LookTest] look = " + look);
+        }
+
+        // Look C only: re-aims the shadow-casting directional light and sets its shadow bias. Everything is remembered and restored
+        // when another look is chosen, so A, B, D and Default render exactly as before.
+        void ApplyKeyLight(bool on)
+        {
+            if (!on)
+            {
+                if (_keySaved && _keyLight != null)
+                {
+                    _keyLight.transform.rotation = _keyRotation;
+                    _keyLight.shadowBias = _keyBias;
+                    _keyLight.shadowNormalBias = _keyNormalBias;
+                    var data = _keyLight.GetUniversalAdditionalLightData();
+                    if (data != null) data.usePipelineSettings = _keyUsePipeline;
+                }
+                _keySaved = false;
+                _keyLight = null;
+                return;
+            }
+            if (_keySaved && _keyLight != null) return; // already applied
+            _keySaved = false; // the saved light was destroyed (scene change, the switcher survives it): aim the new one
+            var key = FindKeyLight();
+            if (key == null) return;
+            _keyLight = key;
+            _keyRotation = key.transform.rotation;
+            _keyBias = key.shadowBias;
+            _keyNormalBias = key.shadowNormalBias;
+            var ud = key.GetUniversalAdditionalLightData();
+            _keyUsePipeline = ud != null && ud.usePipelineSettings;
+            _keySaved = true;
+            key.transform.rotation = Quaternion.Euler(KeyElevation, KeyYaw, 0f);
+            key.shadowBias = KeyShadowBias;
+            key.shadowNormalBias = KeyShadowNormalBias;
+            if (ud != null) ud.usePipelineSettings = false;
+        }
+
+        // The sun if set, otherwise the brightest directional light that casts shadows.
+        static Light FindKeyLight()
+        {
+            var sun = RenderSettings.sun;
+            if (sun != null && sun.type == LightType.Directional && sun.shadows != LightShadows.None) return sun;
+            Light best = null;
+            var lights = FindObjectsByType<Light>(FindObjectsSortMode.None);
+            for (int i = 0; i < lights.Length; i++)
+            {
+                var l = lights[i];
+                if (l == null || !l.isActiveAndEnabled || l.type != LightType.Directional || l.shadows == LightShadows.None) continue;
+                if (best == null || l.intensity > best.intensity) best = l;
+            }
+            return best;
         }
 
         /// <summary>Applies the current look now (editor capture, where Update does not run).</summary>
@@ -171,11 +245,14 @@ namespace CanapRena.LookTest
             PurgeOriginals();
             _fadeDirty = false;
             var blocks = FindObjectsByType<ArenaBlock>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            _occupied.Clear();
+            _tops.Clear();
             for (int i = 0; i < blocks.Length; i++)
             {
                 var b = blocks[i];
-                if (b != null && b.gameObject.activeInHierarchy) _occupied.Add(Key(b.X, b.Z));
+                if (b == null || !b.gameObject.activeInHierarchy) continue;
+                float top = Top(b);
+                int k = Key(b.X, b.Z);
+                if (!_tops.TryGetValue(k, out var cur) || top > cur) _tops[k] = top;
             }
             for (int i = 0; i < blocks.Length; i++)
             {
@@ -183,13 +260,15 @@ namespace CanapRena.LookTest
                 if (b == null || !TryGetKit(b, out var kit)) continue;
                 if (!b.TryGetComponent<Renderer>(out var r)) continue;
                 Material m;
-                if (b.Temporary && b.Kind == CellKind.Floor) m = LookMaterials.Tinted(_look, Kit.Floor, LookMaterials.Tint.Ice);
+                if (b.Kind == CellKind.Ramp && !b.Temporary) m = LookMaterials.Ramp(_look);
+                else if (b.Temporary && b.Kind == CellKind.Floor) m = LookMaterials.Tinted(_look, Kit.Floor, LookMaterials.Tint.Ice);
                 else if (b.Bounces && !b.Temporary && kit == Kit.Wall) m = LookMaterials.Tinted(_look, Kit.Wall, LookMaterials.Tint.Bounce);
                 else m = LookMaterials.Block(_look, kit);
                 if (Assign(r, m, true) && (b.Kind == CellKind.Wall || b.Kind == CellKind.Cover)) _fadeDirty = true;
             }
             SweepPlayers();
             if (_fadeDirty) RescanFader(); // a block got its look material after the last capture (pooled pillar)
+            if (_look == Look.C && _keyLight == null) ApplyKeyLight(true); // new scene: its key light is aimed on the next sweep
         }
 
         // The OcclusionFader stays on with every look. The look shaders fade by dithering (_BaseColor.a, property _LookFade),
@@ -230,12 +309,16 @@ namespace CanapRena.LookTest
             }
         }
 
-        // A floor block with a missing neighbour (void, collapsed ring, map border) is a fall edge.
+        // A floor block with a missing neighbour (void, collapsed ring, map border) or a lower one (side of a raised plateau) is a fall edge.
         bool IsFallEdge(ArenaBlock b)
         {
-            return !_occupied.Contains(Key(b.X + 1, b.Z)) || !_occupied.Contains(Key(b.X - 1, b.Z))
-                || !_occupied.Contains(Key(b.X, b.Z + 1)) || !_occupied.Contains(Key(b.X, b.Z - 1));
+            float limit = Top(b) - EdgeDrop;
+            return Lower(b.X + 1, b.Z, limit) || Lower(b.X - 1, b.Z, limit) || Lower(b.X, b.Z + 1, limit) || Lower(b.X, b.Z - 1, limit);
         }
+
+        bool Lower(int x, int z, float limit) => !_tops.TryGetValue(Key(x, z), out var t) || t < limit;
+
+        static float Top(ArenaBlock b) => b.TryGetComponent<Renderer>(out var r) ? r.bounds.max.y : b.transform.position.y;
 
         void SweepPlayers()
         {
