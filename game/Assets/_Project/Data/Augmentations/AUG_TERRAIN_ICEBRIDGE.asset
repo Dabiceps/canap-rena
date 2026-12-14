@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1c0de00000000000000000000000001, type: 3}
+  m_Name: AUG_TERRAIN_ICEBRIDGE
+  m_EditorClassIdentifier: 
+  id: AUG_TERRAIN_ICEBRIDGE
+  nameKey: AUG_TERRAIN_ICEBRIDGE.name
+  descKey: AUG_TERRAIN_ICEBRIDGE.desc
+  rarity: {fileID: 11400000, guid: b2000000000000000000000000000001, type: 2}
+  family: {fileID: 11400000, guid: c3000000000000000000000000000003, type: 2}
+  tags: 10244
+  maxLevel: 3
+  values:
+  - entries:
+    - key: kind
+      value: 2
+    - key: seconds
+      value: 4
+    - key: max
+      value: 12
+    - key: lineLength
+      value: 4
+  - entries:
+    - key: seconds
+      value: 5
+  - entries:
+    - key: seconds
+      value: 6
+  vfxId: vfx_terrain_icebridge
+  sfxId: sfx_terrain_icebridge
+  iconId: icon_aug_terrain_icebridge
+  fusionParents: []
+  effects:
+  - trigger: 3
+    subjectFilter: 4
+    period: 0
+    effect:
+      rid: 1000
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: PlaceTerrainEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        kindKey: kind
+        secondsKey: seconds
+        maxKey: max
+        lineLengthKey: lineLength

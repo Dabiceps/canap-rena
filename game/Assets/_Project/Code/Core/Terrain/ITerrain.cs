@@ -1,5 +1,8 @@
 namespace CanapRena.Core
 {
+    /// <summary>Temporary cell laid by an augmentation (pillar on floor, slab over void).</summary>
+    public enum TemporaryKind : byte { None = 0, Pillar = 1, Slab = 2 }
+
     /// <summary>
     /// What the pure simulation knows about the arena. Plan coordinates are metres: cell (cx, cz) covers
     /// [cx, cx+1] x [cz, cz+1]; floor level L has its top face at y = L. Outside the grid = void.
@@ -35,6 +38,18 @@ namespace CanapRena.Core
 
         /// <summary>Turns every cell of ring k (min(x, z, width-1-x, depth-1-z) == k) into void. Returns the cells changed.</summary>
         int CollapseRing(int k);
+
+        /// <summary>
+        /// Lays a temporary cell. Pillar: only on a <see cref="TerrainCellKind.Floor"/> cell (becomes a height-1, bouncing,
+        /// destructible block). Slab: only on non-collapsed void (becomes level-0 floor). Version++ on success.
+        /// </summary>
+        bool PlaceTemporary(int cx, int cz, TemporaryKind kind);
+
+        /// <summary>Puts the cell back to its state before <see cref="PlaceTemporary"/> (a collapsed cell stays void). False if none.</summary>
+        bool RemoveTemporary(int cx, int cz);
+
+        /// <summary>The temporary kind currently on the cell (None if none, outside the grid, destroyed or collapsed).</summary>
+        TemporaryKind TemporaryAt(int cx, int cz);
 
         /// <summary>Back to the initial state (new round). Version still increments.</summary>
         void Reset();

@@ -22,13 +22,14 @@ namespace CanapRena.Level
             { "Cover", new Color32(0x9A, 0x7B, 0x5B, 0xFF) },
             { "CoverDestructible", new Color32(0xC9, 0xA9, 0x9A, 0xFF) },
             { "Ramp", new Color32(0x6F, 0x6A, 0x62, 0xFF) },
+            { "IceSlab", new Color32(0xA8, 0xD4, 0xE0, 0xFF) },
         };
         static readonly Dictionary<string, Material> BlockMaterials = new Dictionary<string, Material>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetMaterials() => BlockMaterials.Clear();
 
-        static void Paint(GameObject go, string key)
+        internal static void Paint(GameObject go, string key)
         {
             var r = go.GetComponent<Renderer>();
             if (r == null || !BlockColors.TryGetValue(key, out var color)) return;
@@ -80,7 +81,10 @@ namespace CanapRena.Level
         /// <summary>The built blocks under an arena root (inactive ones included). Call once, then pass to <see cref="Sync"/>.</summary>
         public static ArenaBlock[] CollectBlocks(Transform root)
         {
-            var blocks = root.GetComponentsInChildren<ArenaBlock>(true);
+            var all = root.GetComponentsInChildren<ArenaBlock>(true);
+            var list = new List<ArenaBlock>(all.Length);
+            for (int i = 0; i < all.Length; i++) if (!all[i].Temporary) list.Add(all[i]); // the temporary pool has its own sync
+            var blocks = list.ToArray();
             // An arena baked into a scene was built before the block materials existed: (re)paint it by block type at load.
             for (int i = 0; i < blocks.Length; i++)
             {
@@ -113,7 +117,8 @@ namespace CanapRena.Level
                 if (b == null) continue;
                 bool show = terrain.TryGetGroundHeight(b.X + 0.5f, b.Z + 0.5f, out _);
                 if (show && (b.Kind == CellKind.Wall || b.Kind == CellKind.Cover))
-                    show = terrain.IsBlocked(b.X, b.Z, -1000f, 1000f, out _);
+                    show = terrain.IsBlocked(b.X, b.Z, -1000f, 1000f, out _)
+                        && terrain.TemporaryAt(b.X, b.Z) == TemporaryKind.None; // a pillar on a destroyed cover's cell is drawn by the pool
                 if (b.gameObject.activeSelf != show) b.gameObject.SetActive(show);
             }
         }

@@ -67,6 +67,12 @@ namespace CanapRena.Presentation
                     _players.Add(a.transform.position);
                 }
 
+            // Pooled temporary blocks (pillars) move when reused: their cached bounds follow (a struct copy, no allocation).
+            for (int i = 0; i < _entries.Count; i++)
+            {
+                var te = _entries[i];
+                if (te.Block != null && te.Block.Temporary && te.Renderer != null) _bounds[i] = te.Renderer.bounds;
+            }
             OcclusionSelector.Select(cam.transform.position, _players, _bounds, _selected);
             if (_mark.Length < _entries.Count) _mark = new bool[_entries.Count]; // only after a rescan
             System.Array.Clear(_mark, 0, _mark.Length);
@@ -76,7 +82,13 @@ namespace CanapRena.Presentation
             for (int i = 0; i < _entries.Count; i++)
             {
                 var e = _entries[i];
-                if (e.Block == null || !e.Block.gameObject.activeInHierarchy) continue;
+                if (e.Block == null) continue;
+                if (!e.Block.gameObject.activeInHierarchy)
+                {
+                    // A pooled pillar hidden while faded comes back opaque on its next use.
+                    if (e.Block.Temporary && e.Alpha < 1f) { e.Alpha = 1f; Apply(e); }
+                    continue;
+                }
                 float target = _mark[i] ? _tuning.occluderAlpha : 1f;
                 if (Mathf.Approximately(e.Alpha, target) && (target < 1f || e.Renderer.sharedMaterial == e.Original)) continue;
                 e.Alpha = Mathf.MoveTowards(e.Alpha, target, step * (1f - _tuning.occluderAlpha));

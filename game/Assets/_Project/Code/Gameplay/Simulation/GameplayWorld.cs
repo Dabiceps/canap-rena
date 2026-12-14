@@ -10,9 +10,27 @@ namespace CanapRena.Gameplay
     /// (lists iterated in order, no randomness, no Unity time). Implements IEffectWorld for augmentation effects.
     /// Usage: AddPlayer, then each fixed step SetCommand for every player and Step(dt).
     /// </summary>
-    public sealed class GameplayWorld : IEffectWorld, IStatusWorld, IPlayerControlWorld
+    public sealed class GameplayWorld : IEffectWorld, IStatusWorld, IPlayerControlWorld, ITerrainWorld
     {
         const float Epsilon = 1e-4f;
+        /// <summary>An explosion whose centre is this close to a destructible block (plan distance to the cell) destroys it.</summary>
+        const float ExplosionContactReach = 0.35f;
+        const int TemporaryCapacity = 64;
+        const float TerrainLineStep = 0.25f;
+        const float ImpactBackoff = 0.3f;
+
+        /// <summary>One temporary terrain cell laid by PlaceTerrain, waiting for its expiry (simulation time, not Unity time).</summary>
+        struct TemporaryCell
+        {
+            public bool Used;
+            public int Cx, Cz, OwnerId, Sequence;
+            public TemporaryKind Kind;
+            public double Expiry;
+        }
+
+        readonly TemporaryCell[] _temporaries = new TemporaryCell[TemporaryCapacity];
+        double _simTime;
+        int _temporarySequence;
 
         readonly List<PlayerSimulation> _players = new List<PlayerSimulation>();
         readonly List<PlayerCommand> _commands = new List<PlayerCommand>();
@@ -170,6 +188,7 @@ namespace CanapRena.Gameplay
             Settle();
             StepZones(dt);
             Settle();
+            StepTemporaryTerrain(dt);
             TickCount++;
         }
 
@@ -611,6 +630,7 @@ namespace CanapRena.Gameplay
                 var owner = GetPlayer(r.OwnerId);
                 if (owner == null || owner.IsRemoved) continue;
                 Emit(new GameplayEvent(GameplayEventKind.Explosion, owner.Id, -1, 0, r.Tags, r.Position, Vector3.zero, r.Radius));
+                DestroyTerrainBlocks(owner, in r);
                 for (int t = 0; t < _players.Count; t++)
                 {
                     var target = _players[t];
@@ -629,6 +649,180 @@ namespace CanapRena.Gameplay
                 }
             }
             _pendingExplosions.Clear();
+        }
+
+        // ---- Terrain: destruction and temporary cells ----
+
+        /// <summary>
+        /// Destroys the destructible blocks an explosion touches (plan distance from its centre to the cell
+        /// within <see cref="ExplosionContactReach"/>), or every one of its radius if the owner has DrillBlocks above 0.
+        /// Walks only the cells of the bounding rectangle; no allocation.
+        /// </summary>
+        void DestroyTerrainBlocks(PlayerSimulation owner, in SpawnRequest r)
+        {
+            var terrain = Terrain;
+            if (terrain == null) return;
+            float reach = ExplosionContactReach;
+            if (owner.Stats.Get(StatIds.DrillBlocks, r.Tags) > 0.5f) reach = Mathf.Max(reach, r.Radius);
+            int x0 = Mathf.Max(0, Mathf.FloorToInt(r.Position.x - reach)), x1 = Mathf.Min(terrain.Width - 1, Mathf.FloorToInt(r.Position.x + reach));
+            int z0 = Mathf.Max(0, Mathf.FloorToInt(r.Position.z - reach)), z1 = Mathf.Min(terrain.Depth - 1, Mathf.FloorToInt(r.Position.z + reach));
+            float reachSqr = reach * reach;
+            for (int cz = z0; cz <= z1; cz++)
+            {
+                for (int cx = x0; cx <= x1; cx++)
+                {
+                    float dx = Mathf.Max(Mathf.Max(cx - r.Position.x, r.Position.x - (cx + 1)), 0f);
+                    float dz = Mathf.Max(Mathf.Max(cz - r.Position.z, r.Position.z - (cz + 1)), 0f);
+                    if (dx * dx + dz * dz > reachSqr) continue;
+                    if (!terrain.DestroyBlock(cx, cz)) continue;
+                    ForgetTemporary(cx, cz);
+                    EmitTerrainChanged(terrain, owner.Id, cx, cz, 0);
+                }
+            }
+        }
+
+        void EmitTerrainChanged(ITerrain terrain, int ownerId, int cx, int cz, int what)
+        {
+            float y = terrain.TryGetGroundHeight(cx + 0.5f, cz + 0.5f, out float ground) ? ground : 0f;
+            Emit(new GameplayEvent(GameplayEventKind.TerrainChanged, ownerId, -1, what, AugTag.TERRAIN, new Vector3(cx + 0.5f, y, cz + 0.5f), Vector3.zero));
+        }
+
+        void ForgetTemporary(int cx, int cz)
+        {
+            for (int i = 0; i < _temporaries.Length; i++)
+                if (_temporaries[i].Used && _temporaries[i].Cx == cx && _temporaries[i].Cz == cz) _temporaries[i].Used = false;
+        }
+
+        /// <summary>Lays temporary terrain (ITerrainWorld). See the interface for the line and quota rules.</summary>
+        public bool PlaceTerrain(int ownerId, Vector3 position, Vector3 direction, TemporaryKind kind,
+            float seconds, int maxPerOwner, float lineLength)
+        {
+            var terrain = Terrain;
+            if (terrain == null || kind == TemporaryKind.None || seconds <= 0f) return false;
+            Vector3 dir = PlayerSimulation.Planar(direction);
+            float length = dir.magnitude;
+            dir = length > Epsilon ? dir / length : Vector3.zero;
+            int max = Mathf.Max(1, maxPerOwner);
+            if (lineLength <= 0f)
+            {
+                // Impact against a wall: the direction is the bounced one (away from the wall), so the cell in front of
+                // the wall is on the + side; shot into the open, the impact sits in the face of the block on the - side.
+                if (TryPlaceCell(terrain, ownerId, Mathf.FloorToInt(position.x - dir.x * ImpactBackoff),
+                        Mathf.FloorToInt(position.z - dir.z * ImpactBackoff), kind, seconds, max)) return true;
+                if (TryPlaceCell(terrain, ownerId, Mathf.FloorToInt(position.x + dir.x * ImpactBackoff),
+                        Mathf.FloorToInt(position.z + dir.z * ImpactBackoff), kind, seconds, max)) return true;
+                return TryPlaceCell(terrain, ownerId, Mathf.FloorToInt(position.x), Mathf.FloorToInt(position.z), kind, seconds, max);
+            }
+            bool placed = false;
+            int lastX = int.MinValue, lastZ = int.MinValue;
+            int steps = Mathf.CeilToInt(lineLength / TerrainLineStep);
+            for (int s = 0; s <= steps; s++)
+            {
+                float d = Mathf.Min(s * TerrainLineStep, lineLength);
+                int cx = Mathf.FloorToInt(position.x + dir.x * d), cz = Mathf.FloorToInt(position.z + dir.z * d);
+                if (cx == lastX && cz == lastZ) continue;
+                lastX = cx; lastZ = cz;
+                placed |= TryPlaceCell(terrain, ownerId, cx, cz, kind, seconds, max);
+            }
+            return placed;
+        }
+
+        bool TryPlaceCell(ITerrain terrain, int ownerId, int cx, int cz, TemporaryKind kind, float seconds, int max)
+        {
+            if (cx < 0 || cz < 0 || cx >= terrain.Width || cz >= terrain.Depth) return false;
+            if (kind == TemporaryKind.Pillar && PlayerTouchesCell(cx, cz)) return false;
+            if (terrain.TemporaryAt(cx, cz) == kind)
+            {
+                // Same cell laid again (second dash on the same line): refresh the existing entry instead of refusing.
+                for (int i = 0; i < _temporaries.Length; i++)
+                {
+                    ref var t = ref _temporaries[i];
+                    if (!t.Used || t.Cx != cx || t.Cz != cz || t.Kind != kind) continue;
+                    t.Expiry = _simTime + seconds;
+                    t.Sequence = _temporarySequence++;
+                    t.OwnerId = ownerId;
+                    return true;
+                }
+            }
+            if (!terrain.PlaceTemporary(cx, cz, kind)) return false;
+
+            // Quota: with the new cell the owner has at most max of this kind, the oldest goes first.
+            while (true)
+            {
+                int count = 0, oldest = -1;
+                for (int i = 0; i < _temporaries.Length; i++)
+                {
+                    ref var t = ref _temporaries[i];
+                    if (!t.Used || t.OwnerId != ownerId || t.Kind != kind) continue;
+                    count++;
+                    if (oldest < 0 || t.Sequence < _temporaries[oldest].Sequence) oldest = i;
+                }
+                if (count < max) break;
+                ExpireTemporary(terrain, oldest);
+            }
+
+            int slot = -1;
+            for (int i = 0; i < _temporaries.Length; i++) if (!_temporaries[i].Used) { slot = i; break; }
+            if (slot < 0)
+            {
+                slot = 0;
+                for (int i = 1; i < _temporaries.Length; i++) if (_temporaries[i].Sequence < _temporaries[slot].Sequence) slot = i;
+                ExpireTemporary(terrain, slot);
+            }
+            _temporaries[slot] = new TemporaryCell
+            {
+                Used = true, Cx = cx, Cz = cz, OwnerId = ownerId, Kind = kind, Sequence = _temporarySequence++, Expiry = _simTime + seconds,
+            };
+            EmitTerrainChanged(terrain, ownerId, cx, cz, 1);
+            return true;
+        }
+
+        /// <summary>True if a living player's body (circle of its body radius) overlaps the cell.</summary>
+        bool PlayerTouchesCell(int cx, int cz)
+        {
+            for (int i = 0; i < _players.Count; i++)
+            {
+                var p = _players[i];
+                if (p.IsRemoved || p.State != PlayerLifeState.Alive) continue;
+                float dx = Mathf.Max(Mathf.Max(cx - p.Position.x, p.Position.x - (cx + 1)), 0f);
+                float dz = Mathf.Max(Mathf.Max(cz - p.Position.z, p.Position.z - (cz + 1)), 0f);
+                float r = p.Tuning.bodyRadius;
+                if (dx * dx + dz * dz < r * r) return true;
+            }
+            return false;
+        }
+
+        void ExpireTemporary(ITerrain terrain, int index)
+        {
+            var t = _temporaries[index];
+            _temporaries[index].Used = false;
+            if (terrain != null && terrain.RemoveTemporary(t.Cx, t.Cz)) EmitTerrainChanged(terrain, t.OwnerId, t.Cx, t.Cz, 2);
+        }
+
+        /// <summary>Advances simulation time, expires temporary cells, forgets those the terrain already lost (destroyed, collapsed).</summary>
+        void StepTemporaryTerrain(float dt)
+        {
+            _simTime += dt;
+            var terrain = Terrain;
+            for (int i = 0; i < _temporaries.Length; i++)
+            {
+                ref var t = ref _temporaries[i];
+                if (!t.Used) continue;
+                if (terrain == null || terrain.TemporaryAt(t.Cx, t.Cz) != t.Kind) { t.Used = false; continue; }
+                if (_simTime + 1e-4 >= t.Expiry) ExpireTemporary(terrain, i);
+            }
+        }
+
+        /// <summary>Forgets every temporary cell and removes it from the terrain (new round, after Terrain.Reset). No event.</summary>
+        public void ClearTemporaryTerrain()
+        {
+            var terrain = Terrain;
+            for (int i = 0; i < _temporaries.Length; i++)
+            {
+                if (!_temporaries[i].Used) continue;
+                terrain?.RemoveTemporary(_temporaries[i].Cx, _temporaries[i].Cz);
+                _temporaries[i].Used = false;
+            }
         }
 
         internal int NextObjectId() => _nextObjectId++;

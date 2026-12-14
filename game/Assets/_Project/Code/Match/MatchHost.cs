@@ -68,6 +68,7 @@ namespace CanapRena.Match
         GridTerrain _terrain;
         RoundController _round;
         ArenaBlock[] _blocks;
+        TemporaryBlockPool _temporaryBlocks;
         int _drawnVersion = int.MinValue;
         bool _started;
         bool _demo;
@@ -95,6 +96,7 @@ namespace CanapRena.Match
             _terrain = ArenaTerrain.Build(_map);
             if (arenaRoot == null) arenaRoot = ArenaBuilder.Build(_map, Vector3.zero).Root;
             _blocks = ArenaBuilder.CollectBlocks(arenaRoot);
+            _temporaryBlocks = TemporaryBlockPool.Create(arenaRoot);
             if (roundTuning == null) roundTuning = ScriptableObject.CreateInstance<RoundTuning>();
             if (!float.IsNaN(LaunchOptions.SuddenDeathStart))
             {
@@ -398,6 +400,7 @@ namespace CanapRena.Match
             {
                 _drawnVersion = _terrain.Version;
                 ArenaBuilder.Sync(_blocks, _terrain);
+                _temporaryBlocks?.Sync(_terrain);
             }
             ReadDraftInput();
             ReadRestart();

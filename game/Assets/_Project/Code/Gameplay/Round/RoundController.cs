@@ -292,6 +292,7 @@ namespace CanapRena.Gameplay
             RoundNumber++;
             _world.ClearProjectiles();
             Terrain?.Reset();
+            _world.ClearTemporaryTerrain();
             for (int i = 0; i < _ids.Length; i++)
             {
                 var player = _world.GetPlayer(_ids[i]);

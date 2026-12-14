@@ -74,6 +74,15 @@ Les fusions **s'ajoutent** à leurs parents (ils restent dans ton équipement) :
 **Limites** : pas de VFX ni de son propres à ces augmentations (passe de juice) ; la taille de Gros cœur et de Titan est hors passe ; `UI/AugmentationTexts` ne couvre pas encore ces cartes (textes de `fr.json`).
 **À tester aussi** : une partie normale sans `Debug Give`, pour sentir la variété des offres (le round 6 prismatique a maintenant 3 prismatiques à tirer).
 
+## Destruction de terrain (J2 passe 4)
+Même outil que ci-dessus : champ **Debug Give** de `MatchHost` dans `IlotTest`, ou `-give id1,id2`. Sur L'Îlot, **les 8 couverts (marqués `D` : 2 en haut au centre, 2 en bas au centre, 2 de chaque côté du plateau) sont tous destructibles** ; les murs (`w`) ne le sont pas.
+- **Voir la destruction** : donne `AUG_PROJ_EXPLODE` (Charge creuse) et tire sur un couvert : seul le bloc touché par l'explosion tombe, le sol reste. Règle de base provisoire : toute explosion fait tomber le bloc dont elle touche la face (centre à 0,35 m ou moins du bloc).
+- **Foreuse** `AUG_TERRAIN_DRILL` : `-give AUG_TERRAIN_DRILL,AUG_PROJ_EXPLODE`, tire sur un couvert : tous les blocs destructibles du rayon de l'explosion éclatent, pas seulement celui touché.
+- **Rempart** `AUG_TERRAIN_PILLAR` : le sort fait pousser un pilier à l'impact (sol libre, y compris contre un mur : le pilier se pose devant), 3 maximum par joueur (le plus ancien disparaît), 6 s, il bloque les tirs et les fait rebondir ; un tir explosif le détruit ; jamais posé sur un joueur.
+- **Pont de glace** `AUG_TERRAIN_ICEBRIDGE` : dashe au-dessus du bord de l'arène (pas sur un anneau déjà effondré par la mort subite : il reste du vide) : des dalles se posent sur la ligne du dash (4 m), elles portent, 4 s plus tard elles disparaissent et on tombe. Dasher de nouveau sur le même tracé prolonge les dalles.
+- **Mort subite** : un anneau effondré ne se reconstruit jamais (ni dalle, ni expiration). **Nouveau round** : tout est remis (blocs détruits, piliers, dalles).
+**Limites** : pas de VFX ni de son dédiés (passe de juice) ; pas de glisse sur la glace ; pas de débris ; la longueur du pont est fixe (4 m), même si le dash devient plus long ; Mineur, Clignement, FUS_GLACIER et événements de map : J3.
+
 ## Sons
 Placeholders (frappe, touche, dash, sort, mort, explosion, décompte, carte choisie), volume modéré. Ils ne sont là que pour juger le ressenti des coups, pas la musique ni le mixage final.
 

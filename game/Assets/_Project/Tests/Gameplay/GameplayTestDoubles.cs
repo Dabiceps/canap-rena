@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CanapRena.Core;
 using CanapRena.Core.Augmentations;
 using CanapRena.Gameplay;
 using UnityEngine;
@@ -17,6 +18,36 @@ namespace CanapRena.Tests.Gameplay
         {
             if (context == null) return;
             Calls.Add((context.OwnerId, context.Trigger, context.Args));
+        }
+    }
+
+    /// <summary>Effect world that records terrain placements (Passe 4). Spawn calls are ignored.</summary>
+    public sealed class RecordingTerrainWorld : IEffectWorld, ITerrainWorld
+    {
+        public struct Placement
+        {
+            public int OwnerId;
+            public Vector3 Position;
+            public Vector3 Direction;
+            public TemporaryKind Kind;
+            public float Seconds;
+            public int MaxPerOwner;
+            public float LineLength;
+        }
+
+        public readonly List<Placement> Placements = new List<Placement>();
+        public bool Result = true;
+
+        public void Spawn(in SpawnRequest request) { }
+
+        public bool PlaceTerrain(int ownerId, Vector3 position, Vector3 direction, TemporaryKind kind, float seconds, int maxPerOwner, float lineLength)
+        {
+            Placements.Add(new Placement
+            {
+                OwnerId = ownerId, Position = position, Direction = direction, Kind = kind,
+                Seconds = seconds, MaxPerOwner = maxPerOwner, LineLength = lineLength,
+            });
+            return Result;
         }
     }
 

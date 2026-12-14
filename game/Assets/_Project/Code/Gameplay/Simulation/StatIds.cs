@@ -55,5 +55,8 @@ namespace CanapRena.Gameplay
         public const string MagnetRadius = "MagnetRadius";
         /// <summary>Degrees per second (base 0) of that deflection.</summary>
         public const string MagnetTurnRate = "MagnetTurnRate";
+
+        /// <summary>Base 0; above 0 = Foreuse: the owner's explosions destroy every destructible block of their radius.</summary>
+        public const string DrillBlocks = "DrillBlocks";
     }
 }

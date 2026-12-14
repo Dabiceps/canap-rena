@@ -1,5 +1,8 @@
 using System.Collections;
+using CanapRena.Core;
+using CanapRena.Core.Augmentations;
 using CanapRena.Gameplay;
+using CanapRena.Level;
 using CanapRena.Match;
 using NUnit.Framework;
 #if UNITY_EDITOR
@@ -59,6 +62,36 @@ namespace CanapRena.Tests.PlayMode
             // Let the countdown and a few ticks run: no exception.
             float t = Time.realtimeSinceStartup + 3f;
             while (Time.realtimeSinceStartup < t) yield return null;
+            yield return Unload();
+        }
+
+        [UnityTest]
+        public IEnumerator Islot_ExplosionOnACover_DeactivatesIt_AndAPillarIsActive()
+        {
+            var kb = InputSystem.AddDevice<Keyboard>();
+            var pad = InputSystem.AddDevice<Gamepad>();
+            yield return Load();
+            for (int i = 0; i < 5; i++) yield return null;
+            Press(kb.enterKey); yield return null; Release(kb.enterKey); yield return null;
+            Press(pad.buttonSouth); yield return null; Release(pad.buttonSouth); yield return null;
+            Press(kb.enterKey); yield return null; Release(kb.enterKey);
+            for (int i = 0; i < 120; i++) yield return null;
+            var host = Object.FindFirstObjectByType<MatchHost>();
+            var world = GameplayWorldHost.Instance.World;
+            var owner = System.Array.Find(Object.FindObjectsByType<PlayerAgent>(FindObjectsInactive.Exclude, FindObjectsSortMode.None), a => a.Simulation != null).Simulation;
+            var cover = System.Array.Find(Object.FindObjectsByType<ArenaBlock>(FindObjectsInactive.Include, FindObjectsSortMode.None),
+                b => !b.Temporary && b.Kind == CellKind.Cover && b.Destructible);
+            Assert.IsNotNull(cover, "Ilot has destructible covers");
+            Assert.IsTrue(cover.gameObject.activeSelf);
+            world.Spawn(new SpawnRequest { OwnerId = owner.Id, Kind = OffensiveKind.Explosion, Position = new Vector3(cover.X + 0.5f, 0f, cover.Z + 0.5f), Radius = 1f });
+            for (int i = 0; i < 90; i++) yield return null;
+            Assert.AreEqual(TerrainCellKind.Floor, ((GridTerrain)host.Terrain).KindAt(cover.X, cover.Z), "cell no longer blocked");
+            Assert.IsFalse(cover.gameObject.activeSelf, "destroyed block is inactive in the scene");
+
+            Assert.IsTrue(world.PlaceTerrain(owner.Id, new Vector3(6.5f, 0f, 3.5f), Vector3.zero, TemporaryKind.Pillar, 6f, 3, 0f));
+            for (int i = 0; i < 10; i++) yield return null;
+            Assert.IsTrue(System.Array.Exists(Object.FindObjectsByType<ArenaBlock>(FindObjectsInactive.Exclude, FindObjectsSortMode.None),
+                b => b.Temporary && b.X == 6 && b.Z == 3), "a pillar is active at its cell");
             yield return Unload();
         }
 

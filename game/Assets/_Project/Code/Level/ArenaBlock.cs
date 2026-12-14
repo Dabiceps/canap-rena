@@ -10,5 +10,7 @@ namespace CanapRena.Level
         public int Z;
         public bool Destructible;
         public bool Bounces;
+        /// <summary>Pooled block shown for a temporary cell (pillar, slab); never part of the baked arena.</summary>
+        public bool Temporary;
     }
 }

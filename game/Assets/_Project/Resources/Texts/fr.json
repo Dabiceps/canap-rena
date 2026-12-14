@@ -76,6 +76,13 @@
     { "key": "MAL_TIN_CANS.name", "value": "Casseroles" },
     { "key": "MAL_TIN_CANS.desc", "value": "-10 % de vitesse" },
 
+    { "key": "AUG_TERRAIN_PILLAR.name", "value": "Rempart" },
+    { "key": "AUG_TERRAIN_PILLAR.desc", "value": "Ton sort crée un pilier de 1 bloc à l'impact au sol, 6 s (+1 s /niv), 3 piliers max. Les piliers bloquent les tirs et les font rebondir" },
+    { "key": "AUG_TERRAIN_DRILL.name", "value": "Foreuse" },
+    { "key": "AUG_TERRAIN_DRILL.desc", "value": "Tes explosions détruisent tous les blocs destructibles de leur rayon" },
+    { "key": "AUG_TERRAIN_ICEBRIDGE.name", "value": "Pont de glace" },
+    { "key": "AUG_TERRAIN_ICEBRIDGE.desc", "value": "Ton dash au-dessus du vide crée des dalles de glace sur 4 m, 4 s (+1 s /niv)" },
+
     { "key": "RAR_SILVER.name", "value": "Argent" },
     { "key": "RAR_GOLD.name", "value": "Or" },
     { "key": "RAR_PRISMATIC.name", "value": "Prismatique" },

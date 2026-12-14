@@ -30,6 +30,11 @@ namespace CanapRena.Gameplay
         DashTelegraph = 12,
         /// <summary>A player was healed (AUG_DEF_VAMP). PlayerId = the player, Amount = health actually gained, Tags = DEF.</summary>
         Heal = 13,
+        /// <summary>
+        /// A terrain cell changed (explosion, pillar, slab). PlayerId = owner (-1 if none), SubjectId = 0 destroyed, 1 placed,
+        /// 2 expired, Position = centre of the cell, Tags = TERRAIN. Presentation redraws from ITerrain.Version.
+        /// </summary>
+        TerrainChanged = 14,
     }
 
     public enum DeathCause
