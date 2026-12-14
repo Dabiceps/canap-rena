@@ -16,11 +16,16 @@ namespace CanapRena.Gameplay
         public float SlowPerStack;
         public int MaxStacks;
         public float LockDuration;
+        /// <summary>True for the entry that mirrors the lock (freeze): removing it releases the lock.</summary>
+        public bool IsLock;
     }
 
     /// <summary>The statuses of one player. No allocation after construction (small fixed-capacity list).</summary>
     public sealed class StatusSet
     {
+        /// <summary>Id of the entry added while a lock lasts, so "frozen" is readable as a status (tags of the freezing status, no damage, no slow).</summary>
+        public const string FrozenId = "frozen";
+
         readonly List<StatusState> _list = new List<StatusState>(8);
         float _eventTimer;
         float _eventDamage;
@@ -88,9 +93,57 @@ namespace CanapRena.Gameplay
                 LockRemaining = Mathf.Max(LockRemaining, r.LockDuration);
                 lockStarted = true;
                 _list.RemoveAt(at); // stacks reset: the next freeze needs a full set again
+                AddFrozenEntry(in r);
             }
             else _list[at] = s;
             return stacks;
+        }
+
+        /// <summary>Adds (or refreshes) the "frozen" entry: same duration as the lock, tags of the freezing status plus FROST, inert otherwise.</summary>
+        void AddFrozenEntry(in StatusRequest r)
+        {
+            int at = Find(FrozenId);
+            StatusState f = at >= 0 ? _list[at] : new StatusState { Id = FrozenId, Stacks = 1, MaxStacks = 1 };
+            f.Tags = r.Tags | AugTag.FROST;
+            f.SourceId = r.SourceId;
+            f.Remaining = LockRemaining;
+            f.IsLock = true;
+            if (at >= 0) _list[at] = f; else _list.Add(f);
+        }
+
+        /// <summary>True when a status carries every bit of <paramref name="tag"/> (never for None). No allocation.</summary>
+        public bool HasTag(AugTag tag) => FindByTag(tag) >= 0;
+
+        /// <summary>
+        /// Index of the first status carrying <paramref name="tag"/>, skipping <paramref name="skipIndex"/>; -1 if none.
+        /// With <paramref name="preferLock"/> and a lock running, the "frozen" entry wins over the other matches.
+        /// </summary>
+        public int FindByTag(AugTag tag, int skipIndex = -1, bool preferLock = false)
+        {
+            if (tag == AugTag.None) return -1;
+            if (preferLock && IsLocked)
+                for (int i = 0; i < _list.Count; i++)
+                    if (i != skipIndex && _list[i].IsLock && _list[i].Tags.HasAll(tag)) return i;
+            for (int i = 0; i < _list.Count; i++)
+                if (i != skipIndex && _list[i].Tags.HasAll(tag)) return i;
+            return -1;
+        }
+
+        /// <summary>Removes the status at <paramref name="index"/>; removing the "frozen" entry releases the lock.</summary>
+        public void RemoveAt(int index)
+        {
+            if (index < 0 || index >= _list.Count) return;
+            if (_list[index].IsLock) LockRemaining = 0f;
+            _list.RemoveAt(index);
+        }
+
+        /// <summary>Removes the first status carrying <paramref name="tag"/> (and the lock if it is the "frozen" entry).</summary>
+        public bool RemoveByTag(AugTag tag)
+        {
+            int at = FindByTag(tag);
+            if (at < 0) return false;
+            RemoveAt(at);
+            return true;
         }
 
         /// <summary>Advances the timers; returns the damage over time of this step and its last source.</summary>

@@ -83,6 +83,17 @@ Même outil que ci-dessus : champ **Debug Give** de `MatchHost` dans `IlotTest`,
 - **Mort subite** : un anneau effondré ne se reconstruit jamais (ni dalle, ni expiration). **Nouveau round** : tout est remis (blocs détruits, piliers, dalles).
 **Limites** : pas de VFX ni de son dédiés (passe de juice) ; pas de glisse sur la glace ; pas de débris ; la longueur du pont est fixe (4 m), même si le dash devient plus long ; Mineur, Clignement, FUS_GLACIER et événements de map : J3.
 
+## Rotation et réactions (J2 passe 5)
+Même outil que ci-dessus : champ **Debug Give** de `MatchHost` dans `IlotTest`, ou `-give id1,id2` (tous les joueurs reçoivent la liste, donc les réactions se jouent entre eux).
+- **Rotation de la caméra** : finis un round, pendant le vote ou le tirage d'augmentations la caméra tourne de 90° (sens horaire vu du dessus, 1 s), une seule fois par intermanche ; pas avant le round 1, pas après la victoire finale ; si elle n'est pas finie quand le round démarre, elle saute à l'angle d'arrivée. Trois manches de suite = trois quarts de tour. Le stick reste relatif à l'écran (haut = haut de l'écran) aux quatre angles, la souris vise sous la caméra tournée. `-noRotate` coupe la rotation (ou décoche `cameraRotationEnabled` dans `Resources/FeelTuning`, durée et pas dans le même asset).
+- **Choc thermique** (`-give AUG_ELEM_FIRE,AUG_ELEM_FROST`) : un joueur brûlé puis givré (ou l'inverse) prend 10 dégâts directs, les deux statuts partent. Marche aussi sur une cible gelée.
+- **Surcharge** (`-give AUG_ELEM_FIRE,AUG_ELEM_SHOCK`) : brûlé puis électrisé : explosion de 1,5 m de rayon, 10 dégâts, la cible comprise, jamais le joueur à qui elle est créditée.
+- **Éclatement** (`-give AUG_ELEM_FROST,AUG_ELEM_SHOCK`) : seulement si la cible est **gelée** (3 coups de givre = gel 0,8 s), puis foudre : 3 éclats de glace à 120° (5 dégâts), le gel est consommé. Sans gel, rien ne se passe.
+- **Catalyseur** (`AUG_ELEM_CATALYST` en plus d'une des listes ci-dessus) : réactions plus grosses (+50 % de dégâts, +30 % de rayon pour le joueur qui en profite).
+- **Arc électrique** (`AUG_ELEM_SHOCK`) : tout coup électrise 3 s ; 25 % du temps (+10 % par niveau) le coup saute sur 2 cibles à moins de 4 m (5 dégâts, électrisées aussi).
+- Une réaction n'en déclenche jamais une autre (l'explosion de Surcharge et les éclats ne posent aucun statut) : Feu + Arc électrique chez le même joueur donne une Surcharge par application, pas de boucle.
+**Limites** : les réactions n'ont ni VFX ni son (passe de juice, l'événement `ElementalReaction` est prêt) ; pas de cadrage automatique de la caméra ; pas d'option de rotation dans le lobby (maquette demandée au client, en attendant `-noRotate`) ; durée de la foudre (3 s) inventée.
+
 ## Sons
 Placeholders (frappe, touche, dash, sort, mort, explosion, décompte, carte choisie), volume modéré. Ils ne sont là que pour juger le ressenti des coups, pas la musique ni le mixage final.
 

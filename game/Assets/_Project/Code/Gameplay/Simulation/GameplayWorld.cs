@@ -10,7 +10,7 @@ namespace CanapRena.Gameplay
     /// (lists iterated in order, no randomness, no Unity time). Implements IEffectWorld for augmentation effects.
     /// Usage: AddPlayer, then each fixed step SetCommand for every player and Step(dt).
     /// </summary>
-    public sealed class GameplayWorld : IEffectWorld, IStatusWorld, IPlayerControlWorld, ITerrainWorld
+    public sealed class GameplayWorld : IEffectWorld, IStatusWorld, IPlayerControlWorld, ITerrainWorld, IChainWorld
     {
         const float Epsilon = 1e-4f;
         /// <summary>An explosion whose centre is this close to a destructible block (plan distance to the cell) destroys it.</summary>
@@ -50,6 +50,10 @@ namespace CanapRena.Gameplay
         int _impactTargetId = -1;
         readonly ResolutionOrder _order;
         int _nextObjectId = 1;
+        readonly uint _randomSeed;
+        SimRandom _random;
+        /// <summary>True while a reaction resolves: no reaction can start from inside another one.</summary>
+        bool _reacting;
 
         /// <summary>Zone damage already dealt step by step, waiting for its grouped Hit event (one per target and trail per interval).</summary>
         struct ZoneDamage
@@ -82,6 +86,11 @@ namespace CanapRena.Gameplay
         /// </summary>
         public ITerrain Terrain { get; set; }
         public IGameplayEventSink Events { get; set; }
+        /// <summary>
+        /// Elemental reactions as data (loaded by the world host from Resources/ReactionTable; tests inject theirs).
+        /// Null or empty = no reaction.
+        /// </summary>
+        public ReactionTable Reactions { get; set; }
         public IAugmentationEventSink AugmentationEvents { get; }
         public IReadOnlyList<PlayerSimulation> Players => _players;
         public IReadOnlyList<ProjectileState> Projectiles => _projectiles;
@@ -92,12 +101,14 @@ namespace CanapRena.Gameplay
         /// <param name="ground">Null = ground everywhere.</param>
         /// <param name="order">Resolution order of the stat sheets; null = the project's (ResolutionPhaseService.Current).</param>
         public GameplayWorld(IGroundProbe ground = null, IGameplayEventSink events = null,
-            IAugmentationEventSink augmentationEvents = null, ResolutionOrder order = null)
+            IAugmentationEventSink augmentationEvents = null, ResolutionOrder order = null, uint randomSeed = 0)
         {
             Ground = ground;
             Events = events;
             AugmentationEvents = augmentationEvents;
             _order = order;
+            _randomSeed = randomSeed;
+            _random = new SimRandom(randomSeed);
         }
 
         public PlayerSimulation AddPlayer(PlayerTuning tuning, Vector3 position)
@@ -154,6 +165,13 @@ namespace CanapRena.Gameplay
             ClearRecasts(-1);
             _zoneTimer = 0f;
         }
+
+        /// <summary>
+        /// Re-seeds the chance generator for a round: derived from the match seed and the round number (deterministic: same match =
+        /// same sequences, but two rounds draw different ones). Called by the round controller at the start of each round.
+        /// </summary>
+        public void ReseedRandom(int roundNumber)
+            => _random = new SimRandom(_randomSeed ^ (0x9E3779B9u * (uint)(roundNumber + 1)));
 
         /// <summary>Command for the next Step only (consumed by it).</summary>
         public void SetCommand(int playerId, in PlayerCommand command)
@@ -237,17 +255,8 @@ namespace CanapRena.Gameplay
         public void ReflectDamage(int defenderId, int attackerId, float amount, float knockback, AugTag tags)
         {
             var defender = GetPlayer(defenderId);
-            var attacker = GetPlayer(attackerId);
-            if (defender == null || attacker == null || defender == attacker || attacker.IsRemoved || defender.State != PlayerLifeState.Alive || amount <= 0f) return;
-            Vector3 offset = PlayerSimulation.Planar(attacker.Position - defender.Position);
-            var hit = new HitInfo
-            {
-                AttackerId = defenderId, SubjectId = defenderId, Tags = tags, Generation = 0, Damage = amount, Knockback = knockback,
-                Direction = offset.sqrMagnitude > Epsilon * Epsilon ? offset.normalized : -defender.Facing,
-            };
-            if (!attacker.ReceiveHit(hit)) return;
-            Emit(new GameplayEvent(GameplayEventKind.Hit, defenderId, attackerId, defenderId, tags, attacker.Position, hit.Direction, amount));
-            if (attacker.Health <= 0f && attacker.State == PlayerLifeState.Alive) attacker.Die(DeathCause.Health, defenderId, tags);
+            if (defender == null || defender.State != PlayerLifeState.Alive) return;
+            DealDirectDamage(defenderId, attackerId, amount, tags, knockback);
         }
 
         /// <summary>IPlayerControlWorld: strikes chained by the player (AUG_MELEE_THIRD).</summary>
@@ -349,7 +358,123 @@ namespace CanapRena.Gameplay
             var target = GetPlayer(request.TargetId);
             if (target == null || target.IsRemoved || request.TargetId == request.SourceId) return;
             target.ApplyStatus(in request);
+            if (!_reacting) ResolveReactions(target, in request);
         }
+
+        // ---- Elemental reactions (data: ReactionTable) ----
+
+        /// <summary>
+        /// After a status is applied: the first line of the table (in order) whose two tags are carried by two different
+        /// statuses of the target fires, credited to the source of the status just applied. One reaction per application.
+        /// Nothing here knows a status id or a reaction id.
+        /// </summary>
+        void ResolveReactions(PlayerSimulation target, in StatusRequest request)
+        {
+            var table = Reactions;
+            if (table == null || table.reactions == null || target.State != PlayerLifeState.Alive) return;
+            var lines = table.reactions;
+            var statuses = target.Statuses;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                var def = lines[i];
+                if (def == null || def.tagA == AugTag.None || def.tagB == AugTag.None) continue;
+                // Only a line whose tags include the status just applied can fire (an older pair never fires late).
+                if (!request.Tags.HasAny(def.tagA | def.tagB)) continue;
+                if (def.requireLock && !statuses.IsLocked) continue;
+                int a = statuses.FindByTag(def.tagA, -1, def.requireLock);
+                if (a < 0) continue;
+                int b = statuses.FindByTag(def.tagB, a, def.requireLock);
+                if (b < 0) continue;
+                _reacting = true;
+                try { FireReaction(target, in request, def, i, a, b); }
+                finally { _reacting = false; }
+                return;
+            }
+        }
+
+        void FireReaction(PlayerSimulation target, in StatusRequest request, ReactionDefinition def, int index, int a, int b)
+        {
+            var statuses = target.Statuses;
+            // Remove the higher index first so the other stays valid.
+            int hi = Mathf.Max(a, b), lo = Mathf.Min(a, b);
+            bool consumeHi = hi == a ? def.consumeA : def.consumeB;
+            bool consumeLo = lo == a ? def.consumeA : def.consumeB;
+            if (consumeHi) statuses.RemoveAt(hi);
+            if (consumeLo) statuses.RemoveAt(lo);
+
+            int creditedId = request.SourceId;
+            var credited = GetPlayer(creditedId);
+            float power = credited != null ? Mathf.Max(0f, credited.Stats.Get(StatIds.ReactionPower)) : 1f;
+            float radiusScale = credited != null ? Mathf.Max(0f, credited.Stats.Get(StatIds.ReactionRadius)) : 1f;
+            Vector3 center = target.Position;
+            Emit(new GameplayEvent(GameplayEventKind.ElementalReaction, creditedId, target.Id, target.Id, def.outputTags, center, Vector3.zero, index));
+            // Everything born from a reaction carries AugTag.REACTION: its hits never apply an elemental status, so no cascade.
+            AugTag born = def.outputTags | AugTag.REACTION;
+
+            if (def.directDamage > 0f) DealDirectDamage(creditedId, target.Id, def.directDamage * power, def.outputTags);
+            if (credited == null || credited.IsRemoved) return;
+            if (def.explosionRadius > 0f && def.explosionDamage > 0f)
+                Spawn(new SpawnRequest
+                {
+                    OwnerId = creditedId, Kind = OffensiveKind.Explosion, Tags = born, Generation = 1,
+                    Position = center, Damage = def.explosionDamage * power, Radius = def.explosionRadius * radiusScale,
+                });
+            if (def.projectileCount > 0)
+            {
+                Vector3 baseDir = PlayerSimulation.Planar(center - credited.Position);
+                baseDir = baseDir.sqrMagnitude > Epsilon * Epsilon ? baseDir.normalized : Vector3.forward;
+                float step = 360f / def.projectileCount;
+                float clearance = target.HitRadius + 0.15f; // start outside the target's body so a shard does not hit it at once
+                int previousImpact = _impactTargetId;
+                _impactTargetId = target.Id; // the shards never hit the shattered target itself
+                for (int k = 0; k < def.projectileCount; k++)
+                {
+                    Vector3 dir = Quaternion.AngleAxis(step * k, Vector3.up) * baseDir;
+                    Spawn(new SpawnRequest
+                    {
+                        OwnerId = creditedId, Kind = OffensiveKind.Projectile, Tags = born, Generation = 1,
+                        Position = center + dir * clearance, Direction = dir, Damage = def.projectileDamage * power, Range = def.projectileRange,
+                    });
+                }
+                _impactTargetId = previousImpact;
+            }
+        }
+
+        /// <summary>
+        /// Damage credited to <paramref name="creditedId"/> straight to the target: Hit event and death, but no OnHit and no OnHurt
+        /// (so nothing loops). Used by reactions and by the chain jump. Ignored for a dead, removed or unknown target, the credited
+        /// player itself, or an amount of 0. The credited id may be -1 or dead.
+        /// </summary>
+        public bool DealDirectDamage(int creditedId, int targetId, float amount, AugTag tags, float knockback = 0f)
+        {
+            var target = GetPlayer(targetId);
+            if (target == null || target.IsRemoved || target.State != PlayerLifeState.Alive || amount <= 0f || creditedId == targetId) return false;
+            var credited = GetPlayer(creditedId);
+            Vector3 offset = credited != null ? PlayerSimulation.Planar(target.Position - credited.Position) : Vector3.zero;
+            var hit = new HitInfo
+            {
+                AttackerId = creditedId, SubjectId = creditedId, Tags = tags, Generation = 0, Damage = amount, Knockback = knockback,
+                Direction = offset.sqrMagnitude > Epsilon * Epsilon ? offset.normalized : (credited != null ? -credited.Facing : Vector3.zero),
+            };
+            if (!target.ReceiveHit(hit)) return false;
+            Emit(new GameplayEvent(GameplayEventKind.Hit, creditedId, targetId, creditedId, tags, target.Position, hit.Direction, amount));
+            if (target.Health <= 0f && target.State == PlayerLifeState.Alive) target.Die(DeathCause.Health, creditedId, tags);
+            return true;
+        }
+
+        // ---- IChainWorld ----
+
+        /// <summary>IChainWorld: true with probability p, from the world's own seeded generator (no draw when p is 0 or 1).</summary>
+        public bool Roll(float probability)
+        {
+            if (probability <= 0f) return false;
+            if (probability >= 1f) return true;
+            return _random.NextFloat() < probability;
+        }
+
+        /// <summary>IChainWorld: chain jump from a target to its neighbours (see ChainJumpResolver).</summary>
+        public int ChainHit(int ownerId, int fromTargetId, int maxTargets, float radius, float damage, AugTag tags, int generation, in StatusRequest status)
+            => ChainJumpResolver.Resolve(this, ownerId, fromTargetId, maxTargets, radius, damage, tags, generation, in status);
 
         /// <summary>
         /// IEffectWorld: effects spawn offensive objects. Projectiles fly, zones lie on the ground (or become a trail

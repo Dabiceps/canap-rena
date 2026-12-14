@@ -124,6 +124,8 @@ namespace CanapRena.Gameplay
             stats.SetBase(StatIds.HitboxScale, 1f);
             stats.SetBase(StatIds.MagnetRadius, 0f);
             stats.SetBase(StatIds.MagnetTurnRate, 0f);
+            stats.SetBase(StatIds.ReactionPower, 1f);
+            stats.SetBase(StatIds.ReactionRadius, 1f);
         }
     }
 }

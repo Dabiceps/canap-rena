@@ -67,7 +67,9 @@ namespace CanapRena.Gameplay
 
         void EnsureWorld()
         {
-            if (World == null) World = new GameplayWorld(new PhysicsGroundProbe(groundMask, probeHeight, probeDepth), this, this);
+            if (World != null) return;
+            World = new GameplayWorld(new PhysicsGroundProbe(groundMask, probeHeight, probeDepth), this, this);
+            World.Reactions = Resources.Load<ReactionTable>("ReactionTable"); // elemental reactions as data (null = none)
         }
 
         internal PlayerSimulation Register(PlayerAgent agent, PlayerTuning tuning, Vector3 position)

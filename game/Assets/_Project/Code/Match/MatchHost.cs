@@ -651,6 +651,7 @@ namespace CanapRena.Match
             if (e.Kind == RoundEventKind.DraftCardChosen || e.Kind == RoundEventKind.VoteResolved || e.Kind == RoundEventKind.CrownAwarded)
                 Debug.Log("[MatchHost] " + _lastEvent);
             RoundEventRaised?.Invoke(e);
+            RoundEventBus.Publish(e); // camera rotation (presentation has no Match reference)
         }
 
         void OnGUI()

@@ -23,5 +23,8 @@ MonoBehaviour:
   shakeCapDamage: 30
   shakeDuration: 0.2
   shakeDamping: 12
+  cameraRotationEnabled: 1
+  cameraRotationSeconds: 1
+  cameraRotationStepDegrees: 90
   occluderAlpha: 0.3
   occluderFadeSeconds: 0.12

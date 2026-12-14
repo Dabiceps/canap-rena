@@ -47,7 +47,7 @@ namespace CanapRena.Presentation
             var ct = cam.transform;
             var r = Random.insideUnitCircle * _amplitude;
             _basePosition = ct.position; // exact base, written back as is (no accumulating subtraction)
-            ct.position = _basePosition + ct.right * r.x + ct.up * r.y;
+            ct.position = _basePosition + ShakeMath.Offset(ct.right, ct.up, r);
             _applied = cam;
         }
 

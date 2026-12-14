@@ -22,6 +22,9 @@ namespace CanapRena.Presentation
             return Mathf.Min(Mathf.Max(current, 0f) + Mathf.Max(add, 0f), Mathf.Max(t.shakeMax, 0f));
         }
 
+        /// <summary>Shake offset on the screen axes of the current camera (right and up of the possibly rotated camera).</summary>
+        public static Vector3 Offset(Vector3 cameraRight, Vector3 cameraUp, Vector2 r) => cameraRight * r.x + cameraUp * r.y;
+
         /// <summary>Damped amplitude after dt seconds (exponential).</summary>
         public static float Damp(float amplitude, float dt, FeelTuning t)
             => t == null ? 0f : amplitude * Mathf.Exp(-Mathf.Max(t.shakeDamping, 0f) * Mathf.Max(dt, 0f));

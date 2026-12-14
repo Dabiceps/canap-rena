@@ -100,7 +100,32 @@ namespace CanapRena.EditorTools
                 ValidateAugmentation(pair.Key, pair.Value, order, ids, nameKeys, report);
             }
             foreach (var pair in augs) CheckFusionCycle(pair.Key, pair.Value, report);
+            ValidateReactions(Resources.Load<ReactionTable>("ReactionTable"), report);
             return report;
+        }
+
+        // ---- reactions ----
+
+        /// <summary>Rule: the reaction table (Resources/ReactionTable) has unique ids, two different non-empty tags per line and at least one positive output.</summary>
+        internal static void ValidateReactions(ReactionTable table, Report r)
+        {
+            const string file = "Resources/ReactionTable.asset";
+            if (table == null) { r.Warn(file, "reaction-table-missing", "no ReactionTable in Resources: no reaction will fire"); return; }
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            var lines = table.reactions;
+            if (lines == null) return;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                var d = lines[i];
+                string at = "reactions[" + i + "]";
+                if (d == null) { r.Error(file, "reaction-null", at + " is null"); continue; }
+                if (string.IsNullOrEmpty(d.id)) r.Error(file, "reaction-id", at + ": id is empty");
+                else if (!ids.Add(d.id)) r.Error(file, "reaction-id", at + ": duplicate id '" + d.id + "'");
+                if (d.tagA == AugTag.None || d.tagB == AugTag.None) r.Error(file, "reaction-tags", at + ": tagA and tagB must not be empty");
+                else if (d.tagA == d.tagB) r.Error(file, "reaction-tags", at + ": tagA and tagB must differ");
+                bool output = d.directDamage > 0f || (d.explosionDamage > 0f && d.explosionRadius > 0f) || (d.projectileCount > 0 && d.projectileDamage > 0f);
+                if (!output) r.Error(file, "reaction-output", at + ": no positive output (direct damage, explosion or projectiles)");
+            }
         }
 
         // ---- augmentations ----

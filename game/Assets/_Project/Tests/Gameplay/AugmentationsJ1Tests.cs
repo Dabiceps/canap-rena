@@ -531,7 +531,8 @@ namespace CanapRena.Tests.Gameplay
             world.ApplyHit(a, b, Hit(a.Id, 1f, 0f, Vector3.right));
             Assert.IsTrue(b.Statuses.IsLocked, "third stack: frozen");
             Assert.AreEqual(0.8f, b.Statuses.LockRemaining, 1e-4f);
-            Assert.AreEqual(0, b.Statuses.All.Count, "stacks reset after the freeze");
+            Assert.AreEqual(1, b.Statuses.All.Count, "stacks reset after the freeze: only the frozen entry is left");
+            Assert.AreEqual(StatusSet.FrozenId, b.Statuses.All[0].Id);
         }
 
         [Test]

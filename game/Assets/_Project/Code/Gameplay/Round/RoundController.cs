@@ -291,6 +291,7 @@ namespace CanapRena.Gameplay
         {
             RoundNumber++;
             _world.ClearProjectiles();
+            _world.ReseedRandom(RoundNumber);
             Terrain?.Reset();
             _world.ClearTemporaryTerrain();
             for (int i = 0; i < _ids.Length; i++)

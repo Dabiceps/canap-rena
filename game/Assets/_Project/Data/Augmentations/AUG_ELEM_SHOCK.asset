@@ -1,0 +1,84 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1c0de00000000000000000000000001, type: 3}
+  m_Name: AUG_ELEM_SHOCK
+  m_EditorClassIdentifier: 
+  id: AUG_ELEM_SHOCK
+  nameKey: AUG_ELEM_SHOCK.name
+  descKey: AUG_ELEM_SHOCK.desc
+  rarity: {fileID: 11400000, guid: b2000000000000000000000000000001, type: 2}
+  family: {fileID: 11400000, guid: c3000000000000000000000000000004, type: 2}
+  tags: 4096
+  maxLevel: 3
+  values:
+  - entries:
+    - key: duration
+      value: 3
+    - key: maxStacks
+      value: 1
+    - key: chance
+      value: 0.25
+    - key: targets
+      value: 2
+    - key: radius
+      value: 4
+    - key: damage
+      value: 5
+  - entries:
+    - key: chance
+      value: 0.35
+  - entries:
+    - key: chance
+      value: 0.45
+  vfxId: vfx_elem_shock
+  sfxId: sfx_elem_shock
+  iconId: icon_aug_elem_shock
+  fusionParents: []
+  effects:
+  - trigger: 1
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1000
+  - trigger: 1
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1001
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: ApplyStatusEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        statusId: shock
+        tags: 4096
+        durationKey: duration
+        damagePerSecondKey:
+        slowPerStackKey:
+        maxStacksKey: maxStacks
+        lockDurationKey:
+    - rid: 1001
+      type: {class: ChainJumpEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        chanceKey: chance
+        targetsKey: targets
+        radiusKey: radius
+        damageKey: damage
+        tags: 4096
+        statusId: shock
+        statusTags: 4096
+        durationKey: duration
+        damagePerSecondKey:
+        slowPerStackKey:
+        maxStacksKey: maxStacks
+        lockDurationKey:

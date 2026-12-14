@@ -35,6 +35,11 @@ namespace CanapRena.Gameplay
         /// 2 expired, Position = centre of the cell, Tags = TERRAIN. Presentation redraws from ITerrain.Version.
         /// </summary>
         TerrainChanged = 14,
+        /// <summary>
+        /// An elemental reaction fired. PlayerId = credited player (who applied the second status), SubjectId and OtherId = the target,
+        /// Position = the target, Amount = index of the line in the ReactionTable, Tags = the line's outputTags.
+        /// </summary>
+        ElementalReaction = 15,
     }
 
     public enum DeathCause

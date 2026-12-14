@@ -34,6 +34,14 @@ namespace CanapRena.Presentation
         [Tooltip("Exponential damping per second of the amplitude.")]
         [Min(0f)] public float shakeDamping = 12f;
 
+        [Header("Camera rotation (between rounds)")]
+        [Tooltip("Turn the camera around the arena once per interlude (vote or draft). Off = fixed camera. -noRotate also turns it off.")]
+        public bool cameraRotationEnabled = true;
+        [Tooltip("Duration (s, unscaled time) of one rotation.")]
+        [Min(0.01f)] public float cameraRotationSeconds = 1f;
+        [Tooltip("Angle (degrees, clockwise seen from above) of one rotation.")]
+        public float cameraRotationStepDegrees = 90f;
+
         [Header("Occluding blocks")]
         [Range(0f, 1f)] public float occluderAlpha = 0.3f;
         [Min(0.001f)] public float occluderFadeSeconds = 0.12f;

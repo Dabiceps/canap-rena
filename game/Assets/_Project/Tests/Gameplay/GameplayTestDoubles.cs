@@ -51,6 +51,33 @@ namespace CanapRena.Tests.Gameplay
         }
     }
 
+    /// <summary>Effect world for chain effects (Passe 5): programmable Roll, ChainHit and statuses recorded.</summary>
+    public sealed class RecordingChainWorld : IEffectWorld, IStatusWorld, IChainWorld
+    {
+        public struct Chain
+        {
+            public int OwnerId, FromTargetId, MaxTargets, Generation;
+            public float Radius, Damage;
+            public AugTag Tags;
+            public StatusRequest Status;
+        }
+
+        public bool RollResult;
+        public readonly List<float> Rolls = new List<float>();
+        public readonly List<Chain> Chains = new List<Chain>();
+        public readonly List<StatusRequest> Statuses = new List<StatusRequest>();
+
+        public void Spawn(in SpawnRequest request) { }
+        public void ApplyStatus(in StatusRequest request) => Statuses.Add(request);
+        public bool Roll(float probability) { Rolls.Add(probability); return RollResult; }
+
+        public int ChainHit(int ownerId, int fromTargetId, int maxTargets, float radius, float damage, AugTag tags, int generation, in StatusRequest status)
+        {
+            Chains.Add(new Chain { OwnerId = ownerId, FromTargetId = fromTargetId, MaxTargets = maxTargets, Radius = radius, Damage = damage, Tags = tags, Generation = generation, Status = status });
+            return maxTargets;
+        }
+    }
+
     public sealed class RecordingGameplaySink : IGameplayEventSink
     {
         public readonly List<GameplayEvent> Events = new List<GameplayEvent>();

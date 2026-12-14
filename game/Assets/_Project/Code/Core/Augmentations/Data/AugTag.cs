@@ -25,6 +25,8 @@ namespace CanapRena.Core.Augmentations
         DEF = 1 << 15,
         STAT = 1 << 16,
         KILL = 1 << 17,
+        /// <summary>Set by the simulation on everything born from an elemental reaction (explosion, shards): its hits never apply an elemental status, so reactions cannot cascade.</summary>
+        REACTION = 1 << 18,
     }
 
     public static class AugTagExtensions

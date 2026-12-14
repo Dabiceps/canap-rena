@@ -11,6 +11,7 @@ namespace CanapRena.Presentation
     {
         FeelTuning _tuning;
         CameraShaker _shaker;
+        CameraOrbit _orbit;
         OcclusionFader _fader;
 
         public OcclusionFader Fader => _fader;
@@ -18,6 +19,7 @@ namespace CanapRena.Presentation
         void Awake()
         {
             _tuning = FeelTuning.Load();
+            _orbit = gameObject.AddComponent<CameraOrbit>(); // before the shaker (order 0 vs 10000); fed by RoundEventBus
             _shaker = gameObject.AddComponent<CameraShaker>();
             _fader = gameObject.AddComponent<OcclusionFader>();
         }

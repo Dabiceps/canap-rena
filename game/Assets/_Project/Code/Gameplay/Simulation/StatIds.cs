@@ -58,5 +58,10 @@ namespace CanapRena.Gameplay
 
         /// <summary>Base 0; above 0 = Foreuse: the owner's explosions destroy every destructible block of their radius.</summary>
         public const string DrillBlocks = "DrillBlocks";
+
+        /// <summary>Multiplier (base 1) on the damage of the elemental reactions credited to this player (Catalyseur: +0.5).</summary>
+        public const string ReactionPower = "ReactionPower";
+        /// <summary>Multiplier (base 1) on the radius of the explosions of those reactions (Catalyseur: +0.3).</summary>
+        public const string ReactionRadius = "ReactionRadius";
     }
 }

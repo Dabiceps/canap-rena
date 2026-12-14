@@ -23,6 +23,7 @@ namespace CanapRena.Core.Augmentations
             var world = context?.World as IStatusWorld;
             if (world == null || string.IsNullOrEmpty(statusId) || context.Args.TargetId < 0) return;
             if (context.Args.TargetId == context.OwnerId) return;
+            if (context.Args.SubjectTags.HasAny(AugTag.REACTION)) return; // reaction-born hits apply no status (no cascade)
             var request = new StatusRequest
             {
                 SourceId = context.OwnerId,

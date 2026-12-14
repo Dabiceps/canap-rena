@@ -146,15 +146,8 @@ namespace CanapRena.Input
         Vector2 CameraRelative(Vector2 v)
         {
             var cam = Cam;
-            if (cam == null || v.sqrMagnitude <= 0f) return v;
-            var forward = cam.transform.forward;
-            forward.y = 0f;
-            if (forward.sqrMagnitude < 1e-6f) forward = cam.transform.up;
-            forward.y = 0f;
-            forward.Normalize();
-            var right = new Vector3(forward.z, 0f, -forward.x);
-            var world = right * v.x + forward * v.y;
-            return new Vector2(world.x, world.z);
+            if (cam == null) return v;
+            return GroundMove.FromCamera(v, cam.transform.forward, cam.transform.up);
         }
     }
 }
