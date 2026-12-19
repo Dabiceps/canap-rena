@@ -8,7 +8,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
 .w{max-width:1240px;margin:0 auto;padding:0 20px}
-header{padding:32px 0 8px}h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 12px}
+header.w{padding-top:32px;padding-bottom:8px}h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 12px}
 p{margin:0 0 10px;max-width:70ch}.mut{color:var(--mut)}
 section{border-top:1px solid var(--line);margin-top:48px;padding-top:32px}
 h2{font-size:clamp(26px,3.5vw,36px);line-height:1.1;font-weight:800;margin:0 0 10px}h3{font-size:17px;margin:0 0 4px}
@@ -54,7 +54,7 @@ $("m").innerHTML=D.map(x=>`<section id="${x.id}"><h2>${x.id}. ${esc(x.t)}</h2><p
 <div class="hero">${im(x.id+"-groupe","Le groupe, direction "+x.id)}</div>
 <div class="p">${x.p.map((q,i)=>`<div data-box="${x.id}${i+1}"><h3>${esc(q[0])}</h3><p class="mut">${esc(q[1])}</p>${act(x.id+(i+1))}</div>`).join("")}</div>
 <div class="two"><figure>${im(x.id+"-jeu","Vue de jeu "+x.id)}<figcaption>Vue de jeu, caméra à 50°</figcaption></figure><figure>${im(x.id+"-unique","Gabarit unique "+x.id)}<figcaption>Les mêmes en gabarit unique</figcaption></figure></div>
-<figure style="margin-top:20px">${im(x.id+"-silhouettes","Silhouettes noires "+x.id)}<figcaption>Silhouettes vues de la caméra du jeu : 64 px de haut en petit, agrandies dessous</figcaption></figure>
+<figure style="margin-top:20px">${im(x.id+"-silhouettes","Silhouettes noires "+x.id)}<figcaption>Silhouettes vues de la caméra du jeu : en petit, 64 px de haut quand l'image est en taille réelle ; agrandies dessous</figcaption></figure>
 <div class="v"><div><h3>Toute la direction ${x.id}</h3>${act(x.id)}</div><textarea id="n${x.id}" data-n="${x.id}" aria-label="Note sur la direction ${x.id}" placeholder="Ta note (facultatif)"></textarea></div></section>`).join("");
 function show(){document.querySelectorAll(".act").forEach(a=>a.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",(st[a.dataset.id]||{}).c===b.dataset.v)));
  document.querySelectorAll("[data-box]").forEach(e=>e.classList.toggle("no",(st[e.dataset.box]||{}).c==="n"));
