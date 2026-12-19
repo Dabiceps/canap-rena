@@ -26,7 +26,7 @@ Planches regardées à l'œil. Silhouettes en aplat noir, à peu près à la tai
 Autres faiblesses vues : en rouge, la partie allumée se détache peu du tissu ou de la plaque ; l'arc de la mante est fin en vue de jeu ; la vue de jeu ne montre que 4 armes sur 7 (épée lourde, arc, grimoire, lance).
 
 ## Lien avec les autres sujets
-- Magie : leur règle « jamais de halo, contour sombre » est suivie presque partout, il reste une lueur très légère autour des parties allumées. Les armes n'utilisent que la couleur du joueur, aucune couleur d'élément.
+- Magie (2026-12-20, transmis par la conversation magie) : le client a refusé la magie à la couleur du joueur. Chaque élément a sa couleur et sa texture, avec de la lueur. Les planches d'armes montrent encore la partie allumée à la couleur du joueur. **À trancher avec le client** : la partie allumée garde la couleur du joueur, ou prend celle de l'élément (la couleur du joueur reste alors sur le tissu, le bord du trou ou les plaques). Rien n'est changé en attendant.
 - Map : testé sur les couleurs d'écran des 3 sols, soleil et ombre (`planches/sols.png`, colonnes A, B, C ; paramètre `sol=` de la vue `iso`). Les armes ressortent partout grâce au contour. Le plus faible : les armes jaunes sur le sol ocre de la Souche. Test fait sur des aplats, sans l'ombre portée ni l'assombrissement des persos. Les chevrons clairs du grimoire A sont devenus des lignes d'écriture, parce que le chevron veut dire « mur qui rebondit ».
 - Persos : corps v2 sans reliques, utilisés comme mannequins. À refaire avec la nouvelle base.
 
