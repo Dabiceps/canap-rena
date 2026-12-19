@@ -20,15 +20,15 @@ Matière : tissu épais à liseré crème, manche nuit. Couleur du joueur : l'en
 
 ## B. Le creux
 **Règle : une arme est un contour, la partie qui frappe est un trou, et la magie remplit le trou.**
-Matière : laque ivoire, arêtes nettes, formes simples (fente, lune, triangle, anneau). Couleur du joueur : le bord intérieur du trou. Magie : vide au repos, plein à l'attaque.
+Matière : laque ivoire, arêtes nettes, formes simples (fente, lune, triangle, anneau), aucune garde en croix. Couleur du joueur : le bord intérieur du trou. Magie : vide au repos, plein à l'attaque.
 
 | Arme | Silhouette | Ce qui s'allume |
 |---|---|---|
-| Épée légère, « le chas » | longue aiguille fendue sur toute sa lame | la fente |
-| Épée lourde, « la porte » | grand cadre large, coin coupé | tout le cadre |
-| Arc, « la lune » | croissant fermé, ajouré | le croissant et la corde |
+| Épée légère, « le chas » | longue aiguille courbe, fendue sur toute sa lame | la fente |
+| Épée lourde, « la porte » | énorme lame courbe, évidée | tout le cadre |
+| Arc, « le croissant » | croissant fermé, ajouré | le croissant et la corde |
 | Arbalète, « l'équerre » | triangle pointe en avant sur un fût | le triangle, puis le trait |
-| Grimoire, « la fenêtre » | deux cadres articulés, sans pages | les deux pages |
+| Grimoire, « la pleine lune » | deux demi-disques articulés, sans pages | les deux pages |
 | Lance, « la fourche » | deux dents qui se referment en losange | le losange |
 | Cerceau, « l'anneau » | grand anneau à crans, poignée en travers | tout le disque |
 
