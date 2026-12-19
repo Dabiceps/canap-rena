@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Identité du jeu</title>
-<meta name="claude:search" content="Trois identités au choix pour un jeu de bagarre de canapé en fantasy animée : univers, histoire, noms, logos et ton des textes. On garde ou on enlève chaque identité, chaque nom et chaque logo, avec une note. Fond sombre, grands écrans titre.">
+<meta name="claude:search" content="Choix du nom et du logo d'un party game de bagarre à quatre sur un canapé, avec armes et magie. Quatre noms avec écran titre, logo et icône, deux noms de réserve et les textes en jeu. On garde ou on enlève chaque proposition, avec une note. Fond sombre.">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-@font-face{font-family:Dela;src:url(src/polices/dela.ttf)}@font-face{font-family:Big;src:url(src/polices/bigsh.ttf);font-weight:100 900}@font-face{font-family:Any;src:url(src/polices/anybody.ttf);font-weight:100 900;font-stretch:50% 150%}
+@font-face{font-family:Dela;src:url(src/polices/dela.ttf)}
 :root{color-scheme:dark;--bg:#14131f;--ink:#f4efe6;--mut:#bdb6c9;--line:#3a364c;--ok:#2c8a54;--no:#b0392f}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
@@ -22,74 +22,53 @@ button:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offse
 .act{display:flex;gap:8px}[aria-pressed=true].y{background:var(--ok);border-color:var(--ok)}[aria-pressed=true].n{background:var(--no);border-color:var(--no)}
 .no{opacity:.42}
 .ton{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:10px 24px;align-items:baseline;margin:0}.ton dt{color:var(--mut);font-size:15px}.ton dd{margin:0;font-size:clamp(20px,2.6vw,30px);line-height:1.15}
-.s .ton dd{font-family:Any,sans-serif;font-weight:800;font-stretch:125%;font-size:clamp(17px,2.2vw,25px)}.a .ton dd{font-family:Big,sans-serif;font-weight:700;font-size:clamp(23px,3vw,34px)}.p .ton dd{font-family:Dela,sans-serif;font-size:clamp(17px,2.2vw,25px)}
+.p .ton dd{font-family:Dela,sans-serif;font-size:clamp(17px,2.2vw,25px)}
 .nom{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr) auto;gap:8px 24px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.nom b{font-size:22px;line-height:1.15}.nom span{color:var(--mut);font-size:16px}
-.fonds{display:grid;grid-template-columns:1fr 1fr;margin:0 0 12px}.fonds div{height:150px;display:grid;place-items:center;padding:16px}.fonds img{width:100%;height:100%;object-fit:contain}
+.fonds{display:grid;grid-template-columns:1fr 1fr;margin:0 0 12px}.fonds div{height:150px;display:flex;padding:16px}.fonds img{width:100%;height:100%;object-fit:contain}
 .ic{display:flex;gap:16px;align-items:flex-end;margin:0 0 14px}.ic img{border-radius:18%}
 textarea{display:block;width:100%;margin-top:24px;font:16px/1.4 Archivo,Arial,sans-serif;min-height:52px;padding:10px;border:1px solid var(--mut);border-radius:4px;background:#1d1b2b;color:var(--ink);resize:vertical}
 dialog{border:0;padding:0;background:#000;max-width:98vw}dialog img{display:block;max-width:98vw;max-height:94vh;cursor:zoom-out}dialog::backdrop{background:#000c}
 @media(max-width:760px){.two,.nom{grid-template-columns:minmax(0,1fr)}.ton{grid-template-columns:minmax(0,1fr);gap:0}.ton dd{margin-bottom:14px}.fonds div{height:110px}}
 </style></head><body>
-<header class="w"><h1>Trois identités pour le jeu</h1>
-<p>Choisis une histoire, un nom et un logo. Tu peux mélanger : le nom d'une piste avec l'histoire d'une autre, ça marche.</p>
-<p class="mut">Les maps derrière les logos viennent des propositions en cours, elles ne sont pas choisies. Clique une image pour l'agrandir.</p></header>
+<header class="w"><h1>Le nom et le logo du jeu</h1>
+<p>Quatre combattants qui maîtrisent les armes et la magie se tapent pour savoir qui est le meilleur. Pas d'autre histoire que ça.</p>
+<p class="mut">Garde un nom. Les maps derrière les logos sont des propositions en cours, pas des choix. Clique une image pour l'agrandir.</p></header>
 <div id="etat"><div class="w" id="s" role="status"></div></div>
 <main id="m"></main>
-<div class="w" style="padding-top:28px;padding-bottom:64px"><p class="mut">J'ai cherché chaque nom dans le magasin Steam, sur itch.io et sur le web le 20 décembre 2026. Ce n'est pas une vérification juridique : je n'ai regardé ni les marques déposées, ni les consoles, ni le mobile, ni les noms de domaine.</p><p class="mut">J'ai écarté « Siège » : trop de jeux Steam portent déjà « Siege », dont Rainbow Six Siege et un Crown Siege. Polices : Anybody, Big Shoulders Display et Dela Gothic One, toutes sous licence libre OFL.</p></div>
+<div class="w" style="padding-top:28px;padding-bottom:64px"><p class="mut">J'ai cherché chaque nom dans le magasin Steam, sur itch.io et sur le web le 20 décembre 2026. Ce n'est pas une vérification juridique : je n'ai regardé ni les marques déposées, ni les consoles, ni le mobile, ni les noms de domaine.</p><p class="mut">J'ai écarté « Broke Wizards », déjà sur Steam, et « Baston de mages », trop proche du jeu de cartes Epic Spell Wars : Baston de sorciers. Polices : Big Shoulders Display et Dela Gothic One, sous licence libre OFL.</p></div>
 <dialog id="d"><img id="b" alt=""></dialog>
 <script>{
+const X=[["Début de round","Allez."],["Mort","Fauché."],["Mort subite","Le sol s'en va."],["Vote de la Couronne","Bleu gagne trop. On lui fait quoi ?"],["Victoire","Rouge est le meilleur."],["Dernier du classement","Vert dit que c'est la manette."]];
 const D=[
-{i:"s",f:"sursaut",t:"Sursaut",p:"Ma préférée. Elle explique tout sans forcer : les maps qui changent, les pouvoirs absurdes, les malus, et pourquoi on revient à chaque round.",
-h:"Quatre rêves se battent dans la tête d'un géant endormi : au réveil, il ne se souviendra que d'un seul. Ils se battent sur ce qu'il rêve : sa propre main, un dragon mort, une rue la nuit. L'arène se casse parce qu'il se réveille, et les bords sont oubliés en premier.",
-c:"Le dormeur commence à te préférer. Les autres te changent en cauchemar : tête énorme, jambes qui glissent, hoquet.",
-v:"Persos à cornes (v3) ou Sang d'étoile (v4). N'importe quelle map, la main géante en tête. Magie : la Meute.",
-a:"Zelda: Link's Awakening a déjà une île qui disparaît quand le dormeur se réveille. Ici on se bat pour ne pas être oublié, mais il faudra s'en tenir loin.",
-x:[["Début de round","Il dort."],["Mort","Oublié."],["Mort subite","Il ouvre un œil."],["Vote de la Couronne","Bleu revient trop souvent. Gâchez-lui la nuit."],["Victoire","Réveil. C'était Rouge."]],
-n:[["Sursaut","Mon choix : court, ça claque. Rien sur Steam ; un petit jeu « Le Sursaut » sur itch.io."],["Rêve général","Jeu de mots avec « grève générale », slogan politique connu. Aucun jeu trouvé à ce nom."],["Encore cinq minutes","Ce qu'on dit au lit et sur le canapé. « Five More Minutes » existe sur Steam."],["Grand dormeur","Le plus sérieux. Aucun jeu trouvé."]],
-l:["SUR est couché, SAUT se redresse d'un coup.","Le géant couché, quatre rêves lui sortent du front, en couronne."]},
-{i:"a",f:"ardoise",t:"Ardoise",p:"La plus adulte : de la magie à crédit, et des lettres d'huissier pendant que tout explose.",
-h:"Quatre magiciens fauchés doivent tout à la même prêteuse ; le dernier debout efface sa dette. Ils se battent dans ce qu'elle a déjà saisi : des rues, une tour, les os d'un dragon. L'arène se casse parce qu'elle est gagée aussi, et qu'à l'heure dite la prêteuse la reprend morceau par morceau.",
-c:"La preuve que tu as de quoi payer. Les autres votent ce qu'on te saisit. Chaque augmentation est un prêt.",
-v:"Persos Taillé au pinceau (v4), les plus durs. Map : la rue la nuit. Magie : l'Entaille.",
-a:"C'est la moins « grande aventure » des trois.",
-x:[["Choix d'augmentation","Servez-vous. Vous paierez plus tard."],["Mort","Impayé."],["Mort subite","Nous reprenons le sol."],["Vote de la Couronne","Vert a les moyens. On saisit quoi ?"],["Victoire","Rouge ne doit plus rien. Jusqu'à la prochaine."]],
-n:[["Ardoise","Mon choix : la dette et la pierre dans le même mot. Aucun jeu trouvé."],["Insolvables","Les quatre persos, en un mot. Aucun jeu trouvé."],["Sans préavis","Plus menaçant. Aucun jeu trouvé."],["Impayés","Le plus sec. Aucun jeu trouvé."]],
-l:["Une dalle fendue, le morceau rouge vient d'être saisi.","On compte les dettes : un trait par joueur, et on raye."]},
-{i:"p",f:"pousse-toi",t:"Pousse-toi",p:"La plus drôle, et la plus sûre : c'est la suite directe de Canap'Rena.",
-h:"Quatre immortels habitent la même tour depuis toujours, et il n'y a qu'une place assise. Ils se la disputent au sommet, et comme personne ne peut mourir, personne ne lâche. L'arène se casse parce que la tour tombe depuis mille ans et qu'ils tapent dedans.",
-c:"Tu es resté assis trop longtemps. Les autres se mettent d'accord pour te lever.",
-v:"Persos Sang d'étoile (v4) ou la base v2. Map : la tour qui tombe. Magie : le Vif, qui éclabousse.",
-a:"Moins de mystère que les deux autres, ça reste une blague de canapé.",
-x:[["Début de round","La place est libre."],["Mort","Tombé. Il remonte."],["Mort subite","Serrez-vous."],["Vote de la Couronne","Jaune s'installe. On lui fait quoi ?"],["Victoire","Bleu s'assoit."]],
-n:[["Pousse-toi","Mon choix : c'est le gameplay, et c'est ce qu'on dit sur un canapé. Aucun jeu trouvé à ce nom exact."],["Canap'Rena","Le titre actuel. Aucun jeu trouvé."],["Bouge de là","Aucun jeu trouvé, mais c'est une chanson très connue de MC Solaar."],["Qui va à la chasse","La suite du proverbe fait la blague. Aucun jeu trouvé."]],
-l:["Les lettres poussent, TOI tombe du bord.","Quatre persos pour un seul siège."]}];
+{i:"f",f:"mages-fauches",t:"Mages Fauchés",p:"Mon préféré. Il garde ton idée de mage impayé, mais seulement comme blague : fauché, c'est sans un rond, et c'est coupé en deux par une épée.",l:"Le mot se fait faucher en plein milieu. L'icône, c'est le chapeau qui y passe.",v:"Aucun jeu trouvé à ce nom. Le nom anglais direct, « Broke Wizards », est déjà pris sur Steam."},
+{i:"d",f:"sort-de-la",t:"Sort de là",p:"« Sort » comme la magie, et « sors de là » comme ce qu'on crie en éjectant un pote.",l:"Le bloc éjecte LÀ, comme dans l'arène.",v:"Aucun jeu trouvé à ce nom. La blague ne marche qu'en français."},
+{i:"b",f:"mage-beef",t:"Mage Beef",p:"Une embrouille de mages. Le plus proche de l'esprit Gang Beasts, et il marche partout dans le monde.",l:"Rouge et Bleu se rentrent dedans, dans le mot et dans l'icône.",v:"Aucun jeu trouvé à ce nom."},
+{i:"c",f:"canaprena",t:"Canap'Rena",p:"Le titre actuel. Il dit tout de suite qu'on joue à quatre sur un canapé.",l:"Quatre persos, un canapé, et il y en a un de trop.",v:"Aucun jeu trouvé à ce nom."}];
+const N=[["r","Rude Mages","Des mages mal élevés. Se lit en français comme en anglais. Aucun jeu trouvé."],["g","Sale Sort","Comme un sale tour. Aucun jeu trouvé."]];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=i=>document.getElementById(i),act=(id,n)=>`<div class="act" data-id="${id}"><button class="y" data-v="y" aria-label="Garder ${esc(n)}">Garder</button><button class="n" data-v="n" aria-label="Enlever ${esc(n)}">Enlever</button></div>`;
-const G=(f,k,v,bg)=>`<div style="background:${bg}"><img src="logos/${f}-${k}-${v}.svg" alt="${f}, logo ${k}, ${v}"></div>`;
-let st={},db=null;try{st=JSON.parse(localStorage.getItem("identite1")||"{}")}catch(e){}
-$("m").innerHTML=D.map(d=>`<section class="${d.i}"><div class="w"><div data-box="${d.i}">
-<div class="top"><h2>${esc(d.t)}</h2>${act(d.i,"l'identité "+d.t)}</div><p>${esc(d.p)}</p>
-<img class="ecran" src="planches/${d.f}-${d.i==="s"?2:1}-ecran.jpg" alt="Écran titre ${esc(d.t)}">
-<div class="two"><div><h3 style="margin-top:0">L'histoire</h3><p>${esc(d.h)}</p></div><div><h3 style="margin-top:0">La Couronne</h3><p>${esc(d.c)}</p><p class="mut">Va le mieux avec : ${esc(d.v)}</p><p class="mut">À savoir : ${esc(d.a)}</p></div></div>
-<h3>Comment le jeu parle</h3><dl class="ton">${d.x.map(x=>`<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join("")}</dl></div>
-<h3>Les logos</h3><div class="two" style="margin-top:0">${d.l.map((l,j)=>{const k=j+1,id=d.i+"L"+k;return`<div data-box="${id}"><div class="fonds">${G(d.f,k,"couleur-sombre","#1b1528")+G(d.f,k,"couleur-clair","#fff")+G(d.f,k,"blanc","#000")+G(d.f,k,"noir","#fff")}</div><div class="ic">${[96,64,32,16].map(t=>`<img src="png/${d.f}-${k}-icone.png" width="${t}" height="${t}" alt="Icône à ${t} pixels">`).join("")}</div><p>${esc(l)}</p>${act(id,`le logo ${k} de ${d.t}`)}</div>`}).join("")}</div>
-<h3>Les noms</h3>${d.n.map((n,j)=>{const id=d.i+(j+1);return`<div class="nom" data-box="${id}"><b>${esc(n[0])}</b><span>${esc(n[1])}</span>${act(id,n[0])}</div>`}).join("")}
-<textarea data-n="${d.i}" id="note-${d.i}" aria-label="Ta note sur ${esc(d.t)}" placeholder="Ta note sur ${esc(d.t)}"></textarea></div></section>`).join("");
-const A=D.flatMap(d=>[d.i,d.i+"L1",d.i+"L2",...d.n.map((_,j)=>d.i+(j+1))]);
+const G=(f,v,bg)=>`<div style="background:${bg}"><img src="logos/${f}-${v}.svg" alt="Logo ${f}, ${v}"></div>`;
+let st={},db=null;try{st=JSON.parse(localStorage.getItem("identite2")||"{}")}catch(e){}
+$("m").innerHTML=D.map(d=>`<section data-box="${d.i}"><div class="w"><div class="top"><h2>${esc(d.t)}</h2>${act(d.i,d.t)}</div><p>${esc(d.p)}</p>
+<img class="ecran" src="planches/${d.f}-ecran.jpg" alt="Écran titre ${esc(d.t)}">
+<div class="two"><div class="fonds">${G(d.f,"couleur-sombre","#1b1528")+G(d.f,"couleur-clair","#fff")+G(d.f,"blanc","#000")+G(d.f,"noir","#fff")}</div><div><div class="ic">${[96,64,32,16].map(t=>`<img src="png/${d.f}-icone.png" width="${t}" height="${t}" alt="Icône à ${t} pixels">`).join("")}</div><p>${esc(d.l)}</p><p class="mut">${esc(d.v)}</p></div></div>
+<textarea data-n="${d.i}" id="note-${d.i}" aria-label="Ta note sur ${esc(d.t)}" placeholder="Ta note sur ${esc(d.t)}"></textarea></div></section>`).join("")+`<section class="p"><div class="w" data-box="t"><div class="top"><h2>Comment le jeu parle</h2>${act("t","ces textes")}</div><p>Court, entre potes, sans histoire. Le même ton avec n'importe quel nom.</p><dl class="ton" style="margin-top:20px">${X.map(x=>`<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join("")}</dl><textarea data-n="t" id="note-t" aria-label="Ta note sur les textes" placeholder="Ta note sur les textes"></textarea></div></section>
+<section><div class="w"><h2 style="margin-bottom:16px">Deux autres noms, sans logo</h2>${N.map(n=>`<div class="nom" data-box="${n[0]}"><b>${esc(n[1])}</b><span>${esc(n[2])}</span>${act(n[0],n[1])}</div>`).join("")}</div></section>`;
+const A=[...D.map(d=>d.i),"t",...N.map(n=>n[0])];
 function say(m){$("s").textContent=m}
 function show(){document.querySelectorAll(".act").forEach(a=>a.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",(st[a.dataset.id]||{}).c===b.dataset.v)));
  document.querySelectorAll("[data-box]").forEach(e=>e.classList.toggle("no",(st[e.dataset.box]||{}).c==="n"));
  document.querySelectorAll("textarea").forEach(t=>{if(t!==document.activeElement)t.value=(st[t.dataset.n]||{}).note||""});
  const n=v=>A.filter(i=>(st[i]||{}).c===v).length;say(`${n("y")} gardés, ${n("n")} enlevés, ${A.length-n("y")-n("n")} à trier`)}
 const file={};
-function save(id){try{localStorage.setItem("identite1",JSON.stringify(st))}catch(e){}show();
+function save(id){try{localStorage.setItem("identite2",JSON.stringify(st))}catch(e){}show();
  if(!db){say("Enregistré sur cet appareil seulement. Dis-moi aussi ton choix dans la conversation.");return}
  file[id]=(file[id]||Promise.resolve()).then(()=>{const s=st[id];return db.doc("choix/"+id).set({ref:id,choix:s.c||"",note:s.note||"",at:Date.now()})}).catch(()=>say("Pas enregistré en ligne. Dis-le-moi dans la conversation."))}
 const touche=new Set();
 document.addEventListener("click",e=>{const b=e.target.closest(".act button");if(b){const id=b.parentNode.dataset.id,s=st[id]||(st[id]={});s.c=s.c===b.dataset.v?"":b.dataset.v;touche.add(id);save(id);return}
  if(e.target.matches(".ecran")){$("b").src=e.target.src;$("b").alt=e.target.alt;$("d").showModal()}});
 $("d").addEventListener("click",()=>$("d").close());
-document.addEventListener("input",e=>{const id=e.target.dataset.n;if(id){touche.add(id);(st[id]||(st[id]={})).note=e.target.value;try{localStorage.setItem("identite1",JSON.stringify(st))}catch(x){}}});
+document.addEventListener("input",e=>{const id=e.target.dataset.n;if(id){touche.add(id);(st[id]||(st[id]={})).note=e.target.value;try{localStorage.setItem("identite2",JSON.stringify(st))}catch(x){}}});
 document.addEventListener("change",e=>{const id=e.target.dataset.n;if(id)save(id)});
 show();
 (async()=>{try{db=window.claude&&await window.claude.use("db")}catch(e){}if(!db)return;try{const q=await db.collection("choix").get();for(const d of q.docs){const v=d.data();if(v&&v.ref&&!touche.has(v.ref))st[v.ref]={c:v.choix||"",note:v.note||""}}show();touche.forEach(save)}catch(e){}})();

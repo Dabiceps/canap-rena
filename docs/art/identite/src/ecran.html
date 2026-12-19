@@ -5,9 +5,13 @@ body{margin:0;width:1920px;height:1080px;overflow:hidden;position:relative}#f,#o
 const q=new URLSearchParams(location.search),n=q.get('n'),k=q.get('k'),D={
 'sursaut':['map/planches/v2/main-avant.jpg','#2b2352','330px 0px',1.0,"Il dort.","800 64px s",'125%'],
 'ardoise':['map/planches/v2/rue-avant.jpg','#141230','300px 0px',1.0,"Servez-vous. Vous paierez plus tard.","700 70px a",'100%'],
-'pousse-toi':['map/planches/A-jeu.png','#10333f','560px 0px',1.0,"La place est libre.","52px p",'100%']}[n];
+'pousse-toi':['map/planches/A-jeu.png','#10333f','560px 0px',1.0,"La place est libre.","52px p",'100%'],// tour 2
+'mages-fauches':['map/planches/v2/rue-avant.jpg','#141230','300px 0px',1,"Appuie sur A pour te battre","700 60px a",'100%',780,210],
+'sort-de-la':['map/planches/A-jeu.png','#10333f','560px 0px',1,"Appuie sur A pour te battre","44px p",'100%',930,330],
+'mage-beef':['map/planches/v2/main-avant.jpg','#2b2352','330px 0px',1,"Appuie sur A pour te battre","44px p",'100%',930,340],
+'canaprena':['map/planches/v2/dragon-avant.jpg','#23301f','380px 0px',1,"Appuie sur A pour te battre","44px p",'100%',940,320]}[n];
 f.style.background=`url(../../${D[0]}) ${D[2]}/1920px auto no-repeat ${D[1]}`;
 o.style.background=`linear-gradient(90deg,${D[1]} 26%,${D[1]}e8 46%,${D[1]}00 78%)`;
-l.src=`../logos/${n}-${k}-couleur-sombre.svg`;l.style.cssText=`left:90px;top:${k==2&&n=='sursaut'?230:300}px;width:${n=='sursaut'&&k==2?900:n=='ardoise'&&k==1?860:n=='pousse-toi'?900:960}px`;
-t.textContent=D[4];t.style.cssText=`left:118px;bottom:110px;font:${D[5]};font-stretch:${D[6]}`;
+l.src=`../logos/${n}${k?'-'+k:''}-couleur-sombre.svg`;l.style.cssText=`left:90px;top:${k==2&&n=='sursaut'?230:300}px;width:${n=='sursaut'&&k==2?900:n=='ardoise'&&k==1?860:n=='pousse-toi'?900:960}px`;
+if(D[7]){l.style.width=D[7]+'px';l.style.top=D[8]+'px'}t.textContent=D[4];t.style.cssText=`left:118px;bottom:110px;font:${D[5]};font-stretch:${D[6]}`;
 </script>

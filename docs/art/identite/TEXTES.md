@@ -1,4 +1,38 @@
-# Identité du jeu : 3 pistes
+# Identité du jeu
+
+**Décision du client, 2026-12-20 : pas de backstory.** Party game casual, dans l'esprit de Gang Beasts ou Party Animals. Quatre combattants qui maîtrisent les armes et la magie se tapent pour savoir qui est le meilleur. Pas de système d'argent : « mage fauché » reste une blague, jamais une règle.
+
+## Tour 2 : les noms
+
+| Id | Nom | Pourquoi | Recherche du 2026-12-20 (Steam, itch.io, web ; pas juridique) |
+|---|---|---|---|
+| `f` | **Mages Fauchés** (préféré) | sans un rond, et coupé en deux par une épée | rien à ce nom ; « Broke Wizards » existe sur Steam |
+| `d` | Sort de là | le sort, et ce qu'on crie en éjectant un pote ; ne marche qu'en français | rien à ce nom |
+| `b` | Mage Beef | une embrouille de mages ; marche en anglais | rien à ce nom |
+| `c` | Canap'Rena | titre actuel | rien à ce nom |
+| `r` | Rude Mages | sans logo | rien à ce nom |
+| `g` | Sale Sort | sans logo | rien à ce nom |
+
+Écartés : « Broke Wizards » (pris sur Steam), « Baston de mages » (trop proche du jeu de cartes *Epic Spell Wars : Baston de sorciers*).
+
+## Tour 2 : le ton (`t`)
+
+Court, entre potes, sans histoire.
+
+| Moment | Texte |
+|---|---|
+| Début de round | Allez. |
+| Mort | Fauché. |
+| Mort subite | Le sol s'en va. |
+| Vote de la Couronne | Bleu gagne trop. On lui fait quoi ? |
+| Victoire | Rouge est le meilleur. |
+| Dernier du classement | Vert dit que c'est la manette. |
+
+---
+
+# Tour 1 (écarté : trop d'histoire)
+
+Retour du client : l'idée du mage impayé d'Ardoise est pas mal, le nom non ; Sursaut et Pousse-toi sont trop poussés.
 
 Titre de travail : Canap'Rena. Rien n'est choisi. Les trois pistes partent des règles du jeu : des rounds qui recommencent, une arène qui tombe par les bords, des pouvoirs de plus en plus fous, et une Couronne qui attire les ennuis au lieu de les éviter.
 

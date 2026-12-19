@@ -163,5 +163,40 @@ def p2():
     M=[(maps(p,dep(x,-.02,.94)),'e') for p in m];W=x+w*.94
     t,wt=mot(DG,'TOI',-.02);b=box(un(t));h=.40;T=[(maps(p,lambda q:(W-wt*h*1.28+q[0]*h*1.28,.52+q[1]*h)),0) for p in t]
     T.insert(0,(rect(x+.05,.12,W-wt*h*1.28-.10,.52),'e'));sort('pousse-toi-2',S+M+T,.1);sort('pousse-toi-2-icone',S,.12,True)
-for f in(s1,s2,a1,a2,p1,p2):f()
+# ---------- TOUR 2 : party game, sans histoire
+def mf():  # MAGES FAUCHÉS : le mot est fauché en plein milieu, le haut part
+    m,w=mot(BS,'FAUCHÉS',.05);u=un(m)
+    A,B=fente(u,-.2,-.40,w+.2,-.62,.075,-.05,0,.035)
+    bas,haut=(A,B) if box(A)[3]>box(B)[3] else (B,A)
+    t,wt=mot(BS,'MAGES',.07);k=w/wt*.98
+    sort('mages-fauches',[(bas,'e'),(haut,'c')]+[(maps(p,lambda q:(q[0]*k+.10,q[1]*.52-1.44)),'e') for p in t],.1)
+    V=[(-.98,.02),(-.60,-.12),(-.50,-.20),(-.30,-.86),(-.10,-1.42),(.12,-1.62),(.52,-1.50),(.30,-1.30),(.32,-.98),(.52,-.22),(.62,-.12),(.98,.02),(.62,.20),(0,.27),(-.62,.20)]  # le chapeau, pointe coupée
+    g,h=fente(poly([V]),-1,-.62,1,-.92,.20,-.16,14,.05);bas,haut=(g,h) if box(g)[3]>box(h)[3] else (h,g)
+    sort('mages-fauches-icone',[(bas,'e'),(haut,'c')],.12,True)
+def sl():  # SORT DE LÀ : le bloc éjecte LÀ
+    m,w=mot(DG,'SORT DE',-.03);bl=poly([[(-.22,-1.22),(w+.10,-1.22),(w+.34,-.50),(w+.06,.22),(-.22,.22)]])
+    def L(x,y,a,k):
+        t,wt=mot(DG,'LÀ',-.02);return [maps(p,lambda q:rot(0,0,a,x,y,k)((q[0]-wt/2,q[1]+.5))) for p in t]
+    sort('sort-de-la',[(diff(bl,un(m)),'e')]+[(p,'c') for p in L(w+1.32,-.62,-15,1.12)],.1)
+    c=poly([[(-.9,-1.0),(.02,-1.0),(.30,-.28),(-.02,.44),(-.9,.44)]]);z=poly([[(-.62,-.58),(-.14,-.58),(.0,-.28),(-.16,.02),(-.62,.02)]])
+    sort('sort-de-la-icone',[(c,'e')]+[(p,'c') for p in L(1.02,-.50,-15,.86)],.12,True)
+def choc(x,y,k,m=0):  # éclat d'impact, pointes inégales ; m = marge autour
+    R=[(-90,1.0),(-38,.72),(2,.95),(48,.62),(92,.85),(140,.66),(183,.98),(228,.70)];o=[]
+    for i,(a,l) in enumerate(R):
+        b=(R[(i+1)%8][0]-a)%360;P=lambda t,q:(x+k*q*math.cos(math.radians(t)),y+k*q*math.sin(math.radians(t)));o+=[P(a+6,l*(1+m)),P(a+6+b/2,.36*(1+m*1.7))]
+    return poly([o])
+def mb():  # MAGE BEEF : deux mots qui se rentrent dedans
+    a,w=mot(DG,'MAGE',-.03);b,v=mot(DG,'BEEF',-.03);g=lambda q,s:(q[0]-q[1]*s,q[1])
+    A=un([maps(p,lambda q:g((q[0],q[1]),.28)) for p in a]);B=un([maps(p,lambda q:g((q[0],q[1]),-.28)) for p in b])
+    B=maps(B,dep(box(A)[2]-box(B)[0]+.10,0));x=(box(A)[2]+box(B)[0])/2
+    e=choc(x,-.98,.50);h=choc(x,-.98,.50,.22)
+    sort('mage-beef',[(diff(A,h),0),(diff(B,h),1),(e,'e')],.12)
+    f=poly([[(-1,-.95),(-.35,-.95),(-.04,-.35),(-.35,.45),(-1,.45)]]);k=maps(f,lambda q:(-q[0],q[1]))
+    o=lambda s:poly([[(s*.80,-.46),(s*.36,-.26),(s*.36,-.10),(s*.80,-.22)]]);E=choc(0,-.62,.60);H=choc(0,-.62,.60,.22)
+    sort('mage-beef-icone',[(diff(diff(f,H),o(-1)),0),(diff(diff(k,H),o(1)),1),(E,'e')],.12,True)
+def cr():  # CANAP'RENA : quatre persos, un canapé, le mot dedans
+    S=siege();m,w=mot(DG,'CANAP',-.03);t,v=mot(DG,"'RENA",-.03);k=w/v;x=2.95
+    M=[(maps(p,dep(x,-.28,.86)),'e') for p in m]+[(maps(p,dep(x,.52,.86*k)) if 0 else maps(p,lambda q:(x+q[0]*.86*k,.50+q[1]*.66)),'c' if i==0 else 'e') for i,p in enumerate(t)]
+    sort('canaprena',S+M,.1);sort('canaprena-icone',S,.12,True)
+for f in(s1,s2,a1,a2,p1,p2,mf,sl,mb,cr):f()
 print(len(os.listdir(OUT)),'svg')
