@@ -27,7 +27,10 @@ Part de la surface visible à la couleur du joueur, mesurée en vue de jeu (cam�
 La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre sur la direction choisie. Silhouettes à 64 px (épée comprise) jugées distinctes à l'œil dans les 3 directions ; les plus faibles : le moyen de C (la coupure du corps ne se voit pas) et le petit de A (la cloche fait capuche). Les 15 images ont été ouvertes et regardées.
 
 ## Décisions du client
-Aucune pour l'instant.
+2026-12-19, après la v1 (retour en chat) :
+- **A est la meilleure des trois** : il aime la tête des persos et l'idée des murs. **B refusée** (« vraiment pas ouf »). **C** : il comprend l'idée mais n'est pas fan.
+- Aucune des trois n'est la fantasy qu'il imagine : trop « chevalerie ». Il veut de la **fantasy animée, anime japonais / dessin animé, avec plus de magie**, une magie **adulte**, pas enfantine.
+- Les 4 persos sont trop différents entre eux. Il veut **un gabarit commun** : des humanoïdes, homme et femme, déclinés en **recolors et reskins**. Les 4 gabarits sont donc abandonnés.
 
 ## Points à savoir
 - Rendu des planches : three.js, réglé à l'œil pour ressembler au look C. Ce n'est pas une capture d'Unity.
