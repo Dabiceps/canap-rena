@@ -48,6 +48,7 @@ namespace CanapRena.UI
         PlayerView[] _views;
         int _keyboardPlayerId = -1;
         int _draftViewer = -1;
+        GameObject _top;
         Text _header, _endTitle, _endScore, _endHint;
         GameObject _draftPanel, _endPanel, _votePanel;
         Text _voteTitle, _voteTimer, _banner, _podium;
@@ -112,7 +113,11 @@ namespace CanapRena.UI
 
         void BuildHud(int n)
         {
-            var root = (RectTransform)transform;
+            var top = new GameObject("Top", typeof(RectTransform));
+            top.transform.SetParent(transform, false);
+            Apply((RectTransform)top.transform, Stretch(0f));
+            _top = top;
+            var root = (RectTransform)top.transform;
             _header = MakeText(root, "Header", UiStyle.SizeHeader, TextAnchor.UpperCenter, UiStyle.TextDim, TopLeft(UiStyle.ReferenceResolution.x * 0.5f - 400f, -10f, 800f, 44f));
             for (int i = 0; i < n; i++)
             {
@@ -163,8 +168,11 @@ namespace CanapRena.UI
                     cv.Background = MakeImage(cv.Border.transform, "Bg", UiStyle.Card, Stretch(bd));
                     cv.Number = MakeText(cv.Background.transform, "Number", UiStyle.SizeSmall, TextAnchor.UpperLeft, UiStyle.TextDim, TopLeft(10f, -6f, 60f, 30f));
                     cv.Label = MakeText(cv.Background.transform, "Label", UiStyle.SizeCardName, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(8f, -42f, cw - 16f - 2f * bd, 84f));
-                    cv.Rarity = MakeText(cv.Background.transform, "Rarity", UiStyle.SizeCardRarity, TextAnchor.UpperCenter, UiStyle.TextDim, TopLeft(8f, -132f, cw - 16f - 2f * bd, 60f));
-                    cv.Desc = MakeText(cv.Background.transform, "Desc", UiStyle.SizeCardDesc, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(8f, -196f, cw - 16f - 2f * bd, ch - 210f));
+                    cv.Rarity = MakeText(cv.Background.transform, "Rarity", UiStyle.SizeCardRarity, TextAnchor.UpperCenter, UiStyle.TextDim, TopLeft(8f, -120f, cw - 16f - 2f * bd, 44f));
+                    cv.Desc = MakeText(cv.Background.transform, "Desc", UiStyle.SizeCardDesc, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(8f, -172f, cw - 16f - 2f * bd, ch - 184f));
+                    cv.Desc.resizeTextForBestFit = true;
+                    cv.Desc.resizeTextMinSize = UiStyle.SizeCardDescMin;
+                    cv.Desc.resizeTextMaxSize = UiStyle.SizeCardDesc;
                     v.Cards[c] = cv;
                 }
             }
@@ -230,6 +238,7 @@ namespace CanapRena.UI
 
             bool draft = phase == RoundPhase.Draft;
             if (_draftPanel.activeSelf != draft) _draftPanel.SetActive(draft);
+            if (_top.activeSelf == draft) _top.SetActive(!draft); // the quarters cover the screen: round and scores step aside
             if (draft)
             {
                 UpdateDraft();
@@ -396,6 +405,10 @@ namespace CanapRena.UI
                     bool has = draft != null && c < draft.Cards.Count;
                     cv.Border.gameObject.SetActive(has);
                     if (!has) continue;
+                    // the visible cards (3 per round, 4 with a bonus) are centred in the quarter
+                    float cardW = (UiStyle.QuadWidth - 2f * UiStyle.QuadPad - (CardsPerRow - 1) * UiStyle.CardGap) / CardsPerRow;
+                    float rowW = draft.Cards.Count * cardW + (draft.Cards.Count - 1) * UiStyle.CardGap;
+                    cv.Border.rectTransform.anchoredPosition = new Vector2((UiStyle.QuadWidth - rowW) * 0.5f + c * (cardW + UiStyle.CardGap), -UiStyle.QuadHeaderHeight);
                     var def = draft.Cards[c];
                     bool chosen = draft.ChosenIndex == c;
                     bool dimmed = draft.HasChosen && !chosen;

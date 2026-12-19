@@ -41,7 +41,7 @@ namespace CanapRena.UI
         public static Font Font => _font != null ? _font : (_font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
 
         // ---- font sizes (readable at 3 m on a 1080p screen: body text never below 24) -----------------------------
-        public const int SizeHeader = 34, SizeScore = 40, SizeSmall = 24, SizeBody = 26, SizeCardName = 32, SizeCardRarity = 24, SizeCardDesc = 26;
+        public const int SizeHeader = 34, SizeScore = 40, SizeSmall = 24, SizeBody = 26, SizeCardName = 32, SizeCardRarity = 24, SizeCardDesc = 26, SizeCardDescMin = 18;
         public const int SizeTitle = 40, SizeBanner = 64, SizeEndTitle = 72, SizeEndBody = 44, SizeSlotName = 44, SizeSlotDevice = 30, SizeLobbyTitle = 72, SizeLobbyHint = 42;
 
         // ---- match HUD (kept minimal: round/phase at the top, scores under it) --------------------------------------

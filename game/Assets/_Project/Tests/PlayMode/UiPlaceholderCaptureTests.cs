@@ -123,10 +123,11 @@ namespace CanapRena.Tests.PlayMode
                 canvas.worldCamera = cam;
                 canvas.planeDistance = cam.nearClipPlane + 0.5f;
             }
-            Canvas.ForceUpdateCanvases();
             var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32);
             var old = cam.targetTexture;
-            cam.targetTexture = rt;
+            cam.targetTexture = rt; // the markers project through the camera: let them see the 1920 x 1080 target
+            yield return null;
+            yield return null;
             cam.Render();
             cam.targetTexture = old;
             var prev = RenderTexture.active;
