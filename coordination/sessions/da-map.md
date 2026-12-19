@@ -13,7 +13,7 @@ Responsable : conversation « DA : la map ». Dernière mise à jour : 2026-12-1
 
 - Choix par défaut écarté : l'îlot de ruines qui flotte dans un vide violet, avec mousse et runes. Chaque lieu part d'un fait du jeu : morceaux qui flottent autour des persos (A), anneaux qui tombent dans l'ordre (B), arène remise à neuf à chaque round (C).
 - Même code de lecture partout : chevron ou vague claire = rebond (faces et dessus des murs), matière qui s'ouvre sur un cœur clair = destructible, barres claires = rampe, lignes du sol = anneaux de chute, rouge orangé = anneau qui va tomber. Le chevron n'est jamais sur une rampe.
-- Page de choix : LIEN ; collection `choix`, ids `dA` `dB` `dC` (lieux, avec note) et `pA` `pB` `pC` (palettes) ; slug `SLUG`.
+- Page de choix : https://claude.ai/artifact/UnMmNgMZcbByHsWUQNHWec ; collection `choix`, ids `dA` `dB` `dC` (lieux, avec note) et `pA` `pB` `pC` (palettes) ; slug `e0fc02a9-4a53-4487-9f52-25feacb50709`.
 - Planches : `docs/art/map/planches/` (`-jeu`, `-chute`, `-matieres`, `-gris`). Palettes : `docs/art/map/src/palettes.js`, une seule source pour le rendu et la page. Tout refaire : `bash docs/art/map/src/shots.sh <dossier absolu> [A B C]`.
 
 ## Contrôles
