@@ -34,7 +34,7 @@ Provisoires tant que le tri n'est pas fini. Mesurées à l'écran sur les planch
 | Map | Sol haut ou éclairé | Sol bas | Autour de l'arène |
 |---|---|---|---|
 | Barrage | `#DDC99B` | `#BAA98C` | lac `#2A8291` environ, vallée `#4E7F6E` |
-| Dragon | herbe `#979A4B` | terre `#CFAD84` | plaine `#8FB7A8` à `#DCE8C8` |
+| Dragon | herbe `#B9BA61` | terre `#B58E69` | plaine `#8FB7A8` à `#DCE8C8` |
 | Rue (nuit) | `#BD8D9E` près des lanternes | `#7D7AAD` | nuit `#141C3A` |
 | Main | `#E2B89E` | `#EBBEA0` (zone claire) | ciel `#5A5E9C`, nuages `#F3C9BC` |
 | Ruche | murs `#F0C3A6` (matière) | `#815E74` | arbre `#12302E` |
@@ -52,7 +52,7 @@ Provisoires tant que le tri n'est pas fini. Mesurées à l'écran sur les planch
 - Traverser la plus longue map (environ 50 m) prend un peu plus de 8 s à 6 m/s : la durée des rounds est à revoir en playtest.
 
 ## Contrôles
-- Faits à l'œil : les 7 maps vues entières, de près, cassées et avec 5 sorts géants ; barrage et dragon rendus en gris (barrage regardé : les étages se lisent sans la couleur) ; page vue en large et en étroit.
+- Faits à l'œil : les 7 maps vues entières, de près, cassées et avec 5 sorts géants ; barrage et dragon rendus en gris (les étages se lisent sans la couleur) ; page vue en large et en étroit.
 - Faiblesses vues : la main reste la plus serrée avec de gros sorts ; les côtes du dragon passent parfois devant un perso ; sur la carrière, les murs proches de la caméra ne se voient pas, seul le liseré indique la chute.
 - Pas faits : clic sur les boutons de la page en ligne, test daltonien, vrais sorts sur les sols, équilibre et lignes de vue, budget dans Unity (les maps font 4 à 5 fois la surface de l'actuelle).
 - Rendu three.js réglé pour ressembler au look C : ni capture d'Unity, ni assets de production. Persos posés : piste `K` de la v3, à remplacer par la base choisie.

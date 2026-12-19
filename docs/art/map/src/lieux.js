@@ -15,8 +15,8 @@ const strip=n=>{const J=[];for(let i=0;i<n;i++){const a=i*2;J.push(a,a+1,a+3,a,a
 let PP,RY,SP,after,deco;
 
 if(d==='dragon'){// une prairie pleine : on creuse l'arène. Un squelette dort dessous, ses côtes tracent un couloir.
- const terre=mat('#9C7F5F',{pat:3,ea:.12}),herbe=mat('#8E9E58',{pat:4,ea:0,amt:.5}),sol=mat('#D2BE9C',{ea:.1,amt:.4}),roche=mat('#8F7C6C',{pat:3,ea:.25,amt:.5}),os=mat('#F1E6CB',{ea:.2,amt:.34}),osD=mat('#CDB994',{amt:.4}),osC=mat('#F3E8CE',{re:false,ea:.4,amt:.2,em:.06});
- const tT=type({m:terre,top:herbe,raw:'#8E9E58'}),tS=type({m:terre,top:sol,raw:'#D2BE9C'}),tR=type({m:roche,top:sol,raw:'#A89880'});
+ const terre=mat('#9C7F5F',{pat:3,ea:.12}),herbe=mat('#BECB74',{pat:4,ea:0,amt:.5}),sol=mat('#B79C7C',{ea:.1,amt:.4}),roche=mat('#8F7C6C',{pat:3,ea:.25,amt:.5}),os=mat('#F1E6CB',{ea:.2,amt:.34}),osD=mat('#CDB994',{amt:.4}),osC=mat('#F3E8CE',{re:false,ea:.4,amt:.2,em:.06});
+ const tT=type({m:terre,top:herbe,raw:'#BECB74'}),tS=type({m:terre,top:sol,raw:'#B79C7C'}),tR=type({m:roche,top:sol,raw:'#A89880'});
  const PT=new T.CatmullRomCurve3([[-13,4],[-9,-1],[-4,-3.2],[1,-1],[4.5,3],[9,4],[12.5,.5]].map(p=>V(p[0]*1.28,0,p[1]*1.28))).getSpacedPoints(90);
  const dist=(X,Z)=>{let b=99;for(const p of PT)b=Math.min(b,Math.hypot(p.x-X,p.z-Z));return b},bord=(X,Z)=>Math.hypot(X/21.5,Z/14.5)+(n3(X*.16+4,1,Z*.16)-.5)*.5;
  const pock=[[-10,8,3.6],[8.3,-7,3.8],[-3,6,3],[15.5,-6.5,2.6],[-16,-5,2.8],[0,-10,2.6],[5.5,10,2.8]];
