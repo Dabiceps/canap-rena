@@ -26,13 +26,13 @@ namespace CanapRena.Tests.PlayMode
 
         static string CaptureFolder => System.Environment.GetEnvironmentVariable("UI_CAPTURE");
 
-        [UnityTest]
+        [UnityTest, Timeout(300000)]
         public IEnumerator FourPlayers_LobbyHudDraftVote()
         {
             yield return Play(4, true);
         }
 
-        [UnityTest]
+        [UnityTest, Timeout(300000)]
         public IEnumerator TwoPlayers_Draft()
         {
             yield return Play(2, false);
@@ -104,15 +104,39 @@ namespace CanapRena.Tests.PlayMode
             yield return null;
         }
 
+        // WaitForEndOfFrame never fires in -batchmode: the camera is rendered by hand into a texture, and the overlay canvases
+        // are switched to the camera for the shot.
         static IEnumerator Shot(string name)
         {
             string folder = CaptureFolder;
-            yield return new WaitForEndOfFrame();
+            yield return null;
             if (string.IsNullOrEmpty(folder)) yield break;
             Directory.CreateDirectory(folder);
-            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            var cam = Camera.main;
+            Assert.IsNotNull(cam, "no main camera");
+            foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (canvas.renderMode != RenderMode.ScreenSpaceOverlay) continue;
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = cam;
+                canvas.planeDistance = cam.nearClipPlane + 0.5f;
+            }
+            Canvas.ForceUpdateCanvases();
+            var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32);
+            var old = cam.targetTexture;
+            cam.targetTexture = rt;
+            cam.Render();
+            cam.targetTexture = old;
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0);
+            tex.Apply();
+            RenderTexture.active = prev;
             File.WriteAllBytes(Path.Combine(folder, name + ".png"), tex.EncodeToPNG());
             Object.Destroy(tex);
+            rt.Release();
+            Object.Destroy(rt);
         }
     }
 }
