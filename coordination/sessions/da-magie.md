@@ -2,6 +2,16 @@
 
 Responsable : conversation « DA : la magie ». Dernière mise à jour : 2026-12-19.
 
+## DÉCISION DU CLIENT, 2026-12-20 (remplace toute la v1)
+- **v1 refusée en entier** (le Vif, l'Entaille, la Meute).
+- **La magie ne prend PAS la couleur du joueur.** Tous les feux ont la même couleur et une vraie texture de feu, pareil pour chaque élément.
+- **Ambiance voulue** : anime fantasy, VFX peints. Référence de ressenti citée par le client : Spellbreak. On garde le ressenti, on ne reprend aucun design.
+
+## État
+v2 en cours : une seule proposition, matières peintes par élément.
+
+# Archive v1 (refusée)
+
 ## Règle de couleurs (valable pour les 3 directions, proposition tant que le client n'a pas choisi)
 1. **À qui c'est = la grande masse.** Au moins 60 % de la surface d'un sort, et toujours son bord au sol, sont à la couleur du joueur.
 2. **Ce que ça fait = la silhouette d'abord**, puis une seule couleur d'élément, 25 % au plus, posée sur les pointes ou sur ce qui sort du sort. Jamais sur le bord.
