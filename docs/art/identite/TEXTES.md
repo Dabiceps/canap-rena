@@ -1,0 +1,94 @@
+# Identité du jeu : 3 pistes
+
+Titre de travail : Canap'Rena. Rien n'est choisi. Les trois pistes partent des règles du jeu : des rounds qui recommencent, une arène qui tombe par les bords, des pouvoirs de plus en plus fous, et une Couronne qui attire les ennuis au lieu de les éviter.
+
+Mon avis : **Sursaut**. C'est la seule piste qui explique tout sans forcer : les maps qui n'ont rien à voir entre elles, les pouvoirs absurdes, les malus (grosse tête, pieds qui glissent) et le fait qu'on revienne à chaque round.
+
+## 1. Sursaut (`s`)
+
+**Histoire.** Quatre rêves se battent dans la tête d'un géant endormi : au réveil, il ne se souviendra que d'un seul. Ils se battent sur ce qu'il rêve : sa propre main, un dragon mort, une rue la nuit. L'arène se casse parce qu'il se réveille, et les bords sont oubliés en premier.
+
+**La Couronne.** Le dormeur commence à te préférer. Les autres te changent en cauchemar : tête énorme, jambes qui glissent, hoquet.
+
+**Ton.** Calme, au présent, une phrase. Le jeu parle à voix basse pendant que ça explose.
+
+| Moment | Texte |
+|---|---|
+| Début de round | Il dort. |
+| Mort | Oublié. |
+| Mort subite | Il ouvre un œil. |
+| Vote de la Couronne | Bleu revient trop souvent. Gâchez-lui la nuit. |
+| Victoire | Réveil. C'était Rouge. |
+
+**Noms.** `s1` **Sursaut** (préféré : court, ça claque, et il y a « saut » dedans), `s2` Rêve général, `s3` Encore cinq minutes, `s4` Grand dormeur.
+
+**Va le mieux avec.** Persos : les esprits à cornes (v3 K) ou Sang d'étoile (v4 M). Map : n'importe laquelle, c'est l'avantage ; la main géante est la plus parlante. Magie : la Meute.
+
+**À savoir.** L'île qui disparaît quand le dormeur se réveille existe déjà dans *Zelda: Link's Awakening*. Ici personne ne cherche à réveiller qui que ce soit, on se bat pour ne pas être oublié. À garder en tête quand on écrira la suite.
+
+## 2. Ardoise (`a`)
+
+**Histoire.** Quatre magiciens fauchés doivent tout à la même prêteuse ; le dernier debout efface sa dette. Ils se battent dans ce qu'elle a déjà saisi : des rues, une tour, les os d'un dragon. L'arène se casse parce qu'elle est gagée aussi, et qu'à l'heure dite la prêteuse la reprend morceau par morceau.
+
+**La Couronne.** La preuve que tu as de quoi payer. Les autres votent ce qu'on te saisit. Chaque augmentation est un prêt.
+
+**Ton.** Poli et sec, comme une lettre d'huissier. C'est l'écart avec le bazar à l'écran qui fait rire.
+
+| Moment | Texte |
+|---|---|
+| Choix d'augmentation | Servez-vous. Vous paierez plus tard. |
+| Mort | Impayé. |
+| Mort subite | Nous reprenons le sol. |
+| Vote de la Couronne | Vert a les moyens. On saisit quoi ? |
+| Victoire | Rouge ne doit plus rien. Jusqu'à la prochaine. |
+
+**Noms.** `a1` **Ardoise** (préféré : la dette et la pierre dans le même mot), `a2` Insolvables, `a3` Sans préavis, `a4` Impayés.
+
+**Va le mieux avec.** Persos : Taillé au pinceau (v4 N), les plus durs. Map : la rue la nuit. Magie : l'Entaille.
+
+**À savoir.** C'est la piste la plus adulte, et la moins « grande aventure ».
+
+## 3. Pousse-toi (`p`)
+
+**Histoire.** Quatre immortels habitent la même tour depuis toujours, et il n'y a qu'une place assise. Ils se la disputent au sommet, et comme personne ne peut mourir, personne ne lâche. L'arène se casse parce que la tour tombe depuis mille ans et qu'ils tapent dedans.
+
+**La Couronne.** Tu es resté assis trop longtemps. Les autres se mettent d'accord pour te lever.
+
+**Ton.** Des colocataires de mauvaise foi. Ça tutoie.
+
+| Moment | Texte |
+|---|---|
+| Début de round | La place est libre. |
+| Mort | Tombé. Il remonte. |
+| Mort subite | Serrez-vous. |
+| Vote de la Couronne | Jaune s'installe. On lui fait quoi ? |
+| Victoire | Bleu s'assoit. |
+
+**Noms.** `p1` **Pousse-toi** (préféré : c'est le gameplay, et c'est ce qu'on dit sur un canapé), `p2` Canap'Rena, `p3` Bouge de là, `p4` Qui va à la chasse.
+
+**Va le mieux avec.** Persos : Sang d'étoile (v4 M) ou la base v2. Map : la tour qui tombe. Magie : le Vif, qui pousse et éclabousse.
+
+**À savoir.** C'est la piste la plus proche du titre actuel, donc la plus sûre, et la plus drôle des trois. Moins de mystère que les autres.
+
+## Les noms sont-ils pris ?
+
+Recherche du 2026-12-20 : recherche du magasin Steam (France), recherche itch.io et recherche web. **Ce n'est pas une vérification juridique** : ni marques déposées (INPI, EUIPO), ni consoles, ni mobile, ni noms de domaine.
+
+| Nom | Steam | Ailleurs |
+|---|---|---|
+| Sursaut | rien | un petit jeu « Le Sursaut » sur itch.io |
+| Rêve général | rien | rien à ce nom ; slogan politique français connu, jeu de mots sur « grève générale » |
+| Encore cinq minutes | rien en français ; « Five More Minutes » existe | plusieurs petits jeux au nom anglais proche sur itch.io |
+| Grand dormeur | rien | rien trouvé |
+| Ardoise | rien | pas de jeu trouvé ; une police de pixels « Ardoise » sur itch.io |
+| Insolvables | rien | rien trouvé |
+| Sans préavis | rien | rien trouvé |
+| Impayés | rien | pas de jeu trouvé |
+| Pousse-toi | rien | rien à ce nom exact ; « Pousse-Pousse » et « Pousse un parisien » sur itch.io |
+| Canap'Rena | rien | rien trouvé |
+| Bouge de là | rien | pas de jeu trouvé ; c'est une chanson très connue de MC Solaar |
+| Qui va à la chasse | rien | rien trouvé ; début d'un proverbe |
+
+Écarté : « Siège » (la place assise et l'attaque d'un château). Trop de jeux Steam portent déjà « Siege », dont Rainbow Six Siege et un « Crown Siege ».
+
+Tous ces noms sont français. Si le jeu se vend à l'étranger, Sursaut et Canap'Rena se gardent le plus facilement, les autres demanderont un nom anglais.
