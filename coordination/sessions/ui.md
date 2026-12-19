@@ -11,10 +11,16 @@ UI placeholder en jeu avec les dispositions retenues par le client. **À regarde
 - Vote : 4 cartes au centre, curseurs par joueur. Lobby : 4 emplacements en bas.
 - Gardé : raretés, reroll, niveaux, malus, podium, navigation multi-manettes (MatchHost inchangé), 2 à 4 joueurs.
 
-## Tests
-EditMode 439/439 (xml lu). PlayMode 6/6 : les 4 d'avant + `UiPlaceholderCaptureTests` (4 joueurs : lobby, HUD, vote, choix ; 2 joueurs : choix). Captures : `UI_CAPTURE=<dossier>` avant de lancer le PlayMode. Piège : `WaitForEndOfFrame` ne tire pas en batch, la capture rend la caméra dans une texture.
+## Choix de carte : états (voulu)
+Même aspect pour tous les joueurs : cadre blanc = carte visée ou choisie, fond plus clair = choisie, les autres cartes du joueur sont assombries. Aucune taille ne change.
+
+## Corrections de la revue
+- Bug du jeu : sur l'îlot (`spawnSlots = {0, 2}`) le joueur 3 partageait la place du joueur 2. `MatchHost.AssignSpawnSlots` : place configurée si libre, sinon première place libre ; test `SpawnSlotTests` (2 joueurs : 0 et 2 ; 3 et 4 : toutes différentes). Scène non modifiée.
+- Bandeau (« Bonus : relance offerte ! ») : bande libre en haut de l'écran, plus sur les cartes.
+
+## Tests (sur le code final)
+EditMode 443/443. PlayMode 6/6 (un premier passage avait fait échouer 2 tests de lobby, deux fois verts au passage suivant : à surveiller, non reproduit) : les 4 d'avant + `UiPlaceholderCaptureTests` (4 joueurs : lobby, HUD, vote, choix ; 2 joueurs : choix). Captures : `UI_CAPTURE=<dossier>` avant de lancer le PlayMode. Piège : `WaitForEndOfFrame` ne tire pas en batch, la capture rend la caméra dans une texture.
 
 ## Reste / limites
 - Captures prises sur l'îlot de test avec des cubes ; le vote est déclenché à la main dans le test (pas un vrai round avec couronne).
-- Le texte du banner (« Bonus : relance offerte ») passe au-dessus des quarts : à décaler à la passe DA.
 - Police et sprites : placeholders, à reprendre après la DA des persos.
