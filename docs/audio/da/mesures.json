@@ -1,5 +1,6 @@
 {
  "L-epee": {
+  "magie_pct": 0,
   "duree_s": 0.34,
   "duree_audible_s": 0.255,
   "attaque_ms": 30,
@@ -12,6 +13,7 @@
   "85pct_sous_hz": 2773
  },
  "L-touche": {
+  "magie_pct": 0,
   "duree_s": 0.45,
   "duree_audible_s": 0.215,
   "attaque_ms": 15,
@@ -24,6 +26,7 @@
   "85pct_sous_hz": 1691
  },
  "L-sort": {
+  "magie_pct": 0,
   "duree_s": 0.55,
   "duree_audible_s": 0.305,
   "attaque_ms": 35,
@@ -36,6 +39,7 @@
   "85pct_sous_hz": 692
  },
  "L-explosion": {
+  "magie_pct": 0,
   "duree_s": 1.15,
   "duree_audible_s": 0.72,
   "attaque_ms": 5,
@@ -48,6 +52,7 @@
   "85pct_sous_hz": 340
  },
  "L-dash": {
+  "magie_pct": 0,
   "duree_s": 0.32,
   "duree_audible_s": 0.235,
   "attaque_ms": 40,
@@ -60,6 +65,7 @@
   "85pct_sous_hz": 2050
  },
  "L-mort": {
+  "magie_pct": 0,
   "duree_s": 1.25,
   "duree_audible_s": 0.705,
   "attaque_ms": 20,
@@ -71,149 +77,239 @@
   "au_dessus_4khz_pct": 15.4,
   "85pct_sous_hz": 4001
  },
- "B-epee": {
-  "duree_s": 0.34,
-  "duree_audible_s": 0.21,
-  "attaque_ms": 35,
+ "V-epee": {
+  "magie_pct": 41,
+  "duree_s": 0.42,
+  "duree_audible_s": 0.33,
+  "attaque_ms": 30,
   "volume_200ms_lufs": -19.0,
-  "crete_dbtp": -6.4,
-  "correlation_mono": 0.99,
-  "centre_hz": 2557,
+  "crete_dbtp": -7.4,
+  "correlation_mono": 0.81,
+  "centre_hz": 2562,
   "sous_150hz_pct": 1,
-  "au_dessus_4khz_pct": 21.7,
-  "85pct_sous_hz": 7435
+  "au_dessus_4khz_pct": 9.7,
+  "85pct_sous_hz": 3590
  },
- "B-touche": {
-  "duree_s": 0.45,
-  "duree_audible_s": 0.39,
-  "attaque_ms": 10,
-  "volume_200ms_lufs": -13.0,
-  "crete_dbtp": -3.1,
-  "correlation_mono": 0.99,
-  "centre_hz": 879,
-  "sous_150hz_pct": 31,
-  "au_dessus_4khz_pct": 5.4,
-  "85pct_sous_hz": 1793
- },
- "B-sort": {
+ "V-touche": {
+  "magie_pct": 44,
   "duree_s": 0.55,
-  "duree_audible_s": 0.39,
-  "attaque_ms": 5,
-  "volume_200ms_lufs": -17.0,
-  "crete_dbtp": -10.0,
-  "correlation_mono": 0.96,
-  "centre_hz": 675,
-  "sous_150hz_pct": 21,
-  "au_dessus_4khz_pct": 1.6,
-  "85pct_sous_hz": 1272
+  "duree_audible_s": 0.505,
+  "attaque_ms": 20,
+  "volume_200ms_lufs": -13.0,
+  "crete_dbtp": -3.0,
+  "correlation_mono": 0.42,
+  "centre_hz": 1856,
+  "sous_150hz_pct": 5,
+  "au_dessus_4khz_pct": 4.2,
+  "85pct_sous_hz": 2265
  },
- "B-explosion": {
-  "duree_s": 1.15,
-  "duree_audible_s": 0.87,
+ "V-sort": {
+  "magie_pct": 83,
+  "duree_s": 0.75,
+  "duree_audible_s": 0.68,
+  "attaque_ms": 35,
+  "volume_200ms_lufs": -17.0,
+  "crete_dbtp": -9.0,
+  "correlation_mono": 0.41,
+  "centre_hz": 1789,
+  "sous_150hz_pct": 6,
+  "au_dessus_4khz_pct": 2.2,
+  "85pct_sous_hz": 2273
+ },
+ "V-explosion": {
+  "magie_pct": 51,
+  "duree_s": 1.4,
+  "duree_audible_s": 1.275,
   "attaque_ms": 5,
   "volume_200ms_lufs": -12.0,
-  "crete_dbtp": -3.9,
-  "correlation_mono": 0.99,
-  "centre_hz": 327,
-  "sous_150hz_pct": 67,
-  "au_dessus_4khz_pct": 1.5,
-  "85pct_sous_hz": 472
+  "crete_dbtp": -5.0,
+  "correlation_mono": 0.54,
+  "centre_hz": 1039,
+  "sous_150hz_pct": 16,
+  "au_dessus_4khz_pct": 0.7,
+  "85pct_sous_hz": 1277
  },
- "B-dash": {
-  "duree_s": 0.32,
-  "duree_audible_s": 0.27,
-  "attaque_ms": 15,
+ "V-dash": {
+  "magie_pct": 51,
+  "duree_s": 0.42,
+  "duree_audible_s": 0.38,
+  "attaque_ms": 90,
   "volume_200ms_lufs": -20.0,
-  "crete_dbtp": -3.1,
-  "correlation_mono": 1.0,
-  "centre_hz": 565,
-  "sous_150hz_pct": 6,
-  "au_dessus_4khz_pct": 1.1,
-  "85pct_sous_hz": 743
+  "crete_dbtp": -10.2,
+  "correlation_mono": 0.62,
+  "centre_hz": 1337,
+  "sous_150hz_pct": 4,
+  "au_dessus_4khz_pct": 6.8,
+  "85pct_sous_hz": 2069
  },
- "B-mort": {
-  "duree_s": 1.25,
-  "duree_audible_s": 1.04,
+ "V-mort": {
+  "magie_pct": 61,
+  "duree_s": 1.5,
+  "duree_audible_s": 1.4,
   "attaque_ms": 20,
   "volume_200ms_lufs": -14.0,
-  "crete_dbtp": -7.3,
-  "correlation_mono": 0.94,
-  "centre_hz": 673,
-  "sous_150hz_pct": 9,
-  "au_dessus_4khz_pct": 0.3,
-  "85pct_sous_hz": 1402
+  "crete_dbtp": -4.7,
+  "correlation_mono": 0.33,
+  "centre_hz": 1330,
+  "sous_150hz_pct": 12,
+  "au_dessus_4khz_pct": 5.4,
+  "85pct_sous_hz": 1450
  },
- "R-epee": {
-  "duree_s": 0.34,
-  "duree_audible_s": 0.31,
-  "attaque_ms": 65,
+ "T-epee": {
+  "magie_pct": 36,
+  "duree_s": 0.42,
+  "duree_audible_s": 0.255,
+  "attaque_ms": 30,
   "volume_200ms_lufs": -19.0,
-  "crete_dbtp": -9.5,
-  "correlation_mono": 0.99,
-  "centre_hz": 3127,
-  "sous_150hz_pct": 0,
-  "au_dessus_4khz_pct": 25.4,
-  "85pct_sous_hz": 5350
+  "crete_dbtp": -6.4,
+  "correlation_mono": 0.98,
+  "centre_hz": 1809,
+  "sous_150hz_pct": 2,
+  "au_dessus_4khz_pct": 11.8,
+  "85pct_sous_hz": 3478
  },
- "R-touche": {
-  "duree_s": 0.45,
-  "duree_audible_s": 0.41,
+ "T-touche": {
+  "magie_pct": 41,
+  "duree_s": 0.55,
+  "duree_audible_s": 0.475,
   "attaque_ms": 5,
   "volume_200ms_lufs": -13.0,
-  "crete_dbtp": -1.9,
-  "correlation_mono": 0.95,
-  "centre_hz": 1154,
-  "sous_150hz_pct": 53,
-  "au_dessus_4khz_pct": 7.9,
-  "85pct_sous_hz": 2706
+  "crete_dbtp": -3.1,
+  "correlation_mono": 0.52,
+  "centre_hz": 700,
+  "sous_150hz_pct": 18,
+  "au_dessus_4khz_pct": 1.6,
+  "85pct_sous_hz": 1218
  },
- "R-sort": {
-  "duree_s": 0.55,
-  "duree_audible_s": 0.51,
-  "attaque_ms": 5,
+ "T-sort": {
+  "magie_pct": 64,
+  "duree_s": 0.75,
+  "duree_audible_s": 0.34,
+  "attaque_ms": 10,
   "volume_200ms_lufs": -17.0,
-  "crete_dbtp": -4.7,
-  "correlation_mono": 0.88,
-  "centre_hz": 2248,
-  "sous_150hz_pct": 19,
-  "au_dessus_4khz_pct": 6.8,
-  "85pct_sous_hz": 3210
+  "crete_dbtp": -6.4,
+  "correlation_mono": 0.54,
+  "centre_hz": 1134,
+  "sous_150hz_pct": 21,
+  "au_dessus_4khz_pct": 5.9,
+  "85pct_sous_hz": 2302
  },
- "R-explosion": {
-  "duree_s": 1.15,
-  "duree_audible_s": 1.095,
+ "T-explosion": {
+  "magie_pct": 45,
+  "duree_s": 1.4,
+  "duree_audible_s": 1.1,
   "attaque_ms": 5,
   "volume_200ms_lufs": -12.0,
-  "crete_dbtp": -2.9,
-  "correlation_mono": 0.87,
-  "centre_hz": 313,
-  "sous_150hz_pct": 68,
-  "au_dessus_4khz_pct": 0.6,
-  "85pct_sous_hz": 346
+  "crete_dbtp": -4.2,
+  "correlation_mono": 0.63,
+  "centre_hz": 380,
+  "sous_150hz_pct": 42,
+  "au_dessus_4khz_pct": 0.4,
+  "85pct_sous_hz": 692
  },
- "R-dash": {
-  "duree_s": 0.32,
-  "duree_audible_s": 0.285,
-  "attaque_ms": 15,
-  "volume_200ms_lufs": -20.0,
-  "crete_dbtp": -7.0,
-  "correlation_mono": 0.98,
-  "centre_hz": 1232,
-  "sous_150hz_pct": 2,
-  "au_dessus_4khz_pct": 4.7,
-  "85pct_sous_hz": 1040
- },
- "R-mort": {
-  "duree_s": 1.25,
-  "duree_audible_s": 1.185,
+ "T-dash": {
+  "magie_pct": 50,
+  "duree_s": 0.42,
+  "duree_audible_s": 0.325,
   "attaque_ms": 5,
+  "volume_200ms_lufs": -20.0,
+  "crete_dbtp": -10.1,
+  "correlation_mono": 0.73,
+  "centre_hz": 947,
+  "sous_150hz_pct": 5,
+  "au_dessus_4khz_pct": 5.5,
+  "85pct_sous_hz": 1552
+ },
+ "T-mort": {
+  "magie_pct": 80,
+  "duree_s": 1.5,
+  "duree_audible_s": 1.2,
+  "attaque_ms": 10,
   "volume_200ms_lufs": -14.0,
-  "crete_dbtp": -7.0,
-  "correlation_mono": 0.77,
-  "centre_hz": 2092,
-  "sous_150hz_pct": 26,
-  "au_dessus_4khz_pct": 19.2,
-  "85pct_sous_hz": 4687
+  "crete_dbtp": -2.7,
+  "correlation_mono": 0.53,
+  "centre_hz": 1017,
+  "sous_150hz_pct": 20,
+  "au_dessus_4khz_pct": 6.3,
+  "85pct_sous_hz": 1452
+ },
+ "E-epee": {
+  "magie_pct": 34,
+  "duree_s": 0.42,
+  "duree_audible_s": 0.27,
+  "attaque_ms": 25,
+  "volume_200ms_lufs": -19.0,
+  "crete_dbtp": -7.5,
+  "correlation_mono": 0.65,
+  "centre_hz": 1068,
+  "sous_150hz_pct": 1,
+  "au_dessus_4khz_pct": 3.2,
+  "85pct_sous_hz": 1557
+ },
+ "E-touche": {
+  "magie_pct": 41,
+  "duree_s": 0.55,
+  "duree_audible_s": 0.455,
+  "attaque_ms": 20,
+  "volume_200ms_lufs": -13.0,
+  "crete_dbtp": -3.1,
+  "correlation_mono": 0.35,
+  "centre_hz": 796,
+  "sous_150hz_pct": 4,
+  "au_dessus_4khz_pct": 2.5,
+  "85pct_sous_hz": 1270
+ },
+ "E-sort": {
+  "magie_pct": 68,
+  "duree_s": 0.75,
+  "duree_audible_s": 0.545,
+  "attaque_ms": 35,
+  "volume_200ms_lufs": -17.0,
+  "crete_dbtp": -8.7,
+  "correlation_mono": 0.21,
+  "centre_hz": 742,
+  "sous_150hz_pct": 7,
+  "au_dessus_4khz_pct": 1.2,
+  "85pct_sous_hz": 1012
+ },
+ "E-explosion": {
+  "magie_pct": 56,
+  "duree_s": 1.4,
+  "duree_audible_s": 1.04,
+  "attaque_ms": 5,
+  "volume_200ms_lufs": -12.0,
+  "crete_dbtp": -4.8,
+  "correlation_mono": 0.37,
+  "centre_hz": 577,
+  "sous_150hz_pct": 12,
+  "au_dessus_4khz_pct": 0.9,
+  "85pct_sous_hz": 765
+ },
+ "E-dash": {
+  "magie_pct": 53,
+  "duree_s": 0.42,
+  "duree_audible_s": 0.37,
+  "attaque_ms": 80,
+  "volume_200ms_lufs": -20.0,
+  "crete_dbtp": -10.1,
+  "correlation_mono": 0.42,
+  "centre_hz": 833,
+  "sous_150hz_pct": 6,
+  "au_dessus_4khz_pct": 4.3,
+  "85pct_sous_hz": 1302
+ },
+ "E-mort": {
+  "magie_pct": 83,
+  "duree_s": 1.5,
+  "duree_audible_s": 1.135,
+  "attaque_ms": 20,
+  "volume_200ms_lufs": -14.0,
+  "crete_dbtp": -5.2,
+  "correlation_mono": 0.26,
+  "centre_hz": 810,
+  "sous_150hz_pct": 11,
+  "au_dessus_4khz_pct": 3.2,
+  "85pct_sous_hz": 1010
  },
  "L-melee": {
   "duree_s": 8.5,
@@ -221,13 +317,19 @@
   "volume_200ms_lufs": -11.0,
   "crete_dbtp": -1.2
  },
- "B-melee": {
+ "V-melee": {
   "duree_s": 8.5,
   "evenements": 46,
   "volume_200ms_lufs": -11.0,
-  "crete_dbtp": -1.8
+  "crete_dbtp": -3.1
  },
- "R-melee": {
+ "T-melee": {
+  "duree_s": 8.5,
+  "evenements": 46,
+  "volume_200ms_lufs": -11.0,
+  "crete_dbtp": -2.0
+ },
+ "E-melee": {
   "duree_s": 8.5,
   "evenements": 46,
   "volume_200ms_lufs": -11.0,
