@@ -27,7 +27,7 @@ export const A=[
   for(let k=0;k<n;k++){const f=(u,v)=>at(k,v).lerp(at(k+1,v),u),nr=f(1,.5).sub(f(0,.5)).cross(f(.5,1).sub(f(.5,0))).normalize();
    band(C,f,6,16,0,{tr:.07,ends:'es',both:1,out:k%2?NIGHT:'P',th:.012});
    for(const z of[1,-1]){const o=nr.clone().multiplyScalar(z*.012);if(k%2){if(on)C.geo(sheet((u,v)=>f(mix(.12,.88,u),mix(.08,.92,v)).add(o),4,4,.003),'PL',gl)}
-    else for(let j=0;j<3;j++){const v=.3+j*.2,a=f(.25,v).add(o),m=f(.5,v+.07).add(o),b=f(.75,v).add(o);for(const[p,q]of[[a,m],[m,b]])sweep(C,bz(p,q),.007,.007,on?'PL':CREAM,{n:2,noLine:1,glow:on})}}}
+    else for(let j=0;j<4;j++){const v=.76-j*.15;sweep(C,bz(f(.24,v).add(o),f(j===3?.5:.76,v).add(o)),.008,.008,on?'PL':CREAM,{n:2,noLine:1,glow:on})}}}
   knot(C,V(0,.02,0),.05);streamer(C,V(.02,0,0),V(.4,-.8,0),.3,.035,0);streamer(C,V(-.02,0,0),V(-.35,-.8,0),.24,.035,0,2)}},
  {id:'a6',n:"L'enroulée",f(C,on){sweep(C,bz(V(0,-.85,0),V(0,.5,0)),.02,.02,INK,{n:60,paint:t=>t<.03||Math.abs(t-.5)<.02||Math.abs(t-.78)<.02?CREAM:INK});const R=y=>.115*Math.pow(Math.max(0,1-y),.85)*(1+.25*Math.sin(y*PI));
   C.geo(new T.LatheGeometry(Array.from({length:24},(_,i)=>new T.Vector2(Math.max(.0005,R(i/23)*.82),.38+i/23*1.02)),20),on?'PL':NIGHT,{glow:on,noLine:1});

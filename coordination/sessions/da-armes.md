@@ -27,6 +27,7 @@ Autres faiblesses vues : en rouge, la partie allumée se détache peu du tissu o
 
 ## Lien avec les autres sujets
 - Magie : leur règle « jamais de halo, contour sombre » est suivie presque partout, il reste une lueur très légère autour des parties allumées. Les armes n'utilisent que la couleur du joueur, aucune couleur d'élément.
+- Map : testé sur les couleurs d'écran des 3 sols, soleil et ombre (`planches/sols.png`, colonnes A, B, C ; paramètre `sol=` de la vue `iso`). Les armes ressortent partout grâce au contour. Le plus faible : les armes jaunes sur le sol ocre de la Souche. Test fait sur des aplats, sans l'ombre portée ni l'assombrissement des persos. Les chevrons clairs du grimoire A sont devenus des lignes d'écriture, parce que le chevron veut dire « mur qui rebondit ».
 - Persos : corps v2 sans reliques, utilisés comme mannequins. À refaire avec la nouvelle base.
 
 ## Décisions du client
