@@ -43,10 +43,10 @@ function arbalete(C,el,limb){sweep(C,bz(V(0,-.46,-.085),V(0,-.24,-.05),V(0,-.06,
  C.sdf(box(V(0,.5,.0),.055,.045,.044,.01),'P',{...me,cell:.006});for(const S of[1,-1]){const e=limb(C,S);corde(C,e,V(0,el?-.02:Math.max(.12,e.y),.045),e)}
  C.geo(new T.TorusGeometry(.05,.01,6,20,PI).rotateZ(0),SD,{...me,mat:M(V(0,.6,0))});fleche(C,el?-.02:.2,.8,el,.05)}
 // grimoire : vrai livre, couverture à la couleur du joueur, ferrures d'acier ; fermé au repos, ouvert à l'attaque
-function livre(C,el,{coin,motif}){const W=.29,H=.4;if(!el){C.sdf(box(V(0,H/2,0),W/2-.012,H/2-.014,.034,.006),CREAM,{cell:.006});for(const z of[1,-1]){C.sdf(box(V(0,H/2,z*.041),W/2,H/2,.009,.008),'P',{...le,cell:.0055});for(const a of[1,-1])coin(C,a*.5*W,H/2,H/2,z*.041,1);if(z>0)motif(C,V(0,H/2,.053),1)}
+function livre(C,el,{coin,motif}){const W=.29,H=.4;if(!el){C.sdf(box(V(0,H/2,0),W/2-.012,H/2-.014,.034,.006),CREAM,{cell:.006});for(const z of[1,-1]){C.sdf(box(V(0,H/2,z*.041),W/2,H/2,.009,.008),'P',{ty:'cloth',cell:.0055});for(const a of[1,-1])coin(C,a*.5*W,H/2,H/2,z*.041,1);if(z>0)motif(C,V(0,H/2,.053),1)}
   sweep(C,bz(V(-W/2,0,0),V(-W/2,H,0)),.016,.05,'P',{n:12,...le});for(const y of[.09,.2,.31])C.geo(new T.TorusGeometry(.046,.009,6,20).scale(.5,1,1).rotateX(PI/2),ST,{...me,mat:M(V(-W/2+.004,y,0))});C.sdf(box(V(W/2+.004,H/2,0),.011,.035,.054,.005),ST,{...me,cell:.005});return}
  sweep(C,bz(V(0,0,-.03),V(0,H,-.03)),.03,.016,'P',{n:10,...le});
- for(const S of[1,-1]){const m=new T.Matrix4().makeRotationY(-S*.28);plate(C,[[S*.012,0],[S*(W+.02),0],[S*(W+.02),H],[S*.012,H]],[],'P',{d:.018,b:.004,...le,mat:m.clone().setPosition(0,0,-.03)});coin(C,S*(W+.02),H/2,H/2,0,1,m.clone().setPosition(0,0,-.03));
+ for(const S of[1,-1]){const m=new T.Matrix4().makeRotationY(-S*.28);plate(C,[[S*.012,0],[S*(W+.02),0],[S*(W+.02),H],[S*.012,H]],[],'P',{d:.018,b:.004,ty:'cloth',mat:m.clone().setPosition(0,0,-.03)});coin(C,S*(W+.02),H/2,H/2,0,1,m.clone().setPosition(0,0,-.03));
   const pg=(u,k=0)=>{const x=.006+u*(W-.012);return V(x*Math.cos(.28)-0,0,-.012+x*Math.sin(.28)+.045*Math.sin(Math.pow(u,.6)*PI)+.012+k)};
   let i=0;C.geo(sheet((u,v)=>{const p=pg(S>0?u:1-u);return V(S*p.x,.014+v*(H-.028),p.z)},18,4,.03),CREAM,{paint:()=>[(i++/95|0)%2?'#d8c4a4':CREAM]});
   for(let j=0;j<7;j++){const y=H-.06-j*.044,a=.16,b=j===6||j===2?.55:.88;sweep(C,t=>{const p=pg(mix(a,b,t),.0175);return V(S*p.x,y,p.z)},.0065,.003,el,{n:10,glow:1,noLine:1})}}
