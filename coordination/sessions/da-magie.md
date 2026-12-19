@@ -43,7 +43,24 @@ Responsable : conversation « DA : la magie ». Dernière mise à jour : 2026-12
 | Catalyseur | `#D84DE0` | `#8E5CFF` | `#B04AD8` |
 
 ## État
-Directions écrites, rendus en cours.
+**3 directions livrées, en attente du choix du client.** Avis DA : C, la Meute (on lit l'élément à la bête avant la couleur, et c'est la plus à nous).
+
+- Page de choix : https://claude.ai/artifact/4SPpPKsjz4QpmycoJQ6bH1 ; slug `1bd7125a-8fd3-4556-91c6-fa7759602440` ; collection `choix`, ids `dA` `dB` `dC` (directions, avec note), `pA` `pB` `pC` (palettes), `A-proj` `A-expl` `A-trail` `A-sword` `A-dash` et pareil en B et C.
+- Planches et boucles (2 s, 24 images/s) : `docs/art/magie/planches/`. Tout refaire : `bash docs/art/magie/src/tout.sh`. Palettes : `docs/art/magie/src/palettes.js`, une seule source pour le rendu et la page.
+
+## Contrôles
+Faits à l'œil : 4 sorts en même temps, moitié soleil moitié ombre, tout à l'ombre, et en niveaux de gris (instant 0,4 du cycle). Les 4 sorts se détachent du sol partout. Faiblesses vues :
+- A et C : la foudre violette se voit peu à l'ombre, presque plus en gris.
+- B : moins de couleur du joueur que la règle des 60 % (le noir prend la place) ; le feu rose du joueur rouge se confond avec son rouge.
+- A : le feu orange du joueur rouge est proche de son corps ; la silhouette le sauve.
+- C : les bois du cerf et les épines dépassent la zone qui blesse ; seul le bord au sol fait foi.
+
+Pas fait : daltonisme, mesure exacte des 60 %, sols des maps B et C, sorts de génération 2, budget perf. Seuls feu, glace et foudre sont montrés ; les autres effets n'ont qu'une couleur.
 
 ## Décisions du client
 Aucune pour l'instant.
+
+## Reste
+1. Retour du client : une direction, une palette, les exemples gardés.
+2. Développer la direction choisie : les autres effets du GDD §4.6 (ricochet, fourche, satellites, piliers, soin, bouclier, fusions), daltonisme, les 4 éléments sur les 4 joueurs.
+3. Mettre à jour la bible §5 avec le superviseur (elle demande encore un cœur blanc et une lueur, la règle d'ici n'en veut pas).
