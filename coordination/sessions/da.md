@@ -3,7 +3,12 @@
 Responsable : conversation « DA ». Dernière mise à jour : 2026-12-19.
 
 ## État
-**v2 livrée, en attente du retour du client** : fantasy anime, magie adulte, gabarit commun homme / femme.
+**v3 en cours** : on repart de zéro, contrainte unique « fantasy anime, magie adulte », sans morceaux d'arène ni reliques.
+
+## v2 (GARDÉE par le client comme bonne base, à retravailler si on la choisit)
+Figée au commit `74183eb`. Page locale : `docs/art/persos/v2.html`. Ne pas modifier ses planches ni sa page en ligne.
+
+Contenu : fantasy anime, magie adulte, gabarit commun homme / femme.
 
 - Base : 2 corps (homme, femme), environ 7 têtes, même hauteur à 6 cm près. Pièces combinables : 4 coiffures, 4 tenues (`t1` manteau fendu, `t2` tunique croisée, `t3` écharpe, `t4` demi-cape), 4 reliques (`r1` pans de mur, `r2` arche brisée, `r3` marches, `r4` couronne de pierres), couleur du joueur sur tissu, yeux, pointes de cheveux, lame et magie.
 - Idée gardée de A : les morceaux d'arène, maintenant en lévitation avec leurs chevrons allumés.
@@ -36,6 +41,10 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - **A est la meilleure des trois** : il aime la tête des persos et l'idée des murs. **B refusée** (« vraiment pas ouf »). **C** : il comprend l'idée mais n'est pas fan.
 - Aucune des trois n'est la fantasy qu'il imagine : trop « chevalerie ». Il veut de la **fantasy animée, anime japonais / dessin animé, avec plus de magie**, une magie **adulte**, pas enfantine.
 - Les 4 persos sont trop différents entre eux. Il veut **un gabarit commun** : des humanoïdes, homme et femme, déclinés en **recolors et reskins**. Les 4 gabarits sont donc abandonnés.
+
+2026-12-19, après la v2 :
+- **v2 à garder** : « une assez bonne base », à retravailler si on part dessus.
+- **Plus de morceaux de mur ni de reliques.** Repartir de zéro avec pour seule contrainte la fantasy anime et la magie.
 
 ## Points à savoir
 - Rendu des planches : three.js, réglé à l'œil pour ressembler au look C. Ce n'est pas une capture d'Unity.
