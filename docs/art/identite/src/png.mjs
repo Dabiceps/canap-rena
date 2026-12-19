@@ -1,0 +1,8 @@
+// node png.mjs : logos/*.svg -> png/ (fond transparent), icônes sur tuile, écrans titre dans planches/ (à passer ensuite en jpg : ffmpeg -i x.png -q:v 3 x.jpg)
+import {readFileSync,mkdirSync} from 'node:fs';import {spawnSync} from 'node:child_process';
+mkdirSync('../png',{recursive:true});mkdirSync('../planches',{recursive:true});const A=[],B={sursaut:'#2b2352',ardoise:'#1b1a38','pousse-toi':'#10333f'};
+for(const n of Object.keys(B))for(const k of[1,2]){
+ for(const v of['couleur-sombre','couleur-clair','noir','blanc']){const f=`${n}-${k}-${v}`,b=readFileSync(`../logos/${f}.svg`,'utf8').match(/viewBox="([^"]+)"/)[1].split(' ');A.push(`tuile.html?f=${f}`,`../png/${f}.t.png`,2000,Math.round(2000*b[3]/b[2]))}
+ A.push(`tuile.html?f=${n}-${k}-icone-couleur-sombre&b=${encodeURIComponent(B[n])}`,`../png/${n}-${k}-icone.png`,512,512);
+ A.push(`ecran.html?n=${n}&k=${k}`,`../planches/${n}-${k}-ecran.png`,1920,1080)}
+process.exit(spawnSync('node',['capture.mjs',...A.map(String)],{stdio:'inherit'}).status);
