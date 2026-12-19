@@ -3,7 +3,17 @@
 Responsable : conversation « DA ». Dernière mise à jour : 2026-12-19.
 
 ## État
-**v3 en cours** : on repart de zéro, contrainte unique « fantasy anime, magie adulte », sans morceaux d'arène ni reliques.
+**v3 livrée, en attente du retour du client.** Repartie de zéro : fantasy anime, magie adulte, sans morceaux d'arène ni reliques. Même corps homme / femme partout ; trois pistes selon l'endroit où vit la magie.
+
+| Piste | Idée | Couleur du joueur en vue de jeu (cible environ 30 %) |
+|---|---|---|
+| `K` Les esprits (avis DA : celle-ci) | cornes, queue en flamme, mains et pieds colorés ; `k1` bélier, `k2` droites, `k3` bois de cerf, `k4` croissant | 32, 33, 31, 37 % |
+| `I` La doublure | tissu simple dehors, ciel étoilé dedans ; `i1` cape, `i2` manches, `i3` capuche, `i4` chapeau | 45, 43, 30, 70 % |
+| `H` Les cheveux | cheveux à la couleur du joueur, pointes en feu ; `h1` comète, `h2` tresse, `h3` torsade, `h4` boucles | 42, 38, 37, 48 % |
+
+- Silhouettes à 64 px : nettes en K et H ; en I, la cape et la demi-cape se ressemblent. Faiblesses : en I le ciel étoilé se voit peu depuis la caméra du jeu et le chapeau cache le visage ; en H les tenues sont encore simples.
+- Planches : `docs/art/persos/planches-v3/` ; source : `src/trois.js` ; tout refaire : `cd docs/art/persos/src && bash shots-v3.sh <dossier absolu>`.
+- Page de choix : https://claude.ai/artifact/HmyoENFfzuSkUpki7nYAQ3 ; collection `choix`, ids ci-dessus ; slug `87d9f266-dd08-4685-9da2-7d7575ee78a4`.
 
 ## v2 (GARDÉE par le client comme bonne base, à retravailler si on la choisit)
 Figée au commit `74183eb`. Page locale : `docs/art/persos/v2.html`. Ne pas modifier ses planches ni sa page en ligne.
@@ -53,7 +63,7 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - Couleurs des joueurs : celles de la bible, toujours provisoires. Elles ne sont pas liées à un perso.
 
 ## Reste
-1. Retour du client sur la v2 : style, tenues, reliques.
+1. Retour du client sur la v3 : quelle piste, ou retour à la v2.
 2. Pousser ce qui est gardé : mains, visages, matières, vues de dos, poses de frappe, dash et sort, test daltonien.
 3. En tirer les principes pour la DA d'UI v3 et mettre à jour la bible §2 (gabarit commun au lieu de 4).
-4. À faire valider en jeu : des pierres qui flottent élargissent la silhouette sans changer la hitbox, donc il faut vérifier qu'on comprend où taper.
+4. À faire valider en jeu : cornes, queues, capes et cheveux (ou pierres de la v2) élargissent la silhouette sans changer la hitbox, donc il faut vérifier qu'on comprend où taper.

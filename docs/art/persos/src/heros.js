@@ -5,13 +5,13 @@ const GM={hy:1.09,sh:1.6,hd:1.855,w:.235,hw:.092,r:.9,b:.95,R:.138},GF={hy:1.08,
 const INK='#231a2e',CREAM='#f3e6cf',NIGHT='#34304a',NIGHT2='#48425f',STONE='#5f5872';
 const gl={glow:1};
 // tissu avec liseré : paint reçoit (u,v)
-function cloth(C,f,nu,nv,c,{th=.014,edge=.05,trimc=CREAM,sides='b',col}={}){const W=nu+1,N=W*(nv+1);let i=0;C.geo(sheet(f,nu,nv,th),c,{paint:()=>{const j=i++%N,u=(j%W)/nu,v=Math.floor(j/W)/nv;if(sides.includes('b')&&v>1-edge||sides.includes('l')&&u<edge*.9||sides.includes('r')&&u>1-edge*.9)return[trimc];return col?col(u,v):[c]}})}
+export function cloth(C,f,nu,nv,c,{th=.014,edge=.05,trimc=CREAM,sides='b',col}={}){const W=nu+1,N=W*(nv+1);let i=0;C.geo(sheet(f,nu,nv,th),c,{paint:()=>{const j=i++%N,u=(j%W)/nu,v=Math.floor(j/W)/nv;if(sides.includes('b')&&v>1-edge||sides.includes('l')&&u<edge*.9||sides.includes('r')&&u>1-edge*.9)return[trimc];return col?col(u,v):[c]}})}
 // trait de lumière posé sur une nappe
 function rune(C,f,uv,r=.0105,off=.018){const p=uv.map(([u,v])=>{const e=.01,a=f(Math.min(1,u+e),v).sub(f(Math.max(0,u-e),v)),b=f(u,Math.min(1,v+e)).sub(f(u,Math.max(0,v-e))),n=a.cross(b).normalize();return f(u,v).addScaledVector(n,off)});for(let i=0;i<p.length-1;i++){C.geo(new T.CapsuleGeometry(r,p[i].distanceTo(p[i+1]),3,6),'PL',{...gl,noLine:1,mat:align(p[i].clone().lerp(p[i+1],.5),p[i+1].clone().sub(p[i]))})}}
-const chevrons=(C,f,u0,u1,v0,v1,n,o)=>{for(let i=0;i<n;i++){const v=mix(v0,v1,(i+.5)/n),h=(v1-v0)/n*.34;rune(C,f,[[u0,v-h],[(u0+u1)/2,v+h],[u1,v-h]],.011,o)}};
+export const chevrons=(C,f,u0,u1,v0,v1,n,o)=>{for(let i=0;i<n;i++){const v=mix(v0,v1,(i+.5)/n),h=(v1-v0)/n*.34;rune(C,f,[[u0,v-h],[(u0+u1)/2,v+h],[u1,v-h]],.011,o)}};
 // mèche : courbe de Bézier effilée
 function lock(a,b,c,r,n=6){const P=t=>V((1-t)**2*a.x+2*t*(1-t)*b.x+t*t*c.x,(1-t)**2*a.y+2*t*(1-t)*b.y+t*t*c.y,(1-t)**2*a.z+2*t*(1-t)*b.z+t*t*c.z),R=t=>r*Math.pow(1-t,.75)*(.82+.6*t*(1-t)*2)+.002,o=[];for(let i=0;i<n;i++)o.push(cap(P(i/n),P((i+1)/n),R(i/n),R((i+1)/n)));return o}
-function head(C,J,G,o){const R=G.R,Q=eul(o.hp??.06,o.hyaw||0,o.hroll||0),c=J.hd,L=(x,y,z)=>V(x*R,y*R,z*R).applyQuaternion(Q).add(c),E=(p,a,b,d)=>ell(L(...p),a*R,b*R,d*R,Q);J.L=L;J.R=R;
+export function head(C,J,G,o){const R=G.R,Q=eul(o.hp??.06,o.hyaw||0,o.hroll||0),c=J.hd,L=(x,y,z)=>V(x*R,y*R,z*R).applyQuaternion(Q).add(c),E=(p,a,b,d)=>ell(L(...p),a*R,b*R,d*R,Q);J.L=L;J.R=R;
  const f=o.f,ps=[E([0,.2,-.1],.82,.8,.86),E([0,-.2,.12],f?.64:.67,.56,.62),E([0,-.7,.36],f?.15:.21,f?.14:.17,.2),cap(L(0,-.12,.72),L(0,-.3,.79),.045*R,.055*R)];
  C.sdf(ps,o.skin,{k:.05,cell:.0075});for(const S of[1,-1])C.sdf(cap(L(S*.8,-.02,-.05),L(S*.95,.14,-.2),.1*R,.05*R),o.skin,{cell:.007});
  const F=field(ps,.05),proj=(x,y,off)=>{let z=1.3;for(let i=0;i<40;i++){const p=L(x,y,z),d=F(p.x,p.y,p.z)/R;if(d<.003)break;z-=d*.8}return L(x,y,z+off)};
@@ -24,8 +24,8 @@ function head(C,J,G,o){const R=G.R,Q=eul(o.hp??.06,o.hyaw||0,o.hroll||0),c=J.hd,
   decal(m([[.13,-.02],[.18,.13],[.34,.215],[.52,.2+t],[.67,.13+t*3],[.59,.1+t],[.5,.14+t],[.34,.15],[.2,.08]]),.066,INK);
   decal(m([[.14,.27+(o.brow||0)],[.36,.37],[.62,.35+t],[.37,.425]]),.05,o.hairD||o.hair);}
  decal([[-.12,-.48],[.05,-.5],[.17,-.455+(o.smirk||.02)],[.05,-.525]],.04,'#7a3038');
- hair(C,J,E,L,R,o)}
-const HAIR=[
+ if(!o.noHair)hair(C,J,E,L,R,o);return{E,L,R}}
+export const HAIR=[
  // 0 : pointes balayées vers l'arrière
  (L,l)=>[[[0,.8,.35],[.1,1.25,.25],[.35,1.62,-.35],.4],[[-.35,.7,.35],[-.5,1.15,.2],[-.45,1.5,-.5],.38],[[.45,.65,.25],[.85,1.0,.1],[1.1,1.25,-.5],.36],[[0,.75,-.3],[.05,1.3,-.7],[-.1,1.35,-1.5],.46],[[-.5,.45,-.35],[-.95,.8,-.7],[-1.15,.75,-1.25],.4],[[.5,.3,-.5],[.95,.5,-.9],[1.1,.3,-1.45],.4],[[0,.1,-.7],[0,.2,-1.2],[.1,-.2,-1.75],.45],[[-.4,-.1,-.6],[-.7,-.2,-1],[-.85,-.65,-1.2],.34],[[.4,-.2,-.6],[.6,-.35,-1],[.7,-.8,-1.1],.34],[[.3,.82,.5],[.1,.75,.95],[-.32,.38,.92],.2],[[.5,.7,.45],[.65,.6,.8],[.62,.2,.82],.18],[[-.55,.62,.45],[-.78,.4,.6],[-.74,-.1,.6],.17]],
  // 1 : longue queue haute emportée par le vent
@@ -40,7 +40,7 @@ function hair(C,J,E,L,R,o){const c=J.hd,H=HAIR[o.style],ps=[];H(L).forEach(([a,b
 // ---- reliques : morceaux de l'arène en lévitation
 function stone(C,p,x,y,z,q,o={}){const iq=q.clone().invert(),e=.0125,sd=Math.sin(p.x*91+p.y*57)*.5+.5,at=(a,b)=>V(a*x,b*y,0).applyQuaternion(q).add(p);C.sdf(box(p,x,y,z,.006,q),STONE,{k:0,cell:.0062,cut:[box(at(sd>.5?1:-1,1),x*(.28+.25*sd),y*(.2+.14*sd),z*2,0,q.clone().multiply(eul(0,0,.5-sd))),box(at(sd>.5?-1.02:1.02,-.98),x*.24,y*(.16+.14*sd),z*2,0,q.clone().multiply(eul(0,0,sd)))],paint:(a,b,d)=>{const t=V(a,b,d).sub(p).applyQuaternion(iq);return trim(t,x,y,z,e)?[CREAM]:[o.c||STONE]}});
  for(const s of[1,-1]){const n=o.n||1;for(let i=0;i<n;i++){const yy=mix(-y,y,(i+.5)/n),h=y/n*.36,P=[[-x*.62,-h],[0,h],[x*.62,-h]].map(([a,b])=>V(a,yy+b,s*(z+.004)).applyQuaternion(q).add(p));for(let j=0;j<2;j++)C.geo(new T.CapsuleGeometry(.0155,P[j].distanceTo(P[j+1]),3,6),'PL',{...gl,noLine:1,mat:align(P[j].clone().lerp(P[j+1],.5),P[j+1].clone().sub(P[j]))})}}}
-const spark=(C,p,s=.03,d=V(.2,1,.1))=>C.geo(new T.OctahedronGeometry(1,0).scale(s*.75,s*2.2,s*.6),'PL',{...gl,mat:align(p,d)});
+export const spark=(C,p,s=.03,d=V(.2,1,.1))=>C.geo(new T.OctahedronGeometry(1,0).scale(s*.75,s*2.2,s*.6),'PL',{...gl,mat:align(p,d)});
 const RELIC=[
  // pans de mur déployés derrière les épaules
  (C,J)=>{const b=V(J.sh.x,J.sh.y+.02,J.sh.z-.3);[[-.43,.36,.5,.17,.27],[-.6,-.1,1.0,.13,.22],[.43,.36,-.5,.17,.27],[.6,-.1,-1.0,.13,.22]].forEach(([x,y,r,hx,hy],i)=>{const p=b.clone().add(V(x,y,-.02*i)),q=eul(-.1,x*-.5,r);stone(C,p,hx,hy,.045,q,{n:2});spark(C,b.clone().add(V(x*.52,y*.6+.05,.0)),.035,V(x,y+.2,0))})},
@@ -52,12 +52,12 @@ const RELIC=[
  (C,J)=>{const q=eul(.28,0,-.3);for(let i=0;i<9;i++){if(i===2)continue;const a=i/9*6.283+.35,p=V(Math.cos(a)*.62,.02*Math.sin(i*4),Math.sin(a)*.56).applyQuaternion(q).add(V(0,J.hip.y+.16,0));stone(C,p,.125,.085,.05,q.clone().multiply(eul(0,Math.PI/2-a,0)))}}];
 // ---- tenues
 const wind=(v,k=1)=>V(.16*v*v*k,0,-.16*v*k);
-function sleeve(C,J,S,c,len=1.1,rad=.15){const e=S>0?J.eL:J.eR,h=S>0?J.hL:J.hR,d=h.clone().sub(e),y=d.clone().normalize(),x=V(1,0,0).addScaledVector(y,-y.x).normalize(),z=x.clone().cross(y);
+export function sleeve(C,J,S,c,len=1.1,rad=.15){const e=S>0?J.eL:J.eR,h=S>0?J.hL:J.hR,d=h.clone().sub(e),y=d.clone().normalize(),x=V(1,0,0).addScaledVector(y,-y.x).normalize(),z=x.clone().cross(y);
  const f=(u,v)=>{const a=-u*Math.PI*2*S,r=mix(.05,rad,Math.pow(v,1.3))*(1+.07*Math.sin(a*5)*v),dn=Math.max(0,-(x.y*Math.cos(a)+z.y*Math.sin(a)));return e.clone().addScaledVector(d,v*len*.92-.05).addScaledVector(x,Math.cos(a)*r).addScaledVector(z,Math.sin(a)*r).add(V(0,-dn*.12*v*v,0))};cloth(C,f,36,14,c,{edge:.12})}
-function bodice(C,G,J,c,open=.05){const s=J.s,lo=V(0,G.hy+.06,0),hi=V(J.sh.x*.85,mix(G.hy,G.sh,.74),J.sh.z*.9);C.sdf([squash(cap(lo,lo.clone().lerp(hi,.4),.152*G.b,.136*G.b),lo,1.1,1,.87),squash(cap(lo.clone().lerp(hi,.4),hi,.136*G.b,.184*G.b),lo,1.13,1,.89),cap(J.sL.clone().lerp(J.sh,.12),J.sR.clone().lerp(J.sh,.12),.08*G.b+.008)],c,{k:.07,cell:.011,cut:[...(open?[box(V(J.sh.x*.8,G.sh+.02,J.sh.z+.2),open,.26*s,.17,0,eul(0,0,0))]:[]),cap(V(J.sh.x,G.sh+.02,J.sh.z),V(J.sh.x,G.sh+.3,J.sh.z),.075,.12)],paint:(x,y,z)=>open&&Math.abs(Math.abs(x-J.sh.x*.8)-open)<.016&&z>.02&&y>G.sh-.25*s?[CREAM]:[c]})}
-function collar(C,G,J,c,h=.14,flare=.07,gap=.5){cloth(C,(u,v)=>{const a=mix(gap,Math.PI*2-gap,u),r=.078+flare*v;return V(J.sh.x+Math.sin(a)*r*1.12,J.sh.y+.03+h*v*(1-.25*Math.cos(a)),J.sh.z+Math.cos(a)*r)},40,8,c,{edge:.16})}
-function tail(C,G,J,a0,a1,len,c,o={}){const f=(u,v)=>{const a=mix(a0,a1,u),r=.14*G.b+.012+v*(o.fl??.2),w=wind(v,o.w??1);return V(Math.sin(a)*r*1.1+w.x+.018*Math.sin(u*14+v*4)*v,G.hy+.07-v*len*(1-.12*Math.cos((u-.5)*Math.PI)*(o.pt??-1)),Math.cos(a)*r*.95+w.z)};cloth(C,f,26,24,c,{edge:.05,sides:o.sides||'blr'});return f}
-function obi(C,G,J,c='#2a2338',h=.075){C.sdf(ring(V(0,G.hy+.075,0),.15*G.b+.004,.124*G.b+.004,.016,h),c,{k:0,cell:.011});C.geo(new T.OctahedronGeometry(.045,0).scale(1,1.15,.5).translate(0,G.hy+.075,.124*G.b+.035),'PL',gl)}
+export function bodice(C,G,J,c,open=.05){const s=J.s,lo=V(0,G.hy+.06,0),hi=V(J.sh.x*.85,mix(G.hy,G.sh,.74),J.sh.z*.9);C.sdf([squash(cap(lo,lo.clone().lerp(hi,.4),.152*G.b,.136*G.b),lo,1.1,1,.87),squash(cap(lo.clone().lerp(hi,.4),hi,.136*G.b,.184*G.b),lo,1.13,1,.89),cap(J.sL.clone().lerp(J.sh,.12),J.sR.clone().lerp(J.sh,.12),.08*G.b+.008)],c,{k:.07,cell:.011,cut:[...(open?[box(V(J.sh.x*.8,G.sh+.02,J.sh.z+.2),open,.26*s,.17,0,eul(0,0,0))]:[]),cap(V(J.sh.x,G.sh+.02,J.sh.z),V(J.sh.x,G.sh+.3,J.sh.z),.075,.12)],paint:(x,y,z)=>open&&Math.abs(Math.abs(x-J.sh.x*.8)-open)<.016&&z>.02&&y>G.sh-.25*s?[CREAM]:[c]})}
+export function collar(C,G,J,c,h=.14,flare=.07,gap=.5){cloth(C,(u,v)=>{const a=mix(gap,Math.PI*2-gap,u),r=.078+flare*v;return V(J.sh.x+Math.sin(a)*r*1.12,J.sh.y+.03+h*v*(1-.25*Math.cos(a)),J.sh.z+Math.cos(a)*r)},40,8,c,{edge:.16})}
+export function tail(C,G,J,a0,a1,len,c,o={}){const f=(u,v)=>{const a=mix(a0,a1,u),r=.14*G.b+.012+v*(o.fl??.2),w=wind(v,o.w??1);return V(Math.sin(a)*r*1.1+w.x+.018*Math.sin(u*14+v*4)*v,G.hy+.07-v*len*(1-.12*Math.cos((u-.5)*Math.PI)*(o.pt??-1)),Math.cos(a)*r*.95+w.z)};cloth(C,f,26,24,c,{edge:.05,sides:o.sides||'blr'});return f}
+export function obi(C,G,J,c='#2a2338',h=.075){C.sdf(ring(V(0,G.hy+.075,0),.15*G.b+.004,.124*G.b+.004,.016,h),c,{k:0,cell:.011});C.geo(new T.OctahedronGeometry(.045,0).scale(1,1.15,.5).translate(0,G.hy+.075,.124*G.b+.035),'PL',gl)}
 const OUTFIT=[
  // manteau fendu de duelliste-mage
  (C,G,J)=>{bodice(C,G,J,'P');collar(C,G,J,'P',.17,.09,.62);for(const S of[1,-1]){const f=tail(C,G,J,S>0?.5:-2.95,S>0?2.95:-.5,.74,'P');chevrons(C,f,S>0?.12:.62,S>0?.38:.88,.5,.88,3);sleeve(C,J,S,'P',.95,.125)}obi(C,G,J)},
@@ -74,7 +74,7 @@ const OUTFIT=[
   ;const e=J.eR,s=J.sR,h=J.hR;for(const t of[.35,.6,.85]){const p=s.clone().lerp(e,t);C.geo(new T.TorusGeometry(.054*G.r+.004,.006,6,24),'PL',{...gl,noLine:1,mat:new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(V(0,0,1),e.clone().sub(s).normalize())).setPosition(p)})}}];
 function magicSword(C,h,dir,len,up){const M=align(h,dir,up);C.geo(blade([[.1,.055,.016],[len*.3,.042,.016],[len*.72,.062,.014],[len,.002,.002]]),'#e8edf4',{mat:M});C.geo(blade([[.1,.034,.021],[len*.3,.026,.021],[len*.7,.038,.019],[len*.9,.002,.004]]),'PL',{...gl,mat:M,noLine:1});
  C.geo(new T.CylinderGeometry(.016,.018,.2,8).translate(0,0,0),INK,{mat:M});for(const S of[1,-1])C.geo(blade([[0,.02,.016],[.06,.026,.016],[.15,.002,.002]]),CREAM,{mat:M.clone().multiply(new T.Matrix4().makeRotationZ(-S*1.15).setPosition(S*.012,.09,0))});C.geo(new T.OctahedronGeometry(.03,0).translate(0,-.12,0),'PL',{...gl,mat:M})}
-function spell(C,p){C.geo(new T.IcosahedronGeometry(.075,0),'PL',{...gl,mat:new T.Matrix4().setPosition(p)});for(const[r,a,b]of[[.14,1.2,.3],[.19,1.75,-.35]])C.geo(new T.TorusGeometry(r,.0105,6,40),'PL',{...gl,noLine:1,mat:new T.Matrix4().makeRotationFromQuaternion(eul(a,b,0)).setPosition(p)});for(let i=0;i<5;i++)spark(C,p.clone().add(V(Math.cos(i*1.3)*.2,.05+.09*i-.1,Math.sin(i*2.1)*.12)),.024)}
+export function spell(C,p){C.geo(new T.IcosahedronGeometry(.075,0),'PL',{...gl,mat:new T.Matrix4().setPosition(p)});for(const[r,a,b]of[[.14,1.2,.3],[.19,1.75,-.35]])C.geo(new T.TorusGeometry(r,.0105,6,40),'PL',{...gl,noLine:1,mat:new T.Matrix4().makeRotationFromQuaternion(eul(a,b,0)).setPosition(p)});for(let i=0;i<5;i++)spark(C,p.clone().add(V(Math.cos(i*1.3)*.2,.05+.09*i-.1,Math.sin(i*2.1)*.12)),.024)}
 const POSE=[
  {lean:[.02,.03],tw:.5,hl:[.42,1.12,.28],hr:[-.4,.86,.12],fl:[.2,0,.16],fr:[-.16,0,-.16],hyaw:-.12,sp:1,sw:[-.45,-.7,.5]},
  {lean:[-.03,.02],tw:-.4,hl:[.34,.92,.2],hr:[-.4,1.16,.24],fl:[.12,0,.2],fr:[-.15,0,-.12],hyaw:.12,hroll:.06,sw:[-.35,.9,.15]},

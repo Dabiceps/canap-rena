@@ -29,7 +29,7 @@ export function body(C,G,o){const s=G.sh/1.48,b=G.b,r=G.r,q=(a)=>V(a[0]*s+Math.s
  for(const[S,n,h]of[[1,J.sL,J.hL],[-1,J.sR,J.hR]]){if(S>0?o.noArmL:o.noArmR)continue;const e=ik(n,h,la,lf,V(S*.8,-.35,-.75));J[S>0?'eL':'eR']=e;
   C.sdf([cap(n,e,.066*r,.05*r),cap(e,e.clone().lerp(h,.45),.05*r,.046*r)],c.sleeve||c.top,{k:.04});
   C.sdf([cap(e.clone().lerp(h,.35),h.clone().lerp(e,.12),.056*r,.04*r)],c.glove);
-  const m=Math.sqrt(r)*1.16,d=h.clone().sub(e).normalize();C.sdf([ell(h,.044*m,.05*m,.05*m),cap(h.clone().add(V(-S*.03*m,.015,.03*m)),h.clone().add(V(-S*.035*m,-.01,.055*m)),.017*m,.014*m),cap(h,h.clone().addScaledVector(d,.04*m),.04*m,.032*m)],o.c?.hand||c.skin,{k:.02,cell:.01})}
+  if(o.noHands)continue;const m=Math.sqrt(r)*1.16,d=h.clone().sub(e).normalize();C.sdf([ell(h,.044*m,.05*m,.05*m),cap(h.clone().add(V(-S*.03*m,.015,.03*m)),h.clone().add(V(-S*.035*m,-.01,.055*m)),.017*m,.014*m),cap(h,h.clone().addScaledVector(d,.04*m),.04*m,.032*m)],o.c?.hand||c.skin,{k:.02,cell:.01})}
  // tête
  if(!o.noHead){const R=G.R,Q=eul(o.hp||.05,o.hyaw||0,o.hroll||0),L=(x,y,z)=>V(x*R,y*R,z*R).applyQuaternion(Q).add(hd),E=(p,a,b,c,e)=>ell(L(...p),a*R,b*R,c*R,e?Q.clone().multiply(e):Q);J.L=L;J.Q=Q;J.R=R;
   const jw=o.jaw||.5;C.sdf([E([0,.18,-.12],.74,.86,.86),E([0,-.35,.16],jw+.1,.6,.62),cap(L(-jw*.5,-.72,.38),L(jw*.5,-.72,.38),.17*R,.17*R),cap(L(0,.1,.74),L(0,-.26,.94),.07*R,.12*R),E([.74,-.1,-.08],.12,.24,.16),E([-.74,-.1,-.08],.12,.24,.16),cap(L(-.4,.2,.66),L(.4,.2,.66),.13*R)],c.skin,{k:.026,cell:.0075});
