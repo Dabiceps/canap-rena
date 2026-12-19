@@ -97,7 +97,7 @@ namespace CanapRena.UI
                 float x = -total * 0.5f + SlotWidth * 0.5f + i * (SlotWidth + SlotGap);
                 var border = new GameObject("Slot" + i, typeof(RectTransform), typeof(Image));
                 border.transform.SetParent(rootRt, false);
-                Place((RectTransform)border.transform, Anchored(new Vector2(0.5f, 0f), new Vector2(x, UiStyle.SlotBottom + SlotHeight * 0.5f), new Vector2(SlotWidth, SlotHeight)));
+                Place((RectTransform)border.transform, Anchored(new Vector2(0.5f, 0f), new Vector2(x, UiStyle.SlotBottom), new Vector2(SlotWidth, SlotHeight)));
                 v.Border = border.GetComponent<Image>();
                 v.Border.raycastTarget = false;
 
@@ -118,7 +118,7 @@ namespace CanapRena.UI
                 SetSlot(i, false, "");
             }
 
-            _hint = MakeText(rootRt, "Hint", UiStyle.SizeLobbyHint, TextAnchor.MiddleCenter, UiStyle.TextDim, Anchored(new Vector2(0.5f, 0f), new Vector2(0f, UiStyle.SlotBottom + SlotHeight + 60f), new Vector2(1600f, 80f)));
+            _hint = MakeText(rootRt, "Hint", UiStyle.SizeLobbyHint, TextAnchor.MiddleCenter, UiStyle.TextDim, Anchored(new Vector2(0.5f, 0f), new Vector2(0f, UiStyle.SlotBottom + SlotHeight + 30f), new Vector2(1600f, 80f)));
             SetReady(false);
             _root.SetActive(false);
         }

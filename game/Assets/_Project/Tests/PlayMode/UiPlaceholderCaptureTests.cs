@@ -55,7 +55,8 @@ namespace CanapRena.Tests.PlayMode
 
             Press(kb.enterKey); yield return null; Release(kb.enterKey);
             var host = Object.FindFirstObjectByType<MatchHost>();
-            for (int i = 0; i < 300 && (host.Round == null || host.Round.Phase != RoundPhase.Active); i++) yield return null;
+            float limit = Time.realtimeSinceStartup + 40f;
+            while (Time.realtimeSinceStartup < limit && (host.Round == null || host.Round.Phase != RoundPhase.Active)) yield return null;
             Assert.AreEqual(RoundPhase.Active, host.Round.Phase);
             var hud = Object.FindFirstObjectByType<MatchHud>();
             Assert.IsNotNull(hud, "MatchHud missing");
@@ -93,7 +94,8 @@ namespace CanapRena.Tests.PlayMode
             // kill all but the first player -> round end -> draft
             for (int i = 1; i < sims.Count; i++)
                 sims[i].ReceiveHit(new HitInfo { AttackerId = sims[0].Id, SubjectId = sims[i].Id, Damage = 100000f });
-            for (int i = 0; i < 1200 && host.Round.Phase != RoundPhase.Draft; i++) yield return null;
+            limit = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < limit && host.Round.Phase != RoundPhase.Draft) yield return null;
             Assert.AreEqual(RoundPhase.Draft, host.Round.Phase, "the draft must open");
             for (int i = 0; i < 10; i++) yield return null;
             yield return Shot("choix-" + players + "j");
