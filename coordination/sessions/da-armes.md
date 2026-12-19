@@ -6,27 +6,29 @@ Responsable : conversation « DA : les armes ». Dernière mise à jour : 2026-1
 ## DÉCISION DU CLIENT, 2026-12-20 (remplace la v1)
 - **v1 refusée** (étoffe, creux, carapaces) : « tu vas un peu loin ».
 - **Une épée ressemble à une épée : une lame de métal et une garde.** On stylise cette lame et cette garde, sans en faire trop.
+- **Style choisi : `E`, Large** (« elle est vraiment bien, pile comme je pensais »). `D` et `F` ne sont pas gardés.
 - Il se garde le droit d'ajuster après ses playtests.
 
-## v2 livrée, en attente du choix du client
+## v2 livrée, style Large choisi
 Cadre et règles : `docs/art/armes/DIRECTIONS.md`. Sept armes par style : épée légère, épée lourde, dague, lance, arc, arbalète, grimoire.
 
 | Id | Style | Lame | Garde |
 |---|---|---|---|
-| `E` (avis DA : celui-ci) | Large | un tranchant, dos droit, bout coupé en biais | bloc d'acier, plaque à la couleur du joueur, crochet |
+| **`E` CHOISI** | Large | un tranchant, dos droit, bout coupé en biais | bloc d'acier, plaque à la couleur du joueur, crochet |
 | `F` | Courbe | un tranchant, courbée, dos à crans | croissant ouvert vers la lame |
 | `D` | Tendue | droite, deux tranchants, renflée avant la pointe | deux ailettes inégales en V |
 
 - Persos des planches : base `N` « Taillé au pinceau » choisie par le client. Matières reprises d'elle.
-- **Proposé, pas encore validé** : à l'attaque, seul le tranchant s'allume, à la couleur de l'élément. Couleurs provisoires (feu `#ff8a1f`, glace `#86e6ff`, foudre `#b45cff`), à aligner sur la v2 de la magie.
+- **Montré sur les planches choisies, sans confirmation à part du client** : à l'attaque, seul le tranchant s'allume, à la couleur de l'élément. Couleurs provisoires (feu `#ff8a1f`, glace `#86e6ff`, foudre `#b45cff`), à aligner sur la v2 de la magie.
 - Page : https://claude.ai/artifact/GTUuwQ1wEDS9cGxaC1HDHv (même lien que la v1) ; slug `7d2b9ea7-abdf-477e-a95a-956bea1da6a5` ; collection `choix`, ids `D` `E` `F` (avec note) et `d1` à `f7`.
 - Planches : `docs/art/armes/planches-v2/`. Tout refaire : `cd docs/art/armes/src-v2 && python prep.py && bash shots.sh <dossier absolu>` (environ 1 min). `prep.py` recopie la base des persos : si `persos/src/base.js` change, il s'arrête sur un message au lieu de rendre de travers.
 - Vérifié : toutes les planches regardées ; en noir, les 7 armes d'un style se distinguent, et les 3 styles aussi sur les lames.
 - Faiblesses : la couleur du joueur se voit peu sur l'arme en vue du jeu (c'est l'anneau au sol et la tenue qui disent à qui elle est) ; le grimoire ouvert et la monture d'arbalète sont les mêmes dans les 3 styles ; la dague est minuscule de loin ; enregistrement des choix en ligne non testé.
 
 ## Reste
-1. Choix du client : un style, les armes gardées, et la couleur du tranchant allumé.
-2. Développer ce style : variantes par rareté ou par élément, autres types d'armes.
+1. Corriger les faiblesses du style Large : plus de couleur du joueur en vue du jeu, dague plus grande, grimoire ouvert plus à lui.
+2. Caler les couleurs du tranchant allumé sur la v2 de la magie.
+3. Ensuite : variantes, autres types d'armes, puis la production dans le jeu (à lancer par le superviseur).
 
 # Archive v1 (refusée)
 Page `docs/art/armes/v1.html`, règles `DIRECTIONS-v1.md`, source `src/`, planches `planches/`.

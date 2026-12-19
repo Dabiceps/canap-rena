@@ -1,5 +1,7 @@
 # DA des armes v2 : de vraies armes, stylisées (2026-12-20)
 
+**CHOISI PAR LE CLIENT le 2026-12-20 : le style `E`, Large.** `D` et `F` ne sont pas gardés.
+
 **Cadre donné par le client** : une épée ressemble à une épée, une lame de métal et une garde. On stylise cette lame et cette garde, sans aller trop loin. La v1 (étoffe, creux, carapaces) est mise de côté : `DIRECTIONS-v1.md` et `v1.html`.
 
 Écarté aussi : le doré, la garde en croix de chevalier, le cristal dans la garde, les runes. Matières reprises de la base des persos choisie (« Taillé au pinceau ») : acier, cuir, bois sombre, ombres brossées.
