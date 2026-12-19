@@ -170,6 +170,7 @@ namespace CanapRena.UI
                     cv.Label = MakeText(cv.Background.transform, "Label", UiStyle.SizeCardName, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(8f, -42f, cw - 16f - 2f * bd, 84f));
                     cv.Rarity = MakeText(cv.Background.transform, "Rarity", UiStyle.SizeCardRarity, TextAnchor.UpperCenter, UiStyle.TextDim, TopLeft(8f, -120f, cw - 16f - 2f * bd, 44f));
                     cv.Desc = MakeText(cv.Background.transform, "Desc", UiStyle.SizeCardDesc, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(8f, -172f, cw - 16f - 2f * bd, ch - 184f));
+                    cv.Desc.verticalOverflow = VerticalWrapMode.Truncate;
                     cv.Desc.resizeTextForBestFit = true;
                     cv.Desc.resizeTextMinSize = UiStyle.SizeCardDescMin;
                     cv.Desc.resizeTextMaxSize = UiStyle.SizeCardDesc;

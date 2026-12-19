@@ -19,6 +19,7 @@ namespace CanapRena.UI
             public Transform Root;
             public LineRenderer Back, Arc;
             public RectTransform Bar;
+            public RectTransform FillRect;
             public Image Fill;
             public float Shown = -1f;
         }
@@ -80,9 +81,7 @@ namespace CanapRena.UI
                 frt.offsetMax = new Vector2(-UiStyle.BarBorder, -UiStyle.BarBorder);
                 m.Fill = fill.GetComponent<Image>();
                 m.Fill.sprite = UiStyle.BarSprite;
-                m.Fill.type = Image.Type.Filled;
-                m.Fill.fillMethod = Image.FillMethod.Horizontal;
-                m.Fill.fillOrigin = 0;
+                m.FillRect = frt;
                 m.Fill.color = m.Color;
                 m.Fill.raycastTarget = false;
                 _markers[i] = m;
@@ -140,7 +139,7 @@ namespace CanapRena.UI
                 {
                     m.Shown = fraction;
                     SetArc(m.Arc, fraction);
-                    m.Fill.fillAmount = fraction;
+                    m.FillRect.anchorMax = new Vector2(fraction, 1f); // width follows the health (works without a sprite)
                 }
                 if (cam == null) continue;
                 Vector3 s = cam.WorldToScreenPoint(feet + Vector3.up * UiStyle.BarHeadHeight);
