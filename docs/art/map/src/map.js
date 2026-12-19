@@ -1,5 +1,5 @@
-// Planches de la map. d = direction (A tour qui tombe, B souche, C cour des marées) ; m = jeu | chute | matieres ; g=1 niveaux de gris
-import {T,V,U} from './kit.js';import {DIRS2} from './heros.js';import {PAL} from './palettes.js';
+// Planches de la map. p = piste des persos v3 (H, I, K). d = direction (A tour qui tombe, B souche, C cour des marées) ; m = jeu | chute | matieres ; g=1 niveaux de gris
+import {T,V,U} from './kit.js';import {DIRS3} from './trois.js';import {PAL} from './palettes.js';
 const q=new URLSearchParams(location.search),W=+q.get('w')||1920,H=+q.get('h')||1080,d=q.get('d')||'A',mode=q.get('m')||'jeu',K=PAL[d],COL=['#D8403A','#2F7FE0','#F2B91E','#2FB58A'];
 const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(W,H);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;U.res.value.set(W,H);
 const S=new T.Scene();S.background=new T.Color(K.vide);
@@ -132,7 +132,7 @@ function vide(H){if(d==='A'){// on tombe : les nuages filent en rayons depuis le
   for(const[x,z,n,r]of[[-13,-4,4,0],[-3,-14,5,1],[12,-9,3,1],[-11,10,3,0]])for(let i=0;i<n;i++){const X=x+(r?i*2.1:0),Z=z+(r?0:i*2.1),h=rr(.5,2.6);add(new T.CylinderGeometry(.42,.48,h+1.5,14,3),mB,[X,h/2-1.4,Z]);add(rock(1.15,.28,1.15,{r:.05,a:.04,o:[i,x,z]}),h>1.7?mR:mB,[X,h-.55,Z]);}
   for(const[x,z,s,a]of[[-19,-16,3.4,.4],[13,3,2,.9],[4,-21,2.8,.2],[2,14,1.9,.7]]){const g=new T.ConeGeometry(s,s*.8,4,4);add(g,mW,[x,-.5,z],[rr(-.1,.1),a,rr(-.1,.1)]);add(rock(.2,s*.3,.2),mR,[x,s*.4-.4,z])}}}
 // --- persos
-const heroes=(P,ry)=>{const cs=DIRS2.D.map((f,i)=>{const c=f(COL[i]);S.add(c.g);c.g.position.set(...P[i]);c.g.rotation.y=ry[i];const r=new T.Mesh(new T.RingGeometry(.6,.71,48),new T.MeshBasicMaterial({color:COL[i]}));r.rotation.x=-Math.PI/2;r.position.set(P[i][0],P[i][1]+.018,P[i][2]);S.add(r);return c});return cs};
+const heroes=(P,ry)=>{const cs=DIRS3[q.get('p')||'K'].map((f,i)=>{const c=f(COL[i]);S.add(c.g);c.g.position.set(...P[i]);c.g.rotation.y=ry[i];const r=new T.Mesh(new T.RingGeometry(.6,.71,48),new T.MeshBasicMaterial({color:COL[i]}));r.rotation.x=-Math.PI/2;r.position.set(P[i][0],P[i][1]+.018,P[i][2]);S.add(r);return c});return cs};
 const cam=new T.PerspectiveCamera(28,W/H,.5,400),look=(t,pitch,dist,yaw)=>{const p=pitch*Math.PI/180,y=yaw*Math.PI/180;cam.position.set(t.x+Math.sin(y)*Math.cos(p)*dist,t.y+Math.sin(p)*dist,t.z+Math.cos(y)*Math.cos(p)*dist);cam.lookAt(t)};
 const COV=[[-3.5,-3.5],[-3.5,-2.5],[3.5,3.5],[3.5,2.5],[3.5,-3.5],[2.5,-3.5],[-3.5,3.5],[-2.5,3.5]];let cs;
 if(mode==='jeu'||mode==='zoom'){U.px.value=mode==='zoom'?1.9:1.3;flat(14,14,0,0,0);edges(7);vide(7);mound();COV.forEach(([x,z])=>destr(x,z,0));for(const s of[-1,1]){wall(0,s*6.5,6,0);wall(s*6.5,0,6,Math.PI/2)}
