@@ -1,14 +1,39 @@
 # Conversation DA : magie
 
-Responsable : conversation « DA : la magie ». Dernière mise à jour : 2026-12-19.
+Responsable : conversation « DA : la magie ». Dernière mise à jour : 2026-12-20.
 
 ## DÉCISION DU CLIENT, 2026-12-20 (remplace toute la v1)
 - **v1 refusée en entier** (le Vif, l'Entaille, la Meute).
 - **La magie ne prend PAS la couleur du joueur.** Tous les feux ont la même couleur et une vraie texture de feu, pareil pour chaque élément.
 - **Ambiance voulue** : anime fantasy, VFX peints. Référence de ressenti citée par le client : Spellbreak. On garde le ressenti, on ne reprend aucun design.
 
-## État
-v2 en cours : une seule proposition, matières peintes par élément.
+## État : v2 livrée, en attente du choix du client
+Page : https://claude.ai/artifact/4SPpPKsjz4QpmycoJQ6bH1 (privée, collection `choix`, ids `v2-<élément>` et `<élément>-<sort>`).
+Rendus : `docs/art/magie/planches2/`, sources `docs/art/magie/src2/` (`bash src2/tout.sh` refait tout). Page v1 archivée : `docs/art/magie/v1.html`.
+
+### Proposition
+Volumes toon déformés par du bruit, 5 tons nets, animés à 12 images/s, qui se rongent au lieu de devenir transparents. La couleur dépend de l'élément, jamais du joueur. Le lanceur se lit par son anneau au sol.
+
+| Matière | Cœur | Chaud | Moyen | Sombre | Profond | Texture |
+|---|---|---|---|---|---|---|
+| Feu | `#FFF1B8` | `#FFB72E` | `#FF6A14` | `#CF2F1C` | `#4A1D2C` | langues, fumée prune, braises |
+| Glace | `#FFFFFF` | `#CDF5FF` | `#78D2F4` | `#3A8FDB` | `#274C9C` | cristaux à facettes, brume |
+| Foudre | `#FFFFFF` | `#E3C4FF` | `#A050FF` | `#5A2BD0` | `#26155C` | éclairs fourchus, nuage chargé |
+| Magie pure (sort sans élément) | `#FFFFFF` | `#D2FFDC` | `#5FE0AE` | `#1E9C88` | `#1B5D6C` | tourbillon, filets de vent |
+| Vampire et soin (couleurs seules) | `#FFE3E6` | `#FF8FA3` | `#E0315A` | `#8E1740` | `#3D0F2B` | à dessiner |
+| Terrain et piliers (couleurs seules) | `#FFF0CF` | `#E8C48A` | `#B98A4E` | `#7A5636` | `#3B2A26` | à dessiner |
+| Épines et défense (couleurs seules) | `#FFFFFF` | `#D5DEEA` | `#93A5C0` | `#55678A` | `#262F4D` | à dessiner |
+
+Chaque matière a 5 sorts : explosion, projectile, traînée, coup d'épée, dash.
+
+### Vérifié
+Planches regardées ; 4 sorts en même temps lisibles au soleil, à l'ombre et en gris.
+
+### Pas vérifié, ou à surveiller
+- Deux joueurs en feu ont le même feu : le propriétaire ne se lit que par l'anneau et la trajectoire.
+- Le feu est proche du rouge de danger de la map ; la magie pure est proche du vert du joueur 4.
+- Daltonisme, sols des autres maps, coût en perf dans Unity : pas testés.
+- Réactions (Surcharge, Catalyseur) : pas dessinées.
 
 # Archive v1 (refusée)
 
