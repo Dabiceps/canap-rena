@@ -7,7 +7,12 @@ Responsable : conversation « DA : la magie ». Dernière mise à jour : 2026-12
 - **La magie ne prend PAS la couleur du joueur.** Tous les feux ont la même couleur et une vraie texture de feu, pareil pour chaque élément.
 - **Ambiance voulue** : anime fantasy, VFX peints. Référence de ressenti citée par le client : Spellbreak. On garde le ressenti, on ne reprend aucun design.
 
-## État : v2 livrée, en attente du choix du client
+## Retour du client sur la v2, 2026-12-20
+- **Direction validée** : couleurs et effets « vraiment plus proches » de ce qu'il imaginait, la DA se rapproche de ce qu'il aime.
+- **À refaire** : surtout la partie impact. Les VFX finaux se feront avec de meilleurs outils (Blender ou autre), recherche d'outils en cours.
+- Tri sort par sort pas encore fait sur la page.
+
+## État : v2, direction validée, impacts à reprendre
 Page : https://claude.ai/artifact/4SPpPKsjz4QpmycoJQ6bH1 (privée, collection `choix`, ids `v2-<élément>` et `<élément>-<sort>`).
 Rendus : `docs/art/magie/planches2/`, sources `docs/art/magie/src2/` (`bash src2/tout.sh` refait tout). Page v1 archivée : `docs/art/magie/v1.html`.
 
