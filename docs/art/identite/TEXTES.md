@@ -2,6 +2,21 @@
 
 **Décision du client, 2026-12-20 : pas de backstory.** Party game casual, dans l'esprit de Gang Beasts ou Party Animals. Quatre combattants qui maîtrisent les armes et la magie se tapent pour savoir qui est le meilleur. Pas de système d'argent : « mage fauché » reste une blague, jamais une règle.
 
+## Tour 3 : noms en anglais
+
+Retour du client, 2026-12-20 : nom en anglais, pas en français. **Mage Beef est son préféré jusqu'ici**, pas encore validé. Mages Fauchés est gêné par « Broke Wizards », déjà sur Steam.
+
+| Nom | Idée | Recherche du 2026-12-20 (pas juridique) |
+|---|---|---|
+| Petty Mages | des mages rancuniers pour rien | rien sur Steam, itch.io, web |
+| Mana Slap | une claque magique | rien sur Steam, itch.io, web |
+| Salty Mages | des mages mauvais perdants | rien sur Steam, itch.io ; web à faire |
+| Hexed Off | « pissed off » avec un sort | rien sur Steam, itch.io ; web à faire |
+| Robe Rage | « road rage » en robe de mage | rien sur Steam, itch.io ; web à faire |
+| Couch Mages | la version anglaise de Canap'Rena | rien sur Steam, itch.io ; web à faire |
+
+Écartés car déjà pris : Mage Rage, Cast Out, Mad Mages, Spell Yeah, Spell Trouble.
+
 ## Tour 2 : les noms
 
 | Id | Nom | Pourquoi | Recherche du 2026-12-20 (Steam, itch.io, web ; pas juridique) |
