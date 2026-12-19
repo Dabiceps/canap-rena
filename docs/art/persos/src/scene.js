@@ -1,7 +1,9 @@
 import {T,V,U} from './kit.js';
-import {DIRS,GAB} from './persos.js';
+import {DIRS as D1,GAB} from './persos.js';
+import {DIRS2} from './heros.js';
+const DIRS={...D1,...DIRS2};
 const q=new URLSearchParams(location.search),W=+q.get('w')||1920,H=+q.get('h')||1080,mode=q.get('m')||'groupe',dir=q.get('d')||'B',uniq=q.get('u')==='1',only=q.get('o');
-const COL=['#D8403A','#2F7FE0','#F2B91E','#2FB58A'];
+const COL=q.get('c')!=null?Array(4).fill(['#D8403A','#2F7FE0','#F2B91E','#2FB58A'][+q.get('c')]):['#D8403A','#2F7FE0','#F2B91E','#2FB58A'];
 const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setPixelRatio(1);R.setSize(W,H);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;document.body.append(R.domElement);U.res.value.set(W,H);
 const S=new T.Scene();S.background=new T.Color('#14131F');
 const key=new T.DirectionalLight('#FFE3B8',3.5);key.castShadow=true;key.shadow.mapSize.set(4096,4096);key.shadow.bias=-.0006;key.shadow.normalBias=.02;key.shadow.radius=2;
@@ -23,7 +25,7 @@ const cam=new T.PerspectiveCamera(28,W/H,.1,200);
 const look=(t,pitch,dist,yaw=0)=>{const p=pitch*Math.PI/180,y=yaw*Math.PI/180;cam.position.set(t.x+Math.sin(y)*Math.cos(p)*dist,t.y+Math.sin(p)*dist,t.z+Math.cos(y)*Math.cos(p)*dist);cam.lookAt(t)};
 const light=(t,a=-38,e=46,d=14,s=6)=>{a*=Math.PI/180;e*=Math.PI/180;key.target.position.copy(t);key.position.set(t.x+Math.sin(a)*Math.cos(e)*d,t.y+Math.sin(e)*d,t.z+Math.cos(a)*Math.cos(e)*d);Object.assign(key.shadow.camera,{left:-s,right:s,top:s,bottom:-s,far:40})};
 const ground=(w,h)=>{ft.repeat.set(w/8,h/8);const f=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map:ft}));f.rotation.x=-Math.PI/2;f.receiveShadow=true;S.add(f);return f};
-if(mode==='groupe'){S.background=new T.Color('#4d4862');const xs=uniq?[-2.3,-.75,.75,2.3]:[-2.3,-.75,.8,2.25];cs.forEach((c,i)=>{c.g.position.set(only!=null?0:xs[i],0,0);c.g.rotation.y=(dir==='C'?[.28,.15,.1,-1.05]:dir==='A'?[.28,.15,.12,-.35]:[.28,.1,-.12,-.5])[only??i]});
+if(mode==='groupe'){S.background=new T.Color('#4d4862');const xs=uniq||dir>'C'?[-2.3,-.75,.75,2.3]:[-2.3,-.75,.8,2.25];cs.forEach((c,i)=>{c.g.position.set(only!=null?0:xs[i],0,0);c.g.rotation.y=(dir>'C'?[.34,.2,-.15,-.34]:dir==='C'?[.28,.15,.1,-1.05]:dir==='A'?[.28,.15,.12,-.35]:[.28,.1,-.12,-.5])[only??i]});
  ground(only!=null?3.4:7.2,only!=null?3.4:3).position.z=only!=null?0:-.35;{const m=new T.Mesh(new T.BoxGeometry(only!=null?3.6:7.4,.3,only!=null?3.6:3.2),new T.MeshLambertMaterial({color:'#8a6642'}));m.position.set(0,-.16,only!=null?0:-.35);S.add(m);const e=new T.Mesh(new T.BoxGeometry(only!=null?3.52:7.32,.02,only!=null?3.52:3.12),new T.MeshBasicMaterial({color:'#f1dfba'}));e.position.set(0,-.011,only!=null?0:-.35);S.add(e)}
  if(only!=null){U.px.value=3.2;look(V(0,1.02,0),18,5.9,+q.get('y')||0)}else look(V(0,.96,0),17,+q.get('dist')||7.9);light(V(0,1,0))}
 else if(mode==='iso'){U.px.value=1.9;ground(10,10);const e=blockTex('#8a6642','#f4e4c0'),c=blockTex('#8d7a70','#c9bdd8','chev'),k=blockTex('#b27a3c','#ffb25e','crack'),top=blockTex('#b39c80','#b9a58a');
@@ -43,5 +45,8 @@ if(mode==='sil'){R.setPixelRatio(1);const out=[];const cv=document.createElement
   S.background=new T.Color('#efe9df');let un=pass(0);let a=shot(N);g.drawImage(R.domElement,a.cx-48,a.cy-40,96,80,40+i*480+170,28,96,80);g.drawImage(R.domElement,a.cx-48,a.cy-40,96,80,20+i*480,130,480,400);un();
   S.background=new T.Color('#000');un=pass(1);const M=700;shot(M);const c2=document.createElement('canvas');c2.width=c2.height=M;const h=c2.getContext('2d');h.drawImage(R.domElement,0,0);const d=h.getImageData(0,0,M,M).data;let n=0,p=0;for(let j=0;j<d.length;j+=4)if(d[j+1]>128){n++;if(d[j]>128)p++}out.push(Math.round(p/n*100));un()});
  window.metrics=out;R.domElement.remove();document.body.append(cv)}
-else{R.render(S,cam)}
+else{R.render(S,cam);
+ // halo de la magie : passe des seules pièces lumineuses, floutée et ajoutée par-dessus
+ if(dir>'C'){const o=document.createElement('canvas');o.width=W;o.height=H;const g=o.getContext('2d');g.drawImage(R.domElement,0,0);const bk=new T.MeshBasicMaterial({color:0,side:T.DoubleSide}),sv=[],bg=S.background;S.background=new T.Color(0);
+  S.traverse(m=>{if(m.userData.line)m.visible=false;else if(m.isMesh&&!cs.some(c=>c.gl===m.material)){sv.push([m,m.material]);m.material=bk}});R.render(S,cam);g.globalCompositeOperation='lighter';const z=mode==='iso'?.6:1;for(const[b,a]of[[5,.55],[16,.6],[40,.55]]){g.filter=`blur(${b*z}px)`;g.globalAlpha=a;g.drawImage(R.domElement,0,0)}R.domElement.remove();document.body.append(o)}}
 window.done=1;

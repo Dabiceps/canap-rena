@@ -8,7 +8,7 @@ export const GAB=[
  {hy:.76,sh:1.15,hd:1.36,w:.165,hw:.08,r:.82,b:.82,R:.119}];
 const INK='#2a1c26',SK=['#b9785a','#e6b48c','#8a5238','#d79a72'];
 // corps : o = {lean, twist, hl, hr, fl, fr (mains et pieds, en unités du gabarit moyen), couleurs, options}
-function body(C,G,o){const s=G.sh/1.48,b=G.b,r=G.r,q=(a)=>V(a[0]*s+Math.sign(a[0])*(G.w-.225*s)*(a[3]??1),a[1]*s,a[2]*s);
+export function body(C,G,o){const s=G.sh/1.48,b=G.b,r=G.r,q=(a)=>V(a[0]*s+Math.sign(a[0])*(G.w-.225*s)*(a[3]??1),a[1]*s,a[2]*s);
  const ln=o.lean||[0,0],hip=V(0,G.hy,0),sh=V(ln[0]*s,G.sh,ln[1]*s),hd=V(sh.x*1.15+(o.hx||0)*s,G.hd,sh.z*1.1+.035*s+(o.hz||0)*s);
  const J={s,hip,sh,hd,sL:V(sh.x+G.w,G.sh-.03*s,sh.z+(o.tw||0)*.1),sR:V(sh.x-G.w,G.sh-.03*s,sh.z-(o.tw||0)*.1),hL:q(o.hl||[.34,.86,.1]),hR:q(o.hr||[-.36,.86,.12]),fL:q(o.fl||[.17,0,.1]),fR:q(o.fr||[-.17,0,-.08])};
  const up=(G.sh-G.hy)*.6+.02*s,la=up*1.02,lf=up*.95,ll=G.hy*.485;
@@ -40,7 +40,7 @@ function body(C,G,o){const s=G.sh/1.48,b=G.b,r=G.r,q=(a)=>V(a[0]*s+Math.sign(a[0
 function sword(C,h,dir,len,{w=.05,up=V(0,0,1),guard='#6b4a33',grip='#3b2a28',col='#e9eef2',sec,gd=true}={}){const M=align(h,dir,up);
  C.geo(blade(sec||[[.1,w*.9,.014],[len*.35,w*.82,.014],[len*.82,w,.013],[len,.002,.002]]),col,{mat:M});
  C.geo(new T.CylinderGeometry(.017,.02,.27,8).translate(0,-.03,0),grip,{mat:M});if(gd)C.geo(new T.BoxGeometry(w*3.6,.035,.05).translate(0,.1,0),guard,{mat:M});C.geo(new T.SphereGeometry(.032,10,8).translate(0,-.17,0),guard,{mat:M})}
-const trim=(t,a,b,c,e=.028)=>((Math.abs(t.x)>a-e)+(Math.abs(t.y)>b-e)+(Math.abs(t.z)>c-e))>1;
+export const trim=(t,a,b,c,e=.028)=>((Math.abs(t.x)>a-e)+(Math.abs(t.y)>b-e)+(Math.abs(t.z)>c-e))>1;
 const CREAM='#f1dfba',WOOD='#7c4f30',WOOD2='#5b3722',STONE='#a08c78';
 
 // ============ DIRECTION A : ils portent un morceau de l'arène ============

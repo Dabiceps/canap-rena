@@ -3,11 +3,16 @@
 Responsable : conversation « DA ». Dernière mise à jour : 2026-12-19.
 
 ## État
-Étape 1 livrée, **en attente du choix du client** : 3 directions pour le groupe des 4, en idées et silhouettes (pas de polish).
+**v2 livrée, en attente du retour du client** : fantasy anime, magie adulte, gabarit commun homme / femme.
 
-- Page de choix (privée) : https://claude.ai/artifact/F9mrnw9E57uPQ7hdV8AEmA ; choix lus dans la collection `choix` (ids `A`, `B`, `C`, `A1` à `C4`, `gabarit`), slug `72998952-ed95-47cb-9480-1859be07322d`.
-- Planches : `docs/art/persos/planches/` (groupe, jeu, silhouettes, unique, unique-silhouettes par direction).
-- Source : `docs/art/persos/src/`. Tout refaire : `cd docs/art/persos/src && bash shots.sh <dossier absolu>` (Chrome installé, three.js par CDN, rien à installer).
+- Base : 2 corps (homme, femme), environ 7 têtes, même hauteur à 6 cm près. Pièces combinables : 4 coiffures, 4 tenues (`t1` manteau fendu, `t2` tunique croisée, `t3` écharpe, `t4` demi-cape), 4 reliques (`r1` pans de mur, `r2` arche brisée, `r3` marches, `r4` couronne de pierres), couleur du joueur sur tissu, yeux, pointes de cheveux, lame et magie.
+- Idée gardée de A : les morceaux d'arène, maintenant en lévitation avec leurs chevrons allumés.
+- Couleur du joueur en vue de jeu : 31, 27, 29, 39 % (cible environ 30 %). Silhouettes à 64 px distinctes à l'œil.
+- Planches : `docs/art/persos/planches-v2/` ; source : `src/heros.js` ; tout refaire : `cd docs/art/persos/src && bash shots-v2.sh <dossier absolu>`.
+- Page de choix (même lien) : https://claude.ai/artifact/F9mrnw9E57uPQ7hdV8AEmA ; collection `choix`, ids `v2`, `t1` à `t4`, `r1` à `r4` ; slug `72998952-ed95-47cb-9480-1859be07322d`. L'enregistrement en ligne marche (un choix du client reçu sur la v1 : B enlevée).
+
+## v1 (archivée)
+Planches dans `docs/art/persos/planches/`, source `src/persos.js`, `bash shots.sh <dossier absolu>`.
 
 | Direction | Massif | Élancé | Moyen | Petit et vif |
 |---|---|---|---|---|
@@ -35,10 +40,11 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 ## Points à savoir
 - Rendu des planches : three.js, réglé à l'œil pour ressembler au look C. Ce n'est pas une capture d'Unity.
 - Les planches ne sont pas des modèles de production : pas de rig, pas de dépliage, budget de triangles non mesuré.
-- Le GDD §2.3 décrit encore un seul perso trapu de 1,2 m ; les planches suivent la bible (adulte, 6,5 à 7 têtes), donc des persos de 1,5 à 2,1 m pour des blocs de 1 m. Échelle à trancher avant le passage dans Unity.
+- Le GDD §2.3 décrit encore un seul perso trapu de 1,2 m ; les planches suivent la bible (adulte, 6,5 à 7 têtes), donc des persos d'environ 2 m (v2) pour des blocs de 1 m. Échelle à trancher avant le passage dans Unity.
 - Couleurs des joueurs : celles de la bible, toujours provisoires. Elles ne sont pas liées à un perso.
 
 ## Reste
-1. Choix du client : direction, persos à récupérer dans les autres, 4 gabarits ou gabarit unique.
-2. Développer à fond la direction retenue : vues face / dos, visages, matières, couleur ramenée vers 30 %, test des 4 couleurs sur chaque perso et test daltonien.
-3. En tirer les principes pour la DA d'UI v3 et mettre à jour la bible §2.
+1. Retour du client sur la v2 : style, tenues, reliques.
+2. Pousser ce qui est gardé : mains, visages, matières, vues de dos, poses de frappe, dash et sort, test daltonien.
+3. En tirer les principes pour la DA d'UI v3 et mettre à jour la bible §2 (gabarit commun au lieu de 4).
+4. À faire valider en jeu : des pierres qui flottent élargissent la silhouette sans changer la hitbox, donc il faut vérifier qu'on comprend où taper.
