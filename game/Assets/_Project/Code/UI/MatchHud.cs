@@ -105,7 +105,7 @@ namespace CanapRena.UI
             BuildVote(n);
             BuildEnd();
             _banner = MakeText(transform, "Banner", UiStyle.SizeBanner, TextAnchor.MiddleCenter, UiStyle.Text, Centered(1400f, 100f));
-            _banner.rectTransform.anchoredPosition = new Vector2(0f, 330f);
+            _banner.rectTransform.anchoredPosition = new Vector2(0f, UiStyle.BannerY); // top strip: the draft quarters leave it free
             _banner.gameObject.SetActive(false);
         }
 
@@ -135,9 +135,10 @@ namespace CanapRena.UI
         static Rect2 QuadRect(int slot, int count, bool single)
         {
             float w = UiStyle.QuadWidth, h = UiStyle.QuadHeight, g = UiStyle.QuadGap;
-            if (single || count <= 1) return CenteredAt(0f, 0f, w, h);
-            if (count == 2) return CenteredAt((slot - 0.5f) * (w + g), 0f, w, h);
-            return CenteredAt(((slot % 2) - 0.5f) * (w + g), (0.5f - slot / 2) * (h + g), w, h);
+            float oy = UiStyle.DraftOffsetY;
+            if (single || count <= 1) return CenteredAt(0f, oy, w, h);
+            if (count == 2) return CenteredAt((slot - 0.5f) * (w + g), oy, w, h);
+            return CenteredAt(((slot % 2) - 0.5f) * (w + g), oy + (0.5f - slot / 2) * (h + g), w, h);
         }
 
         void BuildDraft(int n)
@@ -313,7 +314,7 @@ namespace CanapRena.UI
                 if (lit) frame = UiStyle.Text;
                 cv.Border.color = cv.Dimmed ? frame * UiStyle.Dimmed : frame;
                 cv.Background.color = lit ? UiStyle.CardChosen : UiStyle.Card;
-                float inset = lit ? 0f : UiStyle.CardBorder;
+                float inset = UiStyle.CardBorder;
                 cv.Background.rectTransform.offsetMin = new Vector2(inset, inset);
                 cv.Background.rectTransform.offsetMax = new Vector2(-inset, -inset);
             }
@@ -414,13 +415,14 @@ namespace CanapRena.UI
                     bool chosen = draft.ChosenIndex == c;
                     bool dimmed = draft.HasChosen && !chosen;
                     bool focused = !draft.HasChosen && v.Focus == c;
-                    var border = focused ? UiStyle.Text : UiStyle.Frame(def.rarity, Time.unscaledTime);
-                    float inset = chosen || focused ? 0f : UiStyle.CardBorder;
+                    // focused (aimed) and chosen (locked in) look the same for every player: white frame, same size; chosen also gets the lighter fill, the others are dimmed
+                    var border = focused || chosen ? UiStyle.Text : UiStyle.Frame(def.rarity, Time.unscaledTime);
+                    float inset = UiStyle.CardBorder;
                     cv.FrameRarity = def.rarity;
-                    cv.Lit = focused;
+                    cv.Lit = focused || chosen;
                     cv.Dimmed = dimmed;
                     cv.Border.color = dimmed ? border * UiStyle.Dimmed : border;
-                    cv.Background.color = chosen || focused ? UiStyle.CardChosen : UiStyle.Card;
+                    cv.Background.color = chosen ? UiStyle.CardChosen : UiStyle.Card;
                     cv.Background.rectTransform.offsetMin = new Vector2(inset, inset);
                     cv.Background.rectTransform.offsetMax = new Vector2(-inset, -inset);
                     _sb.Clear();

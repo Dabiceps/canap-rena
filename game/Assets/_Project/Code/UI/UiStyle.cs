@@ -49,7 +49,7 @@ namespace CanapRena.UI
 
         // ---- draft: one quarter of the screen per player ---------------------------------------------------------
         public const int DraftCards = 4;
-        public const float QuadWidth = 944f, QuadHeight = 524f, QuadGap = 16f, QuadPad = 20f, CardGap = 12f;
+        public const float QuadWidth = 944f, QuadHeight = 480f, DraftOffsetY = -52f, BannerY = 488f, QuadGap = 16f, QuadPad = 20f, CardGap = 12f;
         public const float QuadHeaderHeight = 84f, CardBorder = 5f;
 
         // ---- vote: 4 cards at the centre -----------------------------------------------------------------------------
