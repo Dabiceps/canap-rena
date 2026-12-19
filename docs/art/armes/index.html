@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Armes, trois styles de lames</title>
-<meta name="claude:search" content="Trois styles d'armes en acier pour un jeu de bagarre de canapé en vue iso : lame droite, lame large, lame courbe. Sept armes par style, au repos et en attaque, en main et en vue du jeu. On garde ou on enlève chaque style et chaque arme, avec une note.">
+<title>Armes, le style Large</title>
+<meta name="claude:search" content="Style choisi pour les armes d'un jeu de bagarre de canapé en vue iso : lame d'acier large coupée en biais, garde en bloc à la couleur du joueur. Sept armes, au repos et en attaque, en main et en vue du jeu.">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#14131f;--pan:#57506e;--ink:#f4efe6;--mut:#bdb6c9;--line:#3a364c;--ok:#2c8a54;--no:#b0392f}
@@ -30,16 +30,15 @@ textarea{width:100%;font:16px/1.4 Archivo,Arial,sans-serif;min-height:48px;paddi
 dialog{border:0;padding:0;background:#000;max-width:98vw}dialog img{width:auto;max-width:98vw;max-height:94vh;cursor:zoom-out}dialog::backdrop{background:#000c}
 @media(max-width:760px){.two,.v,.i{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
-<header class="w"><h1>Armes : trois styles de lames</h1>
-<p>On repart de vraies armes : une lame de métal, une garde, une poignée en cuir. Ce qui change d'un style à l'autre, c'est le dessin de la lame et de la garde.</p>
-<p>La couleur du joueur est sur la poignée et sur une pièce de la garde. À l'attaque, seul le tranchant s'allume, à la couleur de l'élément : ici feu, glace ou foudre. Pour l'arc et l'arbalète c'est la pointe, pour le grimoire c'est le texte.</p>
-<p class="mut">Mon avis : le style Large. C'est celui qu'on reconnaît le mieux vu d'en haut, et sa garde laisse la place à une vraie plaque de couleur. Clique une image pour l'agrandir.</p></header>
+<header class="w"><h1>Armes : le style Large</h1>
+<p>C'est le style choisi. La couleur du joueur est sur la garde et sur la poignée. À l'attaque, seul le tranchant s'allume, à la couleur de l'élément : ici feu, glace ou foudre. Pour l'arc et l'arbalète c'est la pointe, pour le grimoire c'est le texte.</p>
+<p class="mut">Retouches : plus de couleur sur les gardes et les poignées, une dague plus grande, un grimoire ouvert avec ses blocs d'acier. Clique une image pour l'agrandir.</p></header>
 <div id="etat"><div class="w" id="s" role="status"></div></div>
 <main class="w" id="m"></main>
 <div style="height:56px"></div>
 <dialog id="d"><img id="b" alt=""></dialog>
 <script>{
-const D=[["E", "Large", "Un seul tranchant, un dos droit, une lame qui s'élargit et finit coupée en biais. La garde est un bloc d'acier avec un crochet côté doigts et une plaque à la couleur du joueur.", [["e1", "Épée légère", "Une encoche dans le dos, un anneau au bout de la poignée."], ["e2", "Épée lourde", "Le même dessin, deux fois plus large, tenue à deux mains."], ["e3", "Dague", "Sans encoche, trapue, presque un outil."], ["e4", "Lance", "La lame large montée sur une hampe en bois."], ["e5", "Arc", "Branches épaisses, renforts d'acier et bandes de couleur."], ["e6", "Arbalète", "Arc d'acier plat, embouts carrés."], ["e7", "Grimoire", "Gros coins d'acier pour protéger le livre."]]], ["F", "Courbe", "Un seul tranchant, une lame courbée avec des crans dans le dos. La garde est un croissant ouvert vers la lame.", [["f1", "Épée légère", "Longue et fine, un cran dans le dos."], ["f2", "Épée lourde", "Le ventre de la lame est très large, deux crans."], ["f3", "Dague", "Lame ondulée, comme une griffe."], ["f4", "Lance", "La lame courbe sur une hampe, pour faucher."], ["f5", "Arc", "Deux grands arrondis avec des pointes d'acier."], ["f6", "Arbalète", "Les branches reviennent vers l'arrière."], ["f7", "Grimoire", "Un croissant d'acier sur la couverture."]]], ["D", "Tendue", "Une lame droite à deux tranchants, serrée au milieu et renflée avant la pointe. La garde, ce sont deux ailettes en V, l'une plus longue que l'autre.", [["d1", "Épée légère", "Fine et droite, la plus classique des trois."], ["d2", "Épée lourde", "Même dessin, avec une pointe large comme une feuille."], ["d3", "Dague", "Une petite version, ailettes courtes."], ["d4", "Lance", "La feuille d'acier au bout d'une hampe."], ["d5", "Arc", "Branches fines, bouts en acier recourbés."], ["d6", "Arbalète", "Branches minces et pointues."], ["d7", "Grimoire", "Coins fins et losange d'acier."]]]];
+const D=[["E", "Large", "Un seul tranchant, un dos droit, une lame qui s'élargit et finit coupée en biais. La garde est un bloc d'acier avec un crochet côté doigts et une plaque à la couleur du joueur.", [["e1", "Épée légère", "Une encoche dans le dos, un anneau au bout de la poignée."], ["e2", "Épée lourde", "Le même dessin, deux fois plus large, tenue à deux mains."], ["e3", "Dague", "Sans encoche, trapue, avec la même garde que les épées."], ["e4", "Lance", "La lame large sur une hampe en bois, avec deux bagues de couleur."], ["e5", "Arc", "Branches épaisses, renforts d'acier et bandes de couleur."], ["e6", "Arbalète", "Arc d'acier plat, embouts carrés."], ["e7", "Grimoire", "Gros coins d'acier. Ouvert, deux blocs comme la garde tiennent le dos."]]]];
 const I=[];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=i=>document.getElementById(i),im=(f,a,l)=>`<img src="planches-v2/${f}.png" alt="${esc(a)}"${l?' loading="lazy"':""}>`,act=id=>`<div class="act" data-id="${id}"><button class="y" data-v="y">Garder</button><button class="n" data-v="n">Enlever</button></div>`;

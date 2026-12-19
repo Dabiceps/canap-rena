@@ -23,12 +23,13 @@ Cadre et règles : `docs/art/armes/DIRECTIONS.md`. Sept armes par style : épée
 - Page : https://claude.ai/artifact/GTUuwQ1wEDS9cGxaC1HDHv (même lien que la v1) ; slug `7d2b9ea7-abdf-477e-a95a-956bea1da6a5` ; collection `choix`, ids `D` `E` `F` (avec note) et `d1` à `f7`.
 - Planches : `docs/art/armes/planches-v2/`. Tout refaire : `cd docs/art/armes/src-v2 && python prep.py && bash shots.sh <dossier absolu>` (environ 1 min). `prep.py` recopie la base des persos : si `persos/src/base.js` change, il s'arrête sur un message au lieu de rendre de travers.
 - Vérifié : toutes les planches regardées ; en noir, les 7 armes d'un style se distinguent, et les 3 styles aussi sur les lames.
-- Faiblesses : la couleur du joueur se voit peu sur l'arme en vue du jeu (c'est l'anneau au sol et la tenue qui disent à qui elle est) ; le grimoire ouvert et la monture d'arbalète sont les mêmes dans les 3 styles ; la dague est minuscule de loin ; enregistrement des choix en ligne non testé.
+- Retouches faites après le choix : plaque de garde et lacets plus larges, bague de couleur en bas des poignées et sur la hampe, dague un tiers plus longue, grimoire ouvert avec blocs d'acier sur le dos et les bords.
+- Faiblesses : une épée tenue de profil montre encore peu la couleur du joueur en vue du jeu ; enregistrement des choix en ligne non testé.
+- La page en ligne ne montre plus que le style Large ; D et F restent dans `planches-v2/` (rendus avant les retouches).
 
 ## Reste
-1. Corriger les faiblesses du style Large : plus de couleur du joueur en vue du jeu, dague plus grande, grimoire ouvert plus à lui.
-2. Caler les couleurs du tranchant allumé sur la v2 de la magie.
-3. Ensuite : variantes, autres types d'armes, puis la production dans le jeu (à lancer par le superviseur).
+1. Caler les couleurs du tranchant allumé sur la v2 de la magie.
+2. Variantes et autres types d'armes, puis production dans le jeu (à lancer par le superviseur).
 
 # Archive v1 (refusée)
 Page `docs/art/armes/v1.html`, règles `DIRECTIONS-v1.md`, source `src/`, planches `planches/`.
