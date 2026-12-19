@@ -11,7 +11,7 @@ namespace CanapRena.UI
     public sealed class LobbyScreen : MonoBehaviour
     {
         public const int SlotCount = 4;
-        const float SlotWidth = 380f, SlotHeight = 300f, SlotGap = 30f;
+        const float SlotWidth = UiStyle.SlotWidth, SlotHeight = UiStyle.SlotHeight, SlotGap = UiStyle.SlotGap;
 
         sealed class SlotView
         {
@@ -22,7 +22,6 @@ namespace CanapRena.UI
         }
 
         readonly SlotView[] _slots = new SlotView[SlotCount];
-        Font _font;
         Text _hint;
         GameObject _root;
         int _ready = -1;
@@ -77,7 +76,6 @@ namespace CanapRena.UI
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = UiStyle.ReferenceResolution;
             scaler.matchWidthOrHeight = 0.5f;
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
             _root = new GameObject("Root", typeof(RectTransform), typeof(Image));
             _root.transform.SetParent(transform, false);
@@ -86,10 +84,10 @@ namespace CanapRena.UI
             rootRt.anchorMax = Vector2.one;
             rootRt.offsetMin = rootRt.offsetMax = Vector2.zero;
             var bg = _root.GetComponent<Image>();
-            bg.color = UiStyle.Panel;
+            bg.color = UiStyle.LobbyDim;
             bg.raycastTarget = false;
 
-            var title = MakeText(rootRt, "Title", 64, TextAnchor.MiddleCenter, UiStyle.Text, Anchored(new Vector2(0.5f, 0.5f), new Vector2(0f, 260f), new Vector2(1400f, 100f)));
+            var title = MakeText(rootRt, "Title", UiStyle.SizeLobbyTitle, TextAnchor.MiddleCenter, UiStyle.Text, Anchored(new Vector2(0.5f, 0.5f), new Vector2(0f, 230f), new Vector2(1400f, 110f)));
             title.text = UiStrings.LobbyTitle;
 
             float total = SlotCount * SlotWidth + (SlotCount - 1) * SlotGap;
@@ -99,7 +97,7 @@ namespace CanapRena.UI
                 float x = -total * 0.5f + SlotWidth * 0.5f + i * (SlotWidth + SlotGap);
                 var border = new GameObject("Slot" + i, typeof(RectTransform), typeof(Image));
                 border.transform.SetParent(rootRt, false);
-                Place((RectTransform)border.transform, Anchored(new Vector2(0.5f, 0.5f), new Vector2(x, 0f), new Vector2(SlotWidth, SlotHeight)));
+                Place((RectTransform)border.transform, Anchored(new Vector2(0.5f, 0f), new Vector2(x, UiStyle.SlotBottom + SlotHeight * 0.5f), new Vector2(SlotWidth, SlotHeight)));
                 v.Border = border.GetComponent<Image>();
                 v.Border.raycastTarget = false;
 
@@ -111,15 +109,16 @@ namespace CanapRena.UI
                 brt.offsetMin = new Vector2(6f, 6f);
                 brt.offsetMax = new Vector2(-6f, -6f);
                 v.Background = back.GetComponent<Image>();
+                v.Background.sprite = UiStyle.BoxSprite;
                 v.Background.raycastTarget = false;
 
-                v.Title = MakeText(back.transform, "Title", 36, TextAnchor.MiddleCenter, UiStyle.TextDim, Anchored(new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(SlotWidth - 40f, 120f)));
-                v.Device = MakeText(back.transform, "Device", 26, TextAnchor.MiddleCenter, UiStyle.TextDim, Anchored(new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(SlotWidth - 40f, 60f)));
+                v.Title = MakeText(back.transform, "Title", UiStyle.SizeSlotName, TextAnchor.MiddleCenter, UiStyle.TextDim, Anchored(new Vector2(0.5f, 0.5f), new Vector2(0f, 30f), new Vector2(SlotWidth - 40f, 130f)));
+                v.Device = MakeText(back.transform, "Device", UiStyle.SizeSlotDevice, TextAnchor.MiddleCenter, UiStyle.TextDim, Anchored(new Vector2(0.5f, 0.5f), new Vector2(0f, -70f), new Vector2(SlotWidth - 40f, 60f)));
                 _slots[i] = v;
                 SetSlot(i, false, "");
             }
 
-            _hint = MakeText(rootRt, "Hint", 38, TextAnchor.MiddleCenter, UiStyle.TextDim, Anchored(new Vector2(0.5f, 0.5f), new Vector2(0f, -260f), new Vector2(1600f, 80f)));
+            _hint = MakeText(rootRt, "Hint", UiStyle.SizeLobbyHint, TextAnchor.MiddleCenter, UiStyle.TextDim, Anchored(new Vector2(0.5f, 0f), new Vector2(0f, UiStyle.SlotBottom + SlotHeight + 60f), new Vector2(1600f, 80f)));
             SetReady(false);
             _root.SetActive(false);
         }
@@ -141,7 +140,8 @@ namespace CanapRena.UI
             go.transform.SetParent(parent, false);
             Place((RectTransform)go.transform, rect);
             var t = go.GetComponent<Text>();
-            t.font = _font;
+            t.font = UiStyle.Font;
+            t.fontStyle = UiStyle.TextStyle;
             t.fontSize = size;
             t.alignment = anchor;
             t.color = color;
