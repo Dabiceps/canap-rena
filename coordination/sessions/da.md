@@ -3,7 +3,7 @@
 Responsable : conversation « DA ». Dernière mise à jour : 2026-12-20.
 
 ## État
-**v4 livrée, en attente du retour du client.** La base des persos est refaite de zéro : corps, visage peint, cheveux en mèches, peau et matières. Même tenue simple partout, pour juger seulement la base.
+**V5 à lancer : brief et 10 directions dans `docs/art/persos/V5.md`.** v4 livrée, base `N` « Taillé au pinceau » choisie par le client. La base des persos est refaite de zéro : corps, visage peint, cheveux en mèches, peau et matières. Même tenue simple partout, pour juger seulement la base.
 
 | Version | Idée | Couleur du joueur en vue de jeu (cible environ 30 %) |
 |---|---|---|
@@ -75,6 +75,10 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - **Refusé : la base des persos.** Gabarit, visage, textures et matières ne font pas du tout magie / anime / fantasy. Le problème est dans le modeling, pas dans les idées.
 - Refaire une passe de zéro avec ce critère : corps, visage, texture et matières d'abord, le costume ensuite.
 
+2026-12-20, après la v4 :
+- **Base choisie : `N` « Taillé au pinceau »**, « vraiment pas mal », « beaucoup mieux ».
+- Lancer une V5 qui garde cette base, avec beaucoup de propositions de DA différentes et originales.
+
 ## Lien avec les autres DA (lues le 2026-12-20, aucune n'est encore choisie par le client)
 - Magie : leur règle est « contour sombre, jamais de halo ». Les planches v4 ont encore un halo sur la lame, la gemme et le sort : à enlever si cette règle est validée.
 - Magie : la foudre violette (`#A24DFF` en palette A, `#6A35F0` en C) est proche de la peau violette de `M` : à vérifier ensemble si `M` est choisie.
@@ -88,7 +92,7 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - Couleurs des joueurs : celles de la bible, toujours provisoires. Elles ne sont pas liées à un perso.
 
 ## Reste
-1. Retour du client sur la v4 : quelle base (on peut mélanger visage, cheveux, corps et matières).
+1. V5 : rendre les 10 directions de `docs/art/persos/V5.md` sur la base `N`, puis page de choix.
 2. Poser dessus les idées en réserve (cornes, doublure), puis vues de dos, poses de frappe, dash et sort, test daltonien.
    Passage dans Blender pour le vrai modèle : seulement quand le client a validé la DA (règle 9 de `SESSIONS.md`).
 3. En tirer les principes pour la DA d'UI v3 et mettre à jour la bible §2 (gabarit commun au lieu de 4).
