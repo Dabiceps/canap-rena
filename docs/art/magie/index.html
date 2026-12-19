@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La magie, 3 directions</title>
+<meta name="claude:search" content="Trois directions artistiques pour la magie d'un jeu de bagarre de canapé en vue iso : un liquide lourd, une coupure sur un noir étoilé, des bêtes. Boucles animées, étapes de chaque sort, palettes avec codes couleur. On garde ou on enlève chaque direction, chaque palette et chaque exemple, avec une note.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2E7286;--deep:#12343F;--ink:#fff;--mut:#E2EFF1;--ok:#17633A;--no:#9C2A22}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
+.w{max-width:1280px;margin:0 auto;padding:0 20px}
+header{padding:28px 0 8px}h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 12px}
+p{margin:0 0 10px;max-width:68ch}.mut{color:var(--mut)}
+section{padding:48px 0 40px}section+section{border-top:6px solid var(--deep)}
+h2{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 8px}h3{font-size:22px;margin:36px 0 10px}h4{font-size:18px;margin:0}
+video,img{display:block;width:100%;background:#CDB898}video{cursor:pointer}img{cursor:zoom-in}
+.big{aspect-ratio:16/9;margin:16px 0 8px}
+.two,.ex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 20px}figure{margin:0}figcaption{padding-top:6px;font-size:15px;color:var(--mut)}
+.c{background:var(--deep)}.c video{aspect-ratio:720/460}.c>div{padding:12px 14px 14px}.c p{margin:4px 0 12px;font-size:15px;color:var(--mut)}.st{display:grid;grid-template-columns:repeat(4,1fr);font-size:13px;color:var(--mut);padding:4px 0 0!important}.st span{text-align:center}
+.pal{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:12px 8px}.pal i{display:block;height:72px}.pal b{display:block;font-size:14px;line-height:1.25;margin-top:6px}.pal span{font-size:13px;color:var(--mut)}
+.reg{background:var(--deep);padding:24px 0;margin-top:20px}.reg ol{margin:0;padding-left:22px;max-width:72ch}.reg li{margin:4px 0}
+button{font:600 16px Archivo,Arial,sans-serif;min-height:44px;padding:0 16px;border:1px solid #fff;background:none;color:#fff;border-radius:4px;cursor:pointer}
+button:focus-visible,textarea:focus-visible,video:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.act{display:flex;gap:8px}[aria-pressed=true].y{background:var(--ok)}[aria-pressed=true].n{background:var(--no)}
+.v{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:24px;align-items:end;margin-top:28px}.v h4{margin-bottom:6px}
+textarea{width:100%;font:16px/1.4 Archivo,Arial,sans-serif;min-height:48px;padding:10px;border:1px solid #fff;border-radius:4px;background:var(--deep);color:#fff;resize:vertical}textarea::placeholder{color:var(--mut)}
+#bar{position:sticky;top:0;z-index:2;background:var(--deep);padding:8px 0}#bar .w{display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:15px}#bar button[aria-pressed=true]{background:#fff;color:var(--deep)}
+dialog{border:0;padding:0;background:#000;max-width:98vw}dialog img{width:auto;max-width:98vw;max-height:94vh;cursor:zoom-out}dialog::backdrop{background:#000c}
+summary{cursor:pointer;min-height:44px;padding-top:10px}
+@media(max-width:760px){.two,.ex,.v{grid-template-columns:minmax(0,1fr)}.pal{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style></head><body>
+<div id="bar"><div class="w"><span id="s" role="status"></span><button id="slow" aria-pressed="false">Ralenti</button></div></div>
+<header class="w"><h1>La magie : 3 directions</h1>
+<p>Mêmes persos, mêmes gestes. Ce qui change, c'est de quoi la magie est faite. Garde ou enlève chaque direction, chaque palette et chaque exemple : tu peux mélanger.</p>
+<p><b>Mon avis : la Meute.</b> On lit l'élément à la bête avant même de voir sa couleur, et personne ne la confondra avec un autre jeu.</p></header>
+<div class="reg"><div class="w"><h3 style="margin-top:0">La règle de couleurs, pareille partout</h3><ol>
+<li><b>À qui c'est :</b> la grande masse et le bord au sol sont à la couleur du joueur.</li>
+<li><b>Ce que ça fait :</b> la forme d'abord, puis une seule couleur d'élément, sur les pointes.</li>
+<li><b>Danger :</b> tant que ça blesse, le bord au sol est fermé et net. Quand il s'ouvre, c'est fini.</li>
+<li>Contour sombre partout, aucun halo.</li></ol></div></div>
+<main id="m"></main>
+<p class="w mut" style="padding-bottom:40px;max-width:1280px">Rendus 3D réglés pour ressembler au look du jeu, pas des captures d'Unity. Les persos et le sol sont provisoires : ils ne décident rien pour les autres sujets.</p>
+<dialog id="d"><img id="b" alt=""></dialog>
+<script type="module">
+import {PAL,ROLES} from "./src/palettes.js";
+const X=[["proj","Projectile de feu"],["expl","Explosion de glace"],["trail","Traînée de feu au sol"],["sword","Coup d'épée foudre"],["dash","Dash foudre"]];
+const D=[["A","Le Vif","Un liquide lourd, comme du métal fondu. Il coule de la main, éclabousse en couronne, puis le sol le boit. Le feu le fait bouillir en langues, la glace le fige en pleine éclaboussure, la foudre le hérisse.",
+["La goutte file et traîne sa queue. Elle éclate sur la cible et retombe en flaque.","Une goutte tombe dans la zone, la couronne monte et gèle en pointes.","Une flaque à bord épais qui bout, puis se coupe en morceaux.","Une nappe arrachée par la lame, avec des doigts de liquide au bout.","Le perso fond, file au ras du sol et ressort d'une éclaboussure."],
+"C'est la plus simple à lire pour « à qui c'est » : presque tout le sort est à la couleur du joueur. Point faible : la foudre violette se voit peu à l'ombre."],
+["B","L'Entaille","La magie coupe le décor, et derrière il y a un noir étoilé. Les lèvres de la coupure sont à la couleur du joueur. L'élément, c'est ce qui en sort.",
+["Une fente qui file au bout de son fil, puis deux coups croisés sur la cible.","Le sol se fend en étoile et la glace en jaillit. Il se referme en fines lignes.","Une longue plaie au sol. Elle se referme, recousue.","Un croissant de nuit qui reste ouvert un instant.","Le perso entre par une fente et sort par une autre."],
+"C'est la plus graphique, et l'épée est très forte. Point faible : moins de surface à la couleur du joueur, et le feu rose du joueur rouge se confond avec son rouge."],
+["C","La Meute","Des bêtes d'un seul trait, au pelage à la couleur du joueur. Elles jaillissent de la manche, mordent et replongent dans le sol. Le feu est un fauve à crinière, la glace un cerf à grands bois, la foudre une anguille en zigzag.",
+["La bête court, mord la cible et plonge sous ses pieds.","Une gueule sort du sol et se referme d'un coup.","Une échine qui nage dans le sol, avec ses épines.","Une patte qui griffe : trois traits.","Le perso fait la course dans le corps de la bête."],
+"C'est la plus vivante et la plus à nous. Point faible : beaucoup de formes à l'écran, donc il faudra des bêtes plus petites pour les sorts secondaires, et c'est la plus longue à produire."]];
+const $=i=>document.getElementById(i),act=(id,n)=>`<div class="act" data-id="${id}"><button class="y" data-v="y" aria-label="Garder : ${n}">Garder</button><button class="n" data-v="n" aria-label="Enlever : ${n}">Enlever</button></div>`;
+const vid=(f,cls="",n="")=>`<video class="${cls}" src="planches/${f}.mp4" poster="planches/${f}.jpg" muted loop playsinline preload="none" tabindex="0" aria-label="${n}"></video>`;
+$("m").innerHTML=D.map(([k,t,p,L,av])=>`<section><div class="w"><h2>${k}. ${t}</h2><p>${p}</p>
+${vid(k+"-combat","big",t+", 4 sorts en même temps")}<p class="mut">4 sorts en même temps, moitié soleil, moitié ombre. ${av}</p>
+<h3>Le même sort, trois éléments</h3><div class="two"><figure>${vid(k+"-elements-proj","",t+", projectile dans les 3 éléments")}<figcaption>Projectile du joueur bleu : feu, glace, foudre.</figcaption></figure><figure>${vid(k+"-elements-expl","",t+", explosion dans les 3 éléments")}<figcaption>Explosion du joueur bleu : feu, glace, foudre.</figcaption></figure></div>
+<h3>Les 5 exemples</h3><div class="ex">${X.map(([x,n],i)=>`<div class="c"><video src="planches/${k}-${x}.mp4" muted loop playsinline preload="metadata" tabindex="0" aria-label="${t}, ${n}"></video><img loading="lazy" src="planches/${k}-${x}.jpg" alt="${t}, ${n} : préparation, action, impact, dissipation"><div class="st"><span>Préparation</span><span>Action</span><span>Impact</span><span>Dissipation</span></div><div><h4>${n}</h4><p>${L[i]}</p>${act(k+"-"+x,t+", "+n)}</div></div>`).join("")}</div>
+<h3>Palette « ${PAL[k].nom} »</h3><div class="pal">${ROLES.map(([r,n])=>`<div><i style="background:${PAL[k][r]}"></i><b>${n}</b><span>${PAL[k][r]}</span></div>`).join("")}</div>
+<details><summary>Contrôle : tout à l'ombre, puis en gris</summary><div class="two"><img loading="lazy" src="planches/${k}-combat-ombre.jpg" alt="${t}, 4 sorts à l'ombre"><img loading="lazy" src="planches/${k}-combat-gris.jpg" alt="${t}, 4 sorts en niveaux de gris"></div></details>
+<div class="v"><div><h4>La direction</h4>${act("d"+k,t)}</div><div><h4>La palette</h4>${act("p"+k,"palette "+PAL[k].nom)}</div><textarea id="n${k}" data-n="d${k}" aria-label="Note sur ${t}" placeholder="Ta note (facultatif)"></textarea></div></div></section>`).join("");
+// lecture : seulement ce qui est à l'écran
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;let rate=1;const V=[...document.querySelectorAll("video")];
+const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting&&!calm&&!v.dataset.off){v.playbackRate=rate;v.play().catch(()=>{})}else v.pause()}),{threshold:.2});V.forEach(v=>{io.observe(v);v.addEventListener("play",()=>v.playbackRate=rate)});
+const tog=v=>{if(v.paused){delete v.dataset.off;v.play().catch(()=>{})}else{v.dataset.off=1;v.pause()}};
+$("slow").onclick=()=>{rate=rate===1?.35:1;$("slow").setAttribute("aria-pressed",rate!==1);V.forEach(v=>v.playbackRate=rate)};
+document.addEventListener("keydown",e=>{if(e.target.matches("video")&&(e.key===" "||e.key==="Enter")){e.preventDefault();tog(e.target)}});
+const A=["A","B","C"].flatMap(k=>["d"+k,"p"+k,...X.map(x=>k+"-"+x[0])]);let st={},db=null;try{st=JSON.parse(localStorage.getItem("magie1")||"{}")}catch(e){}
+const say=m=>$("s").textContent=m;
+function show(){document.querySelectorAll(".act").forEach(a=>a.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",(st[a.dataset.id]||{}).c===b.dataset.v)));
+ document.querySelectorAll("textarea").forEach(t=>{if(t!==document.activeElement)t.value=(st[t.dataset.n]||{}).note||""});
+ const n=v=>A.filter(i=>(st[i]||{}).c===v).length;say(`${n("y")} gardés, ${n("n")} enlevés, ${A.length-n("y")-n("n")} à trier`)}
+async function save(id){try{localStorage.setItem("magie1",JSON.stringify(st))}catch(e){}show();const s=st[id];
+ if(db)try{await db.doc("choix/"+id).set({ref:id,choix:s.c||"",note:s.note||"",at:Date.now()})}catch(e){say("Pas enregistré en ligne. Dis-le moi dans la conversation.")}else say("Enregistré sur cet appareil seulement. Dis-moi aussi ton choix dans la conversation.")}
+document.addEventListener("click",e=>{const b=e.target.closest(".act button");if(b){const id=b.parentNode.dataset.id,s=st[id]||(st[id]={});s.c=s.c===b.dataset.v?"":b.dataset.v;save(id);return}
+ if(e.target.matches("main video"))tog(e.target);else if(e.target.matches("main img")){$("b").src=e.target.src;$("b").alt=e.target.alt;$("d").showModal()}});
+$("d").addEventListener("click",()=>$("d").close());
+document.addEventListener("change",e=>{const id=e.target.dataset.n;if(id){(st[id]||(st[id]={})).note=e.target.value;save(id)}});
+show();
+try{db=window.claude&&await window.claude.use("db")}catch(e){}
+if(db)try{const q=await db.collection("choix").get();for(const d of q.docs){const v=d.data();if(v&&v.ref)st[v.ref]={c:v.choix||"",note:v.note||""}}show()}catch(e){}
+</script></body></html>

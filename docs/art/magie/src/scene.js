@@ -14,7 +14,7 @@ const acts=[];function who(i,pos,ry,ex,el){const h=hero(i,i,-1)(COL[i]);h.g.posi
 const shade=(X,Z,w,l,ry)=>{const b=new T.Mesh(new T.BoxGeometry(w,.1,l),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false})),h=9;b.position.set(X-10/23*h,h,Z+17/23*h);b.rotation.y=ry;b.castShadow=true;S.add(b)};
 const A=115*Math.PI/180,fw=(a,l)=>V(Math.sin(a)*l,0,Math.cos(a)*l),EX={proj:[1,'fire'],expl:[0,'ice'],trail:[3,'fire'],sword:[2,'shock'],dash:[0,'shock']};
 if(m==='clip'){U.px.value=1.7;const[i,el]=EX[x],mid=x==='sword'?.5:2.15;who(i,fw(A,-mid),A,x,el);if(x==='proj'||x==='expl')who((i+2)%4,fw(A,(x==='proj'?4.75:5.6)-mid),A+Math.PI,null);look(V(0,.75,0),48,x==='sword'?9.5:12.6)}
-else if(m==='el'){U.px.value=1.5;['fire','ice','shock'].forEach((e,k)=>who(1,V(1,0,1).multiplyScalar((k-1)*2.5).add(fw(A,-2.1)),A,x,e));look(V(.2,.5,.2),52,20)}
+else if(m==='el'){U.px.value=1.5;['fire','ice','shock'].forEach((e,k)=>who(1,V(1,0,1).multiplyScalar((k-1)*(x==='expl'?3.3:2.5)).add(fw(A,-2.1)),A,x,e));look(V(.2,.5,.2),52,x==='expl'?24:20)}
 else{U.px.value=1.4;if(+q.get('o'))shade(0,0,30,30,0);else shade(3.6,3.6,18,10.2,Math.PI/4);
  who(0,V(-4.6,0,-1.9),1.15,'proj','fire');who(1,V(3.6,0,-4.6),-.75,'expl','ice');who(2,V(4.6,0,1.4),-1.9,'sword','shock');who(3,V(-3.4,0,4.6),1.75,'trail','fire');look(V(.1,0,.1),50,23.5)}
 for(const a of acts)a.F.cam=cam.position.clone().sub(a.pos).applyAxisAngle(V(0,1,0),-a.ry).normalize();
