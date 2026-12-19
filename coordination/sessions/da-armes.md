@@ -1,9 +1,38 @@
 # Conversation DA : armes
 
-Responsable : conversation « DA : les armes ». Dernière mise à jour : 2026-12-19.
+Responsable : conversation « DA : les armes ». Dernière mise à jour : 2026-12-20.
 
 ## État
-3 directions écrites dans `docs/art/armes/DIRECTIONS.md` (A l'étoffe, B le creux, C les carapaces), rendus en cours.
+**3 directions livrées, 7 armes chacune, en attente du choix du client.** Règles et descriptions : `docs/art/armes/DIRECTIONS.md`.
+
+| Direction | Règle | Couleur du joueur | Ce qui s'allume |
+|---|---|---|---|
+| `C` Les carapaces (avis DA : celle-ci) | l'arme est un insecte qui ouvre sa carapace pour frapper | les grandes plaques | ailes, joints, dards |
+| `A` L'étoffe | une seule bande de tissu, souple dans la main, coupante au bout | le tissu | la doublure |
+| `B` Le creux | un contour dont le trou se remplit de magie | le bord du trou | tout le trou |
+
+- Dans chaque direction, dans l'ordre : épée légère, épée lourde, arc, arbalète, grimoire, lance, puis une arme à part (A marteau, B cerceau, C gantelets). Ids `a1` à `a7`, `b1` à `b7`, `c1` à `c7`.
+- Toutes les armes ont deux états, repos et attaque, visibles depuis la caméra du jeu.
+- 30 autres idées d'armes en une ligne, à cocher (`i1` à `i30`, ordre du tableau de `DIRECTIONS.md`). Aucune règle de jeu décidée.
+- Page de choix : https://claude.ai/artifact/GTUuwQ1wEDS9cGxaC1HDHv ; collection `choix` (`choix` = `y` ou `n`, `note`) ; slug `7d2b9ea7-abdf-477e-a95a-956bea1da6a5`.
+- Planches : `docs/art/armes/planches/`. Tout refaire : `cd docs/art/armes/src && bash shots.sh <dossier absolu> [A B C]`. `prep.py` recopie le kit des persos et y ajoute la laque et le mannequin (à relancer seulement si on veut la dernière version du kit).
+
+## Contrôles
+Planches regardées à l'œil. Silhouettes en aplat noir, à peu près à la taille du jeu :
+- C : les 7 armes sont nettes.
+- A : vrille et enroulée (épée légère et lance) se rapprochent quand elles sont petites.
+- B : épée légère et épée lourde ont la même forme à deux tailles ; pleine lune et anneau se ressemblent.
+
+Autres faiblesses vues : en rouge, la partie allumée se détache peu du tissu ou de la plaque ; l'arc de la mante est fin en vue de jeu ; la vue de jeu ne montre que 4 armes sur 7 (épée lourde, arc, grimoire, lance).
+
+## Lien avec les autres sujets
+- Magie : leur règle « jamais de halo, contour sombre » est suivie presque partout, il reste une lueur très légère autour des parties allumées. Les armes n'utilisent que la couleur du joueur, aucune couleur d'élément.
+- Persos : corps v2 sans reliques, utilisés comme mannequins. À refaire avec la nouvelle base.
 
 ## Décisions du client
 Aucune pour l'instant.
+
+## Reste
+1. Retour du client : une direction, les armes gardées, les idées cochées.
+2. Pousser la direction choisie : plus de types d'armes, poses de frappe, ouverture animée, test daltonien.
+3. Budget de triangles non mesuré, ce ne sont pas des modèles de production.
