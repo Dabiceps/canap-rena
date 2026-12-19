@@ -75,6 +75,12 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - **Refusé : la base des persos.** Gabarit, visage, textures et matières ne font pas du tout magie / anime / fantasy. Le problème est dans le modeling, pas dans les idées.
 - Refaire une passe de zéro avec ce critère : corps, visage, texture et matières d'abord, le costume ensuite.
 
+## Lien avec les autres DA (lues le 2026-12-20, aucune n'est encore choisie par le client)
+- Magie : leur règle est « contour sombre, jamais de halo ». Les planches v4 ont encore un halo sur la lame, la gemme et le sort : à enlever si cette règle est validée.
+- Magie : la foudre violette (`#A24DFF` en palette A, `#6A35F0` en C) est proche de la peau violette de `M` : à vérifier ensemble si `M` est choisie.
+- Map : les 3 sols sont clairs au soleil et sombres à l'ombre. `M` est sombre : bien au soleil, à vérifier à l'ombre. Les planches v4 sont sur l'ancien sol en bois.
+- Armes : la lame des planches v4 est provisoire, l'arme viendra de la DA armes. Les planches armes et map montrent encore d'anciens persos.
+
 ## Points à savoir
 - Rendu des planches : three.js, réglé à l'œil pour ressembler au look C. Ce n'est pas une capture d'Unity.
 - Les planches ne sont pas des modèles de production : pas de rig, pas de dépliage, budget de triangles non mesuré.
