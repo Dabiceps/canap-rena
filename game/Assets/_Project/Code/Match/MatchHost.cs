@@ -294,6 +294,28 @@ namespace CanapRena.Match
             if (host != null && host.Round == _round) host.Round = null;
         }
 
+        /// <summary>
+        /// Start slot of each of <paramref name="count"/> players. Player i takes spawnSlots[i] when it is set and still free;
+        /// otherwise (no slot defined, or already taken) the first free slot. Never two players on the same slot.
+        /// </summary>
+        public static int[] AssignSpawnSlots(int count, int[] spawnSlots)
+        {
+            var result = new int[count];
+            var used = new HashSet<int>();
+            for (int i = 0; i < count; i++)
+            {
+                int slot = spawnSlots != null && i < spawnSlots.Length ? spawnSlots[i] : -1;
+                if (slot < 0 || used.Contains(slot))
+                {
+                    slot = 0;
+                    while (used.Contains(slot)) slot++;
+                }
+                used.Add(slot);
+                result[i] = slot;
+            }
+            return result;
+        }
+
         void TryStartMatch()
         {
             if (_started || _round == null) return;
@@ -301,12 +323,13 @@ namespace CanapRena.Match
             var ids = new List<int>();
             var spawns = new List<Vector3>();
             var yaws = new List<float>();
+            int[] slots = AssignSpawnSlots(players.Length, spawnSlots);
             for (int i = 0; i < players.Length; i++)
             {
                 var agent = players[i];
                 if (agent == null) continue;
                 if (agent.Simulation == null) return; // not registered yet: retry next frame
-                int slot = i < spawnSlots.Length ? spawnSlots[i] : i;
+                int slot = slots[i];
                 var spawn = FindSpawn(slot);
                 ids.Add(agent.Simulation.Id);
                 spawns.Add(_map.SpawnPosition(spawn));
