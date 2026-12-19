@@ -1,9 +1,23 @@
 # Conversation DA : persos
 
-Responsable : conversation « DA ». Dernière mise à jour : 2026-12-19.
+Responsable : conversation « DA ». Dernière mise à jour : 2026-12-20.
 
 ## État
-**v3 livrée, en attente du retour du client.** Repartie de zéro : fantasy anime, magie adulte, sans morceaux d'arène ni reliques. Même corps homme / femme partout ; trois pistes selon l'endroit où vit la magie.
+**v4 livrée, en attente du retour du client.** La base des persos est refaite de zéro : corps, visage peint, cheveux en mèches, peau et matières. Même tenue simple partout, pour juger seulement la base.
+
+| Version | Idée | Couleur du joueur en vue de jeu (cible environ 30 %) |
+|---|---|---|
+| `M` Sang d'étoile (avis DA : celle-ci) | pas humains : peau violette, bleue ou pâle, oreilles longues, étoile dans la pupille, cheveux qui finissent en lumière | 34, 28, 33, 45 % |
+| `N` Taillé au pinceau | corps large, visage plus dur, ombres brossées, cuir et laiton | 30, 27, 31, 42 % |
+| `L` Trait net | dessin animé japonais classique, peaux naturelles, tissus clairs | 35, 30, 35, 46 % |
+
+- Les 12 planches ont été ouvertes et regardées. Silhouettes à 64 px distinctes à l'œil, mais surtout grâce à la pose, à l'épée et aux cheveux : le costume est le même pour tous.
+- Le perso 4 dépasse la cible de couleur (42 à 46 %) : à redescendre sur la version choisie.
+- Planches : `docs/art/persos/planches-v4/` ; source : `src/base.js` (corps, têtes, coiffures) et `src/matiere.js` (matières, visage peint) ; tout refaire : `cd docs/art/persos/src && bash shots-v4.sh <dossier absolu>`.
+- Page de choix : https://claude.ai/artifact/Swx432RhXGzpdTmj4BRJVm ; collection `choix`, ids `M`, `N`, `L` et `m1` à `l4` (1 visage, 2 cheveux, 3 corps, 4 peau et matières) ; slug `d2208ea9-f8b3-4469-90b6-91bb8f4a87a8`.
+
+## v3 (idées gardées en réserve : esprits et doublure ; base refusée)
+Page locale : `docs/art/persos/v3.html`. Repartie de zéro : fantasy anime, magie adulte, sans morceaux d'arène ni reliques. Même corps homme / femme partout ; trois pistes selon l'endroit où vit la magie.
 
 | Piste | Idée | Couleur du joueur en vue de jeu (cible environ 30 %) |
 |---|---|---|
@@ -56,6 +70,11 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - **v2 à garder** : « une assez bonne base », à retravailler si on part dessus.
 - **Plus de morceaux de mur ni de reliques.** Repartir de zéro avec pour seule contrainte la fantasy anime et la magie.
 
+2026-12-19, après la v3 :
+- **Gardés en réserve** : les esprits (cornes) et la doublure (vêtements), « pas mal ».
+- **Refusé : la base des persos.** Gabarit, visage, textures et matières ne font pas du tout magie / anime / fantasy. Le problème est dans le modeling, pas dans les idées.
+- Refaire une passe de zéro avec ce critère : corps, visage, texture et matières d'abord, le costume ensuite.
+
 ## Points à savoir
 - Rendu des planches : three.js, réglé à l'œil pour ressembler au look C. Ce n'est pas une capture d'Unity.
 - Les planches ne sont pas des modèles de production : pas de rig, pas de dépliage, budget de triangles non mesuré.
@@ -63,7 +82,8 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - Couleurs des joueurs : celles de la bible, toujours provisoires. Elles ne sont pas liées à un perso.
 
 ## Reste
-1. Retour du client sur la v3 : quelle piste, ou retour à la v2.
-2. Pousser ce qui est gardé : mains, visages, matières, vues de dos, poses de frappe, dash et sort, test daltonien.
+1. Retour du client sur la v4 : quelle base (on peut mélanger visage, cheveux, corps et matières).
+2. Poser dessus les idées en réserve (cornes, doublure), puis vues de dos, poses de frappe, dash et sort, test daltonien.
+   Passage dans Blender pour le vrai modèle : seulement quand le client a validé la DA (règle 9 de `SESSIONS.md`).
 3. En tirer les principes pour la DA d'UI v3 et mettre à jour la bible §2 (gabarit commun au lieu de 4).
 4. À faire valider en jeu : cornes, queues, capes et cheveux (ou pierres de la v2) élargissent la silhouette sans changer la hitbox, donc il faut vérifier qu'on comprend où taper.
