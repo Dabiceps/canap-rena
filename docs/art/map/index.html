@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Map, 3 directions</title>
-<meta name="claude:search" content="Trois directions artistiques pour l'arène d'un jeu de bagarre de canapé en vue iso : une tour en chute libre, une souche géante, une cour reprise par la marée. Chaque direction montre l'arène en jeu, la mort subite, les matières au soleil et à l'ombre, et sa palette. On garde ou on enlève chaque lieu et chaque palette, avec une note.">
+<title>Map, 4 lieux à casser</title>
+<meta name="claude:search" content="Quatre maps pour un jeu de bagarre de canapé en vue iso, chacune avec sa forme : un dragon enterré, un barrage, une rue de lanternes, une main géante. Chaque map montre l'arène intacte, après le combat, en blocs bruts, et sa palette. On garde ou on enlève chaque map, avec une note.">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#14131f;--ink:#f4efe6;--mut:#bdb6c9;--line:#3a364c;--ok:#2c8a54;--no:#b0392f}
@@ -19,46 +19,53 @@ dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 32px;marg
 button{font:600 16px Archivo,Arial,sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--mut);background:none;color:var(--ink);border-radius:4px;cursor:pointer}
 button:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .act{display:flex;gap:8px}[aria-pressed=true].y{background:var(--ok);border-color:var(--ok)}[aria-pressed=true].n{background:var(--no);border-color:var(--no)}
-.v{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:24px;margin-top:24px;align-items:end}
+.v{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;margin-top:24px;align-items:end}
 textarea{width:100%;font:16px/1.4 Archivo,Arial,sans-serif;min-height:48px;padding:10px;border:1px solid var(--mut);border-radius:4px;background:#1d1b2b;color:var(--ink);resize:vertical}
 #etat{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0;font-size:15px}
 dialog{border:0;padding:0;background:#000;max-width:98vw}dialog img{width:auto;max-width:98vw;max-height:94vh;cursor:zoom-out}dialog::backdrop{background:#000c}
 @media(max-width:760px){.two,.v,dl{grid-template-columns:minmax(0,1fr)}.pal{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style></head><body>
-<header class="w"><h1>La map : 3 directions</h1>
-<p>Même arène, mêmes persos, mêmes règles. Ce qui change, c'est le lieu, les matières et les couleurs. Garde ou enlève chaque lieu et chaque palette : tu peux prendre le lieu de l'une et les couleurs d'une autre.</p>
-<p><b>Mon avis : la tour qui tombe.</b> C'est le sol le plus clair et le plus neutre des trois, donc les persos et la magie ressortent le mieux. Et la chute se sent en permanence, même quand personne ne bouge.</p>
-<p class="mut">Clique une image pour l'agrandir. Ce sont des rendus 3D réglés pour ressembler au look C, pas des captures d'Unity. Les persos sont la piste des esprits de la v3, posés là pour juger les couleurs : ça ne décide rien pour eux.</p></header>
+<header class="w"><h1>La map : 4 lieux à casser</h1>
+<p>Je suis reparti de zéro. Pour chaque map, la question de départ est : qu'est-ce qu'on casse, et qu'est-ce que ça change ? La forme vient de là, donc aucune ne ressemble à une autre.</p>
+<p>Chaque map est une vraie grille de blocs de 1 m. Dans les images « après », la casse est calculée sur cette grille. Seule l'eau du barrage est posée à la main.</p>
+<p><b>Mon avis : le barrage.</b> C'est là que casser un mur change le plus la partie, et ses étages se lisent bien.</p>
+<p class="mut">Clique une image pour l'agrandir. Ce sont des rendus 3D réglés pour ressembler au look C, pas des captures d'Unity. Les persos sont là pour juger les couleurs et la taille, ça ne décide rien pour eux.</p></header>
 <div id="etat"><div class="w" id="s" role="status"></div></div>
 <main class="w" id="m"></main>
 <div style="height:56px"></div>
 <dialog id="d"><img id="b" alt=""></dialog>
 <script type="module">
-import {PAL} from "./src/palettes.js";
-const R=[["sol","Sol"],["joint","Joints et lignes d'anneau"],["mur","Murs"],["murTop","Dessus des murs"],["chev","Signe du rebond"],["des","Destructibles"],["desB","Arêtes et cœur des destructibles"],["rampe","Rampes et rebords"],["bord","Flancs de l'arène"],["vide","Vide, fond"],["vide2","Vide, clair"],["cle","Lumière clé"],["ombre","Ombres"],["danger","Anneau qui va tomber"]];
-const D=[["A","La tour qui tombe","Le sommet d'une tour arrachée, en chute libre à travers le ciel. Tout tombe à la même vitesse, donc tout flotte. On se bat pour être le dernier debout avant le sol, et à chaque round la magie rembobine la chute.",
-[["Sol","Dalles de pierre pâle, posées en anneaux."],["Murs rebondissants","Pierre violette à chevrons clairs."],["Destructibles","Cheminées de brique ocre. Cassées, les briques restent en l'air."],["Rampes","Volées de marches claires."],["Bord et vide","Façade à fenêtres, puis les nuages qui filent depuis le point de chute."],["Lumière","Plein jour en altitude, soleil chaud, ombres bleu violet."]],
-"L'anneau se décroche et part vers le haut, pas vers le bas.","Mur, destructible et rampe restent bien différents. À corriger : à l'ombre, l'anneau bleu au sol ne tient que par sa couleur."],
-["B","La souche","Le plus grand arbre de la forêt a été coupé, et sa magie coule encore. On se bat dessus pour la prendre. Il repousse entre deux rounds.",
-[["Sol","Bois pâle. Les cernes de l'arbre sont les anneaux qui vont tomber."],["Murs rebondissants","Écorce entaillée en V, d'où coule un latex blanc. C'est du caoutchouc, donc ça rebondit."],["Destructibles","Bûches de bois mort, grises, aux bouts clairs."],["Rampes","Planches fraîchement taillées."],["Bord et vide","Écorce, racines, puis la cime de la forêt loin en dessous."],["Lumière","Fin de journée, soleil bas et chaud, forêt sombre."]],
-"L'anneau bascule et tombe dans les arbres.","Mur et rampe ressortent bien. À corriger : à l'ombre, les bûches sont trop proches du sol."],
-["C","La cour des marées","La cour d'un palais englouti qui ne sort de l'eau qu'entre deux marées. On s'y bat pendant qu'elle est à sec. La marée suivante la remet à neuf.",
-[["Sol","Petits carreaux rose gris, encore mouillés par endroits."],["Murs rebondissants","Céramique bleu pétrole, avec une vague blanche à la place des chevrons."],["Destructibles","Corail violet, rond. Touché, il s'ouvre sur un cœur clair."],["Rampes","Cales de pierre blanche."],["Bord et vide","Des marches qui descendent sous l'eau, l'écume au ras du bord."],["Lumière","Soleil bas et rosé, ombres mauves."]],
-"L'anneau coule : la mer prend une rangée de plus.","Mur, destructible et rampe restent bien différents. Au soleil, l'anneau vert est proche du sol sans la couleur."]];
+const D=[
+["barrage","Le barrage","Un arc en gradins qui retient un lac entier. On se bat sur les marches, dos au vide, et tout le monde sait ce qu'il y a derrière le mur.",
+"La digue est percée : l'eau passe et coupe la map en deux.",
+[["Ce qu'on casse","La brique des gradins et la digue. Une brèche en haut lâche un torrent qui emporte vers le vide ceux qui sont sur son passage."],["Forme","Un arc de cercle sur 3 étages, reliés par des escaliers de chaque côté."],["Ce qui rebondit","Les blocs de pierre claire."],["Fin de round","La digue cède par les deux bouts, l'arc se raccourcit."],["À régler","L'eau qui coule dans une brèche est une mécanique à coder, c'est la map la plus chère des quatre."]],
+[["Dalles","#D3C6A8"],["Brique","#B79F86"],["Brique de la digue","#7E8C86"],["Pierre claire, rampes","#F0E3C4"],["Toits","#3F6F78"],["Vallée","#4E7F6E"]]],
+["dragon","Le dragon enterré","Une colline pleine de terre, avec un dragon mort dedans. Ses côtes tracent le seul couloir. Le reste, c'est toi qui le creuses.",
+"Les buttes sont creusées, de nouveaux passages s'ouvrent.",
+[["Ce qu'on casse","La terre. Au début la map est presque pleine, à la fin elle est ouverte. On creuse un raccourci, une cachette ou un trou sous les pieds d'un autre."],["Forme","Un couloir en S dans la cage thoracique, des poches fermées autour."],["Ce qui rebondit","Les os, qui ne cassent jamais."],["Fin de round","La colline s'éboule par les bords. Il reste la colonne vertébrale."],["À régler","Les côtes passent parfois devant un perso. Il n'y a pas encore de rampe pour monter sur les buttes."]],
+[["Terre creusée, sol","#D2BE9C"],["Herbe, pas encore creusé","#8E9E58"],["Terre, flancs","#9C7F5F"],["Os","#F1E6CB"],["Roche","#8F7C6C"],["Plaine","#8FB7A8"]]],
+["rue","La rue des lanternes","Deux rues en escalier à flanc de colline, la nuit. Entre les deux, des maisons. Le chemin le plus court passe à travers le salon des gens.",
+"Des maisons sont éventrées, on passe d'une rue à l'autre.",
+[["Ce qu'on casse","Les murs et les toits. Une maison est creuse : on l'ouvre pour couper d'une rue à l'autre, 2 m plus bas."],["Forme","Deux bandes longues qui serpentent et montent de gauche à droite."],["Ce qui rebondit","Pas encore choisi pour cette map."],["Fin de round","La rue du bas glisse dans la pente, puis celle du haut."],["À régler","Un perso derrière une maison est caché par le toit. Il faudra le rendre transparent."]],
+[["Pavés","#B3A6B4"],["Murs de soutien","#7F7390"],["Façades","#D9C6B0"],["Bois","#8A5E4C"],["Toits","#3E5A74"],["Lanternes","#FFD489"],["Nuit","#141C3A"]]],
+["main","La main","La main d'un colosse en argile, tendue au-dessus des nuages. Chaque doigt est une avancée au-dessus du vide.",
+"Deux doigts sont tombés, la paume est creusée.",
+[["Ce qu'on casse","L'argile. Coupe un doigt à la base et tout le doigt tombe, avec celui qui est dessus."],["Forme","Une paume ouverte, 5 doigts, du vide entre chaque."],["Ce qui rebondit","Les bagues de jade, au début des doigts. Elles ne cassent pas."],["Fin de round","Les doigts tombent un par un, il ne reste que la paume."],["À régler","La paume est un peu nue. Il faut que les blocs coupés du reste tombent dans le vrai moteur aussi."]],
+[["Argile","#DCCDB8"],["Flancs","#CBBBA9"],["Cœur","#8B6A78"],["Bagues","#2E5560"],["Jarres","#9A6A4C"],["Ciel","#5A5E9C"],["Nuages","#F3C9BC"]]]];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const $=i=>document.getElementById(i),act=id=>`<div class="act" data-id="${id}"><button class="y" data-v="y">Garder</button><button class="n" data-v="n">Enlever</button></div>`,fig=(f,c,l="lazy")=>`<figure><img loading="${l}" src="planches/${f}.png" alt="${esc(c)}"><figcaption>${esc(c)}</figcaption></figure>`;
-$("m").innerHTML=D.map(([k,t,p,L,ch,ctl],i)=>`<section><h2>${k}. ${esc(t)}</h2><p>${esc(p)}</p>${fig(k+"-jeu","En jeu, caméra à 50°",i?"lazy":"eager")}
-<div class="two">${fig(k+"-chute","Mort subite : "+ch+" La bande entourée de rouge tombe ensuite.")}${fig(k+"-matieres","Au soleil derrière, à l'ombre devant. De gauche à droite : mur, destructible intact, touché, cassé, rampe.")}</div>
+const $=i=>document.getElementById(i),act=id=>`<div class="act" data-id="${id}"><button class="y" data-v="y">Garder</button><button class="n" data-v="n">Enlever</button></div>`,fig=(f,c,l="lazy")=>`<figure><img loading="${l}" src="planches/v2/${f}.jpg" alt="${esc(c)}"><figcaption>${esc(c)}</figcaption></figure>`;
+$("m").innerHTML=D.map(([k,t,p,ap,L,pal],i)=>`<section><h2>${esc(t)}</h2><p>${esc(p)}</p>${fig(k+"-avant","Au début du round",i?"lazy":"eager")}
+<div class="two">${fig(k+"-apres","Après le combat. "+ap)}${fig(k+"-blocs","La même map en blocs bruts de 1 m, sans l'habillage.")}</div>
 <dl>${L.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>
-<h3 style="margin-top:24px">Palette</h3><div class="pal">${R.map(([r,n])=>`<div><i style="background:${PAL[k][r]}"></i><b>${esc(n)}</b><span>${PAL[k][r]}</span></div>`).join("")}</div>
-<details><summary class="mut">Contrôle en niveaux de gris</summary><div style="max-width:800px;padding-top:12px">${fig(k+"-gris",ctl)}</div></details>
-<div class="v"><div><h3>Le lieu</h3>${act("d"+k)}</div><div><h3>La palette</h3>${act("p"+k)}</div><textarea id="n${k}" data-n="d${k}" aria-label="Note sur ${esc(t)}" placeholder="Ta note (facultatif)"></textarea></div></section>`).join("");
-const A=["dA","pA","dB","pB","dC","pC"];let st={},db=null;try{st=JSON.parse(localStorage.getItem("map1")||"{}")}catch(e){}
+<h3 style="margin-top:24px">Couleurs</h3><div class="pal">${pal.map(([n,c])=>`<div><i style="background:${c}"></i><b>${esc(n)}</b><span>${c}</span></div>`).join("")}</div>
+<details><summary class="mut">Contrôle en niveaux de gris</summary><div style="max-width:800px;padding-top:12px">${fig(k+"-gris","Sans la couleur, pour vérifier que sol, obstacles et rampes se distinguent.")}</div></details>
+<div class="v"><div><h3>Cette map</h3>${act(k)}</div><textarea id="n-${k}" data-n="${k}" aria-label="Note sur ${esc(t)}" placeholder="Ta note (facultatif)"></textarea></div></section>`).join("");
+const A=D.map(x=>x[0]);let st={},db=null;try{st=JSON.parse(localStorage.getItem("map2")||"{}")}catch(e){}
 const say=m=>$("s").textContent=m;
 function show(){document.querySelectorAll(".act").forEach(a=>a.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",(st[a.dataset.id]||{}).c===b.dataset.v)));
  document.querySelectorAll("textarea").forEach(t=>{if(t!==document.activeElement)t.value=(st[t.dataset.n]||{}).note||""});
- const n=v=>A.filter(i=>(st[i]||{}).c===v).length;say(`${n("y")} gardés, ${n("n")} enlevés, ${A.length-n("y")-n("n")} à trier (3 lieux et 3 palettes)`)}
-async function save(id){try{localStorage.setItem("map1",JSON.stringify(st))}catch(e){}show();const s=st[id];
+ const n=v=>A.filter(i=>(st[i]||{}).c===v).length;say(`${n("y")} gardées, ${n("n")} enlevées, ${A.length-n("y")-n("n")} à trier`)}
+async function save(id){try{localStorage.setItem("map2",JSON.stringify(st))}catch(e){}show();const s=st[id];
  if(db)try{await db.doc("choix/"+id).set({ref:id,choix:s.c||"",note:s.note||"",at:Date.now()})}catch(e){say("Pas enregistré en ligne. Dis-le moi dans la conversation.")}else say("Enregistré sur cet appareil seulement. Dis-moi aussi ton choix dans la conversation.")}
 document.addEventListener("click",e=>{const b=e.target.closest(".act button");if(b){const id=b.parentNode.dataset.id,s=st[id]||(st[id]={});s.c=s.c===b.dataset.v?"":b.dataset.v;save(id);return}
  if(e.target.matches("main img")){$("b").src=e.target.src;$("b").alt=e.target.alt;$("d").showModal()}});
@@ -66,5 +73,5 @@ $("d").addEventListener("click",()=>$("d").close());
 document.addEventListener("change",e=>{const id=e.target.dataset.n;if(id){(st[id]||(st[id]={})).note=e.target.value;save(id)}});
 show();
 try{db=window.claude&&await window.claude.use("db")}catch(e){}
-if(db)try{const q=await db.collection("choix").get();for(const d of q.docs){const v=d.data();if(v&&v.ref)st[v.ref]={c:v.choix||"",note:v.note||""}}show()}catch(e){}
+if(db)try{const q=await db.collection("choix").get();for(const d of q.docs){const v=d.data();if(v&&A.includes(v.ref))st[v.ref]={c:v.choix||"",note:v.note||""}}show()}catch(e){}
 </script></body></html>
