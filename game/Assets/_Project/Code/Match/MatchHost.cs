@@ -5,6 +5,7 @@ using CanapRena.Core;
 using CanapRena.Core.Augmentations;
 using CanapRena.Gameplay;
 using CanapRena.Level;
+using CanapRena.MapArt;
 using CanapRena.Match.Demo;
 using CanapRena.Match.Lobby;
 using CanapRena.UI;
@@ -94,15 +95,28 @@ namespace CanapRena.Match
             }
             _map = ArenaMap.Parse(mapJson.text);
             _terrain = ArenaTerrain.Build(_map);
-            if (arenaRoot == null) arenaRoot = ArenaBuilder.Build(_map, Vector3.zero).Root;
+            if (_map.View == "lanterns")
+            {
+                if (arenaRoot == null) arenaRoot = new GameObject("Arena_" + _map.Id).transform;
+                StreetView.Create(_map, _terrain, arenaRoot); // draws the map and its own sudden death, no unit blocks
+            }
+            else if (arenaRoot == null) arenaRoot = ArenaBuilder.Build(_map, Vector3.zero).Root;
             _blocks = ArenaBuilder.CollectBlocks(arenaRoot);
             _temporaryBlocks = TemporaryBlockPool.Create(arenaRoot);
+            if (_map.CameraFov > 0f) GroupCamera.Create(arenaRoot, _map); // frames the living players; maps without it keep the scene camera
             if (roundTuning == null) roundTuning = ScriptableObject.CreateInstance<RoundTuning>();
             if (!float.IsNaN(LaunchOptions.SuddenDeathStart))
             {
                 roundTuning = Instantiate(roundTuning); // in-memory copy: the asset on disk is never touched
                 roundTuning.suddenDeathStart = LaunchOptions.SuddenDeathStart;
                 Debug.Log($"[MatchHost] suddenDeathStart={LaunchOptions.SuddenDeathStart.ToString(System.Globalization.CultureInfo.InvariantCulture)}", this);
+            }
+
+            if (!float.IsNaN(_map.CollapseInterval) || !float.IsNaN(_map.CollapseAnnounce))
+            {
+                roundTuning = Instantiate(roundTuning); // the map sets the pace of its own sudden death
+                if (!float.IsNaN(_map.CollapseInterval)) roundTuning.ringInterval = _map.CollapseInterval;
+                if (!float.IsNaN(_map.CollapseAnnounce)) roundTuning.ringAnnounceLead = _map.CollapseAnnounce;
             }
 
             var host = GameplayWorldHost.Instance;

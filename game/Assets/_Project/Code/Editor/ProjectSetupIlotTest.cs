@@ -57,7 +57,7 @@ namespace CanapRena.EditorTools
             var agents = new PlayerAgent[SpawnSlots.Length];
             for (int i = 0; i < SpawnSlots.Length; i++)
             {
-                var root = CreateAgent("Player" + (i + 1), arena.SpawnsBySlot[SpawnSlots[i]], tuning, PlayerColorMaterial(i));
+                var root = CreateAgent("Player" + (i + 1), arena.SpawnsBySlot[SpawnSlots[i]].position, arena.SpawnsBySlot[SpawnSlots[i]].rotation, tuning, PlayerColorMaterial(i), new Vector3(0.8f, 1f, 0.8f));
                 var input = root.AddComponent<PlayerInputSource>();
                 var so = new SerializedObject(input);
                 // Player 1: keyboard/mouse only. Player 2: first gamepad only. Distinct devices.
@@ -88,7 +88,7 @@ namespace CanapRena.EditorTools
             Debug.Log("[ProjectSetupIlotTest] saved " + ScenePath);
         }
 
-        static RoundTuning LoadOrCreateRoundTuning()
+        internal static RoundTuning LoadOrCreateRoundTuning()
         {
             var asset = AssetDatabase.LoadAssetAtPath<RoundTuning>(RoundTuningPath);
             if (asset != null) return asset;
@@ -97,7 +97,7 @@ namespace CanapRena.EditorTools
             return asset;
         }
 
-        static Material PlayerColorMaterial(int index)
+        internal static Material PlayerColorMaterial(int index)
         {
             string path = $"{MaterialFolder}/DEV_Player{index + 1}.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -111,10 +111,10 @@ namespace CanapRena.EditorTools
         }
 
         // Same agent as ControllerTest: root = feet, body cube offset up.
-        static GameObject CreateAgent(string name, Transform spawn, PlayerTuning tuning, Material material)
+        internal static GameObject CreateAgent(string name, Vector3 position, Quaternion rotation, PlayerTuning tuning, Material material, Vector3 bodySize)
         {
             var root = new GameObject(name);
-            root.transform.SetPositionAndRotation(spawn.position, spawn.rotation);
+            root.transform.SetPositionAndRotation(position, rotation);
             var agent = root.AddComponent<PlayerAgent>();
             var so = new SerializedObject(agent);
             so.FindProperty("tuning").objectReferenceValue = tuning;
@@ -123,8 +123,8 @@ namespace CanapRena.EditorTools
             var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
             body.name = "Body";
             body.transform.SetParent(root.transform, false);
-            body.transform.localPosition = new Vector3(0f, 0.5f, 0f);
-            body.transform.localScale = new Vector3(0.8f, 1f, 0.8f);
+            body.transform.localPosition = new Vector3(0f, bodySize.y * 0.5f, 0f);
+            body.transform.localScale = bodySize;
             // The simulation reads the terrain, not physics: the body collider would only confuse raycasts.
             Object.DestroyImmediate(body.GetComponent<Collider>());
             if (material != null) body.GetComponent<Renderer>().sharedMaterial = material;

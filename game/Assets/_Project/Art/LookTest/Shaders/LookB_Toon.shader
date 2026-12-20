@@ -72,6 +72,7 @@ Shader "CanapRena/LookTest/B Toon"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_instancing
 
@@ -138,6 +139,16 @@ Shader "CanapRena/LookTest/B Toon"
                 half3 light = lerp(_ShadowTint.rgb, midLight, b1);
                 light = lerp(light, mainLight.color, b2);
                 light += SampleSH(N) * 0.2h;
+                #if defined(_ADDITIONAL_LIGHTS)
+                // lanterns and spell lights: two hard steps, like the main light
+                uint lightCount = GetAdditionalLightsCount();
+                for (uint l = 0; l < lightCount; l++)
+                {
+                    Light a = GetAdditionalLight(l, input.positionWS);
+                    half reach = saturate(a.distanceAttenuation * 6.0h);
+                    light += a.color * min(a.distanceAttenuation, 0.12h) * (0.35h + 0.65h * Band(saturate(dot(N, a.direction)) * reach, 0.25h));
+                }
+                #endif
                 half3 color = albedo * light;
 
                 // Stylised specular: one hard highlight, only on the lit band.

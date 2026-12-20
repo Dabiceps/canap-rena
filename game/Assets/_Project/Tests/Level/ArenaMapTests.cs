@@ -70,7 +70,7 @@ namespace CanapRena.Tests.Level
         [Test]
         public void Parse_RejectsAnotherFormatVersion()
         {
-            var json = IlotJson().Replace("\"formatVersion\": 1", "\"formatVersion\": 2");
+            var json = IlotJson().Replace("\"formatVersion\": 1", "\"formatVersion\": 3");
             Assert.Throws<FormatException>(() => ArenaMap.Parse(json));
         }
 

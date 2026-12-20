@@ -10,6 +10,7 @@ namespace CanapRena.UI
     /// lit arc is the health) and a health bar above the character (uGUI projected from the world position).
     /// Reads the simulation only; all sizes and colours come from <see cref="UiStyle"/>.
     /// </summary>
+    [DefaultExecutionOrder(100)] // after the group camera (50): the bars follow the camera of this frame
     public sealed class PlayerMarkers : MonoBehaviour
     {
         sealed class Marker

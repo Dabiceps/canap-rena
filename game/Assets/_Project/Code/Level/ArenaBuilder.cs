@@ -144,10 +144,11 @@ namespace CanapRena.Level
                 case CellKind.Ramp:
                     // Inclined slab whose top face goes from y = level (low side) to level + 1 (rises side).
                     float yaw = Mathf.Atan2(cell.Rises.x, cell.Rises.y) * Mathf.Rad2Deg;
-                    var rot = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(-45f, 0f, 0f);
-                    var topCentre = new Vector3(cx, cell.Level + 0.5f, cz);
+                    float rise = cell.To - cell.From;
+                    var rot = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(-Mathf.Atan(rise) * Mathf.Rad2Deg, 0f, 0f);
+                    var topCentre = new Vector3(cx, cell.Level + (cell.From + cell.To) * 0.5f, cz);
                     var centre = topCentre - rot * Vector3.up * (RampThickness * 0.5f);
-                    Block("Ramp", cell, x, z, parent, centre, new Vector3(1f, RampThickness, Mathf.Sqrt(2f)), rot);
+                    Block("Ramp", cell, x, z, parent, centre, new Vector3(1f, RampThickness, Mathf.Sqrt(1f + rise * rise)), rot);
                     break;
             }
         }
