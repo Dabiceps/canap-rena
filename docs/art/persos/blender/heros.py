@@ -12,6 +12,7 @@ from math import sin, cos, pi, radians, exp
 T0 = time.time()
 def log(*a): print('VERIF', round(time.time() - T0, 1), *a, flush=True)
 args = sys.argv[sys.argv.index('--') + 1:]
+CUIT = 'cuire' in args                                                        # version jeu : couleur sans lumiere, pour les textures
 OUT = args[0]; VUES = args[1].split(',') if len(args) > 1 else ['tq', 'face', 'profil', 'dos', 'tete', 'jeu']
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene; col = sc.collection
@@ -56,19 +57,21 @@ def peint(nom, noir, ombre, base, clair, brosse=.16, seuil=.26, haut=.80, k_ao=1
         ra = vec('NORMALIZE', vec('SUBTRACT', rp.outputs['Vector'], tuple(HC + Vector((0, .03, .01)))).outputs[0])
         sm = vec('ADD', vec('MULTIPLY', ge.outputs['Normal'], (.50,) * 3).outputs[0], vec('MULTIPLY', ra.outputs[0], (.50,) * 3).outputs[0])
         L(vec('NORMALIZE', sm.outputs[0]).outputs[0], do.inputs[0]); lu = ma('MULTIPLY', do.outputs['Value'], .95)
+    if CUIT: sn = N('ShaderNodeSeparateXYZ'); L(ge.outputs['Normal'], sn.inputs[0]); lu = ma('ADD', .55, ma('MULTIPLY', sn.outputs[2], .20)); rim = 0
     mp = N('ShaderNodeMapping'); mp.inputs['Rotation'].default_value = (.3, .5, .4); mp.inputs['Scale'].default_value = (34, 34, 9); L(rp.outputs['Vector'], mp.inputs['Vector'])
     nz = N('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1; nz.inputs['Detail'].default_value = 4; L(mp.outputs[0], nz.inputs['Vector'])
     br = ma('MULTIPLY', ma('SUBTRACT', nz.outputs[0], .5), brosse)
     gn = N('ShaderNodeTexNoise'); gn.inputs['Scale'].default_value = 7; gn.inputs['Detail'].default_value = 2; L(rp.outputs['Vector'], gn.inputs['Vector'])
     v = ma('ADD', ma('ADD', lu, br), ma('MULTIPLY', ar, 1.1 * k_ar))
     v = ma('SUBTRACT', v, ma('MULTIPLY', ma('SUBTRACT', 1, ao), .55 * k_ao))
-    v = ma('ADD', ma('SUBTRACT', v, ma('MULTIPLY', sp.outputs[2], .8)), ma('MULTIPLY', ma('SUBTRACT', 1, at.outputs['Alpha']), .5))          # ombres peintes a la main (visage)
+    v = ma('ADD', ma('SUBTRACT', v, ma('MULTIPLY', sp.outputs[2], 0 if CUIT else .8)), ma('MULTIPLY', ma('SUBTRACT', 1, at.outputs['Alpha']), 0 if CUIT else .5))          # ombres peintes a la main (visage)
     # nuances lentes dans chaque ton : taches de couleur et degrade du bas vers le haut
     sz = N('ShaderNodeSeparateXYZ'); L(rp.outputs['Vector'], sz.inputs[0])
     gr = ma('ADD', ma('MULTIPLY', ma('DIVIDE', sz.outputs[2], 1.9), .7), ma('MULTIPLY', ma('SUBTRACT', gn.outputs[0], .5), .9), True)
     cb = mix(ma('MULTIPLY', ma('SUBTRACT', 1, gr), grad * 2.2, True), lin(base), lin(ombre)); co = mix(ma('MULTIPLY', gr, .22), lin(ombre), lin(base))
     c = mix(seuil_(v, seuil, 16), co, cb)
     c = mix(seuil_(v, haut, 11), c, lin(clair))
+    if CUIT: c = mix(ma('MULTIPLY', sp.outputs[2], .55), c, lin(ombre))
     # arete vive eclairee, puis encre dans les creux
     c = mix(ma('MULTIPLY', seuil_(ma('ADD', ar, ma('MULTIPLY', br, .5)), .17 / k_ar, 14), seuil_(lu, .25, 8)), c, lin(clair))
     creux = ma('ADD', ma('MULTIPLY', ma('SUBTRACT', 1, ao), k_ao), ma('ADD', ma('MULTIPLY', ar, -1.0 * k_ar), ma('MULTIPLY', br, .8)))
@@ -448,6 +451,8 @@ def bords(ob, r, mat, nom, zmin=-9, zmax=9):
         obs.append(tube(nom, [Vector(q) for q in P], r, mat, .62, fer, Nn))
     bm.to_mesh(ob.data); ob.data.update(); bm.free(); return obs
 BI = bords(HA, .0084, M['biais'], 'Biais haut', 1.2) + bords(PN, .0048, M['biais'], 'Biais pans', -9, 1.10)
+def double(o, nom): q = o.copy(); q.data = o.data.copy(); q.name = nom; col.objects.link(q); return q
+if CUIT: FINS = {o.name: double(o, 'Fin ' + o.name) for o in (HA, PA, PN)}      # coques simples, avant l'epaisseur
 for o in (HA, PA, PN):
     s_ = o.modifiers.new('Epaisseur', 'SOLIDIFY'); s_.thickness = .0035; s_.offset = 0; applique(o)
 log('tenue faite')
@@ -541,13 +546,14 @@ def calotte():
     for i in range(n): fs.append((b+i, b+(i+1) % n, len(vs)-1))
     return objet('Calotte', vs, fs, M['cheveu'])
 SEC = [(-1, 0), (-.80, .50), (-.52, .66), (-.40, .52), (-.14, 1), (.16, .98), (.40, .56), (.54, .68), (.82, .48), (1, 0), (.5, -.35), (-.5, -.35)]
-def meche(P, w, e, vs, fs, nseg=16):
+NSEG = 16
+def meche(P, w, e, vs, fs):
     """Meche en lame : arete centrale nette, pointe fine. P = points de controle (Vector)."""
     def cr(t):
         n = len(P) - 1; i = min(int(t * n), n - 1); f = t * n - i
         p0, p1, p2, p3 = P[max(i-1, 0)], P[i], P[i+1], P[min(i+2, n)]
         return .5 * ((2*p1) + (p2-p0)*f + (2*p0-5*p1+4*p2-p3)*f*f + (3*p1-p0-3*p2+p3)*f**3)
-    b0 = len(vs)
+    b0 = len(vs); nseg = NSEG; ns = len(SEC)
     for i in range(nseg):
         t = i / nseg; p = cr(t); d = (cr(min(1, t + .03)) - cr(max(0, t - .03))).normalized()
         no = (p - (HC + Vector((0, .01, 0)))); no = (no - d * no.dot(d)).normalized(); la = d.cross(no).normalized()
@@ -556,10 +562,10 @@ def meche(P, w, e, vs, fs, nseg=16):
         for x, y in SEC: vs.append(p + la * x * W + no * y * E_)
     vs.append(cr(1)); t_ = len(vs) - 1
     for i in range(nseg - 1):
-        for k in range(12): fs.append((b0+i*12+k, b0+i*12+(k+1) % 12, b0+(i+1)*12+(k+1) % 12, b0+(i+1)*12+k))
-    b = b0 + (nseg - 1) * 12
-    for k in range(12): fs.append((b+k, b+(k+1) % 12, t_))
-    fs.append(tuple(b0 + k for k in range(11, -1, -1)))
+        for k in range(ns): fs.append((b0+i*ns+k, b0+i*ns+(k+1) % ns, b0+(i+1)*ns+(k+1) % ns, b0+(i+1)*ns+k))
+    b = b0 + (nseg - 1) * ns
+    for k in range(ns): fs.append((b+k, b+(k+1) % ns, t_))
+    if ns > 6: fs.append(tuple(b0 + k for k in range(ns - 1, -1, -1)))
 def cheveux():
     vs, fs = [], []
     m = lambda L, w, e: meche([tp(*q) for q in L], w, e, vs, fs)
@@ -650,7 +656,6 @@ def rigge(o, os_seul=None, bassin=0):
             if bassin: acc = {k: x * (1 - bassin) for k, x in acc.items()}; hi = CAGE.vertex_groups['Hips'].index; acc[hi] = acc.get(hi, 0) + bassin
             for k, x in sorted(acc.items(), key=lambda t: -t[1])[:4]: gs[k].add([v.index], x, 'REPLACE')
     o.modifiers.new('Squelette', 'ARMATURE').object = RIG; o.parent = RIG
-C.modifiers.clear(); C.modifiers.new('Squelette', 'ARMATURE').object = RIG
 def rigge_pans(o):
     """Les pans suivent la cuisse du meme cote : la jambe ne passe plus au travers quand le genou monte."""
     o.vertex_groups.clear(); g3 = [o.vertex_groups.new(name=n) for n in ('Hips', 'UpperLeg.L', 'UpperLeg.R')]
@@ -659,6 +664,9 @@ def rigge_pans(o):
         for g, x in zip(g3, (1 - j, j * g_, j * (1 - g_))):
             if x > 0: g.add([v.index], x, 'REPLACE')
     o.modifiers.new('Squelette', 'ARMATURE').object = RIG; o.parent = RIG
+if CUIT:
+    exec(compile(open(os.path.join(ICI, 'jeu.py'), encoding='utf8').read(), 'jeu.py', 'exec')); sys.stdout.flush(); os._exit(0)
+C.modifiers.clear(); C.modifiers.new('Squelette', 'ARMATURE').object = RIG
 for o in [PA, HA, CH, BA, BA2, BJ, BJ2, PN] + SA + BI: rigge_pans(o) if o is PN or o.name.startswith('Biais pans') else rigge(o)
 for o in [CT, CE, BO, AR, PE]: rigge(o, 'Hips')
 for o in V + OR + [CAL, ME]: rigge(o, 'Head')
