@@ -3,7 +3,27 @@
 Responsable : conversation « DA ». Dernière mise à jour : 2026-12-20.
 
 ## État
-**V5 à lancer : brief et 10 directions dans `docs/art/persos/V5.md`.** v4 livrée, base `N` « Taillé au pinceau » choisie par le client. La base des persos est refaite de zéro : corps, visage peint, cheveux en mèches, peau et matières. Même tenue simple partout, pour juger seulement la base.
+**V5 livrée : 8 DA de tenues sur la base `N`, en attente du choix du client.** Le détail des 8 est dans `docs/art/persos/V5.md`.
+
+| DA | Couleur du joueur en vue de jeu (cible environ 30 %) |
+|---|---|
+| `R` Mages de combat (avis DA : celle-ci, la plus fantasy) | 37, 33, 51, 41 % |
+| `S` Rôdeurs | 37, 20, 35, 44 % |
+| `Q` Arts martiaux | 32, 28, 30, 33 % |
+| `T` Fauves | 26, 29, 28, 29 % |
+| `P` Voyageurs | 41, 33, 42, 45 % |
+| `W` Désert | 24, 25, 21, 26 % |
+| `U` Uniforme | 38, 38, 44, 31 % |
+| `V` Street | 44, 36, 33, 32 % |
+
+- Les 32 planches ont été ouvertes et regardées. Silhouettes à 64 px distinctes à l'œil ; les chapeaux, capuches et cols de fourrure aident le plus. Plus proches entre elles : `U` et `V`.
+- Écarts à reprendre sur la DA choisie : `R3` trop coloré (51 %), `S2` pas assez (20 %), `W` un peu pâle. Sur `W`, le jaune et le crème se détachent moins du sol en bois.
+- Rien n'a été testé dans Unity.
+- Planches : `docs/art/persos/planches-v5/` ; source : `src/tenues.js` ; tout refaire : `cd docs/art/persos/src && bash shots-v5.sh <dossier absolu> [P Q ...]`.
+- Page de choix : https://claude.ai/artifact/1Sce2TtcPkE1aNmBiYw428 ; collection `choix`, ids `P` à `W` et `p1` à `w4` (1 tenue, 2 couleurs, 3 matières, 4 carrure) ; slug `03938ea2-ebb1-4d6c-bd38-8b244155eb2d`.
+
+## v4 (base `N` choisie)
+Page locale : `docs/art/persos/v4.html`. Base `N` « Taillé au pinceau » choisie par le client. La base des persos est refaite de zéro : corps, visage peint, cheveux en mèches, peau et matières. Même tenue simple partout, pour juger seulement la base.
 
 | Version | Idée | Couleur du joueur en vue de jeu (cible environ 30 %) |
 |---|---|---|
@@ -79,6 +99,9 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - **Base choisie : `N` « Taillé au pinceau »**, « vraiment pas mal », « beaucoup mieux ».
 - Lancer une V5 qui garde cette base, avec beaucoup de propositions de DA différentes et originales.
 
+2026-12-20, pendant la V5 :
+- Les premières idées (plantes, membres en verre, masques) vont trop loin. **Pas d'histoire ni de background** : une DA, c'est l'identité visuelle du perso (couleurs, textures, carrure, tenue réfléchie). Il veut aussi du plus classique.
+
 ## Lien avec les autres DA (lues le 2026-12-20, aucune n'est encore choisie par le client)
 - Magie : leur règle est « contour sombre, jamais de halo ». Les planches v4 ont encore un halo sur la lame, la gemme et le sort : à enlever si cette règle est validée.
 - Magie : la foudre violette (`#A24DFF` en palette A, `#6A35F0` en C) est proche de la peau violette de `M` : à vérifier ensemble si `M` est choisie.
@@ -92,7 +115,7 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - Couleurs des joueurs : celles de la bible, toujours provisoires. Elles ne sont pas liées à un perso.
 
 ## Reste
-1. V5 : rendre les 10 directions de `docs/art/persos/V5.md` sur la base `N`, puis page de choix.
+1. V5 : attendre le choix du client sur la page, puis pousser la DA retenue (ou un mélange d'éléments gardés).
 2. Poser dessus les idées en réserve (cornes, doublure), puis vues de dos, poses de frappe, dash et sort, test daltonien.
    Passage dans Blender pour le vrai modèle : seulement quand le client a validé la DA (règle 9 de `SESSIONS.md`).
 3. En tirer les principes pour la DA d'UI v3 et mettre à jour la bible §2 (gabarit commun au lieu de 4).

@@ -12,7 +12,7 @@ function head(C,J,G,o){const R=G.R,Q=eul(o.hp??.03,o.hyaw||0,o.hroll||0),iQ=Q.cl
  g.setAttribute('fu',new T.BufferAttribute(fu,3));C.geo(g,o.skin,{ty:'skin',mat2:mat(o.st,faceTex(o,C.P)),noRec:1});
  C.sdf(cap(L(0,-.3,.8),L(0,-.4,.875),.028*R,.05*R),o.skin,{ty:'skin',cell:.003,noLine:1,noRec:1});
  for(const s of[1,-1]){if(o.ear)C.geo(lockGeo([L(s*.74,-.2,-.02),L(s*.98,.02,-.2),L(s*1.3,.22,-.42),L(s*1.62,.5,-.66)],L(0,0,.9),.17*R,{th:.35,r0:.7}),o.skin,{ty:'skin',noRec:1});else C.sdf(E([s*.84,-.1,-.06],.09,.22,.15),o.skin,{ty:'skin',cell:.006,k:0})}
- return{E,L,R,c}}
+ return{E,L,R,c,Q}}
 // ---- coiffures : mèches en unités de tête [points, largeur, options]
 const fr=(x0,x1,y1,w,z=.98)=>[[[x0*.3,1.02,-.25],[x0*.7,1.16,.3],[x0*1.02,.86,.86],[mix(x0,x1,.6),.5,1.03],[x1,y1,z]],w*1.22];
 const side=(s,y,w,x=.86,z=.42)=>[[[s*.25,1.04,-.1],[s*.74,.84,.3],[s*.9,.25,z],[s*.9,mix(.2,y,.55),z+.1],[s*x,y,z+.16]],w*1.6];
@@ -37,7 +37,7 @@ const HAIR=[
   ...[-1,-.6,-.2,.2,.6,1].map((x,i)=>[[[x*.8,.55,-.35],[x*1.0,0,-.7],[x*1.06,-.62,-.82],[x*.98,-1.06+.1*(i%2),-.6]],.46])]];
 function hair(C,h,o){const{E,L,R}=h,a=new T.Color(C.col(o.hair)),b=new T.Color(C.col(o.tip||o.hair)),st=o.st,cols=Array.from({length:33},(_,i)=>'#'+a.clone().lerp(b,i/32).getHexString());
  C.sdf(E([0,.27,-.14],.95,.88,.94),o.hair,{ty:'hair',noRec:1,cell:.009,cut:[E([0,-.28,.78],.78,.98,.66),E([0,-1.0,.1],1.2,.7,.95)],k:0});
- HAIR[o.style]().forEach(([p,w,q={}],k)=>{const g=lockGeo(p.map(v=>L(...v)),L(0,.1,-.15),w*R*(st==='N'?1.12:1),{...q,th:st==='N'?.55:.4,tw:((k*37)%7-3)*.06}),ls=g.userData.ls;let i=0;
+ HAIR[o.style]().filter(o.hf||(()=>1)).map(q=>o.hm?[q[0].map(o.hm),q[1],q[2]]:q).forEach(([p,w,q={}],k)=>{const g=lockGeo(p.map(v=>L(...v)),L(0,.1,-.15),w*R*(st==='N'?1.12:1),{...q,th:st==='N'?.55:.4,tw:((k*37)%7-3)*.06}),ls=g.userData.ls;let i=0;
   C.geo(g,o.hair,{ty:'hair',noRec:1,paint:()=>[cols[Math.round(32*sst(o.t0??.5,1,ls[(i++)*2]))]],em:(x,y,z,n)=>st==='M'?sst(.45,.95,ls[n*2])*.9:0})})}
 // ---- corps
 function joints(G,o){const ln=o.lean||[0,0],sh=V(ln[0],G.sh,ln[1]),hd=V(sh.x*1.1+(o.hx||0),G.hd,sh.z+.03),hip=V(o.hip||0,G.hy,0),v=a=>V(...a),tw=o.tw||0,rl=o.rl||0;
@@ -120,4 +120,5 @@ const POSE=[
  {lean:[.02,0],hip:-.03,tw:-.3,rl:.012,hl:[.27,.84,.1],hr:[-.3,1.02,.28],fl:[.16,0,.1],fr:[-.08,0,-.04],hyaw:.14,hroll:-.05,sw:[-.25,1,.15]},
  {lean:[.02,.01],hip:-.02,tw:-.4,rl:.01,hl:[.34,.86,.06],hr:[-.36,.92,.26],fl:[.15,0,-.06],fr:[-.18,0,.14],hyaw:.12,hp:.06,sw:[-.55,-.55,.7]},
  {lean:[-.02,0],hip:.03,tw:.3,rl:-.012,hl:[.33,1.13,.26],hr:[-.3,.84,.06],fl:[.1,0,-.03],fr:[-.16,0,.12],hyaw:-.12,hroll:.05,open:1,sw:[-.4,-.85,.25]}];
+export {head,hair,joints,limb,hands,torso,settle,GB,WHO,POSE};
 export const DIRS4=Object.fromEntries(['L','M','N'].map(s=>[s,[0,1,2,3].map(i=>fig(s,i,POSE[i]))]));

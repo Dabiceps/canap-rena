@@ -43,7 +43,7 @@ export function lockGeo(p,c,W,o={}){const cv=new T.CatmullRomCurve3(p),n=o.n||26
  for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=i*m+j,b=i*m+(j+1)%m;ix.push(a,b,a+m,b,b+m,a+m)}
  const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setIndex(ix);G.computeVertexNormals();G.userData.ls=ls;return G}
 export const band=(C,p,d,r,t,c)=>C.geo(new T.TorusGeometry(r,t,8,32),c,{ty:'metal',mat:new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(V(0,0,1),d.clone().normalize())).setPosition(p)});
-export function cloth(C,f,nu,nv,c,o={}){const W=nu+1,N=W*(nv+1),e=o.edge||.035,k=o.eu||1,s=o.sides||'blr';let i=0;C.geo(sheet(f,nu,nv,.012),c,{ty:o.ty||'cloth',dist:o.dist,mat2:o.mat2,paint:o.dist?null:()=>{const j=i++%N,u=(j%W)/nu,v=Math.floor(j/W)/nv;return[s.includes('b')&&v>1-e||s.includes('l')&&u<e*k||s.includes('r')&&u>1-e*k?o.trimc||BONE:c]}})}
+export function cloth(C,f,nu,nv,c,o={}){const W=nu+1,N=W*(nv+1),e=o.edge||.035,k=o.eu||1,s=o.sides||'blr';let i=0;C.geo(sheet(f,nu,nv,.012),c,{ty:o.ty||'cloth',dist:o.dist,mat2:o.mat2,paint:o.dist?null:()=>{const j=i++%N,u=(j%W)/nu,v=Math.floor(j/W)/nv;const pc=o.pat&&o.pat(u,v);if(pc)return[pc];return[s.includes('b')&&v>1-e||s.includes('l')&&u<e*k||s.includes('r')&&u>1-e*k?o.trimc||BONE:c]}})}
 // visage peint : repère en rayons de tête, y vers le haut
 export function faceTex(o,P){const N=2048,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d');g.setTransform(N/2,0,0,-N/2,N/2,N/2);g.lineCap='round';g.lineJoin='round';
  const pc=new T.Color(P),css=(k,l)=>'#'+pc.clone().lerp(new T.Color(k),l).getHexString(),f=o.f,st=o.st,dk=o.lash||INK;
