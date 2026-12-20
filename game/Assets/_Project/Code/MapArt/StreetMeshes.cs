@@ -163,34 +163,46 @@ namespace CanapRena.MapArt
             }
         }
 
-        /// <summary>The thing as it stands now in the terrain (walls lost, roof slices fallen).</summary>
-        public MeshBuffer Prop(StreetProp p, GridTerrain terrain)
+        /// <summary>The manufactured part of the thing as it stands now: the whole crate or bell, the lanterns of a house.</summary>
+        public ObjectMesh Objects(StreetProp p, GridTerrain terrain)
         {
-            var b = new MeshBuffer();
-            if (p.Look == "bell")
+            var b = new ObjectMesh();
+            if (p.Roof < 0)
             {
-                if (Stands(terrain, p.X0, p.Z0)) Bell(b, new Vector3((p.X0 + p.X1 + 1) * 0.5f, p.Level, (p.Z0 + p.Z1 + 1) * 0.5f));
+                StreetObjects.Build(b, p, _map.Width, i => Stands(terrain, i % _map.Width, i / _map.Width));
                 return b;
             }
-            bool house = p.Roof >= 0;
+            for (int x = p.X0 + 1; x < p.X1; x++) // on each side of the door
+            {
+                if (!IsDoor(p, x, p.Z0)) continue;
+                if (Stands(terrain, x - 1, p.Z0)) StreetObjects.WallLantern(b, new Vector3(x - 0.14f, p.Level + 1.15f, p.Z0));
+                if (Stands(terrain, x + 1, p.Z0)) StreetObjects.WallLantern(b, new Vector3(x + 1.14f, p.Level + 1.15f, p.Z0));
+            }
+            return b;
+        }
+
+        /// <summary>A house as it stands now in the terrain (walls lost, roof slices fallen).</summary>
+        public MeshBuffer House(StreetProp p, GridTerrain terrain)
+        {
+            var b = new MeshBuffer();
             int height = 1;
             foreach (int i in p.Cells) height = Mathf.Max(height, Mathf.CeilToInt(_map.GetCell(i % _map.Width, i / _map.Width).Height));
             // one cell of ground below: the wall grows out of the street, its foot is not drawn
             var g = new CellGrid(p.X0 - 2, p.Level - 2, p.Z0 - 2, p.X1 - p.X0 + 5, height + 4, p.Z1 - p.Z0 + 5);
-            var paint = !house ? Paint.Crate : Plaster(p);
+            var paint = Plaster(p);
             bool any = false;
             foreach (int i in p.Cells)
             {
                 int x = i % _map.Width, z = i / _map.Width;
                 bool wall = Stands(terrain, x, z);
-                bool lintel = !wall && house && height > 2 && terrain.HasRoof(x, z) && IsDoor(p, x, z);
+                bool lintel = !wall && height > 2 && terrain.HasRoof(x, z) && IsDoor(p, x, z);
                 if (!wall && !lintel) continue;
                 any = true;
                 if (wall) g.Set(x, p.Level - 1, z, CellGrid.Ghost);
                 for (int y = lintel ? 2 : 0; y < height; y++) g.Set(x, p.Level + y, z, (byte)paint);
             }
             if (any) SurfaceNets.Build(g, b);
-            if (house) HouseDetails(b, p, terrain);
+            HouseDetails(b, p, terrain);
             return b;
         }
 
@@ -236,19 +248,6 @@ namespace CanapRena.MapArt
                 if (Stands(terrain, x, p.Z0)) Window(b, new Vector3(x + 0.5f, y - 0.5f, p.Z0 - 0.07f), false);
             for (int z = p.Z0 + 1; z < p.Z1; z += 2)
                 if (Stands(terrain, p.X1, z)) Window(b, new Vector3(p.X1 + 1.07f, y - 0.5f, z + 0.5f), true);
-            // a small lantern on each side of the door
-            for (int x = p.X0 + 1; x < p.X1; x++)
-            {
-                if (!IsDoor(p, x, p.Z0)) continue;
-                if (Stands(terrain, x - 1, p.Z0)) DoorLantern(b, new Vector3(x - 0.18f, p.Level + 1.5f, p.Z0 - 0.26f));
-                if (Stands(terrain, x + 1, p.Z0)) DoorLantern(b, new Vector3(x + 1.18f, p.Level + 1.5f, p.Z0 - 0.26f));
-            }
-        }
-
-        static void DoorLantern(MeshBuffer b, Vector3 p)
-        {
-            b.Sphere(p, 0.15f, 1.25f, Paint.Lantern);
-            b.Box(p + new Vector3(-0.09f, 0.17f, -0.09f), p + new Vector3(0.09f, 0.23f, 0.09f), Paint.Post);
         }
 
         static void Window(MeshBuffer b, Vector3 c, bool side)
@@ -265,51 +264,15 @@ namespace CanapRena.MapArt
             Part(0.56f, 0.05f, 0.06f, Paint.Post);
         }
 
-        static void Bell(MeshBuffer b, Vector3 foot)
-        {
-            b.Lathe(foot, new[]
-            {
-                new Vector2(1.04f, 0f), new Vector2(1.06f, 0.12f), new Vector2(0.92f, 0.2f), new Vector2(0.9f, 0.36f), new Vector2(0.95f, 0.42f), new Vector2(0.88f, 0.48f),
-                new Vector2(0.78f, 0.9f), new Vector2(0.82f, 0.96f), new Vector2(0.74f, 1.02f), new Vector2(0.68f, 1.2f), new Vector2(0.45f, 1.5f), new Vector2(0f, 1.6f),
-            }, 28, Paint.Bronze);
-            const int n = 24; // crown ring
-            for (int i = 0; i < n; i++)
-            {
-                float a = i * Mathf.PI * 2f / n;
-                b.Sphere(foot + new Vector3(Mathf.Cos(a) * 0.2f, 1.72f + Mathf.Sin(a) * 0.17f, 0f), 0.075f, 1f, Paint.Bronze);
-            }
-        }
-
         /// <summary>Lamp posts and garlands of a zone.</summary>
-        public MeshBuffer Lanterns(int zone)
+        public ObjectMesh Lanterns(int zone)
         {
-            var b = new MeshBuffer();
+            var b = new ObjectMesh();
             foreach (var p in _map.Props)
             {
                 if (p.Zone != zone) continue;
-                if (!p.Garland)
-                {
-                    b.Lathe(p.A, new[] { new Vector2(0.08f, 0f), new Vector2(0.06f, 1.5f) }, 8, Paint.Post);
-                    b.Box(p.A + new Vector3(-0.18f, 1.44f, -0.18f), p.A + new Vector3(0.18f, 1.86f, 0.18f), Paint.Lantern);
-                    b.Lathe(p.A + Vector3.up * 1.87f, new[] { new Vector2(0.28f, 0f), new Vector2(0f, 0.22f) }, 4, Paint.RoofBlue);
-                    continue;
-                }
-                const int n = 16;
-                for (int i = 0; i < n; i++)
-                {
-                    Vector3 a = GarlandPoint(p, i / (float)n), c = GarlandPoint(p, (i + 1) / (float)n);
-                    var d = (c - a).normalized;
-                    var u = Vector3.Cross(d, Vector3.up).normalized * 0.02f;
-                    var v = Vector3.Cross(u, d).normalized * 0.02f;
-                    if (v.y < 0f) v = -v;
-                    b.Face(Paint.Post, a - u, c - u, c + v, a + v);
-                    b.Face(Paint.Post, a + v, c + v, c - u, a - u);
-                    b.Face(Paint.Post, a + v, c + v, c + u, a + u);
-                    b.Face(Paint.Post, a + u, c + u, c + v, a + v);
-                }
-                b.Sphere(GarlandPoint(p, 0.22f) + Vector3.down * 0.26f, 0.2f, 1.2f, Paint.Lantern);
-                b.Sphere(GarlandPoint(p, 0.5f) + Vector3.down * 0.26f, 0.2f, 1.2f, Paint.Lantern);
-                b.Sphere(GarlandPoint(p, 0.78f) + Vector3.down * 0.26f, 0.2f, 1.2f, Paint.Lantern);
+                if (p.Garland) StreetObjects.Garland(b, p);
+                else StreetObjects.LampPost(b, p.A);
             }
             return b;
         }

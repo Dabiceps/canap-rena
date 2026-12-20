@@ -15,38 +15,10 @@ Shader "CanapRena/Street Paint"
         Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
 
         HLSLINCLUDE
-        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-
-        CBUFFER_START(UnityPerMaterial)
-            float _Window;
-            float _Alarm;
-            float _Far;
-        CBUFFER_END
-
-        float4 _StreetHeads[4];
+        #include "StreetCommon.hlsl"
 
         struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
 
-        // Dithered hole around the line camera -> hidden player (radius 1.9 m), only in front of the player.
-        void OpenWindow(float3 positionWS, float2 pixel)
-        {
-            if (_Window < 0.5) return;
-            float open = 0;
-            for (int i = 0; i < 4; i++)
-            {
-                float w = _StreetHeads[i].w;
-                if (w <= 0.001) continue;
-                float3 to = _StreetHeads[i].xyz - _WorldSpaceCameraPos;
-                float len = length(to);
-                float3 dir = to / len, p = positionWS - _WorldSpaceCameraPos;
-                float along = dot(p, dir);
-                float away = length(p - dir * along);
-                open = max(open, w * smoothstep(1.95, 1.35, away) * step(along, len - 0.35));
-            }
-            if (open <= 0) return;
-            float ign = frac(52.9829189 * frac(dot(floor(pixel), float2(0.06711056, 0.00583715))));
-            clip(1 - open * 0.93 - ign);
-        }
         ENDHLSL
 
         Pass
@@ -66,7 +38,7 @@ Shader "CanapRena/Street Paint"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             float4 _StreetSide[16], _StreetTop[16], _StreetEdge[16], _StreetParam[16];
-            float4 _StreetSky, _StreetBounce, _StreetNight, _StreetAlarmColor, _StreetSize, _StreetLevels;
+            float4 _StreetSky, _StreetBounce, _StreetSize, _StreetLevels;
             TEXTURE3D(_StreetNoise); SAMPLER(sampler_StreetNoise);
             TEXTURE2D(_StreetHeight);
 
@@ -160,15 +132,16 @@ Shader "CanapRena/Street Paint"
                 float worn = smoothstep(0.1, 0.28, 1 - max(an.x, max(an.y, an.z))) * step(0.35, n3(p * 4) * 0.6 + 0.35) * step(-0.2, n.y);
                 c = lerp(c, edge.rgb, worn * edge.w);
 
-                // height rule (street and walls only: ids 1 to 5)
-                if (_Far < 0.5 && id <= 5)
+                // height rule (street and walls only: ids 1 to 4)
+                if (_Far < 0.5 && id <= 4)
                 {
                     float level = saturate((p.y - _StreetLevels.x) / (_StreetLevels.y - _StreetLevels.x));
                     if (up)
                     {
                         c *= lerp(1, lerp(float3(0.70, 0.69, 0.80), float3(1.16, 1.12, 1.04), level), _StreetLevels.z);
                         float2 P = p.xz + (float2(n3(p * 2.2), n3(p * 2.2 + 9)) - 0.5) * 0.22;
-                        if (abs(Height(p.xz - n.xz * 0.3) - p.y) < 0.5)
+                        float here = Height(p.xz - n.xz * 0.3);
+                        if (abs(here - p.y) < 0.5)
                         {
                             float ao = 0, lip = 0;
                             for (int a = 0; a < 8; a++)
@@ -181,6 +154,7 @@ Shader "CanapRena/Street Paint"
                             c *= 1 - 0.36 * min(ao / 3.2, 1);
                             c = lerp(c, c * 1.25 + float3(0.16, 0.15, 0.12), lip * 0.85);
                         }
+                        else if (here > p.y) c *= 1 - 0.36; // ground of a cell taken by a bell or a crate: the shade goes on
                     }
                     else if (n.y < 0.45)
                     {
@@ -205,23 +179,11 @@ Shader "CanapRena/Street Paint"
                 }
                 #endif
                 light += warm / (1 + dot(warm, 0.22)); // soft shoulder: no burnt disc under a lantern
-                float3 color = param.y > 0.5 ? c * param.y : c * light + c * param.y; // lanterns and windows: their own light only
-                if (id == 15) // bronze: one hard painted highlight
-                {
-                    float3 V = normalize(_WorldSpaceCameraPos - i.positionWS), H = normalize(moon.direction + V);
-                    color += float3(0.55, 0.75, 0.62) * smoothstep(0.55, 0.62, pow(saturate(dot(N, H)), 28)) * 0.7;
-                    color += float3(0.45, 0.62, 0.6) * smoothstep(0.62, 0.7, 1 - saturate(dot(N, V))) * 0.35;
-                }
+                float3 color = param.y > 0.5 ? c * param.y : c * light + c * param.y; // windows: their own light only
                 // deep walls and the far city sink into the night
-                float sink = _Far > 0.5 ? 0.3 + 0.45 * saturate(length(p.xz - _StreetSize.xy * 0.5) / 70) : max(saturate(-p.y / 8) * 0.85, saturate((-6 - i.positionWS.y) / 10)); // a fallen zone dives into it
+                float sink = _Far > 0.5 ? 0.3 + 0.45 * saturate(length(p.xz - _StreetSize.xy * 0.5) / 70) : Sunk(p.y, i.positionWS.y);
                 color = lerp(color, _StreetNight.rgb, sink);
-                if (_Alarm > 0.001)
-                {
-                    float pulse = 0.6 + 0.4 * sin(_Time.y * 14);
-                    float bands = smoothstep(0.35, 0.5, abs(frac((p.x + p.z) * 0.45 - _Time.y * 0.7) - 0.5) * 2 - 0.1);
-                    color = lerp(color, color * 0.55 + _StreetAlarmColor.rgb * (0.28 + 0.5 * bands * (up ? 1 : 0.4)), _Alarm * pulse);
-                }
-                return half4(color, 1);
+                return half4(AlarmGlow(color, p, up), 1);
             }
             ENDHLSL
         }

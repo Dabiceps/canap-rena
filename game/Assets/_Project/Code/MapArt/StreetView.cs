@@ -24,7 +24,7 @@ namespace CanapRena.MapArt
             public Transform Root;
             public MeshFilter Ground;
             public Mesh Whole, Live;            // Whole = as at the start of a round; Live = rebuilt when a neighbour goes
-            public Material GroundPaint, PropPaint;
+            public Material GroundPaint, HousePaint, ObjectPaint;
             public Light[] Lights;
             public float[] Intensities;
             public Vector3 Pivot;
@@ -37,7 +37,7 @@ namespace CanapRena.MapArt
         sealed class PropView
         {
             public StreetProp Def;
-            public MeshFilter Filter;
+            public MeshFilter House, Objects;   // House = null for a crate or a bell
             public int Signature;
         }
 
@@ -55,7 +55,9 @@ namespace CanapRena.MapArt
         int _version = int.MinValue;
         Chunk[] _chunks;
         int _nextChunk;
-        Mesh[] _chunkMeshes; // plaster, crate, tile
+        const int Plaster = 0, Tile = 1, Slat = 2, Iron = 3;
+        Mesh[] _chunkMeshes;
+        Material _chunkPaint, _chunkObjectPaint;
         VolumeProfile _profile;
         Camera _cam;
         readonly System.Random _random = new System.Random(7);
@@ -85,7 +87,9 @@ namespace CanapRena.MapArt
             foreach (var def in _meshes.Props)
             {
                 var p = new PropView { Def = def, Signature = Signature(def) };
-                p.Filter = Part(def.Look, _zones[def.Zone].Root, _meshes.Prop(def, terrain).ToMesh(def.Look), _zones[def.Zone].PropPaint);
+                var zone = _zones[def.Zone];
+                if (def.Roof >= 0) p.House = Part(def.Look, zone.Root, _meshes.House(def, terrain).ToMesh(def.Look), zone.HousePaint);
+                p.Objects = Part(def.Look + "Objects", zone.Root, _meshes.Objects(def, terrain).ToMesh(def.Look + "Objects"), zone.ObjectPaint);
                 _props.Add(p);
             }
             var far = StreetPalette.Create("Street_Far");
@@ -112,11 +116,13 @@ namespace CanapRena.MapArt
             var z = new Zone { Root = new GameObject("Zone" + k).transform };
             z.Root.SetParent(transform, false);
             z.GroundPaint = StreetPalette.Create("Street_Ground" + k);
-            z.PropPaint = StreetPalette.Create("Street_Props" + k);
-            z.PropPaint.SetFloat("_Window", 1f);
+            z.HousePaint = StreetPalette.Create("Street_Houses" + k);
+            z.HousePaint.SetFloat("_Window", 1f);
+            z.ObjectPaint = StreetPalette.Create("Street_Objects" + k, StreetPalette.ObjectShaderName);
+            z.ObjectPaint.SetFloat("_Window", 1f);
             z.Whole = ground.ToMesh("Ground" + k);
             z.Ground = Part("Ground", z.Root, z.Whole, z.GroundPaint);
-            Part("Lanterns", z.Root, _meshes.Lanterns(k).ToMesh("Lanterns" + k), z.PropPaint);
+            Part("Lanterns", z.Root, _meshes.Lanterns(k).ToMesh("Lanterns" + k), z.ObjectPaint);
 
             int count = 0;
             for (int cz = 0; cz < _map.Depth; cz++)
@@ -203,9 +209,15 @@ namespace CanapRena.MapArt
             if (_profile != null) Destroy(_profile);
             if (_heights != null) Destroy(_heights);
             if (_zones == null) return;
-            foreach (var z in _zones) { Destroy(z.GroundPaint); Destroy(z.PropPaint); Destroy(z.Whole); if (z.Live != null) Destroy(z.Live); }
-            foreach (var p in _props) if (p.Filter != null) Destroy(p.Filter.sharedMesh);
+            foreach (var z in _zones) { Destroy(z.GroundPaint); Destroy(z.HousePaint); Destroy(z.ObjectPaint); Destroy(z.Whole); if (z.Live != null) Destroy(z.Live); }
+            foreach (var p in _props)
+            {
+                if (p.House != null) Destroy(p.House.sharedMesh);
+                if (p.Objects != null) Destroy(p.Objects.sharedMesh);
+            }
             foreach (var m in _chunkMeshes) Destroy(m);
+            Destroy(_chunkPaint);
+            Destroy(_chunkObjectPaint);
         }
 
         // ---- sudden death ----
@@ -287,7 +299,8 @@ namespace CanapRena.MapArt
             if (!z.Fallen && !z.Announced && z.Alarm <= 0f) return;
             z.Alarm = Mathf.MoveTowards(z.Alarm, z.Announced ? 1f : 0f, dt * 4f);
             z.GroundPaint.SetFloat("_Alarm", z.Alarm);
-            z.PropPaint.SetFloat("_Alarm", z.Alarm);
+            z.HousePaint.SetFloat("_Alarm", z.Alarm);
+            z.ObjectPaint.SetFloat("_Alarm", z.Alarm);
             if (!z.Fallen)
             {
                 float t = Time.time * 31f + index * 7f;
@@ -323,7 +336,8 @@ namespace CanapRena.MapArt
                 int s = Signature(p.Def);
                 if (s == p.Signature) continue;
                 p.Signature = s;
-                p.Filter.sharedMesh = _meshes.Prop(p.Def, _terrain).ToMesh(p.Def.Look, p.Filter.sharedMesh);
+                if (p.House != null) p.House.sharedMesh = _meshes.House(p.Def, _terrain).ToMesh(p.Def.Look, p.House.sharedMesh);
+                p.Objects.sharedMesh = _meshes.Objects(p.Def, _terrain).ToMesh(p.Def.Look + "Objects", p.Objects.sharedMesh);
             }
 
             int w = _map.Width;
@@ -333,8 +347,13 @@ namespace CanapRena.MapArt
                 _heightData[i] = _terrain.TryGetGroundHeight(x + 0.5f, z + 0.5f, out float y) ? y : -99f;
                 bool solid = Solid(i), roofed = _terrain.HasRoof(x, z), fell = _terrain.IsCollapsed(x, z);
                 var cell = _map.GetCell(x, z);
-                if (_solid[i] && !solid && !fell) Break(new Vector3(x + 0.5f, cell.Level + cell.Height * 0.5f, z + 0.5f), cell.Look == "crate" ? 1 : 0, 6);
-                if (_roofed[i] && !roofed && !fell) Break(new Vector3(x + 0.5f, cell.Level + 3f, z + 0.5f), 2, 2);
+                if (_solid[i] && !solid && !fell)
+                {
+                    var at = new Vector3(x + 0.5f, cell.Level + cell.Height * 0.5f, z + 0.5f);
+                    if (cell.Look == "crate") { Break(at, Slat, 5); Break(at, Iron, 3); }
+                    else Break(at, Plaster, 6);
+                }
+                if (_roofed[i] && !roofed && !fell) Break(new Vector3(x + 0.5f, cell.Level + 3f, z + 0.5f), Tile, 2);
                 _solid[i] = solid;
                 _roofed[i] = roofed;
             }
@@ -399,20 +418,22 @@ namespace CanapRena.MapArt
 
         void BuildChunks()
         {
-            var paints = new[] { Paint.Plaster, Paint.Crate, Paint.RoofBlue };
-            _chunkMeshes = new Mesh[paints.Length];
+            var paints = new[] { Paint.Plaster, Paint.RoofBlue };
+            _chunkMeshes = new Mesh[4];
             for (int i = 0; i < paints.Length; i++)
             {
                 var b = new MeshBuffer();
                 b.Box(new Vector3(-0.16f, -0.12f, -0.14f), new Vector3(0.16f, 0.12f, 0.14f), paints[i]);
                 _chunkMeshes[i] = b.ToMesh("Chunk" + i);
             }
-            var paint = StreetPalette.Create("Street_Chunks");
-            paint.SetFloat("_Far", 0f);
+            _chunkMeshes[Slat] = StreetObjects.Splinter(false).ToMesh("ChunkSlat");
+            _chunkMeshes[Iron] = StreetObjects.Splinter(true).ToMesh("ChunkIron");
+            _chunkPaint = StreetPalette.Create("Street_Chunks");
+            _chunkObjectPaint = StreetPalette.Create("Street_ObjectChunks", StreetPalette.ObjectShaderName);
             _chunks = new Chunk[64];
             for (int i = 0; i < _chunks.Length; i++)
             {
-                _chunks[i].T = Part("Chunk", transform, _chunkMeshes[0], paint).transform;
+                _chunks[i].T = Part("Chunk", transform, _chunkMeshes[0], _chunkPaint).transform;
                 _chunks[i].T.gameObject.SetActive(false);
             }
         }
@@ -425,6 +446,7 @@ namespace CanapRena.MapArt
                 ref var c = ref _chunks[_nextChunk];
                 _nextChunk = (_nextChunk + 1) % _chunks.Length;
                 c.T.GetComponent<MeshFilter>().sharedMesh = _chunkMeshes[kind];
+                c.T.GetComponent<MeshRenderer>().sharedMaterial = kind >= Slat ? _chunkObjectPaint : _chunkPaint;
                 c.T.position = at + new Vector3(R(-0.4f, 0.4f), R(-0.4f, 0.4f), R(-0.4f, 0.4f));
                 c.T.localScale = Vector3.one * R(0.7f, 1.6f);
                 c.Velocity = new Vector3(R(-3f, 3f), R(2f, 6f), R(-3f, 3f));

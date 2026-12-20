@@ -8,8 +8,8 @@ namespace CanapRena.MapArt
     /// <summary>What a triangle is made of: index in the tables of <see cref="StreetPalette"/>, carried in uv.x.</summary>
     public enum Paint : byte
     {
-        None = 0, Pave = 1, WoodFloor = 2, Plaster = 3, PlasterDark = 4, Crate = 5, Tread = 6,
-        RoofBlue = 7, RoofPurple = 8, RoofGreen = 9, Window = 10, Lantern = 11, Post = 12, City = 13, CityWindow = 14, Bronze = 15,
+        None = 0, Pave = 1, WoodFloor = 2, Plaster = 3, PlasterDark = 4, Tread = 6,
+        RoofBlue = 7, RoofPurple = 8, RoofGreen = 9, Window = 10, Post = 12, City = 13, CityWindow = 14,
     }
 
     /// <summary>Growing triangle list, usable on a worker thread; <see cref="ToMesh"/> on the main thread only.</summary>
@@ -46,55 +46,6 @@ namespace CanapRena.MapArt
             Face(paint, new Vector3(b.x, a.y, b.z), new Vector3(b.x, b.y, b.z), new Vector3(a.x, b.y, b.z), new Vector3(a.x, a.y, b.z));
             Face(paint, new Vector3(a.x, a.y, b.z), new Vector3(a.x, b.y, b.z), new Vector3(a.x, b.y, a.z), new Vector3(a.x, a.y, a.z));
             Face(paint, new Vector3(b.x, a.y, a.z), new Vector3(b.x, b.y, a.z), new Vector3(b.x, b.y, b.z), new Vector3(b.x, a.y, b.z));
-        }
-
-        /// <summary>Extrudes a profile given in (z, y) from x0 to x1. The profile turns clockwise seen from -X.</summary>
-        public void ExtrudeX(Paint paint, float x0, float x1, bool caps, params Vector2[] zy)
-        {
-            int n = zy.Length;
-            Vector3 P(float x, int i) => new Vector3(x, zy[i % n].y, zy[i % n].x);
-            for (int i = 0; i < n; i++) Face(paint, P(x0, i), P(x1, i), P(x1, i + 1), P(x0, i + 1));
-        }
-
-        /// <summary>Surface of revolution around the vertical axis; profile = (radius, y) from bottom to top.</summary>
-        public void Lathe(Vector3 foot, Vector2[] profile, int segments, Paint paint)
-        {
-            int first = Positions.Count, rows = profile.Length;
-            for (int r = 0; r < rows; r++)
-            {
-                var d = profile[Mathf.Min(r + 1, rows - 1)] - profile[Mathf.Max(r - 1, 0)];
-                for (int s = 0; s <= segments; s++)
-                {
-                    float a = s * Mathf.PI * 2f / segments, c = Mathf.Cos(a), q = Mathf.Sin(a);
-                    Add(foot + new Vector3(c * profile[r].x, profile[r].y, q * profile[r].x), new Vector3(c * d.y, -d.x, q * d.y).normalized, paint);
-                }
-            }
-            for (int r = 0; r < rows - 1; r++)
-                for (int s = 0; s < segments; s++)
-                {
-                    int i = first + r * (segments + 1) + s, j = i + segments + 1;
-                    Triangles.AddRange(new[] { i, j, i + 1, i + 1, j, j + 1 });
-                }
-        }
-
-        public void Sphere(Vector3 centre, float radius, float stretchY, Paint paint)
-        {
-            var p = new Vector2[7];
-            for (int i = 0; i < p.Length; i++)
-            {
-                float a = -Mathf.PI * 0.5f + Mathf.PI * i / (p.Length - 1);
-                p[i] = new Vector2(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius * stretchY);
-            }
-            Lathe(centre, p, 10, paint);
-        }
-
-        public void Append(MeshBuffer o)
-        {
-            int first = Positions.Count;
-            Positions.AddRange(o.Positions);
-            Normals.AddRange(o.Normals);
-            Paints.AddRange(o.Paints);
-            for (int i = 0; i < o.Triangles.Count; i++) Triangles.Add(o.Triangles[i] + first);
         }
 
         public Mesh ToMesh(string name, Mesh reuse = null)
