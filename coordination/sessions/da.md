@@ -122,12 +122,21 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - **Corps non validé.** Trop plat, vêtements pas naturels, gros aplats de couleur. Il demande de regarder beaucoup plus de références (corps, vêtements, concept art, character design, modeling), puis un rendu propre, niveau professionnel.
 - Plan : 1) regarder en images des making-of pro (80.lv : Ares, Zagreus et Link façon Hades ; les 7 familles de plis) sans rien copier dans le dépôt ; 2) anatomie et plans du visage plus sculptés ; 3) tenue simple et ample (haut, pantalon, bottes) avec vrais plis par simulation de tissu, épaisseur et coutures, sans faire un des 8 skins ; 4) couleur peinte : occlusion, arêtes claires, dégradé de haut en bas, ombres teintées, lumière de bord.
 
-2026-12-20, deuxième corps Blender, **à valider par le client** :
+2026-12-20, deuxième corps Blender, **gardé par le client** (« Oui, lance le perso ») :
 - `docs/art/persos/blender/heros.py` (script) et `heros-homme.blend` ; images dans `docs/art/persos/planches-heros/`.
 - Fait : muscles et plans sculptés, mèches striées, haut et pantalon passés en simulation de tissu puis grands plis ajoutés à la main, biais de cuir, bandes, ceinture à boucle, sandales ; matière peinte (creux presque noirs, arêtes claires, ombres teintées, lumière de bord). Tenue neutre, pas un des 8 skins.
 - Ce `.blend` est la **sculpture**, pas le modèle du jeu : 960 000 triangles, contours compris. Le maillage de jeu (7 340 triangles pour le corps nu) existe, mais la tenue reste à retopologiser et à cuire en textures pour tenir 8 à 12 k.
 - Défauts connus : la cuisse traverse la jupe quand le genou monte haut ; petit pli sale derrière le genou ; dos du haut pauvre en plis ; bas du visage mou de face.
 - `perso.py` et `planches-corps/` sont l'ancienne version, gardés tant que celle-ci n'est pas validée.
+
+2026-12-20, visage et pose, version jeu, essai dans Unity :
+- **Visage et pose** (`d9b98ab`, main) : mâchoire et joues plus nettes, sourcils et regard plus durs, sourire en coin, poids sur une jambe. Corrigés : cuisse à travers la jupe, pli du genou, dos pauvre en plis. Chaussures : bout et talon renforcés. Images `planches-heros/avant-apres-*.png`.
+- **Version jeu** (`fb96eca`, main) : `heros.py ... cuire` lance `jeu.py`, `controle.py` réimporte l'export. 11 359 triangles, 1 matériau, 1 texture 1024, 30 os, 4 os au plus par point, 2,05 m debout, regarde vers +Z dans Unity. Pas de carte de normales : le shader du look C ne la lit pas. Doigts : les 4 ensemble + le pouce. Arme : os `Weapon.R` dans la paume droite. Poses vérifiées : `planches-jeu/poses.png`.
+- **Unity** (branche `claude/perso-unity`, worktree `.claude/worktrees/perso-unity`, pas fusionnée) : avatar humanoïde, garde animée de 2 s, `HeroBody` remplace le bloc dans la rue des lanternes. Reconstruire : menu CanapRena/Build hero character. Captures dans `docs/art/persos/planches-unity/` de la branche.
+- **Tests** : PlayMode 10/10, EditMode 451/451. Coût de 4 héros au lieu de 4 blocs : environ 0,4 ms par image (2,45 à 2,82 ms au départ, deux passes identiques ; RTX 5060 portable).
+- **À ajuster, pas touché** : corps simulé de 0,4 m de rayon et 1,8 m de haut ; le héros en garde fait 1,95 m, et ses mains et ses pieds dépassent un peu du cercle.
+- **Pas fait** : course, dash, frappe, sort et mort (le perso glisse en garde) ; arme en main ; couleur du joueur sur la tenue (seulement anneau, barre et contour teinté) ; autres maps que la rue ; test à la manette par le client.
+- **Défauts connus** : en accroupi profond, la jupe se froisse derrière ; le contour fait des marches d'escalier dans les captures ; `perso.py` et `planches-corps/` sont à archiver.
 
 ## Lien avec les autres DA (lues le 2026-12-20, aucune n'est encore choisie par le client)
 - Magie : leur règle est « contour sombre, jamais de halo ». Les planches v4 ont encore un halo sur la lame, la gemme et le sort : à enlever si cette règle est validée.
@@ -142,7 +151,7 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - Couleurs des joueurs : celles de la bible, toujours provisoires. Elles ne sont pas liées à un perso.
 
 ## Reste
-1. Corps homme, deuxième version : attendre la validation du client. Puis retopologie, textures et essai dans Unity. Ensuite un premier skin (avis DA : Mages de combat), le corps femme, puis les 7 autres skins.
+1. Faire essayer la branche `claude/perso-unity` au client, puis fusion. Ensuite : animations (course, frappe, dash), épée dans la main, premier skin (avis DA : Mages de combat), corps femme, puis les 7 autres skins.
 2. Poser dessus les idées en réserve (cornes, doublure), puis vues de dos, poses de frappe, dash et sort, test daltonien.
    Passage dans Blender pour le vrai modèle : seulement quand le client a validé la DA (règle 9 de `SESSIONS.md`).
 3. En tirer les principes pour la DA d'UI v3 et mettre à jour la bible §2 (gabarit commun au lieu de 4).
