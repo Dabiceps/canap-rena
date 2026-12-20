@@ -116,6 +116,45 @@ namespace CanapRena.Tests.PlayMode
             yield return Unload();
         }
 
+        /// <summary>The hero model replaces the block of the players: right size, feet on the ground, animated, sword bone in place.</summary>
+        [UnityTest, Timeout(400000)]
+        public IEnumerator Hero_ReplacesTheBlock()
+        {
+            HeroBody.Mask = 0b0101; // two heroes, two blocks: the capture compares them
+            yield return StartMatch(ScenePath, new Gamepad[3]);
+            var world = GameplayWorldHost.Instance.World;
+            for (int i = 0; i < 4; i++) world.Players[i].Teleport(new Vector3(11f + i * 1.6f, 1f, 7.4f));
+            yield return new WaitForSeconds(2f);
+            yield return Shot("p1-heros-et-blocs");
+            HeroBody.Mask = ~0;
+            yield return new WaitForSeconds(1f);
+            var agents = Object.FindObjectsByType<PlayerAgent>(FindObjectsSortMode.None).Where(a => a.Simulation != null).ToArray();
+            Assert.AreEqual(4, agents.Length);
+            foreach (var a in agents)
+            {
+                var hero = a.transform.Find(HeroBody.ObjectName);
+                Assert.IsNotNull(hero, "player " + a.Simulation.Id + " wears the hero");
+                var skin = hero.GetComponentInChildren<SkinnedMeshRenderer>();
+                var mesh = new Mesh();
+                skin.BakeMesh(mesh, true);
+                var ys = mesh.vertices.Select(v => skin.transform.TransformPoint(v).y - a.transform.position.y).ToArray();
+                Object.Destroy(mesh);
+                Debug.Log($"[Hero] player {a.Simulation.Id}: feet {ys.Min():0.000}, top {ys.Max():0.000}");
+                Assert.That(ys.Min(), Is.InRange(-0.06f, 0.06f), "feet on the ground");
+                Assert.That(ys.Max(), Is.InRange(1.75f, 2.15f), "about two metres");
+                var animator = hero.GetComponent<Animator>();
+                Assert.IsTrue(animator.isHuman && animator.GetCurrentAnimatorStateInfo(0).length > 1f, "plays the guard");
+                Assert.IsTrue(hero.GetComponentsInChildren<Transform>().Any(t => t.name == HeroBody.WeaponBone), "sword bone");
+                Assert.Greater(Vector3.Dot(hero.forward, a.transform.forward), 0.99f);
+            }
+            yield return Shot("p2-quatre-heros");
+            world.Players[0].Teleport(new Vector3(8.5f, 1f, 5.5f)); world.Players[1].Teleport(new Vector3(12.5f, 1f, 10f));
+            world.Players[2].Teleport(new Vector3(17f, 2.5f, 11f)); world.Players[3].Teleport(new Vector3(21f, 2f, 9.5f));
+            yield return new WaitForSeconds(2f);
+            yield return Shot("p3-large");
+            yield return Unload();
+        }
+
         // Lobby: the keyboard and three pads join, the keyboard starts, then the countdown runs out.
         IEnumerator StartMatch(string scene, Gamepad[] pads)
         {
@@ -204,6 +243,7 @@ namespace CanapRena.Tests.PlayMode
         {
             string file = Environment.GetEnvironmentVariable("RUE_PERF");
             if (string.IsNullOrEmpty(file)) yield break; // measures are only taken on request
+            if (Environment.GetEnvironmentVariable("RUE_BLOCKS") == "1") HeroBody.Mask = 0; // same measure with the placeholder blocks
             yield return StartMatch(scene, new Gamepad[3]);
             var host = Object.FindFirstObjectByType<MatchHost>();
             var cam = Camera.main;
