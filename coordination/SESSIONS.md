@@ -4,8 +4,12 @@ Chaque gros sujet a sa conversation, avec un responsable à qui le client peut p
 
 | Sujet | Responsable | Périmètre de fichiers | Où |
 |---|---|---|---|
-| DA persos | conversation « DA » | `docs/art/` | dossier principal |
+| DA persos | conversation « DA » | `docs/art/persos/` | dossier principal |
 | DA map | conversation « DA map » | `docs/art/map/` | dossier principal |
+| DA armes | conversation « DA armes » | `docs/art/armes/` | dossier principal |
+| DA magie | conversation « DA magie » | `docs/art/magie/` | dossier principal |
+| Identité (nom, logo) | conversation « identité » | `docs/art/identite/` | dossier principal |
+| Sons (SFX, pas de musique) | conversation « sons » | `docs/audio/da/` | dossier principal |
 | UI en jeu | conversation « UI » | `game/` (code UI et ce qu'il faut pour l'anneau et la barre), `docs/ux/` | worktree à part |
 | Rendu look C en jeu | pas encore lancée | `game/` (rendu, matériaux, scènes) | worktree à part |
 
