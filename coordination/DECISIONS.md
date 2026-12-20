@@ -62,3 +62,4 @@
 | 2026-12-20 | Superviseur (provisoire, annoncé au client) | Persos d'environ 2 m pour des blocs de 1 m, au lieu de 1,2 m dans le GDD §2.3 ; collisions et murs à ajuster avec | Les dessins validés font environ 2 m |
 | 2026-12-20 | Client | **Le jeu s'appelle Respell** (remplace le titre de travail Canap'Rena). Logo pas encore choisi, vérification juridique à faire avant toute annonce ; renommage dans le projet pas encore fait | Conversation identité |
 | 2026-12-20 | Client | Rue des lanternes essayée : taille et maisons parfaites, caméra « pas mal ». **Les objets posés (caisses, cloches…) doivent être clean, contours nets, sans le rendu fondu des voxels** ; le style est au choix de l'agent DA. Tirs du haut vers le bas : en suspens tant que peu de sorts fonctionnent | Test du client dans Unity |
+| 2026-12-20 | Client | Rue des lanternes : nouveaux objets posés (caisses, cloches, lampadaires, lanternes) fusionnés dans main, à juger dans Unity | « Oui, fusionne » |
