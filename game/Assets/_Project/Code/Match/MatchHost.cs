@@ -95,7 +95,12 @@ namespace CanapRena.Match
             }
             _map = ArenaMap.Parse(mapJson.text);
             _terrain = ArenaTerrain.Build(_map);
-            if (arenaRoot == null) arenaRoot = ArenaBuilder.Build(_map, Vector3.zero).Root;
+            if (_map.View == "lanterns")
+            {
+                if (arenaRoot == null) arenaRoot = new GameObject("Arena_" + _map.Id).transform;
+                StreetView.Create(_map, _terrain, arenaRoot); // draws the map and its own sudden death, no unit blocks
+            }
+            else if (arenaRoot == null) arenaRoot = ArenaBuilder.Build(_map, Vector3.zero).Root;
             _blocks = ArenaBuilder.CollectBlocks(arenaRoot);
             _temporaryBlocks = TemporaryBlockPool.Create(arenaRoot);
             if (_map.CameraFov > 0f) GroupCamera.Create(arenaRoot, _map); // frames the living players; maps without it keep the scene camera
