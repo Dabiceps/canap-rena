@@ -17,10 +17,10 @@ if(m==='clip'){U.px.value=1.5;const i=PL[el],mid=x==='sword'?.55:2.15;who(i,fw(A
 else{U.px.value=1.4;if(+q.get('o'))shade(0,0,30,30,0);else shade(3.6,3.6,18,10.2,Math.PI/4);who(0,V(-4.6,0,-1.9),1.15,'proj','fire');who(1,V(3.6,0,-4.6),-.75,'expl','ice');who(2,V(4.6,0,1.4),-1.9,'sword','shock');who(3,V(-3.4,0,4.6),1.75,'trail','fire');look(V(.1,0,.1),50,23.5)}
 for(const a of acts)if(a.F)a.F.cam=cam.position.clone().sub(a.pos).applyAxisAngle(V(0,1,0),-a.ry).normalize();
 const rt=new T.WebGLRenderTarget(W*K,H*K,{type:T.HalfFloatType,samples:4}),comp=new EffectComposer(R,rt);comp.setPixelRatio(K);comp.setSize(W,H);comp.addPass(new RenderPass(S,cam));comp.addPass(new UnrealBloomPass(new T.Vector2(W*K,H*K),.34,.5,1.15));comp.addPass(new OutputPass());
-function draw(t){G.tq.value=Math.floor(t*24+.01)/12;for(const a of acts){const{h,F}=a;let s=1,z=0,y=1;if(F){const L=F.L;F.g.remove(L);F.begin(t);const r=sorts[a.ex](F,t,a.el);F.flush();L.position.copy(F.light.p);L.intensity=F.light.i*({fire:.42,ice:.34,shock:.42,air:.22}[a.el])*(.92+.16*Math.sin(F.k*2.3));F.g.add(L);if(r){s=r.s;z=r.z}y=1-(t<.18?Math.sin(t/.18*Math.PI)*.1:0);
+let camera0=null;function draw(t){G.tq.value=Math.floor(t*24+.01)/12;for(const a of acts){const{h,F}=a;let s=1,z=0,y=1;if(F){const L=F.L;F.g.remove(L);F.begin(t);const r=sorts[a.ex](F,t,a.el);F.flush();L.position.copy(F.light.p);L.intensity=F.light.i*({fire:.42,ice:.34,shock:.42,air:.22}[a.el])*(.92+.16*Math.sin(F.k*2.3));F.g.add(L);if(r){s=r.s;z=r.z}y=1-(t<.18?Math.sin(t/.18*Math.PI)*.1:0);
    if(a.ex==='sword')h.g.rotation.y=a.ry+(t<.22?-1.1*t/.22:t<.42?-1.1+2.2*(t-.22)/.2:1.1*Math.max(0,1-(t-.42)/.4));h.g.position.copy(a.pos).add(fw(a.ry,z));a.r.position.copy(h.g.position).y=.008}
   else{const k=x==='proj'&&t>.46&&t<.8?Math.sin((t-.46)/.34*Math.PI):0;h.g.position.copy(a.pos).add(fw(A,k*.4))}
   h.g.visible=s>.03;h.g.scale.set(1+(1-y)*.6,y,1+(1-y)*.6)}
- comp.render()}
+ const i0=m==='clip'?{expl:.26,proj:.46,dash:.42}[x]:0,sh=i0?Math.max(0,1-(t-i0)/.14)*(t>=i0):0,j=Math.floor(t*48+.01);camera0||(camera0=cam.position.clone());cam.position.copy(camera0).add(V(Math.sin(j*2.6),Math.cos(j*3.9),Math.sin(j*1.7)).multiplyScalar(.10*sh*sh));comp.render()}
 window.shot=(t,gray)=>{draw(t);const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.imageSmoothingQuality='high';if(gray)g.filter='grayscale(1)';g.drawImage(R.domElement,0,0,W,H);return c.toDataURL('image/jpeg',.95)};
 draw(+q.get('t')||.36);window.done=1;

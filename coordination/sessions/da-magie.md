@@ -9,10 +9,17 @@ Responsable : conversation « DA : la magie ». Dernière mise à jour : 2026-12
 
 ## Retour du client sur la v2, 2026-12-20
 - **Direction validée** : couleurs et effets « vraiment plus proches » de ce qu'il imaginait, la DA se rapproche de ce qu'il aime.
-- **À refaire** : surtout la partie impact. Les VFX finaux se feront avec de meilleurs outils (Blender ou autre), voir « Outils VFX » plus bas.
+- **À refaire** : surtout la partie impact (refaite le 2026-12-20, voir plus bas, pas encore vue par le client). Les VFX finaux se feront avec de meilleurs outils (Blender ou autre), voir « Outils VFX » plus bas.
 - Tri sort par sort pas encore fait sur la page.
 
-## État : v2, direction validée, impacts à reprendre
+## État : v2, direction validée, impacts refaits, en attente du retour du client
+
+### Impacts refaits (2026-12-20)
+Même ordre pour les 4 matières : étoile de flash (environ 0,1 s) avec mini arrêt sur image et petite secousse de caméra -> onde de choc au sol -> formes pointues jetées dehors -> débris -> dissipation rongée.
+- Feu : langues qui se redressent, fumée plus petite et plus courte (elle cachait le jeu). Glace : couronne de 24 pointes qui dépasse puis se cale, puis casse. Foudre : arcs qui sautent du centre et retombent. Magie pure : lames de vent en spirale.
+- L'onde de choc s'arrête à 1,1 fois le rayon. Les pointes de glace et les rayons du flash en sortent : **en jeu, le bord de l'onde doit dire la vraie zone de dégâts**.
+- Prototype three.js, utilisable comme modèle pour Blender et Unity (formes, tons, timing). Rien n'est fait dans Unity.
+- À garder en tête : 4 flashs en même temps, prévoir une option pour les réduire (confort, photosensibilité).
 Page : https://claude.ai/artifact/4SPpPKsjz4QpmycoJQ6bH1 (privée, collection `choix`, ids `v2-<élément>` et `<élément>-<sort>`).
 Rendus : `docs/art/magie/planches2/`, sources `docs/art/magie/src2/` (`bash src2/tout.sh` refait tout). Page v1 archivée : `docs/art/magie/v1.html`.
 
@@ -114,7 +121,9 @@ Faits à l'œil : 4 sorts en même temps, moitié soleil moitié ombre, tout à 
 Pas fait : daltonisme, mesure exacte des 60 %, sols des maps B et C, sorts de génération 2, budget perf. Seuls feu, glace et foudre sont montrés ; les autres effets n'ont qu'une couleur.
 
 ## Décisions du client
-Aucune pour l'instant.
+- 2026-12-20 : v1 refusée. La magie ne prend pas la couleur du joueur ; chaque élément a sa couleur et sa texture, les mêmes pour tous. Anime fantasy peint, ressenti Spellbreak sans rien recopier.
+- 2026-12-20 : direction v2 validée (couleurs et effets), impacts à reprendre. VFX finaux avec Blender ou un meilleur outil.
+- Pas encore décidé : le tri sort par sort, les impacts refaits, la chaîne d'outils.
 
 ## Reste
 1. Retour du client : une direction, une palette, les exemples gardés.
