@@ -3,7 +3,7 @@
 Responsable : conversation « DA ». Dernière mise à jour : 2026-12-20.
 
 ## État
-**V5 livrée : 8 DA de tenues sur la base `N`, en attente du choix du client.** Le détail des 8 est dans `docs/art/persos/V5.md`.
+**V5 livrée : les 8 DA sont gardées par le client, comme skins au choix dans le lobby. Le corps est à refaire (trop « amas de sphères »).** Le détail des 8 est dans `docs/art/persos/V5.md`.
 
 | DA | Couleur du joueur en vue de jeu (cible environ 30 %) |
 |---|---|
@@ -102,6 +102,11 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 2026-12-20, pendant la V5 :
 - Les premières idées (plantes, membres en verre, masques) vont trop loin. **Pas d'histoire ni de background** : une DA, c'est l'identité visuelle du perso (couleurs, textures, carrure, tenue réfléchie). Il veut aussi du plus classique.
 
+2026-12-20, après la V5 :
+- **Les 8 DA plaisent toutes : ce sont des skins**, chaque joueur met celui qu'il veut dans le lobby.
+- **Le modeling est à refaire** : le corps et la tête se lisent comme un amas de sphères. Il veut un modèle plus lisse et continu. Références de qualité citées : Hades, Wakfu, Dofus (aucune forme reprise).
+- Il demande si Blender donnerait un rendu plus lisse. Réponse : oui. Feu vert pour utiliser Blender demandé, pas encore donné.
+
 ## Lien avec les autres DA (lues le 2026-12-20, aucune n'est encore choisie par le client)
 - Magie : leur règle est « contour sombre, jamais de halo ». Les planches v4 ont encore un halo sur la lame, la gemme et le sort : à enlever si cette règle est validée.
 - Magie : la foudre violette (`#A24DFF` en palette A, `#6A35F0` en C) est proche de la peau violette de `M` : à vérifier ensemble si `M` est choisie.
@@ -115,7 +120,7 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - Couleurs des joueurs : celles de la bible, toujours provisoires. Elles ne sont pas liées à un perso.
 
 ## Reste
-1. V5 : attendre le choix du client sur la page, puis pousser la DA retenue (ou un mélange d'éléments gardés).
+1. Avec le feu vert du client : un seul corps nu et sa tête dans Blender, à valider avant d'habiller. Ensuite un premier skin, puis les 7 autres sur le même corps.
 2. Poser dessus les idées en réserve (cornes, doublure), puis vues de dos, poses de frappe, dash et sort, test daltonien.
    Passage dans Blender pour le vrai modèle : seulement quand le client a validé la DA (règle 9 de `SESSIONS.md`).
 3. En tirer les principes pour la DA d'UI v3 et mettre à jour la bible §2 (gabarit commun au lieu de 4).
