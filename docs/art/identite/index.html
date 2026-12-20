@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Identité du jeu</title>
-<meta name="claude:search" content="Choix du nom d'un party game de bagarre à quatre, avec armes et magie. Trois noms : Respell, One More Spell et Wand More Time, chacun avec écran titre, logo, icône et un moment en jeu. On garde ou on enlève, avec une note. Fond sombre.">
+<meta name="claude:search" content="Choix du logo de Respell, un party game de bagarre à quatre avec armes et magie. Trois logos, la lame, l'écho et la coupe, chacun avec écran titre, quatre fonds et icône. On garde ou on enlève, avec une note. Fond sombre.">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#14131f;--ink:#f4efe6;--mut:#bdb6c9;--line:#3a364c;--ok:#2c8a54;--no:#b0392f}
@@ -22,34 +22,30 @@ button:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offse
 .no{opacity:.42}
 .fonds{display:grid;grid-template-columns:1fr 1fr;margin:0 0 12px}.fonds div{height:150px;display:flex;padding:16px}.fonds img{width:100%;height:100%;object-fit:contain}
 .ic{display:flex;gap:16px;align-items:flex-end;margin:0 0 14px}.ic img{border-radius:18%}
-.alerte{color:#ffb27a;font-weight:600}.tir{display:flex;flex-direction:column;align-items:center;gap:16px;background:#1b1528;padding:24px 20px}.tir img{width:min(100%,640px);aspect-ratio:3/1;object-fit:contain}
 textarea{display:block;width:100%;margin-top:24px;font:16px/1.4 Archivo,Arial,sans-serif;min-height:52px;padding:10px;border:1px solid var(--mut);border-radius:4px;background:#1d1b2b;color:var(--ink);resize:vertical}
 dialog{border:0;padding:0;background:#000;max-width:98vw}dialog img{display:block;max-width:98vw;max-height:94vh;cursor:zoom-out}dialog::backdrop{background:#000c}
 @media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.fonds div{height:110px}}
 </style></head><body>
-<header class="w"><h1>Trois noms pour le jeu</h1>
-<p>Respell et One More Spell que tu as choisis, plus un troisième de la même famille.</p>
-<p class="mut">Les maps et les persos viennent des autres DA en cours, rien n'est validé là-dessus. Clique une image pour l'agrandir.</p></header>
+<header class="w"><h1>Le logo de Respell</h1>
+<p>Le nom est choisi. Voilà trois logos, avec des lettres toutes à la même hauteur.</p>
+<p class="mut">La couleur peut changer sur chacun. Les maps viennent de la DA des maps, elles servent juste de décor. Clique une image pour l'agrandir.</p></header>
 <div id="etat"><div class="w" id="s" role="status"></div></div>
 <main id="m"></main>
-<div class="w" style="padding-top:28px;padding-bottom:64px"><p class="mut">J'ai cherché chaque nom dans le magasin Steam, sur itch.io et sur le web le 20 décembre 2026. Ce n'est pas une vérification juridique : je n'ai regardé ni les marques déposées, ni les consoles, ni le mobile, ni les noms de domaine.</p><p class="mut">Polices : Anybody, Big Shoulders Display et Dela Gothic One, sous licence libre OFL.</p></div>
+<div class="w" style="padding-top:28px;padding-bottom:64px"><p class="mut">J'ai cherché le nom Respell dans le magasin Steam, sur itch.io et sur le web le 20 décembre 2026. Ce n'est pas une vérification juridique : je n'ai regardé ni les marques déposées, ni les consoles, ni le mobile, ni les noms de domaine.</p><p class="mut">Polices de départ : Reggae One, Racing Sans One et Dela Gothic One, sous licence libre OFL.</p></div>
 <dialog id="d"><img id="b" alt=""></dialog>
 <script>{
 const D=[
-{i:"rs",f:"respell",t:"Respell",p:"Mon préféré. Relancer un sort, recommencer une partie : le nom dit les deux en un seul mot.",l:"Le logo est retiré au sort à chaque lancement du jeu : même mot, autres lettres, et une lettre prend un élément. Comme une partie, jamais deux fois pareil.",m:"Le début de round suit la même règle.",v:"Aucun jeu trouvé à ce nom."},
-{i:"om",f:"one-more-spell",t:"One More Spell",p:"Le « allez, une dernière » de toutes les soirées. Bonne idée, mais le nom est quasiment pris.",l:"Le dernier L est une main qui lance un sort. C'est aussi le L de loser.",m:"Du coup, celui qui perd prend le L.",v:"Gros risque : « Just One More Spell », un roguelite où on fabrique des sorts, est annoncé sur Steam. Je déconseille de prendre ce nom."},
-{i:"wm",f:"wand-more-time",t:"Wand More Time",p:"Le petit nouveau. « One more time », avec une baguette (« wand »). Le plus drôle des trois, mais la blague demande un peu d'anglais.",l:"Le dernier trait du W est une baguette, et sa traînée fait un tour complet.",m:"La question de fin de partie est déjà le nom du jeu.",v:"Aucun jeu trouvé à ce nom."}];
+{i:"l1",f:"respell-lame",t:"La lame",p:"Mon préféré. Des lettres taillées comme des lames, et la jambe du R qui part en coup d'épée enflammé sous tout le mot. Les armes et la magie d'un seul trait."},
+{i:"l2",f:"respell-echo",t:"L'écho",p:"Le mot file et laisse trois images derrière lui, comme un dash. C'est celui qui dit le mieux qu'on recommence."},
+{i:"l3",f:"respell-coupe",t:"La coupe",p:"Un seul coup en travers du mot, et le bas prend le sort. Le plus sobre, et le plus lisible en tout petit."}];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=i=>document.getElementById(i),act=(id,n)=>`<div class="act" data-id="${id}"><button class="y" data-v="y" aria-label="Garder ${esc(n)}">Garder</button><button class="n" data-v="n" aria-label="Enlever ${esc(n)}">Enlever</button></div>`;
 const G=(f,v,bg)=>`<div style="background:${bg}"><img src="logos/${f}-${v}.svg" alt="Logo ${f}, ${v}"></div>`;
-let st={},db=null;try{st=JSON.parse(localStorage.getItem("identite5")||"{}")}catch(e){}
-$("m").innerHTML=D.map(d=>`<section data-box="${d.i}"><div class="w"><div class="top"><h2>${esc(d.t)}</h2>${act(d.i,d.t)}</div><p>${esc(d.p)}</p><p class="${d.i==="om"?"alerte":"mut"}">${esc(d.v)}</p>
-<img class="ecran" src="planches/${d.f}-titre.jpg" alt="Écran titre ${esc(d.t)}">
-${d.i==="rs"?`<div class="tir"><img id="tir" src="logos/respell-couleur-sombre.svg" alt="Logo Respell, tirage 1 sur 6"><button id="rel">Relancer le logo</button></div>`:""}
-<p style="margin-top:20px">${esc(d.l)}</p>
-<div class="two"><div><img class="ecran" src="planches/${d.f}-moment.jpg" alt="${esc(d.t)}, un moment en jeu"><p style="margin-top:10px">${esc(d.m)}</p></div><div><div class="fonds">${G(d.f,"couleur-sombre","#1b1528")+G(d.f,"couleur-clair","#fff")+G(d.f,"blanc","#000")+G(d.f,"noir","#fff")}</div><div class="ic">${[96,64,32,16].map(t=>`<img src="png/${d.f}-icone.png" width="${t}" height="${t}" alt="Icône à ${t} pixels">`).join("")}</div></div></div>
+let st={},db=null;try{st=JSON.parse(localStorage.getItem("identite6")||"{}")}catch(e){}
+$("m").innerHTML=D.map(d=>`<section data-box="${d.i}"><div class="w"><div class="top"><h2>${esc(d.t)}</h2>${act(d.i,d.t)}</div><p style="margin-bottom:16px">${esc(d.p)}</p>
+<img class="ecran" src="planches/${d.f}-titre.jpg" alt="Écran titre Respell, ${esc(d.t)}">
+<div class="two"><div class="fonds">${G(d.f,"couleur-sombre","#1b1528")+G(d.f,"couleur-clair","#fff")+G(d.f,"blanc","#000")+G(d.f,"noir","#fff")}</div><div class="ic">${[128,64,32,16].map(t=>`<img src="png/${d.f}-icone.png" width="${t}" height="${t}" alt="Icône à ${t} pixels">`).join("")}</div></div>
 <textarea data-n="${d.i}" id="note-${d.i}" aria-label="Ta note sur ${esc(d.t)}" placeholder="Ta note sur ${esc(d.t)}"></textarea></div></section>`).join("");
-let tn=1;$("rel").addEventListener("click",()=>{tn=tn%6+1;$("tir").src=`logos/respell${tn>1?"-tirage"+tn:""}-couleur-sombre.svg`;$("tir").alt=`Logo Respell, tirage ${tn} sur 6`});
 const A=[...D.map(d=>d.i)];
 function say(m){$("s").textContent=m}
 function show(){document.querySelectorAll(".act").forEach(a=>a.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",(st[a.dataset.id]||{}).c===b.dataset.v)));
@@ -57,14 +53,14 @@ function show(){document.querySelectorAll(".act").forEach(a=>a.querySelectorAll(
  document.querySelectorAll("textarea").forEach(t=>{if(t!==document.activeElement)t.value=(st[t.dataset.n]||{}).note||""});
  const n=v=>A.filter(i=>(st[i]||{}).c===v).length;say(`${n("y")} gardés, ${n("n")} enlevés, ${A.length-n("y")-n("n")} à trier`)}
 const file={};
-function save(id){try{localStorage.setItem("identite5",JSON.stringify(st))}catch(e){}show();
+function save(id){try{localStorage.setItem("identite6",JSON.stringify(st))}catch(e){}show();
  if(!db){say("Enregistré sur cet appareil seulement. Dis-moi aussi ton choix dans la conversation.");return}
  file[id]=(file[id]||Promise.resolve()).then(()=>{const s=st[id];return db.doc("choix/"+id).set({ref:id,choix:s.c||"",note:s.note||"",at:Date.now()})}).catch(()=>say("Pas enregistré en ligne. Dis-le-moi dans la conversation."))}
 const touche=new Set();
 document.addEventListener("click",e=>{const b=e.target.closest(".act button");if(b){const id=b.parentNode.dataset.id,s=st[id]||(st[id]={});s.c=s.c===b.dataset.v?"":b.dataset.v;touche.add(id);save(id);return}
  if(e.target.matches(".ecran")){$("b").src=e.target.src;$("b").alt=e.target.alt;$("d").showModal()}});
 $("d").addEventListener("click",()=>$("d").close());
-document.addEventListener("input",e=>{const id=e.target.dataset.n;if(id){touche.add(id);(st[id]||(st[id]={})).note=e.target.value;try{localStorage.setItem("identite5",JSON.stringify(st))}catch(x){}}});
+document.addEventListener("input",e=>{const id=e.target.dataset.n;if(id){touche.add(id);(st[id]||(st[id]={})).note=e.target.value;try{localStorage.setItem("identite6",JSON.stringify(st))}catch(x){}}});
 document.addEventListener("change",e=>{const id=e.target.dataset.n;if(id)save(id)});
 show();
 (async()=>{try{db=window.claude&&await window.claude.use("db")}catch(e){}if(!db)return;try{const q=await db.collection("choix").get();for(const d of q.docs){const v=d.data();if(v&&v.ref&&!touche.has(v.ref))st[v.ref]={c:v.choix||"",note:v.note||""}}show();touche.forEach(save)}catch(e){}})();

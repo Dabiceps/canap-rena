@@ -2,6 +2,12 @@
 
 **Décision du client, 2026-12-20 : pas de backstory.** Party game casual, dans l'esprit de Gang Beasts ou Party Animals. Quatre combattants qui maîtrisent les armes et la magie se tapent pour savoir qui est le meilleur. Pas de système d'argent : « mage fauché » reste une blague, jamais une règle.
 
+## Le nom : Respell
+
+**Choisi par le client, 2026-12-20** (« c'est le meilleur des noms »). Le logo du tour 5, aux lettres de tailles différentes, est refusé : « pas esthétique », « trop bizarre ». Pas de vérification juridique faite.
+
+Tour 6, trois logos à lettres régulières, en attente du choix : `l1` la lame (préféré DA), `l2` l'écho, `l3` la coupe.
+
 ## Tour 5 : trois noms avec leur DA
 
 Retour du client, 2026-12-20 : il aime bien **Respell** et **One More Spell**, et demande leur DA plus un troisième nom du même style. Pas encore de choix final.

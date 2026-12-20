@@ -1,4 +1,4 @@
-# uv run --no-project --with fonttools --with skia-pathops python logos.py   -> ../logos/*.svg
+# uv run --no-project --with fonttools --with skia-pathops --with shapely python logos.py   -> ../logos/*.svg
 # Lettres tirées de polices libres (OFL), puis étirées, coupées et déplacées. Tout est en tracés : aucune police à installer.
 import math,os
 from fontTools.ttLib import TTFont
@@ -64,7 +64,7 @@ def d(p,k=100):
         o.append({'moveTo':'M','lineTo':'L','qCurveTo':'Q','curveTo':'C','closePath':'Z','endPath':''}[v]+s)
     return ''.join(o)
 # a : violet du sommeil ; b : bleu de pierre ; c : le morceau saisi
-VERS={'couleur-sombre':('#F4EFE6',J,dict(a='#9A90DC',b='#A9BBDD',c='#FF7566',feu='#FF8A1F',glace='#86E6FF',foudre='#B45CFF')),'couleur-clair':('#1B1528',J,dict(a='#6C61B4',b='#34426F',c='#D8403A',feu='#D95F00',glace='#1583B5',foudre='#7A2BD6')),'noir':('#000000',['#000000']*4,{}),'blanc':('#FFFFFF',['#FFFFFF']*4,{})}
+VERS={'couleur-sombre':('#F4EFE6',J,dict(a='#9A90DC',b='#A9BBDD',c='#FF7566',feu='#FF8A1F',v1='#B45CFF',v2='#7B3FC4',v3='#4B2A86',glace='#86E6FF',foudre='#B45CFF')),'couleur-clair':('#1B1528',J,dict(a='#6C61B4',b='#34426F',c='#D8403A',feu='#D95F00',v1='#7A2BD6',v2='#A673E6',v3='#D0B5F4',glace='#1583B5',foudre='#7A2BD6')),'noir':('#000000',['#000000']*4,{}),'blanc':('#FFFFFF',['#FFFFFF']*4,{})}
 def sort(nom,parts,marge=.12,carre=False):  # parts : [(tracé, rôle)] ; rôle = 'e' encre ou 0..3 joueur
     bs=[box(p) for p,_ in parts];x0,y0,x1,y1=min(b[0] for b in bs),min(b[1] for b in bs),max(b[2] for b in bs),max(b[3] for b in bs)
     if carre:
@@ -254,6 +254,60 @@ def wm():
     T=lambda t,r,w:boucle(t[0]+.03-r*math.cos(math.radians(186)),t[1]-.05-r*math.sin(math.radians(186)),r,w)
     sort('wand-more-time',[(W,'e')]+[(p,'e') for p in A+M]+[(b,'e'),(B,'e'),(T(t,.40,.22),'foudre')],.1)
     W,b,B,t=wbag(0,1,1.5);sort('wand-more-time-icone',[(W,'e'),(b,'e'),(B,'e'),(T(t,.42,.26),'foudre')],.12,True)
+# ---------- TOUR 6 : Respell choisi, trois logos à lettres régulières
+def S(p):  # vers shapely, plus solide sur les courbes ; trous par parité
+    from shapely.geometry import Polygon
+    r=Polygon()
+    for c in pts(p):
+        if len(c)>3:r=r.symmetric_difference(Polygon(c).buffer(0))
+    return r
+def Z(g):
+    from shapely.geometry.polygon import orient
+    L=[x for x in(g.geoms if hasattr(g,'geoms') else[g]) if x.geom_type=='Polygon' and x.area>2e-4]
+    return poly([list(c.coords)[:-1] for q in L for q in[orient(q)] for c in(q.exterior,*q.interiors)])
+def gras(p,w,rond=0):return Z(S(p).buffer(w,join_style=1 if rond else 2,mitre_limit=3).simplify(.0008))
+Sun=lambda m:Z(__import__('shapely').union_all([S(p) for p in m]));Sdiff=lambda a,b:Z(S(a).difference(S(b)));Sinter=lambda a,b:Z(S(a).intersection(S(b)))
+def ligne(f,t,esp,g=0,pente=0,sx=1):  # lettres posées bord à bord, même espace partout
+    x=0;o=[]
+    for ch in t:
+        p=mot(f,ch)[0][0]
+        if g:p=gras(p,g)
+        b=box(p);w=b[2]-b[0];o.append(maps(p,lambda q:((q[0]-b[0])*sx+x-q[1]*pente,q[1])));x+=w*sx+esp
+    return o,x-esp
+def ruban(C,ep):  # trait de pinceau le long d'une courbe ; ep(t) = épaisseur
+    P=lisse(C,14);n=len(P)-1;A=[];B=[]
+    for i,(x,y) in enumerate(P):
+        a=P[max(0,i-1)];b=P[min(n,i+1)];l=math.dist(a,b) or 1;nx,ny=-(b[1]-a[1])/l,(b[0]-a[0])/l;e=ep(i/n)/2;A.append((x+nx*e,y+ny*e));B.append((x-nx*e,y-ny*e))
+    return Z(S(poly([A+B[::-1]])).buffer(0))
+def lame():  # la jambe du R file sous tout le mot, comme un coup d'épée
+    f=font('reggae');m,w=ligne(f,'RESPELL',.075,.034);b=box(m[0]);x=b[2]
+    m[6]=maps(m[6],dep(-.07,0));w-=.07
+    def trait(x,bout,h,e):  # une seule courbe, donc aucun creux : la largeur de la jambe, puis une pointe très longue
+        P=[(x-.335,-.262),(x+.02,h*1.28),(x+(bout-x)*.34,h*1.42),(bout,h-.24)];A=[];B=[];n=90
+        for i in range(n+1):
+            t=i/n;u=1-t;q=[u**3*P[0][j]+3*u*u*t*P[1][j]+3*u*t*t*P[2][j]+t**3*P[3][j] for j in(0,1)];v=[3*u*u*(P[1][j]-P[0][j])+6*u*t*(P[2][j]-P[1][j])+3*t*t*(P[3][j]-P[2][j]) for j in(0,1)];l=math.hypot(*v);k=e*(1-t**1.5)/2+.001
+            A.append((q[0]-v[1]/l*k,q[1]+v[0]/l*k));B.append((q[0]+v[1]/l*k,q[1]-v[0]/l*k))
+        return Z(S(poly([A+B[::-1]])))
+    R=lambda p,c,h:Sdiff(Sdiff(p,h),poly([[(box(p)[0]+.36,-.19),(9,-.19),(9,1),(box(p)[0]+.36,1)]]))
+    c=trait(x,w+.62,.30,.20);h=gras(c,.04)
+    sort('respell-lame',[(R(p,c,h) if i<1 else Sdiff(p,h),'e') for i,p in enumerate(m)]+[(c,'feu')],.16)
+    q=gras(mot(f,'R')[0][0],.05);x=box(q)[2];c=trait(x,x+.85,.26,.24);sort('respell-lame-icone',[(R(q,c,gras(c,.05)),'e'),(c,'feu')],.1,True)
+def echo():  # le mot file et laisse trois images derrière lui
+    f=font('racing')
+    def pile(m,dx,g):
+        u=Sun(m);L=[];oc=gras(u,g);d=0
+        for i,c in enumerate(('v1','v2','v3')):
+            d+=dx*(1-.18*i);p=maps(u,dep(-d,0));L.append((Sdiff(p,oc),c));oc=Sun([oc,gras(p,g)])
+        return L+[(u,'e')]
+    m,w=ligne(f,'RESPELL',.06,.02,.08);sort('respell-echo',pile(m,.115,.018),.14)
+    sort('respell-echo-icone',pile(ligne(f,'R',0,.04,.08)[0],.17,.026),.1,True)
+def coupe():  # une seule coupe en travers du mot, le bas prend le sort
+    f=font('dela')
+    def deux(u,x0,y0,x1,y1,dx):
+        n=math.dist((x0,y0),(x1,y1));t=((x1-x0)/n,(y1-y0)/n);haut=poly([[(x0-9*t[0],y0-9*t[1]),(x1+9*t[0],y1+9*t[1]),(x1+9*t[0],-9),(x0-9*t[0],-9)]])
+        A=Sinter(u,haut);B=Sdiff(u,haut);o=.022;return[(maps(A,dep(dx*t[0]+o*t[1],dx*t[1]-o*t[0])),'e'),(maps(B,dep(-dx*t[0]-o*t[1],-dx*t[1]+o*t[0])),'glace')]
+    m,w=ligne(f,'RESPELL',.05,0,.14);sort('respell-coupe',deux(Sun(m),0,-.20,w,-.66,.045),.12)
+    r=ligne(f,'R',0,0,.14)[0][0];sort('respell-coupe-icone',deux(r,0,-.22,box(r)[2],-.60,.05),.1,True)
 import sys
-for f in((rs,om,wm) if '5' in sys.argv else (s1,s2,a1,a2,p1,p2,mf,sl,mb,cr,rs,om,wm)):f()
+for f in((lame,echo,coupe) if '6' in sys.argv else (rs,om,wm) if '5' in sys.argv else (s1,s2,a1,a2,p1,p2,mf,sl,mb,cr,rs,om,wm,lame,echo,coupe)):f()
 print(len(os.listdir(OUT)),'svg')

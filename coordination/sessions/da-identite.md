@@ -9,8 +9,12 @@ Responsable : conversation « DA : l'identité ». Dernière mise à jour : 2026
 - 2026-12-20 : **nom en anglais**. Mage Beef est le préféré du client jusqu'ici, pas encore validé. 6 autres noms anglais proposés dans `TEXTES.md` (tour 3), sans logo ; aucun trouvé sur Steam, itch.io ou le web.
 - 2026-12-20 : il aimerait que le nom évoque le roguelike, une idée de répétition. 6 noms proposés (`TEXTES.md`, tour 4), avis DA : Mage Beef Again. Pas encore choisi.
 - 2026-12-20 : il aime bien **Respell** et **One More Spell**, demande leur DA et un troisième nom du même style. Choix final pas encore fait.
+- 2026-12-20 : **nom choisi : Respell.** Logo aux lettres de tailles différentes refusé (« trop bizarre »).
 
 ## État
+**Tour 6 livré : trois logos Respell à lettres régulières, en attente du choix.** `l1` la lame (avis DA), `l2` l'écho, `l3` la coupe ; fichiers `respell-lame*`, `respell-echo*`, `respell-coupe*`, même page de choix. Refaire, dans `src/` : `uv run --no-project --with fonttools --with skia-pathops --with shapely python logos.py 6 && node png.mjs 6`, puis passer les écrans en jpg. Le titre de travail Canap'Rena n'a pas été remplacé dans le reste du dépôt. Enregistrement en ligne de la page pas testé.
+
+### Tour 5
 **Tour 5 livré : Respell (`rs`, avis DA), One More Spell (`om`, déconseillé : « Just One More Spell » arrive sur Steam), Wand More Time (`wm`). Même page de choix, en attente du client.** Fichiers `respell*`, `one-more-spell*`, `wand-more-time*`. Refaire : dans `src/`, `python logos.py 5` (avec la commande `uv` ci-dessous) puis `node png.mjs 5`, puis passer les écrans en jpg. Les écrans lisent `map/planches/v3/` et `persos/planches-v5/`. Contrôlé : page en local sur bureau et mobile, boutons compris ; enregistrement en ligne pas testé.
 
 ### Tour 2 (page dans git, `359c973`)

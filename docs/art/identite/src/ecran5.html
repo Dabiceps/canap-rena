@@ -1,11 +1,15 @@
 <!DOCTYPE html><meta charset=utf-8><style>
 @font-face{font-family:s;src:url(polices/anybody.ttf);font-weight:100 900;font-stretch:50% 150%}@font-face{font-family:a;src:url(polices/bigsh.ttf);font-weight:100 900}@font-face{font-family:p;src:url(polices/dela.ttf)}
 body{margin:0;width:1920px;height:1080px;overflow:hidden;position:relative;color:#f4efe6}body>*{position:absolute}.f{inset:0;background-repeat:no-repeat}p{margin:0;line-height:1.05;white-space:nowrap}
-</style><script>
+@font-face{font-family:g;src:url(polices/reggae.ttf)}@font-face{font-family:r;src:url(polices/racing.ttf)}</style><script>
 const q=new URLSearchParams(location.search),M='../../map/planches/v3/',P='../../persos/planches-v5/',L=n=>`../logos/${n}-couleur-sombre.svg`;
 const fond=(u,pos,c,g)=>`<div class=f style="background:url(${u}) ${pos} no-repeat ${c}"></div><div class=f style="background:${g}"></div>`;
 const R=(t,h)=>[...t].map((c,i)=>c==' '?'<span style="width:.3em;display:inline-block"></span>':`<span style="display:inline-block;transform-origin:0 84%;font-stretch:${[150,50,110,60,130,75,90][i%7]}%;${i==h?'color:#ff8a1f;':''}transform:scaleY(${i==h?1.45:[1.1,1,1.22,1.04,1.16,1,1.12][i%7]})">${c}</span>`).join('');
+const bas='<p style="left:0;right:0;text-align:center;bottom:74px;font:',A='">Appuie sur A pour te battre</p>';
 const E={
+'respell-lame-titre':fond(M+'main-avant.jpg','0 -190px/1920px','#3d3a78','linear-gradient(0deg,#3d3a78 34%,#3d3a78d0 50%,#3d3a7800 74%)')+`<img src=${L('respell-lame')} style="left:200px;width:1560px;bottom:150px">`+bas+'48px g'+A,
+'respell-echo-titre':fond(M+'rue-avant.jpg','0 -150px/1920px','#141230','linear-gradient(0deg,#141230 34%,#141230d9 48%,#14123000 72%)')+`<img src=${L('respell-echo')} style="left:170px;width:1580px;bottom:170px">`+bas+'48px r'+A,
+'respell-coupe-titre':fond(M+'carriere-avant.jpg','0 -100px/1920px','#23272f','linear-gradient(0deg,#23272f 34%,#23272fd9 48%,#23272f00 72%)')+`<img src=${L('respell-coupe')} style="left:170px;width:1580px;bottom:175px">`+bas+'42px p'+A,
 'respell-titre':fond(M+'rue-avant.jpg','0 -150px/1920px','#141230','linear-gradient(0deg,#141230 30%,#141230d9 46%,#14123000 72%)')+`<img src=${L('respell')} style="left:150px;width:1620px;bottom:150px"><p style="left:0;right:0;text-align:center;bottom:70px;font:700 44px s;font-stretch:100%">Appuie sur A pour te battre</p>`,
 'respell-moment':fond(M+'carriere-avant.jpg','0 0/1920px','#222','linear-gradient(0deg,#1b1528f2 34%,#1b152800 66%)')+`<p style="left:120px;bottom:170px;font:900 210px s;letter-spacing:.03em">${R('ROUND 4',6)}</p><p style="left:128px;bottom:84px;font:700 46px s">Même arène. Autres sorts.</p>`,
 'one-more-spell-titre':fond(M+'main-avant.jpg','330px -60px/2080px','#5d5c9f','linear-gradient(90deg,#3d3a78 22%,#3d3a78e0 42%,#3d3a7800 66%)')+`<img src=${L('one-more-spell')} style="left:80px;width:950px;top:210px"><p style="left:118px;bottom:110px;font:700 60px a">Appuie sur A pour te battre</p>`,
