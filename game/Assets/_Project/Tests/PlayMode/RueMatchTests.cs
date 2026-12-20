@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using CanapRena.Gameplay;
 using CanapRena.MapArt;
+using CanapRena.Level;
 using CanapRena.Match;
 using NUnit.Framework;
 #if UNITY_EDITOR
@@ -150,6 +151,15 @@ namespace CanapRena.Tests.PlayMode
             for (int i = 0; i < 3; i++)
                 world.Spawn(new CanapRena.Core.Augmentations.SpawnRequest { OwnerId = world.Players[0].Id, Kind = CanapRena.Core.Augmentations.OffensiveKind.Explosion, Position = new Vector3(12f + i * 1.5f, 1f, 12f - i * 1.5f), Radius = 1.6f });
             yield return Place("5-maison-cassee", new Vector3(8.5f, 1f, 6f), new Vector3(16.5f, 2f, 8f), new Vector3(17.5f, 2f, 6f), new Vector3(9.5f, 1f, 5f));
+            // the crate closest to the players bursts
+            var terrain = (CanapRena.Core.GridTerrain)host.Terrain;
+            var crate = new StreetMeshes(ArenaMap.Parse(File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Data/Maps/RUE.json")))).Props
+                .Where(p => p.Look == "crate").OrderBy(p => Vector2.Distance(new Vector2(p.X0, p.Z0), new Vector2(13f, 5f))).First();
+            world.Spawn(new CanapRena.Core.Augmentations.SpawnRequest { OwnerId = world.Players[0].Id, Kind = CanapRena.Core.Augmentations.OffensiveKind.Explosion, Position = new Vector3(crate.X0 + 0.5f, crate.Level, crate.Z0 + 0.5f), Radius = 0.6f });
+            yield return Until(() => terrain.KindAt(crate.X0, crate.Z0) != CanapRena.Core.TerrainCellKind.Block, 3f);
+            Assert.AreNotEqual(CanapRena.Core.TerrainCellKind.Block, terrain.KindAt(crate.X0, crate.Z0), "the crate breaks");
+            yield return new WaitForSeconds(0.2f);
+            yield return Shot("9-caisse-cassee");
             foreach (var p in world.Players) p.Respawn(homes[p.Id]);
             yield return new WaitForSeconds(0.5f);
         }

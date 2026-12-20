@@ -8,7 +8,7 @@ namespace CanapRena.MapArt
     /// </summary>
     public static class StreetPalette
     {
-        public const string ShaderName = "StreetPaint";
+        public const string ShaderName = "StreetPaint", ObjectShaderName = "StreetObject";
 
         // pattern of the faces: 0 plain, 1 bricks / tiles, 2 flagstones, 3 planks
         struct Row { public uint Side, Top; public int SidePattern, TopPattern; public float Edge, Amount, Glow; public uint EdgeColor; }
@@ -42,17 +42,14 @@ namespace CanapRena.MapArt
             Set(Paint.WoodFloor, 0x7F7390, 0x9A6C56, 1, 3, 0.3f, 0.3f);
             Set(Paint.Plaster, 0xD9C6B0, 0x8A5E4C, 0, 3, 0.25f, 0.35f);
             Set(Paint.PlasterDark, 0xB9A9B8, 0x8A5E4C, 0, 3, 0.25f, 0.35f);
-            Set(Paint.Crate, 0x8A5E4C, 0xA06A50, 3, 3, 0.45f, 0.3f);
             Set(Paint.Tread, 0xEBDCC0, 0xEBDCC0, 0, 0, 0f, 0.2f, 0.12f);
             Set(Paint.RoofBlue, 0x3E5A74, 0x3E5A74, 1, 1, 0.5f, 0.3f, 0f, 0x9FB0D8);
             Set(Paint.RoofPurple, 0x5A4A78, 0x5A4A78, 1, 1, 0.5f, 0.3f, 0f, 0x9FB0D8);
             Set(Paint.RoofGreen, 0x4A6470, 0x4A6470, 1, 1, 0.5f, 0.3f, 0f, 0x9FB0D8);
             Set(Paint.Window, 0xFFBE5A, 0xFFBE5A, 0, 0, 0f, 0f, 1.3f);
-            Set(Paint.Lantern, 0xFFB347, 0xFFB347, 0, 0, 0f, 0f, 1.6f);
             Set(Paint.Post, 0x5C4038, 0x5C4038, 0, 0, 0f, 0.2f);
             Set(Paint.City, 0x6A6088, 0x4A5680, 0, 1, 0f, 0.3f);
             Set(Paint.CityWindow, 0xE0A865, 0xE0A865, 0, 0, 0f, 0f, 0.9f);
-            Set(Paint.Bronze, 0x3F7F72, 0x3F7F72, 0, 0, 0.5f, 0.35f, 0f, 0xCFE9C8);
 
             var side = new Vector4[16];
             var top = new Vector4[16];
@@ -100,7 +97,7 @@ namespace CanapRena.MapArt
             return _noise;
         }
 
-        public static Material Create(string name)
-            => new Material(Resources.Load<Shader>(ShaderName)) { name = name, hideFlags = HideFlags.DontSave };
+        public static Material Create(string name, string shader = ShaderName)
+            => new Material(Resources.Load<Shader>(shader)) { name = name, hideFlags = HideFlags.DontSave };
     }
 }

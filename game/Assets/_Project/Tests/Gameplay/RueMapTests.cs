@@ -151,7 +151,7 @@ namespace CanapRena.Tests.Gameplay
             int crates = 0;
             foreach (var p in meshes.Props.Where(p => p.Roof < 0))
             {
-                var shape = meshes.Prop(p, t).Positions;
+                var shape = meshes.Objects(p, t).Positions;
                 Assert.IsNotEmpty(shape, p.Look);
                 foreach (var v in shape)
                     Assert.IsTrue(v.x > p.X0 - over && v.x < p.X1 + 1 + over && v.z > p.Z0 - over && v.z < p.Z1 + 1 + over && v.y > p.Level - over, $"{p.Look} {v}");
@@ -160,8 +160,8 @@ namespace CanapRena.Tests.Gameplay
                 Assert.AreEqual(p.Level + 1f, shape.Max(v => v.y), 0.1f, "a crate is drawn as high as it stops spells");
                 int cell = p.Cells[0], x = cell % map.Width, z = cell / map.Width;
                 Assert.IsTrue(t.DestroyBlock(x, z));
-                Assert.IsFalse(meshes.Prop(p, t).Positions.Any(v => v.x > x + 0.2f && v.x < x + 0.8f && v.z > z - over && v.z < z + 1 + over), "a broken crate is gone");
-                Assert.AreEqual(p.Cells.Count > 1, meshes.Prop(p, t).Positions.Count > 0, "its neighbour stays");
+                Assert.IsFalse(meshes.Objects(p, t).Positions.Any(v => v.x > x + 0.2f && v.x < x + 0.8f && v.z > z - over && v.z < z + 1 + over), "a broken crate is gone");
+                Assert.AreEqual(p.Cells.Count > 1, meshes.Objects(p, t).Positions.Count > 0, "its neighbour stays");
             }
             Assert.Greater(crates, 0);
         }

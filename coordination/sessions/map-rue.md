@@ -64,9 +64,25 @@ Captures relues : `docs/level/captures/rue/`.
 - À revoir dans la même passe : cloches (`Bell()`, anneau fait de sphères collées), lampadaires et lanternes.
 - Contrôles : tests EditMode et PlayMode, captures proche et large avant / après, regardées ; images par seconde non dégradées.
 
-### Objets clean : séparation faite, style en attente
-- Les objets (caisses, cloches, lampadaires, guirlandes) sont dans `Code/MapArt/StreetObjects.cs`, avec leur propre maillage. `SurfaceNets` ne sert plus qu'au sol et aux maisons.
-- Caisses : cubes nets de 1 m, provisoires. Cloches, lampadaires et guirlandes : formes inchangées pour l'instant.
-- Nouveau test : chaque objet est dessiné sur les cases qu'il bloque, et une caisse cassée disparaît sans emporter sa voisine.
-- Tests : EditMode 451/451, PlayMode 9/9.
-- Reste : le style de la DA map, les captures avant / après, la mesure d'images par seconde.
+### Objets clean : fait, 2026-12-20
+Style « fabriqué » de la DA map, porté de `docs/art/map/src/objets.js` dans Unity.
+- **Où** : `Code/MapArt/StreetObjects.cs` (les objets), `ObjectMesh.cs` (blocs à chanfrein, solides tournés, couleurs), `Resources/StreetObject.shader` (aplats, 3 tons, contour de 1,7 px en 1080). `SurfaceNets` ne sert plus qu'au sol et aux maisons.
+- **Refaits** : caisses, caisses longues, cloches, lampadaires, guirlandes, lanternes des portes.
+- **Caisse cassée** : elle éclate en lattes et coins de fer. Une caisse longue à moitié cassée devient une petite caisse.
+- **Pas touché** : murs, toits et fenêtres des maisons, forme du sol, taille de la map, emprise et collision des objets.
+- **Écarts avec la planche** : bandes des cloches moins bleues (`#A3B8B0`), notre lune les tirait vers le bleu du joueur ; objets levés de 3 cm, sinon le sol irrégulier mange le contour du bas.
+- **Sol** : l'ombre au pied des objets continue maintenant sous eux, sinon un carré clair dépassait sous les cloches.
+- **Tests** : EditMode 451/451, PlayMode 9/9. Nouveau test : chaque objet est dessiné sur les cases qu'il bloque, et une caisse cassée disparaît sans emporter sa voisine.
+- **Captures relues** : `docs/level/captures/rue/` (après) et `avant-objets/` (avant, proche et large).
+
+Images par seconde, même méthode que plus haut, deux passes avant et deux après, le même jour. Blender était ouvert au début des passes « avant » et fermé à la fin, absent des passes « après » : la comparaison n'est pas parfaite.
+
+| Rue | Avant, moyenne | Après, moyenne | Pire image avant | Pire image après |
+|---|---|---|---|---|
+| 4 joueurs au départ | 4,20 et 3,37 ms | 3,71 et 3,22 ms | 20,2 et 10,2 ms | 7,1 et 4,9 ms |
+| Une explosion toutes les 0,2 s | 5,31 et 3,69 ms | 4,37 et 3,80 ms | 24,3 et 15,4 ms | 18,1 et 16,2 ms |
+| Mort subite | 4,23 et 3,03 ms | 3,52 et 3,04 ms | 22,6 et 14,9 ms | 19,2 et 11,1 ms |
+
+Pas de perte mesurable. En moyenne on reste au-dessus de 220 i/s, mais quelques images isolées dépassent 16,7 ms pendant la casse et la mort subite, avant comme après.
+
+À juger par le client : de loin, les petits toits bleus des lanternes de porte cachent une bonne part de leur lumière, et les fenêtres des maisons restent jaunes alors que les lanternes sont crème.

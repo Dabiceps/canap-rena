@@ -163,15 +163,28 @@ namespace CanapRena.MapArt
             }
         }
 
-        /// <summary>The thing as it stands now in the terrain (walls lost, roof slices fallen).</summary>
-        public MeshBuffer Prop(StreetProp p, GridTerrain terrain)
+        /// <summary>The manufactured part of the thing as it stands now: the whole crate or bell, the lanterns of a house.</summary>
+        public ObjectMesh Objects(StreetProp p, GridTerrain terrain)
         {
-            var b = new MeshBuffer();
-            if (p.Roof < 0) // everything that is not a house has its own clean mesh, never the smoothed one
+            var b = new ObjectMesh();
+            if (p.Roof < 0)
             {
                 StreetObjects.Build(b, p, _map.Width, i => Stands(terrain, i % _map.Width, i / _map.Width));
                 return b;
             }
+            for (int x = p.X0 + 1; x < p.X1; x++) // on each side of the door
+            {
+                if (!IsDoor(p, x, p.Z0)) continue;
+                if (Stands(terrain, x - 1, p.Z0)) StreetObjects.WallLantern(b, new Vector3(x - 0.14f, p.Level + 1.15f, p.Z0));
+                if (Stands(terrain, x + 1, p.Z0)) StreetObjects.WallLantern(b, new Vector3(x + 1.14f, p.Level + 1.15f, p.Z0));
+            }
+            return b;
+        }
+
+        /// <summary>A house as it stands now in the terrain (walls lost, roof slices fallen).</summary>
+        public MeshBuffer House(StreetProp p, GridTerrain terrain)
+        {
+            var b = new MeshBuffer();
             int height = 1;
             foreach (int i in p.Cells) height = Mathf.Max(height, Mathf.CeilToInt(_map.GetCell(i % _map.Width, i / _map.Width).Height));
             // one cell of ground below: the wall grows out of the street, its foot is not drawn
@@ -235,19 +248,6 @@ namespace CanapRena.MapArt
                 if (Stands(terrain, x, p.Z0)) Window(b, new Vector3(x + 0.5f, y - 0.5f, p.Z0 - 0.07f), false);
             for (int z = p.Z0 + 1; z < p.Z1; z += 2)
                 if (Stands(terrain, p.X1, z)) Window(b, new Vector3(p.X1 + 1.07f, y - 0.5f, z + 0.5f), true);
-            // a small lantern on each side of the door
-            for (int x = p.X0 + 1; x < p.X1; x++)
-            {
-                if (!IsDoor(p, x, p.Z0)) continue;
-                if (Stands(terrain, x - 1, p.Z0)) DoorLantern(b, new Vector3(x - 0.18f, p.Level + 1.5f, p.Z0 - 0.26f));
-                if (Stands(terrain, x + 1, p.Z0)) DoorLantern(b, new Vector3(x + 1.18f, p.Level + 1.5f, p.Z0 - 0.26f));
-            }
-        }
-
-        static void DoorLantern(MeshBuffer b, Vector3 p)
-        {
-            b.Sphere(p, 0.15f, 1.25f, Paint.Lantern);
-            b.Box(p + new Vector3(-0.09f, 0.17f, -0.09f), p + new Vector3(0.09f, 0.23f, 0.09f), Paint.Post);
         }
 
         static void Window(MeshBuffer b, Vector3 c, bool side)
@@ -265,9 +265,9 @@ namespace CanapRena.MapArt
         }
 
         /// <summary>Lamp posts and garlands of a zone.</summary>
-        public MeshBuffer Lanterns(int zone)
+        public ObjectMesh Lanterns(int zone)
         {
-            var b = new MeshBuffer();
+            var b = new ObjectMesh();
             foreach (var p in _map.Props)
             {
                 if (p.Zone != zone) continue;
