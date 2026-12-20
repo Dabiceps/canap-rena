@@ -25,7 +25,7 @@ namespace CanapRena.Core
 
         /// <summary>
         /// True if the solid block of cell (cx, cz) (wall or cover, from its floor level to level + height)
-        /// overlaps the vertical span [yFrom, yTo]. Touching exactly (yFrom == block top) is not blocked.
+        /// or the standing roof over it overlaps the vertical span [yFrom, yTo]. Touching exactly (yFrom == block top) is not blocked.
         /// <paramref name="bounces"/> = projectiles bounce on it (low walls). Void, floor and ramp cells never block.
         /// </summary>
         bool IsBlocked(int cx, int cz, float yFrom, float yTo, out bool bounces);
@@ -33,10 +33,10 @@ namespace CanapRena.Core
         /// <summary>Same test for the cell containing the point (x, z) (projectiles, dash probes).</summary>
         bool IsBlockedAt(float x, float z, float yFrom, float yTo, out bool bounces);
 
-        /// <summary>Removes a destructible block (the cell becomes plain floor of its level). False if none to remove.</summary>
+        /// <summary>Removes a destructible block (the cell becomes plain floor of its level), or the roof over an open cell. False if none to remove.</summary>
         bool DestroyBlock(int cx, int cz);
 
-        /// <summary>Turns every cell of ring k (min(x, z, width-1-x, depth-1-z) == k) into void. Returns the cells changed.</summary>
+        /// <summary>Turns every cell of collapse zone k into void (v1 maps: ring min(x, z, width-1-x, depth-1-z) == k). Returns the cells changed.</summary>
         int CollapseRing(int k);
 
         /// <summary>

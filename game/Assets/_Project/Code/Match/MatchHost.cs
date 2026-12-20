@@ -105,6 +105,13 @@ namespace CanapRena.Match
                 Debug.Log($"[MatchHost] suddenDeathStart={LaunchOptions.SuddenDeathStart.ToString(System.Globalization.CultureInfo.InvariantCulture)}", this);
             }
 
+            if (!float.IsNaN(_map.CollapseInterval) || !float.IsNaN(_map.CollapseAnnounce))
+            {
+                roundTuning = Instantiate(roundTuning); // the map sets the pace of its own sudden death
+                if (!float.IsNaN(_map.CollapseInterval)) roundTuning.ringInterval = _map.CollapseInterval;
+                if (!float.IsNaN(_map.CollapseAnnounce)) roundTuning.ringAnnounceLead = _map.CollapseAnnounce;
+            }
+
             var host = GameplayWorldHost.Instance;
             host.World.Terrain = _terrain;
             _round = new RoundController(host.World, roundTuning, this);
