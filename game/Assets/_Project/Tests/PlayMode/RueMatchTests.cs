@@ -293,6 +293,157 @@ namespace CanapRena.Tests.PlayMode
             yield return Unload();
         }
 
+        /// <summary>
+        /// Dash, spell (standing, running, then right before a strike), fall into the void and death: each state is shown when the
+        /// simulation is in it, and the sword in the hand stays clear of the head. Same HERO_VIDEO as above.
+        /// </summary>
+        [UnityTest, Timeout(400000)]
+        public IEnumerator Hero_DashesCastsFallsAndDies_LikeTheSimulation()
+        {
+            var pads = new Gamepad[3];
+            yield return StartMatch(ScenePath, pads);
+            var world = GameplayWorldHost.Instance.World;
+            var sim = world.Players[1];
+            var start = new Vector3(9.2f, 1f, 7.4f);
+            world.Players[0].Teleport(new Vector3(10.5f, 1f, 10f)); world.Players[2].Teleport(new Vector3(12f, 1f, 10f)); world.Players[3].Teleport(new Vector3(13.5f, 1f, 10f));
+            sim.Teleport(start);
+            yield return new WaitForSeconds(2f);
+            var agent = Object.FindObjectsByType<PlayerAgent>(FindObjectsSortMode.None).First(a => a.Simulation == sim);
+            var motion = agent.GetComponentInChildren<HeroMotion>();
+            Transform Bone(string n) => motion.GetComponentsInChildren<Transform>().First(t => t.name == n);
+            var head = Bone("Head");
+            var hips = Bone("Hips");
+            var handL = Bone("Hand.L");
+            var chest = Bone("Chest");
+            var steel = Bone(HeroBody.WeaponBone).Find(HeroBody.SwordName).GetComponentsInChildren<MeshFilter>().First(f => !f.name.EndsWith("_Contour"));
+            var bladePts = steel.sharedMesh.vertices.Where(v => v.y > 0.15f).ToArray();
+            var clear = new Dictionary<string, float>();
+            void Clear(string state)
+            {
+                var c = head.position + Vector3.up * 0.1f;
+                float d = bladePts.Min(v => Vector3.Distance(steel.transform.TransformPoint(v), c));
+                clear[state] = clear.TryGetValue(state, out var was) ? Mathf.Min(was, d) : d;
+            }
+            string video = Environment.GetEnvironmentVariable("HERO_VIDEO");
+            int image = 0, frame = 0;
+            IEnumerator Frame()
+            {
+                yield return null;
+                if (string.IsNullOrEmpty(video) || frame++ % 2 != 0) yield break;
+                var cam = Camera.main;
+                var rt = RenderTexture.GetTemporary(1920, 1080, 24, RenderTextureFormat.ARGB32);
+                cam.targetTexture = rt; cam.Render(); cam.targetTexture = null;
+                RenderTexture.active = rt;
+                var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0);
+                RenderTexture.active = null;
+                File.WriteAllBytes(Path.Combine(video, $"b{image++:0000}.jpg"), tex.EncodeToJPG(92));
+                Object.Destroy(tex);
+                RenderTexture.ReleaseTemporary(rt);
+            }
+            IEnumerator Tap(UnityEngine.InputSystem.Controls.ButtonControl button) { Press(button); yield return Frame(); Release(button); }
+            if (!string.IsNullOrEmpty(video)) { Directory.CreateDirectory(video); CanvasesToCamera(Camera.main); }
+            Vector3 camRight = Camera.main.transform.right, camUp = Vector3.Cross(camRight, Vector3.up);
+            var along = new Vector2(Vector3.Dot(Vector3.right, camRight), Vector3.Dot(Vector3.right, camUp)).normalized;
+            Time.captureFramerate = 60;
+            try
+            {
+                for (int i = 0; i < 20; i++) yield return Frame();
+
+                // dash from the guard, along the street
+                Set(pads[0].leftStick, along);
+                yield return Frame();
+                yield return Tap(pads[0].buttonSouth);
+                int dashImages = 0, late = -1;
+                float lowHead = 9f, standHead = head.position.y - hips.position.y;
+                for (int i = 0; i < 40; i++)
+                {
+                    if (sim.Action == PlayerAction.Dash)
+                    {
+                        dashImages++;
+                        if (late < 0 && motion.DashWeight >= 1f) late = dashImages;
+                        lowHead = Mathf.Min(lowHead, head.position.y - agent.transform.position.y);
+                        Clear("dash");
+                    }
+                    else if (dashImages > 0 && motion.DashWeight <= 0f) break;
+                    yield return Frame();
+                }
+                Set(pads[0].leftStick, Vector2.zero);
+                Debug.Log($"[Hero] dash: {dashImages} images, fully shown after {late} image(s), head at least {lowHead:0.00} m above the feet");
+                Assert.That(dashImages, Is.InRange(8, 10), "0.15 s, like the simulation");
+                Assert.That(late, Is.InRange(1, 2), "shown at once");
+                Assert.Less(lowHead, 1.3f, "the body is low in the dash");
+                Assert.AreEqual(0f, motion.DashWeight, "gets up after the dash");
+
+                // spell standing, running, then a strike right after
+                for (int pass = 0; pass < 3; pass++)
+                {
+                    for (int i = 0; i < 50; i++) yield return Frame(); // spell cooldown 0.7 s
+                    if (pass > 0) { sim.Teleport(start); Set(pads[0].leftStick, along); for (int i = 0; i < 20; i++) yield return Frame(); }
+                    int before = sim.SpellsCast, shown = -1, cast = -1;
+                    float reach = 0f, both = 0f;
+                    Press(pads[0].rightShoulder);
+                    for (int i = 0; i < 30; i++)
+                    {
+                        yield return Frame();
+                        if (i == 0) Release(pads[0].rightShoulder);
+                        if (pass == 2 && i == 2) Press(pads[0].buttonWest);
+                        if (pass == 2 && i == 3) Release(pads[0].buttonWest);
+                        if (sim.SpellsCast == before) continue;
+                        if (cast < 0) cast = i;
+                        if (shown < 0 && motion.SpellWeight >= 0.95f) shown = i - cast;
+                        reach = Mathf.Max(reach, Vector3.Dot(handL.position - chest.position, agent.transform.forward));
+                        both = Mathf.Max(both, Mathf.Min(motion.SpellWeight, motion.StrikeWeight));
+                        Clear("spell");
+                    }
+                    Set(pads[0].leftStick, Vector2.zero);
+                    string what = pass == 0 ? "standing" : pass == 1 ? "running" : "then a strike";
+                    Debug.Log($"[Hero] spell {what}: cast on image {cast + 1} after the button, hand fully out {shown} image(s) after the cast, free hand {reach:0.00} m in front of the chest, spell and strike together {both:0.00}");
+                    Assert.AreEqual(before + 1, sim.SpellsCast, "the shot goes");
+                    Assert.That(cast, Is.InRange(0, 2), "the shot goes at once");
+                    Assert.That(shown, Is.InRange(0, 2), "the hand follows the shot at once");
+                    Assert.Greater(reach, 0.35f, "the free hand is thrown forward");
+                    Assert.AreEqual(0f, motion.SpellWeight, "back to the guard");
+                    if (pass == 1) Assert.AreEqual(1f, motion.RunWeight, "the legs keep running");
+                    if (pass == 2) Assert.Greater(both, 0.5f, "the hand is still out when the strike starts");
+                }
+                for (int i = 0; i < 30; i++) yield return Frame();
+
+                // death on the street: the body stays on the ground
+                world.DealDirectDamage(0, sim.Id, 10000f, CanapRena.Core.Augmentations.AugTag.None);
+                for (int i = 0; i < 90; i++) { yield return Frame(); Clear("death"); }
+                float lying = head.position.y - agent.transform.position.y;
+                Debug.Log($"[Hero] death: weight {motion.DeathWeight:0.00}, head {lying:0.00} m above the ground after 1.5 s");
+                Assert.AreEqual(PlayerLifeState.Dead, sim.State);
+                Assert.AreEqual(1f, motion.DeathWeight, "the death is shown");
+                Assert.AreEqual(0f, motion.FallWeight);
+                Assert.Less(lying, 0.5f, "lying on the ground");
+
+                // another player walks off the street: falls, then dies under the floor
+                var other = world.Players[2];
+                var otherAgent = Object.FindObjectsByType<PlayerAgent>(FindObjectsSortMode.None).First(a => a.Simulation == other);
+                var otherMotion = otherAgent.GetComponentInChildren<HeroMotion>();
+                var otherHead = otherMotion.GetComponentsInChildren<Transform>().First(t => t.name == "Head");
+                other.Teleport(new Vector3(-30f, 1f, 8f));
+                int fallImages = 0;
+                for (int i = 0; i < 120 && other.State != PlayerLifeState.Dead; i++)
+                {
+                    yield return Frame();
+                    if (other.State == PlayerLifeState.Falling) fallImages++;
+                }
+                for (int i = 0; i < 10; i++) yield return Frame();
+                Debug.Log($"[Hero] fall: {fallImages} images falling, weight {otherMotion.FallWeight:0.00}, death weight {otherMotion.DeathWeight:0.00}");
+                Assert.Greater(fallImages, 10, "falls before dying");
+                Assert.AreEqual(PlayerLifeState.Dead, other.State);
+                Assert.AreEqual(1f, otherMotion.FallWeight, "the fall is shown, and stays: dead under the floor");
+                Assert.AreEqual(0f, otherMotion.DeathWeight);
+            }
+            finally { Time.captureFramerate = 0; }
+            Debug.Log("[Hero] sword to the head centre at least: " + string.Join(", ", clear.Select(k => $"{k.Key} {k.Value:0.00} m")));
+            foreach (var k in clear) Assert.Greater(k.Value, 0.12f, $"the blade does not go through the head ({k.Key})");
+            yield return Unload();
+        }
+
         // Lobby: the keyboard and three pads join, the keyboard starts, then the countdown runs out.
         IEnumerator StartMatch(string scene, Gamepad[] pads)
         {

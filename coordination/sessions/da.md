@@ -149,6 +149,17 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - **Pas vérifié** : viser ailleurs que là où on court et courir à reculons (codé, ni testé ni regardé), arrêt sur image au moment où un coup touche, essai à la manette.
 - **Pas fait** : dash, sort, mort (pendant un dash, le perso court), skins, couleur du joueur sur la tenue.
 
+2026-12-20, dash, sort, chute et mort (branche `claude/perso-unity`, `d175c49` et `2ec92ec`, partie de main `a816859`, pas fusionnée, pas poussée) :
+- **Choix** : le dash est une **glissade fendue** (`Sword_Dash`) : corps bas, jambe arrière tendue, épée devant. La roulade (`Roll`) écartée : en 0,15 s ses poses tête en bas ne se lisent pas de haut. Sort : `Spell_Simple_Shoot`, main libre seule. Chute : début de `Hit_Knockback`, bras en l'air. Mort : `Death01`, sur le dos. Tous Quaternius (CC0), même méthode que course et frappe.
+- **Unity** : 4 couches de plus dans `HeroMotion` (dash, chute, mort, sort sur un masque main gauche). Le sort se lit sur `PlayerSimulation.SpellsCast`, donc après le tir : il ne le retarde jamais. Le bras vise la direction du regard. Mort : le corps reste couché là où il est tombé jusqu'à la manche suivante, comme avant ; mort après une chute : la pose de chute continue sous le sol.
+- **Mesuré dans Unity, 60 i/s** : dash 9 images (0,15 s), montré en entier à la 2e, tête à 0,80 m du sol au plus bas (1,95 m debout), puis reprise en 0,12 s. Sort : main tendue 1 image après le tir, à 0,56 m devant la poitrine à l'arrêt, 0,81 en courant ; il reste tendu quand une frappe part juste après. Mort : tête à 0,25 m du sol. Chute : 38 images avant la mort.
+- **Épée** : distance lame-centre de la tête au plus près : dash 0,43 m, sort 0,31 m, mort 0,28 m (seuil 0,12 ; test de la session armes : 0,22 m, vert).
+- **Tests** : PlayMode 12/12 (nouveau : `Hero_DashesCastsFallsAndDies_LikeTheSimulation`), EditMode 451/451.
+- **Perf** : 4 héros au lieu de 4 blocs, environ +0,8 ms par image (2,8 à 3,5-3,7 ms, deux passes ; avant ce passage et sans l'épée : +0,5). Huit couches d'animation par héros : à alléger si ça compte un jour.
+- **Images** : `docs/art/persos/planches-mouvement/` (`dash-sort-chute-mort-jeu.mp4`, `dash-sort-jeu.png`, poses clés `dash`, `sort`, `chute`, `mort`).
+- **Pas vérifié** : dash en arrière ou de côté par rapport au regard (le corps entier se tourne vers le dash), mort pendant un dash ou une frappe, essai à la manette. La chute n'a été regardée qu'en vue d'ensemble : la caméra lâche vite le joueur qui tombe.
+- **Défauts connus** : de haut, le geste du sort à l'arrêt est petit. La glissade fait glisser les pieds au sol, c'est voulu. Côté simulation, rien ne manquait pour animer.
+
 ## Lien avec les autres DA (lues le 2026-12-20, aucune n'est encore choisie par le client)
 - Magie : leur règle est « contour sombre, jamais de halo ». Les planches v4 ont encore un halo sur la lame, la gemme et le sort : à enlever si cette règle est validée.
 - Magie : la foudre violette (`#A24DFF` en palette A, `#6A35F0` en C) est proche de la peau violette de `M` : à vérifier ensemble si `M` est choisie.
@@ -162,7 +173,7 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - Couleurs des joueurs : celles de la bible, toujours provisoires. Elles ne sont pas liées à un perso.
 
 ## Reste
-1. Faire essayer course et frappe (branche `claude/perso-unity`) au client, puis fusion. Ensuite : dash, sort et mort, vraie épée dans la main, premier skin (avis DA : Mages de combat), corps femme, puis les 7 autres skins.
+1. Faire essayer dash, sort, chute et mort (branche `claude/perso-unity`) au client, puis fusion. Ensuite : premier skin (avis DA : Mages de combat), corps femme, puis les 7 autres skins.
 2. Poser dessus les idées en réserve (cornes, doublure), puis vues de dos, poses de frappe, dash et sort, test daltonien.
    Passage dans Blender pour le vrai modèle : seulement quand le client a validé la DA (règle 9 de `SESSIONS.md`).
 3. En tirer les principes pour la DA d'UI v3 et mettre à jour la bible §2 (gabarit commun au lieu de 4).
