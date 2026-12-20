@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Armes, trois familles</title>
+<meta name="claude:search" content="Trois styles d'armes pour un jeu de bagarre de canapé en vue iso, rendus en 3D toon : armes en tissu, armes évidées remplies de magie, armes insectes qui ouvrent leur carapace. Sept armes par style, au repos et en attaque. On garde ou on enlève chaque style et chaque arme, avec une note, et on coche les autres idées d'armes.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14131f;--pan:#57506e;--ink:#f4efe6;--mut:#bdb6c9;--line:#3a364c;--ok:#2c8a54;--no:#b0392f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+header.w{padding-top:32px;padding-bottom:8px}h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 12px}
+p{margin:0 0 10px;max-width:70ch}.mut{color:var(--mut)}
+section{border-top:1px solid var(--line);margin-top:48px;padding-top:32px}
+h2{font-size:clamp(26px,3.5vw,36px);line-height:1.1;font-weight:800;margin:0 0 10px}h3{font-size:17px;margin:0 0 4px}
+img{display:block;width:100%;background:var(--pan);cursor:zoom-in}
+.hero{margin-top:18px}
+.p{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:28px 20px;padding:24px 0 28px}
+.p>div{display:flex;flex-direction:column}.p h3{margin-top:10px}.p p{font-size:15px;margin-bottom:10px;flex:1}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}figure{margin:0}figcaption{padding:8px 0 0;font-size:15px;color:var(--mut)}
+.two figure:last-child{grid-column:1/-1}
+button{font:600 16px Archivo,Arial,sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--mut);background:none;color:var(--ink);border-radius:4px;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.act{display:flex;gap:8px}.p .act button{flex:1;padding:0 8px;font-size:15px}
+[aria-pressed=true].y{background:var(--ok);border-color:var(--ok)}[aria-pressed=true].n{background:var(--no);border-color:var(--no)}
+.no{opacity:.45}
+.v{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;margin-top:24px;align-items:start}
+textarea{width:100%;font:16px/1.4 Archivo,Arial,sans-serif;min-height:48px;padding:10px;border:1px solid var(--mut);border-radius:4px;background:#1d1b2b;color:var(--ink);resize:vertical}
+#etat{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0;font-size:15px}
+.i{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;margin-top:16px}
+.i>div{display:flex;gap:14px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}.i span{flex:1}.i b{display:block}
+dialog{border:0;padding:0;background:#000;max-width:98vw}dialog img{width:auto;max-width:98vw;max-height:94vh;cursor:zoom-out}dialog::backdrop{background:#000c}
+@media(max-width:760px){.two,.v,.i{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header class="w"><h1>Armes : trois familles</h1>
+<p>Dans chaque famille, toutes les armes suivent la même règle. Chacune a deux états, repos et attaque, pour que l'adversaire voie le coup venir.</p>
+<p class="mut">Mon avis : les carapaces. Ce sont les plus faciles à distinguer de loin, et l'ouverture des ailes annonce l'attaque. Clique une image pour l'agrandir. Les persos sont ceux de la v2, juste pour tenir les armes.</p></header>
+<div id="etat"><div class="w" id="s" role="status"></div></div>
+<main class="w" id="m"></main>
+<div style="height:56px"></div>
+<dialog id="d"><img id="b" alt=""></dialog>
+<script>{
+const D=[
+["C","Les carapaces","Une arme est un insecte qui dort. Pour frapper, elle ouvre sa carapace et la lumière est dessous. La couleur du joueur est sur les grandes plaques.",[
+ ["c1","La libellule","Épée légère. Les ailes s'ouvrent en garde, les joints du corps et la pointe s'allument."],
+ ["c2","Le scarabée","Épée lourde. Les deux plaques s'écartent et la lame de lumière sort."],
+ ["c3","La mante","Arc. Deux pattes dentées ; les dents, la corde et la flèche s'allument."],
+ ["c4","Le lucane","Arbalète. Le trait part entre les mandibules, les ailes sortent dessous."],
+ ["c5","Le papillon","Grimoire. Quatre ailes pour quatre pages, qui s'allument ouvertes."],
+ ["c6","La guêpe","Lance. Les rayures et le dard s'allument."],
+ ["c7","Les hannetons","Gantelets. Un scarabée sur chaque poing, ailes dehors à l'impact."]]],
+["A","L'étoffe","Une arme est une seule bande de tissu, souple dans la main, raide et coupante au bout. La couleur du joueur est le tissu. Sa doublure s'allume à l'attaque.",[
+ ["a1","La vrille","Épée légère. Un ruban torsadé, un côté sur deux s'allume."],
+ ["a2","Le grand pli","Épée lourde. Deux pans croisés s'ouvrent sur la lumière."],
+ ["a3","La volée","Arc. Deux grands pans noués ; leur creux, la corde et la flèche s'allument."],
+ ["a4","Le nœud","Arbalète. Les deux boucles du nœud servent d'arc."],
+ ["a5","L'accordéon","Grimoire. Une bande pliée en zigzag, une page sur deux s'allume."],
+ ["a6","L'enroulée","Lance. Le tissu en spirale se desserre, la lumière sort par la fente."],
+ ["a7","Le balluchon","Marteau. Un gros paquet noué, les plis s'allument sous le nœud."]]],
+["B","Le creux","Une arme est un contour. La partie qui frappe est un trou, vide au repos, rempli de magie à l'attaque. La couleur du joueur est le bord du trou, puis tout le trou.",[
+ ["b1","Le chas","Épée légère. Une lame fine fendue comme une aiguille."],
+ ["b2","La porte","Épée lourde. Une énorme lame courbe, évidée."],
+ ["b3","Le croissant","Arc. Une lune ajourée, la corde apparaît quand on tire."],
+ ["b4","L'équerre","Arbalète. Un triangle pointé vers l'avant."],
+ ["b5","La pleine lune","Grimoire. Deux demi-disques sans pages, les pages sont de la lumière."],
+ ["b6","La fourche","Lance. Deux dents qui se referment autour du trou."],
+ ["b7","L'anneau","Cerceau à crans. On le tient par le milieu, tout le disque s'allume."]]]];
+const I=[["Deux dagues","coups très courts, la deuxième part toute seule si on dashe"],["Sabre courbe","frappe en reculant, pour punir celui qui fonce"],["Épée double","une lame de chaque côté du manche, touche aussi derrière soi"],["Épée-fouet","courte au corps à corps, s'allonge si on garde le bouton"],["Faux","touche loin en arc, rien au contact"],["Éventail","coup léger, mais renvoie les sorts reçus de face"],["Ombrelle","ouverte elle pare, fermée elle pique"],["Ciseaux géants","deux lames qui claquent : petit angle, gros dégât"],["Chaîne et poids","attrape un joueur ou un bloc et le ramène"],["Enclume en laisse","se traîne, lente, casse les blocs sur son passage"],["Boomerang","fait mal à l'aller et au retour, mains vides entre les deux"],["Toupie","on la lance, elle tourne sur place et rebondit aux murs"],["Arc court","trois traits rapides de près"],["Arc de siège","immobile pour charger, traverse un bloc"],["Arbalète à ricochet","le trait gagne en force à chaque mur"],["Arbalète à grappin","plante un fil et tire le porteur vers le mur"],["Bâton","allonge moyenne, frappe aux deux bouts, fait tomber"],["Pinceau","trace au sol une ligne qui blesse quelques secondes"],["Encrier","on jette des flaques, on les fait éclater ensemble"],["Jeu de cartes","cinq cartes lancées en éventail, à ramasser ensuite"],["Cloche","onde ronde autour de soi, plus large si on attend"],["Lanterne","une petite zone éclairée qui brûle, à poser ou à porter"],["Tambour","frapper en rythme agrandit chaque onde"],["Masque","pas d'arme en main, on mord pendant le dash"],["Marionnette","un double tenu par des fils frappe à ta place"],["Miroir","copie le dernier coup reçu et le rend"],["Parchemin","on le déroule en ligne droite, tout ce qui est dessus est touché"],["Cerf-volant","flotte au bout d'un fil, plonge là où l'on pointe"],["Gants de fil","tend un fil entre deux points, coupe celui qui passe"],["Bouclier à lancer","protège, puis ricochet, puis plus de protection"]];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=i=>document.getElementById(i),im=(f,a,l)=>`<img src="planches/${f}.png" alt="${esc(a)}"${l?' loading="lazy"':""}>`,act=id=>`<div class="act" data-id="${id}"><button class="y" data-v="y">Garder</button><button class="n" data-v="n">Enlever</button></div>`;
+let st={},db=null;try{st=JSON.parse(localStorage.getItem("armes1")||"{}")}catch(e){}
+const fig=(f,c)=>`<figure>${im(f,c,1)}<figcaption>${esc(c)}</figcaption></figure>`;
+$("m").innerHTML=D.map(([i,t,x,q])=>`<section data-box="${i}"><h2>${esc(t)}</h2><p>${esc(x)}</p>
+<div class="hero">${im(i+"-groupe",t+" : les sept armes, au repos en haut, en attaque en bas")}</div>
+<div class="p">${q.map(a=>`<div data-box="${a[0]}">${im(a[0],a[1]+", au repos puis en attaque",1)}<h3>${esc(a[1])}</h3><p class="mut">${esc(a[2])}</p>${act(a[0])}</div>`).join("")}</div>
+<div class="two">${fig(i+"-mains","En main, en attaque")}${fig(i+"-jeu","Caméra du jeu, à 50°")}${fig(i+"-silhouettes","Silhouettes en attaque : petites, proches de la taille en jeu, puis agrandies")}</div>
+<div class="v"><div><h3>Toute la famille</h3>${act(i)}</div><textarea id="n${i}" data-n="${i}" aria-label="Note sur ${esc(t)}" placeholder="Ta note (facultatif)"></textarea></div></section>`).join("")
++`<section><h2>D'autres armes possibles</h2><p>Ce sont des idées, aucune règle de jeu n'est décidée. Coche celles qui te donnent envie : je les dessine dans la famille que tu gardes.</p><div class="i">${I.map((a,k)=>`<div><span><b>${esc(a[0])}</b><span class="mut">${esc(a[1])}</span></span><div class="act" data-id="i${k+1}"><button class="y" data-v="y" aria-label="J'aime : ${esc(a[0])}">J'aime</button></div></div>`).join("")}</div></section>`;
+const A=D.flatMap(d=>[d[0],...d[3].map(q=>q[0])]);
+function say(m){$("s").textContent=m}
+function show(){document.querySelectorAll(".act").forEach(a=>a.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",(st[a.dataset.id]||{}).c===b.dataset.v)));
+ document.querySelectorAll("[data-box]").forEach(e=>e.classList.toggle("no",(st[e.dataset.box]||{}).c==="n"));
+ document.querySelectorAll("textarea").forEach(t=>{if(t!==document.activeElement)t.value=(st[t.dataset.n]||{}).note||""});
+ const n=v=>A.filter(i=>(st[i]||{}).c===v).length,k=I.filter((_,j)=>(st["i"+(j+1)]||{}).c==="y").length;say(`${n("y")} gardés, ${n("n")} enlevés, ${A.length-n("y")-n("n")} à trier, ${k} autres idées cochées`)}
+async function save(id){try{localStorage.setItem("armes1",JSON.stringify(st))}catch(e){}show();const s=st[id];
+ if(db)try{await db.doc("choix/"+id).set({ref:id,choix:s.c||"",note:s.note||"",at:Date.now()})}catch(e){say("Pas enregistré en ligne. Dis-le moi dans la conversation.")}else say("Enregistré sur cet appareil seulement. Dis-moi aussi ton choix dans la conversation.")}
+document.addEventListener("click",e=>{const b=e.target.closest(".act button");if(b){const id=b.parentNode.dataset.id,s=st[id]||(st[id]={});s.c=s.c===b.dataset.v?"":b.dataset.v;save(id);return}
+ if(e.target.matches("main img")){$("b").src=e.target.src;$("b").alt=e.target.alt;$("d").showModal()}});
+$("d").addEventListener("click",()=>$("d").close());
+document.addEventListener("change",e=>{const id=e.target.dataset.n;if(id){(st[id]||(st[id]={})).note=e.target.value;save(id)}});
+show();
+(async()=>{try{db=window.claude&&await window.claude.use("db")}catch(e){}if(!db)return;try{const q=await db.collection("choix").get();for(const d of q.docs){const v=d.data();if(v&&v.ref)st[v.ref]={c:v.choix||"",note:v.note||""}}show()}catch(e){}})();
+}</script></body></html>

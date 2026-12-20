@@ -1,0 +1,80 @@
+// Les 5 gestes dans les 4 matières. Repère du lanceur : +z devant, t de 0 à 1 sur 2 secondes.
+// naît 0 à .2, part .2 à .46, frappe vers .46, se dissipe jusqu'à .97
+import {V,cl,ph,out,mix,rn,TAU} from './matieres.js';
+const pol=(a,r,y=0,o=V(0,0,0))=>V(o.x+Math.sin(a)*r,o.y+y,o.z+Math.cos(a)*r),add=(a,x,y,z)=>V(a.x+x,a.y+y,a.z+z);
+const H=V(.42,1.15,.45);
+// nuage de particules sans simulation : n, début, durée, fonction(i, âge 0 à 1)
+const each=(t,n,t0,sp,life,f)=>{for(let i=0;i<n;i++){const b=t0+sp*rn(i*1.7+t0*31),l=life*(.65+.7*rn(i+50)),a=(t-b)/l;if(a>0&&a<1)f(i,a)}};
+const ring=(F,o,r,w,y,seed,age,kind=2)=>{const P=[];for(let i=0;i<=40;i++)P.push(pol(i/40*TAU+seed,r*(1+.04*Math.sin(i*1.9)),y,o));F.ribbon(P,()=>w,kind,{seed,age,N:V(0,1,0)})};
+const swirl=(F,o,r,h,w,turns,ph0,age,seed,y0=0,kind=2)=>{const P=[];for(let i=0;i<=26;i++){const u=i/26;P.push(pol(ph0+u*turns*TAU,r*(1-.45*u),y0+h*u,o))}F.ribbon(P,u=>w*Math.sin(Math.PI*(.08+.9*u)),kind,{age,seed})};
+
+const charge={// la main se remplit : tout est aspiré vers elle
+ fire(F,k){for(let i=0;i<3;i++)F.puff(add(H,(rn(i)-.5)*.1,.05*i,0),.10+.13*k,0,.75+.2*k,i,V(0,1,0),.9*k);for(let i=0;i<9;i++){const q=(k*1.3+rn(i))%1,a=i*2.4+q*3;F.spark(add(H,Math.cos(a)*.75*(1-q),Math.sin(a)*.6*(1-q),Math.sin(i)*.2),V(-Math.cos(a),-Math.sin(a),0),.022,.18)}},
+ ice(F,k){F.shard(add(H,0,0,-.25*k),V(0,0,1),.75*k,.11*k,1);for(let i=0;i<5;i++){const a=i/5*TAU+k*2;F.shard(add(H,Math.cos(a)*.3*(1.4-k),Math.sin(a)*.3*(1.4-k),0),V(-Math.cos(a)*.4,-Math.sin(a)*.4,1),.28*k,.055,i+3)}for(let i=0;i<4;i++)F.puff(add(H,Math.cos(i*1.7)*.25,-.1+Math.sin(i*1.7)*.15,0),.2*k,.25,.55,i+9,V(0,1,0),0,1)},
+ shock(F,k){F.puff(H,.1+.07*k,0,1.5,F.k);for(let i=0;i<5;i++){const a=rn(F.k+i)*TAU,b=rn(F.k+i+9)*TAU;F.bolt(H,add(H,Math.cos(a)*.5*k,Math.sin(a)*.5*k,Math.cos(b)*.3),.026,.12,i,{n:4})}},
+ air(F,k){for(let i=0;i<3;i++)swirl(F,add(H,0,-.25,0),.42*(1.2-.5*k),.5,.06,1.1,i*2.1+k*7,.05,i);F.puff(H,.1+.08*k,0,.95,2)}};
+// la tête du projectile et ce qu'elle laisse derrière
+const orb={
+ fire(F,at,q,t){const c=at(q),d=V(0,0,-1);F.puff(c,.27,0,1.25,1,V(0,.15,-1),.5);for(let i=0;i<5;i++){const a=i/5*TAU+F.k;F.puff(add(c,Math.cos(a)*.1,Math.sin(a)*.1,-.12),.23,.05,.85-.06*i,i+2+F.k,V(Math.cos(a)*.35,Math.sin(a)*.35+.2,-1),1.7)}
+  for(let i=1;i<13;i++){const s=q-i*.055;if(s<0)continue;const a=i/13,p=at(s);F.puff(add(p,(rn(i)-.5)*.3*a,(rn(i+5)-.5)*.2+.35*a,0),.25*(1-a*.35),a*.78,.8*(1-a)**1.3,i*1.3+.1*F.k,V(0,.4,-1),.6)}
+  for(let i=0;i<8;i++){const s=q-rn(i+F.k*.3)*.4;if(s>0)F.spark(add(at(s),(rn(i)-.5)*.7,(rn(i+3)-.3)*.7,0),V((rn(i)-.5)*.4,.3,1),.02,.2)}},
+ ice(F,at,q){const c=at(q);F.shard(add(c,0,0,-.55),V(0,0,1),1.25,.15,1);for(let i=0;i<6;i++){const a=i/6*TAU+q*9;F.shard(add(c,Math.cos(a)*.16,Math.sin(a)*.16,-.45-.1*(i%2)),V(Math.cos(a)*.35,Math.sin(a)*.35,1),.55+.15*rn(i),.075,i+2)}
+  for(let i=1;i<14;i++){const s=q-i*.05;if(s<0)continue;const a=i/14,p=at(s);F.puff(add(p,(rn(i)-.5)*.25,(rn(i+4)-.5)*.25-.25*a,0),0.24+.18*a,a*.8,.5,i,V(0,1,0),0,1);if(i%2)F.shard(add(p,(rn(i)-.5)*.6,(rn(i+7)-.5)*.6-a*.4,0),V(rn(i)-.5,rn(i+1)-.5,1),.13*(1-a),.03,i)}},
+ shock(F,at,q){const c=at(q);F.puff(c,.2,0,1.6,F.k);F.puff(c,.3,.42,.5,F.k+3);for(let i=0;i<6;i++){const a=rn(F.k*3+i)*TAU,l=.4+.35*rn(F.k+i*3);F.bolt(c,add(c,Math.cos(a)*l,Math.sin(a)*l,-.25+.5*rn(i+F.k)),.03,.14,i,{n:4})}const b=at(Math.max(0,q-.55));F.bolt(b,c,.065,.2,3,{n:8,br:3});F.bolt(at(Math.max(0,q-.4)),c,.035,.34,5,{n:7})},
+ air(F,at,q){const c=at(q);F.puff(c,.2,0,1.1,1,V(0,0,-1),1);for(let k=0;k<3;k++){const P=[];for(let i=0;i<=24;i++){const u=i/24,s=Math.max(0,q-(1-u)*.6),a=u*7+k*2.1+F.s*14,r=.34*(1-u)**.6+.06;P.push(add(at(s),Math.cos(a)*r,Math.sin(a)*r,(1-u)*-.1))}F.ribbon(P,u=>.10*Math.sin(Math.PI*(.05+.9*u)),2,{seed:k})}}};
+// explosion : o centre, R rayon, u temps 0 à 1
+// ordre : étoile de flash (2 images) + arrêt, onde de choc, formes pointues jetées dehors, débris, dissipation
+const shock=(F,o,R,u,k=1.12,w=.3)=>{const g=out(u*4.2,4),a=ph(u,.08,.5);if(a<1&&u>.015){const P=[];for(let i=0;i<=72;i++)P.push(pol(-i/72*TAU,R*(.35+(k-.35)*g),.07,o));F.ribbon(P,()=>R*w*(1-.55*g),3,{N:V(0,1,0),age:a,seed:2})}};
+// langue : part du centre, file dehors puis se redresse en crochet ; b0 à b1 = la partie visible
+const tongue=(F,o,R,a,L,H,w,b0,b1,heat,age,seed,tw=.5)=>{if(b1-b0<.04)return;const P=[];for(let i=0;i<=12;i++){const s=mix(b0,b1,i/12);P.push(pol(a+tw*s*s,R*(.12+L*out(s,1.7)),.1+R*H*s**1.9,o))}F.horn(P,u=>R*w*Math.min(1,.35+u*3.2)*(1-u)**.75+.004,heat,age,seed)};
+const boom={
+ fire(F,o,R,u){const c=add(o,0,.45*R,0);if(u<.075)F.star(c,R*(u<.035?1.5:2),R*.27,12,F.k);shock(F,o,R,u);
+  for(let i=0;i<15;i++){const a=i/15*TAU+.5*rn(i),in1=i%3===0,d=.012*(i%4),v=u-d,b1=out(v*(4.2+rn(i)),3),b0=ph(v,.14,.62)**1.2*.8;if(v>0)tongue(F,o,R,a,in1?.5:.95+.25*rn(i+4),in1?1.55+.45*rn(i):.6+.45*rn(i+7),in1?.36:.27,b0,b1,1.22-.8*ph(v,.08,.55),ph(v,.28,.62+.12*rn(i)),i+1,(i%2?.6:-.5))}
+  for(let i=0;i<11;i++){const a=i*2.4,e=i?.25+.4*rn(i):0,l=.5+.22*rn(i+8),q=(u-.02)/l;if(q<=0||q>=1)continue;const g=out(q*3.4);F.puff(pol(a,R*e*g*1.15,R*(.22+.3*rn(i+3)*g)+R*.95*q*(.6+.5*rn(i+5)),o),R*(.16+.15*g)*(i?.75+.4*rn(i+2):1.2),cl(q*1.5-.45),cl(1.12-q*2),i+.3)}
+  each(u,11,0,.04,.5,(i,a)=>{const q=i*2.39,y=R*(2.5*a-2.7*a*a)*(.7+.6*rn(i))+.15;if(y<=0)return;const P=[];for(let j=0;j<=5;j++){const b=Math.max(0,a-.13*(1-j/5)),yy=R*(2.5*b-2.7*b*b)*(.7+.6*rn(i))+.15;P.push(pol(q,R*(.3+1.75*out(b,1.6)),yy,o))}if(P[0].distanceTo(P[5])>.03)F.horn(P,v=>.012+.06*v*(1-a*.6),1.15-a*.7,a*.6,i+20)});
+  each(u,20,.02,.3,.5,(i,a)=>F.spark(pol(i*2.39+a,R*(.3+.8*rn(i)),R*(.2+1.7*a*(.5+rn(i+2))),o),V(rn(i)-.5,1.2,rn(i+3)-.5),.022*(1-a),.16))},
+ ice(F,o,R,u){const br=ph(u,.5,.85);if(u<.075)F.star(add(o,0,.5*R,0),R*(u<.035?1.4:1.9),R*.2,10,F.k);shock(F,o,R,u);
+  for(let i=0;i<24;i++){const in1=i<7,a=in1?i/7*TAU:i/17*TAU+.25*rn(i),d0=in1?.0:.012+.02*rn(i),v=u-d0,k=v<=0?0:v<.05?1.22*out(v/.05,2):mix(1.22,1,ph(v,.05,.1)),l=R*(in1?1.15+.5*rn(i):(i%2?.95:.6)+.3*rn(i+3))*k,r=in1?.16:.5+.14*rn(i),d=pol(a,in1?.26:1.15,1);if(l<.03)continue;
+   if(br<=0)F.shard(pol(a,R*r,-.05,o),d,l,R*(in1?.2:.13),i);else if(br<1)for(let j=0;j<3;j++){const s=i*3+j,dn=d.clone().normalize(),p=pol(a,R*r,0,o).addScaledVector(dn,l*(.15+.32*j)),z=out(br,2);p.add(V(Math.sin(a)*R*.8*z*(.4+rn(s)),1.5*br*(.5+rn(s+9))-3.1*br*br,Math.cos(a)*R*.8*z*(.4+rn(s+5))));if(p.y>-.05)F.shard(p,V(dn.x+(rn(s)-.5)*3*br,dn.y+(rn(s+4)-.5)*3*br,dn.z+(rn(s+2)-.5)*3*br),l*.36*(1-br*.5),R*.1*(1-br*.5),s,br*.45)}}
+  for(let i=0;i<12;i++){const a=i/12*TAU+rn(i),l=.5+.4*rn(i+6),q=u/l;if(q<1)F.puff(pol(a,R*(.3+1.05*out(u*3)),.1+.14*rn(i+2)+.2*q,o),R*(.13+.12*out(u*2.5)),q*.95,.6,i,pol(a+.5,1,.12),1.5,1)}
+  each(u,20,0,.03,.45,(i,a)=>{const y=R*(2*a-2.4*a*a)*(.5+rn(i+5))+.15;if(y>0)F.shard(pol(i*2.4,R*(.4+1.5*out(a,1.6)),y,o),V(rn(i+F.k)-.5,rn(i+1)-.3,rn(i+2)-.5),.24*(1-a),.05,i+70)})},
+ shock(F,o,R,u){const a=ph(u,.13,.34);if(u<.34)for(let i=0;i<(u<.17?3:1);i++)F.bolt(add(o,(rn(F.k+i)-.5)*1.5,7,(rn(F.k+i+3)-.5)*1.5),o,(i?.05:.17)*(1-a*.6),.38,i+1,{n:12,br:i?1:5,age:a});
+  if(u<.09)F.star(add(o,0,.3*R,0),R*(u<.04?1.5:2),R*.2,14,F.k);shock(F,o,R,u);
+  // couronne d'arcs : naissent au centre, sautent dehors et retombent au sol
+  if(u<.66)for(let i=0;i<10;i++){const e=ph(u,.28,.66);if(rn(i+F.k*2)<.1+e*.65)continue;const q=i/10*TAU+.3*rn(i+Math.floor(F.k/2)),g=out(u*5,3),r0=R*.95*ph(u,.12,.6),r1=R*(.75+.55*rn(i))*g,h=R*(.5+.5*rn(i+3))*(1-e*.6),A=pol(q,r0,.1,o),B=pol(q,r1,.06,o);if(r1<r0+.1)continue;const M=A.clone().lerp(B,.5);M.y=h;const w=.085*(1-e*.55);F.bolt(A,M,w,.16,i,{n:5,br:1,age:e*.5});F.bolt(M,B,w*.8,.16,i+40,{n:5,br:1,age:e*.5})}
+  for(let i=0;i<8;i++){const l=.6+.3*rn(i),q=(u-.03)/l,an=i*2.4;if(q>0&&q<1)F.puff(pol(an,R*(.2+.6*rn(i+3))*out(u*3),.15+R*.6*q*rn(i+8)+.1,o),R*(.15+.12*rn(i)),cl(q*1.2-.15),.36*(1-q),i+.2)}
+  each(u,18,0,.06,.35,(i,b)=>{const q=i*2.4,r=R*(.4+1.5*out(b)),p=pol(q,r,.2+R*1.2*rn(i+3)*b,o);F.bolt(p,pol(q+.12*(rn(i+F.k)-.5),r+.45*(1-b),p.y-o.y+.12,o),.035*(1-b),.09,i,{n:3})})},
+ air(F,o,R,u){const g=out(u*3.4,3);if(u<.075)F.star(add(o,0,.4*R,0),R*(u<.035?1.3:1.75),R*.2,10,F.k);shock(F,o,R,u);
+  // lames de vent en hélice qui s'ouvrent
+  for(let i=0;i<7;i++){const v=u-.015*i,k=i/7*TAU+v*9*(1-.5*v),b1=out(v*4,3);if(v<=0)continue;const P=[];for(let j=0;j<=18;j++){const s=mix(ph(v,.2,.72)*.85,b1,j/18);P.push(pol(k+s*2.1,R*(.18+1.02*s),.12+R*(i%2?.95:.45)*s**1.5,o))}F.horn(P,s=>R*.13*Math.sin(Math.PI*(.06+.94*s))**.8+.004,1.12-.5*v,ph(v,.3,.78),i+1)}
+  for(let i=0;i<3;i++)if(u<.8)swirl(F,o,R*(.35+.5*g)*(1-.15*i),R*(.6+.4*i)*g,R*.11,1.1,i*2.1+u*12,ph(u,.3,.8),i,.1);
+  for(let i=0;i<10;i++){const l=.5+.4*rn(i),q=u/l;if(q<1)F.puff(pol(i/10*TAU+u*3,R*(.3+.95*g),.14+.25*q,o),R*(.14+.12*rn(i+2)),q*.95,.55-.2*q,i,pol(i/10*TAU+u*3+1.2,1,.1),1.7,1)}}};
+// ce qui vit sur une bande de sol : at(s) chemin, g avancée, e fin
+const floor={
+ fire(F,at,g,e,w=.36){const n=40;for(let i=0;i<n;i++){const s=(i+.5)/n;if(s>g)continue;const c=((F.k*.17+rn(i)*3)%1),p=at(s),o=(rn(i+9)-.5)*w*1.5,big=(.7+.6*rn(i+4))*(1-e)*cl((g-s)*9+.35);F.puff(V(p.x+o,.12+.4*c*big,p.z),.27*big*(1-.35*c),c*.72,.92-c*.62,i+Math.floor(F.k*.17+rn(i)*3)*7,V((rn(i)-.5)*.3,1,(rn(i+2)-.5)*.3),1.75);if(i%4===0&&g>s+.2)F.puff(V(p.x+o,.75+.8*c,p.z),.15+.12*c,.2+c*.78,.02,i+40)}each(F.t%.25,7,0,.1,.2,(i,a)=>{const s=rn(i+Math.floor(F.t*4));if(s<g&&e<.8)F.spark(add(at(s),(rn(i)-.5)*.5,.2+1.3*a,0),V((rn(i)-.5)*.5,1,0),.02,.13)})},
+ ice(F,at,g,e,w=.36){for(let i=0;i<30;i++){const s=(i+.5)/30,k=cl((g-s)*9);if(k<=0)continue;const S=i%2?1:-1,p=at(s),l=(.32+.42*rn(i))*out(k)*(1-e);F.shard(V(p.x+S*w*(.35+.75*rn(i+3)),-.04,p.z),V(S*.45,1,(rn(i)-.35)*.9),l,.075+.03*rn(i),i,e*.7)}for(let i=0;i<12;i++){const s=(i+.5)/12;if(s<g){const c=(F.s*.55+rn(i))%1,p=at(s);F.puff(V(p.x+(rn(i)-.5)*.6,.14+.16*c,p.z),.2+.12*c,.2+.7*c+e*.3,.6,i,V(0,1,0),0,1)}}},
+ shock(F,at,g,e){for(let k=0;k<3;k++){let p=null;for(let i=0;i<=7;i++){const s=i/7*g,q=at(s);q.x+=(rn(i+F.k*3+k*9)-.5)*.6;q.y=.07;if(p&&rn(i+k*5+F.k)>.12+e*.8)F.bolt(p,q,k?.028:.055,.13,i+k*9,{n:4,br:1});p=q}}for(let i=0;i<5;i++){const s=rn(i+F.k*1.3)*g,p=at(s);if(e<.6)F.bolt(V(p.x,.04,p.z),V(p.x+(rn(i+F.k)-.5)*.7,.45+.5*rn(i+F.k*2),p.z+(rn(i+F.k+5)-.5)*.6),.03,.14,i+30,{n:4})}for(let i=0;i<6;i++){const s=(i+.5)/6,c=(F.s*.8+rn(i))%1;if(s<g)F.puff(add(at(s),(rn(i)-.5)*.4,.15+.3*c,0),.13,.15+c*.8,.45*(1-c),i)}},
+ air(F,at,g,e){for(let k=0;k<4;k++){const P=[];for(let i=0;i<=40;i++){const u=i/40,p=at(u*g),a=u*g*13+k*1.57-F.s*11;P.push(V(p.x+Math.cos(a)*.34,.3+Math.sin(a)*.24,p.z))}if(g>.05)F.ribbon(P,u=>.075*Math.sin(Math.PI*(.06+.88*u)),2,{seed:k,age:e})}for(let i=0;i<10;i++){const s=(i+.5)/10,c=(F.s*.7+rn(i))%1;if(s<g)F.puff(add(at(s),(rn(i)-.5)*.5,.12+.2*c,0),.16+.1*c,.25+.7*c,.6,i,V(0,1,0),0,1)}}};
+const arc=(a0,a1,R,y,n=30)=>{const P=[];for(let i=0;i<=n;i++)P.push(pol(mix(a0,a1,i/n),R,y+.1*Math.sin(i/n*5)));return P};
+const E=4.2,hold=u=>u<.03?u:u<.085?.03+(u-.03)*.12:.0366+(u-.085)*(1-.0366)/(1-.085);
+export const sorts={
+ proj(F,t,el){const at=s=>V(.15*Math.sin(s*3)+.15,1.12,mix(.55,4.35,s));if(t<.2){charge[el](F,out(t/.2));F.glow(H,9*t/.2)}else if(t<.46){const q=ph(t,.2,.46);orb[el](F,at,q,t);F.glow(at(q),16)}
+  else{const u=ph(t,.46,.97);boom[el](F,V(.1,.35,4.45),.95,hold(u));F.disc(V(.1,0,4.45),.85*out(u*5),ph(u,.35,1),3);F.glow(V(.1,1,4.2),26*(1-u)**2);if(el==='fire'||el==='ice')for(let i=0;i<9;i++){const s=.35+i*.07,a=ph(t,.2+.26*s,.42+.26*s);if(a<1&&a>0)F.puff(add(at(s),(rn(i)-.5)*.2,.3*a,0),.2+.08*a,.35+.65*a,el==='fire'?.12:.55,i+3,V(0,1,0),0,el==='ice'?1:0)}}},
+ expl(F,t,el){const o=V(0,0,3.1),R=1.75;if(t<.26){const k=t/.26;charge[el](F,out(Math.min(1,k*1.4))*(1-.6*ph(k,.7,1)));const P=[];for(let i=0;i<=56;i++)P.push(pol(i/56*TAU,R,.03,o));F.ribbon(P,()=>.05,0,{N:V(0,1,0)});const r=R*(1-out(k,2));for(let i=0;i<8;i++){const a=i/8*TAU+k*3,p=pol(a,r+.15,.1,o);el==='ice'?F.shard(p,V(0,1,0),.3*k,.05,i):el==='fire'?F.puff(p,.12*k+.04,.1,.9,i+F.k,V(0,1,0),1.5):el==='shock'?F.bolt(p,pol(a+.8,r+.15,.1,o),.03,.1,i,{n:3}):F.spark(p,V(Math.cos(a),0,-Math.sin(a)),.05,.5)}F.glow(add(o,0,.6,0),8*k)}
+  else{const u=ph(t,.26,.97);boom[el](F,o,R,hold(u));F.disc(o,R*out(u*5),ph(u,.4,1),1);F.glow(add(o,0,1.3,0),44*(1-u)**2+(u<.1?30:0))}},
+ trail(F,t,el){const at=s=>V(Math.sin(s*5)*.35,0,.6+4.5*s),g=ph(t,.1,.42),e=ph(t,.7,.97);if(t<.1){charge[el](F,t/.1);return}const P=[];for(let i=0;i<=40;i++)P.push(at(i/40*g));F.strip(P,.42*(1-e*.25),el==='fire'?e*.95:e,2);floor[el](F,at,g,e);if(g<1){const p=at(g);orb[el](F,s=>add(at(Math.max(0,s)*g),0,.75,0),1,t);F.glow(V(p.x,1,p.z),16)}else F.glow(V(0,.8,2.9),15*(1-e)*(1+.15*rn(F.k)))},
+ sword(F,t,el){const R=1.62;if(t<.22){const k=out(t/.22),a=-1.55,L=[0,1,2,3].map(i=>pol(a,.65+i*.3,1));F.ribbon([pol(a,.5,1),pol(a,1.1,1.02),pol(a,.5+1.25*k,1.04)],u=>.05*(1.1-u),0,{});L.forEach((p,i)=>el==='fire'?F.puff(p,.12*k,.1,.95,i+F.k,V(0,1,0),1.6):el==='ice'?F.shard(p,V((i%2-.5)*.8,1,0),.3*k,.05,i):el==='shock'?F.bolt(p,add(p,(rn(F.k+i)-.5)*.5,.35,(rn(F.k+i+2)-.5)*.5),.022,.1,i,{n:3}):F.puff(p,.13*k,.35,.65,i,V(0,1,0),0,1));F.glow(pol(a,1.2,1.1),9*k);return}
+  const u=out(ph(t,.22,.4)),e=ph(t,.42,.78),a0=mix(-1.6,-.2,ph(t,.46,.8)),a1=mix(-1.5,1.6,u),d=V(0,1,0);F.glow(pol(a1*.5,1.7,1.2),30*(1-ph(t,.4,.8)));
+  if(e<1){F.ribbon(arc(a0,a1,R,1.0,44),s=>.6*Math.sin(Math.PI*Math.min(1,.04+.9*s))**.55,1,{N:d,age:e*.85,seed:1,n:9});F.ribbon(arc(a0,a1,R+.42,1.04,44),s=>.05*Math.sin(Math.PI*(.02+.96*s)),0,{N:d,age:e})}
+  const n=el==='air'?0:18;for(let i=0;i<n;i++){const s=(i+.5)/n,a=mix(-1.5,1.55,s),b=ph(t,.22+.14*s,.22+.14*s+.3+.16*rn(i));if(b<=0||b>=1)continue;const r=R+.35+.75*out(b)*(.5+.7*rn(i+3)),p=pol(a+.12*b,r,1+.4*b*rn(i)-(el==='ice'?.9*b*b:0)),v=pol(a+.9,1,.35);
+   if(el==='fire')F.puff(p,.24*(1-.3*b),cl(b*1.1-.1),1.05-b*1.15,i+.1*F.k,v,1.5);else if(el==='ice'){F.shard(p,pol(a+.35,1,.15),.5*(1-b*.5),.08,i,ph(b,.6,1)*.7);if(i%2)F.puff(p,.2+.1*b,.2+.8*b,.6,i,d,0,1)}else if(rn(i+F.k)>.3)F.bolt(pol(a,R+.3,1),add(p,0,.1,0),.045*(1-b),.2,i,{n:5,br:1})}
+  if(el==='air')for(let k=0;k<3;k++)if(e<1)F.ribbon(arc(mix(a0,a1,.15*k),a1,R+.3+.55*k*(.4+e),1+.14*k,40),s=>.1*Math.sin(Math.PI*(.03+.94*s)),2,{N:d,age:ph(t,.36,.8)*.9,seed:k});
+  each(t,16,.22,.16,.3,(i,b)=>F.spark(pol(-1.4+3*rn(i)+.3*b,R+.3+1.3*out(b),1+.5*(rn(i+3)-.2)*b,),pol(-1.4+3*rn(i)+.8,1,.1),.026*(1-b),.3*(1-b)))},
+ dash(F,t,el){const a=ph(t,0,.2),b=ph(t,.2,.4),z=E*out(b,2),e=ph(t,.55,.97),at=s=>V(0,0,s*E),P=[];for(let i=0;i<=30;i++)P.push(at(i/30*(z/E)));
+  if(t<.2){const k=out(a);el==='fire'?[0,1,2,3,4,5,6].forEach(i=>F.puff(pol(i*.9,.42,.2+.2*rn(i)),.22*k,.1,.95,i+F.k,V(0,1,0),1.6)):el==='ice'?[0,1,2,3,4,5,6].forEach(i=>F.shard(pol(i*.9,.5,-.03),pol(i*.9,.5,1),.5*k,.08,i)):el==='shock'?[0,1,2,3,4].forEach(i=>F.bolt(pol(rn(i+F.k)*6,.5,.1),pol(rn(i+F.k+4)*6,.3,1.6),.03,.2,i,{n:5})):[0,1,2].forEach(i=>swirl(F,V(0,0,0),.6,1.6*k,.09,1.2,i*2.1+t*30,.05,i));F.glow(V(0,.8,0),10*k);return{s:1,z:0}}
+  if(z>.3)F.strip(P,.4*(1-.3*e),el==='air'?.3+e*.7:e,4);
+  if(t<.42){const c=V(0,.85,z);if(el==='fire'){for(let i=0;i<9;i++){const s=i/9;F.puff(V((rn(i)-.5)*.35,.85+(rn(i+3)-.5)*.6,z-s*1.5*b),.5*(1-s*.45),s*.3,1.15-s*.6,i+F.k,V(0,.25,-1),1.5)}}else if(el==='ice'){for(let i=0;i<14;i++){const A=i/14*TAU;F.shard(V(Math.cos(A)*.3,.8+Math.sin(A)*.5,z-.5-.5*rn(i)),V(Math.cos(A)*.45,Math.sin(A)*.45,1),1.15,.14,i)}for(let i=0;i<12;i++)F.puff(V((rn(i)-.5)*.8,.3+.8*rn(i+3),z-.5-i*.2*b),.3,.1+i*.06,.6,i,V(0,1,0),0,1)}else if(el==='shock'){F.bolt(V(0,.9,0),c,.16,.45,1,{n:9,br:5});F.bolt(V(0,.9,0),c,.06,.7,2,{n:8,br:2});F.puff(c,.42,0,1.5,F.k)}else{for(let k=0;k<6;k++){const Q=[];for(let i=0;i<=26;i++){const u=i/26,A=k*1.05+u*4+F.s*10,r=.5*(1-u*.5);Q.push(V(Math.cos(A)*r,.85+Math.sin(A)*r*1.2,mix(Math.max(-.2,z-3),z+.4,u)))}F.ribbon(Q,u=>.11*Math.sin(Math.PI*(.04+.92*u)),2,{seed:k})}}F.glow(c,30)}
+  else{const u=ph(t,.42,.95);boom[el](F,V(0,0,E),.95,hold(u));F.glow(V(0,1,E),30*(1-u)**2)}
+  floor[el](F,at,z/E,e,.34);if(el==='shock'&&t<.6&&t>.42)F.bolt(V(0,.9,0),V(0,.9,E),.1*(1-ph(t,.42,.6)),.45,1,{n:9,br:3,age:ph(t,.42,.6)*.8});
+  return t<.42?{s:0,z:0}:{s:1,z:E}}
+};

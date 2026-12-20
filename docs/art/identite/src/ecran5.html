@@ -1,0 +1,16 @@
+<!DOCTYPE html><meta charset=utf-8><style>
+@font-face{font-family:s;src:url(polices/anybody.ttf);font-weight:100 900;font-stretch:50% 150%}@font-face{font-family:a;src:url(polices/bigsh.ttf);font-weight:100 900}@font-face{font-family:p;src:url(polices/dela.ttf)}
+body{margin:0;width:1920px;height:1080px;overflow:hidden;position:relative;color:#f4efe6}body>*{position:absolute}.f{inset:0;background-repeat:no-repeat}p{margin:0;line-height:1.05;white-space:nowrap}
+</style><script>
+const q=new URLSearchParams(location.search),M='../../map/planches/v3/',P='../../persos/planches-v5/',L=n=>`../logos/${n}-couleur-sombre.svg`;
+const fond=(u,pos,c,g)=>`<div class=f style="background:url(${u}) ${pos} no-repeat ${c}"></div><div class=f style="background:${g}"></div>`;
+const R=(t,h)=>[...t].map((c,i)=>c==' '?'<span style="width:.3em;display:inline-block"></span>':`<span style="display:inline-block;transform-origin:0 84%;font-stretch:${[150,50,110,60,130,75,90][i%7]}%;${i==h?'color:#ff8a1f;':''}transform:scaleY(${i==h?1.45:[1.1,1,1.22,1.04,1.16,1,1.12][i%7]})">${c}</span>`).join('');
+const E={
+'respell-titre':fond(M+'rue-avant.jpg','0 -150px/1920px','#141230','linear-gradient(0deg,#141230 30%,#141230d9 46%,#14123000 72%)')+`<img src=${L('respell')} style="left:150px;width:1620px;bottom:150px"><p style="left:0;right:0;text-align:center;bottom:70px;font:700 44px s;font-stretch:100%">Appuie sur A pour te battre</p>`,
+'respell-moment':fond(M+'carriere-avant.jpg','0 0/1920px','#222','linear-gradient(0deg,#1b1528f2 34%,#1b152800 66%)')+`<p style="left:120px;bottom:170px;font:900 210px s;letter-spacing:.03em">${R('ROUND 4',6)}</p><p style="left:128px;bottom:84px;font:700 46px s">Même arène. Autres sorts.</p>`,
+'one-more-spell-titre':fond(M+'main-avant.jpg','330px -60px/2080px','#5d5c9f','linear-gradient(90deg,#3d3a78 22%,#3d3a78e0 42%,#3d3a7800 66%)')+`<img src=${L('one-more-spell')} style="left:80px;width:950px;top:210px"><p style="left:118px;bottom:110px;font:700 60px a">Appuie sur A pour te battre</p>`,
+'one-more-spell-moment':fond(P+'P-groupe.png','0 60px/1920px','#4c4860','linear-gradient(0deg,#1b152800 70%,#4c4860 93%),linear-gradient(90deg,#1b1528a6 74%,#1b152800 83%)')+`<img src=${L('one-more-spell-icone')} style="left:1255px;width:330px;top:0"><p style="left:110px;top:70px;font:900 215px a">VERT PREND LE</p><p style="left:118px;bottom:70px;font:700 72px a">Encore une ?</p>`,
+'wand-more-time-titre':fond(M+'ruche-avant.jpg','330px -10px/1920px','#0f2b26','linear-gradient(90deg,#0f2b26 22%,#0f2b26e0 42%,#0f2b2600 66%)')+`<img src=${L('wand-more-time')} style="left:80px;width:930px;top:170px"><p style="left:118px;bottom:110px;font:44px p">Appuie sur A pour te battre</p>`,
+'wand-more-time-moment':fond(P+'R-groupe.png','0 60px/1920px','#4c4860','linear-gradient(0deg,#1b1528 24%,#1b152800 48%)')+`<p style="left:0;right:0;text-align:center;top:56px;font:104px p">Wand more time?</p><p style="left:560px;bottom:96px;font:110px p;color:#b45cff">Oui</p><p style="left:1060px;bottom:96px;font:110px p;opacity:.6">Non</p><svg style="left:1000px;bottom:60px" width=400 height=190><path d="M20 168L96 136L104 156L30 190ZM104 131L392 22L394 28L112 152Z" fill="#f4efe6"/></svg>`};
+document.write(E[q.get('n')+'-'+q.get('e')]);
+</script>

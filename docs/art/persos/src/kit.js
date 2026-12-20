@@ -16,6 +16,7 @@ export const ring=(c,rx,rz,w,h,q)=>{const L=loc(c,q),m=Math.min(rx,rz);return{b:
 // jupe / cône creux aplati
 export const skirt=(c,h,r0,r1,fl,w=.018)=>({b:bb([c,Math.max(h,r1)+.05]),d:(x,y,z)=>{const t=(c.y-y)/h,tt=Math.min(1,Math.max(0,t)),r=mix(r0,r1,Math.pow(tt,.8)),a=Math.atan2(z-c.z,x-c.x),rr=r*(1+.05*tt*Math.sin(a*9)),e=Math.abs(Math.hypot(x-c.x,(z-c.z)/fl)-rr)*.8-w;return Math.max(e,-t*h,(t-1)*h)}});
 export const squash=(p,c,sx,sy,sz)=>{const m=Math.min(sx,sy,sz),b=new T.Box3();[[p.b.min.x,p.b.min.y,p.b.min.z],[p.b.max.x,p.b.max.y,p.b.max.z]].forEach(q=>b.expandByPoint(V((q[0]-c.x)*sx+c.x,(q[1]-c.y)*sy+c.y,(q[2]-c.z)*sz+c.z)));return{b,d:(x,y,z)=>p.d((x-c.x)/sx+c.x,(y-c.y)/sy+c.y,(z-c.z)/sz+c.z)*m}};
+export const field=(ps,k)=>(x,y,z)=>{let d=1e9;for(const p of ps){const e=p.d(x,y,z);if(Math.abs(e-d)<k){const h=k-Math.abs(d-e);d=Math.min(d,e)-h*h/(4*k)}else d=Math.min(d,e)}return d};
 // --- maillage surface nets
 export function mesh(ps,{k=.03,cut=[],cell=.014,disp}={}){
  const b=new T.Box3();ps.forEach(p=>b.union(p.b));b.expandByScalar(cell*3+(disp?.05:0));
@@ -59,13 +60,13 @@ export const line=()=>new T.ShaderMaterial({side:T.BackSide,uniforms:U,vertexSha
 // --- perso : liste de pièces
 export class Char{
  constructor(player){this.g=new T.Group();this.P=player;this.m=toon();this.l=line();this.gl=glow()}
- col(c){return c==='P'?this.P:c==='P2'?'#'+new T.Color(this.P).multiplyScalar(.5).lerp(new T.Color('#2b1f3a'),.15).getHexString():c}
+ col(c){return c==='PL'?'#'+new T.Color(this.P).lerp(new T.Color('#fff6e0'),.2).getHexString():c==='P'?this.P:c==='P2'?'#'+new T.Color(this.P).multiplyScalar(.5).lerp(new T.Color('#2b1f3a'),.15).getHexString():c}
  // c couleur ('P' = joueur) ; paint(x,y,z)->[couleur, facteur] facultatif
  geo(G,c,{paint,glow:gl,noLine,mat}={}){if(mat)G.applyMatrix4(mat);const p=G.attributes.position,n=p.count,C=new Float32Array(n*3),L=new Float32Array(n*3),M=new Float32Array(n*3),on=new Float32Array(n*3),N=G.attributes.normal,H={};
   const key=i=>Math.round(p.getX(i)*2e3)+','+Math.round(p.getY(i)*2e3)+','+Math.round(p.getZ(i)*2e3);
   for(let i=0;i<n;i++){const k=key(i),h=H[k]||(H[k]=[0,0,0]);h[0]+=N.getX(i);h[1]+=N.getY(i);h[2]+=N.getZ(i)}
   const cc={};for(let i=0;i<n;i++){let a=c,f=1;if(paint){const r=paint(p.getX(i),p.getY(i),p.getZ(i));if(r){a=r[0]??c;f=r[1]??1}}
-   const t=cc[a]||(cc[a]=new T.Color(this.col(a)));C[i*3]=t.r*f;C[i*3+1]=t.g*f;C[i*3+2]=t.b*f;const pl=a==='P'||a==='P2'?1:0;M[i*3]=pl;M[i*3+1]=1;
+   const t=cc[a]||(cc[a]=new T.Color(this.col(a)));C[i*3]=t.r*f;C[i*3+1]=t.g*f;C[i*3+2]=t.b*f;const pl=a==='P'||a==='P2'||a==='PL'?1:0;M[i*3]=pl;M[i*3+1]=1;
    const k=t.clone().multiplyScalar(gl?.28:.13).lerp(new T.Color('#1a1024'),gl?.1:.45);L.set([k.r,k.g,k.b],i*3);const h=H[key(i)],l=Math.hypot(...h)||1;on.set(h.map(x=>x/l),i*3)}
   G.setAttribute('color',new T.BufferAttribute(C,3));G.setAttribute('lc',new T.BufferAttribute(L,3));G.setAttribute('on',new T.BufferAttribute(on,3));G.setAttribute('mk',new T.BufferAttribute(M,3));
   const o=new T.Mesh(G,gl?this.gl:this.m);o.castShadow=true;o.receiveShadow=!gl;o.userData.body=1;this.g.add(o);if(!noLine){const q=new T.Mesh(G,this.l);q.userData.line=1;this.g.add(q)}return o}

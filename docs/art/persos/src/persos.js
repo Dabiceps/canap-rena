@@ -8,7 +8,7 @@ export const GAB=[
  {hy:.76,sh:1.15,hd:1.36,w:.165,hw:.08,r:.82,b:.82,R:.119}];
 const INK='#2a1c26',SK=['#b9785a','#e6b48c','#8a5238','#d79a72'];
 // corps : o = {lean, twist, hl, hr, fl, fr (mains et pieds, en unités du gabarit moyen), couleurs, options}
-function body(C,G,o){const s=G.sh/1.48,b=G.b,r=G.r,q=(a)=>V(a[0]*s+Math.sign(a[0])*(G.w-.225*s)*(a[3]??1),a[1]*s,a[2]*s);
+export function body(C,G,o){const s=G.sh/1.48,b=G.b,r=G.r,q=(a)=>V(a[0]*s+Math.sign(a[0])*(G.w-.225*s)*(a[3]??1),a[1]*s,a[2]*s);
  const ln=o.lean||[0,0],hip=V(0,G.hy,0),sh=V(ln[0]*s,G.sh,ln[1]*s),hd=V(sh.x*1.15+(o.hx||0)*s,G.hd,sh.z*1.1+.035*s+(o.hz||0)*s);
  const J={s,hip,sh,hd,sL:V(sh.x+G.w,G.sh-.03*s,sh.z+(o.tw||0)*.1),sR:V(sh.x-G.w,G.sh-.03*s,sh.z-(o.tw||0)*.1),hL:q(o.hl||[.34,.86,.1]),hR:q(o.hr||[-.36,.86,.12]),fL:q(o.fl||[.17,0,.1]),fR:q(o.fr||[-.17,0,-.08])};
  const up=(G.sh-G.hy)*.6+.02*s,la=up*1.02,lf=up*.95,ll=G.hy*.485;
@@ -29,7 +29,7 @@ function body(C,G,o){const s=G.sh/1.48,b=G.b,r=G.r,q=(a)=>V(a[0]*s+Math.sign(a[0
  for(const[S,n,h]of[[1,J.sL,J.hL],[-1,J.sR,J.hR]]){if(S>0?o.noArmL:o.noArmR)continue;const e=ik(n,h,la,lf,V(S*.8,-.35,-.75));J[S>0?'eL':'eR']=e;
   C.sdf([cap(n,e,.066*r,.05*r),cap(e,e.clone().lerp(h,.45),.05*r,.046*r)],c.sleeve||c.top,{k:.04});
   C.sdf([cap(e.clone().lerp(h,.35),h.clone().lerp(e,.12),.056*r,.04*r)],c.glove);
-  const m=Math.sqrt(r)*1.16,d=h.clone().sub(e).normalize();C.sdf([ell(h,.044*m,.05*m,.05*m),cap(h.clone().add(V(-S*.03*m,.015,.03*m)),h.clone().add(V(-S*.035*m,-.01,.055*m)),.017*m,.014*m),cap(h,h.clone().addScaledVector(d,.04*m),.04*m,.032*m)],o.c?.hand||c.skin,{k:.02,cell:.01})}
+  if(o.noHands)continue;const m=Math.sqrt(r)*1.16,d=h.clone().sub(e).normalize();C.sdf([ell(h,.044*m,.05*m,.05*m),cap(h.clone().add(V(-S*.03*m,.015,.03*m)),h.clone().add(V(-S*.035*m,-.01,.055*m)),.017*m,.014*m),cap(h,h.clone().addScaledVector(d,.04*m),.04*m,.032*m)],o.c?.hand||c.skin,{k:.02,cell:.01})}
  // tête
  if(!o.noHead){const R=G.R,Q=eul(o.hp||.05,o.hyaw||0,o.hroll||0),L=(x,y,z)=>V(x*R,y*R,z*R).applyQuaternion(Q).add(hd),E=(p,a,b,c,e)=>ell(L(...p),a*R,b*R,c*R,e?Q.clone().multiply(e):Q);J.L=L;J.Q=Q;J.R=R;
   const jw=o.jaw||.5;C.sdf([E([0,.18,-.12],.74,.86,.86),E([0,-.35,.16],jw+.1,.6,.62),cap(L(-jw*.5,-.72,.38),L(jw*.5,-.72,.38),.17*R,.17*R),cap(L(0,.1,.74),L(0,-.26,.94),.07*R,.12*R),E([.74,-.1,-.08],.12,.24,.16),E([-.74,-.1,-.08],.12,.24,.16),cap(L(-.4,.2,.66),L(.4,.2,.66),.13*R)],c.skin,{k:.026,cell:.0075});
@@ -40,7 +40,7 @@ function body(C,G,o){const s=G.sh/1.48,b=G.b,r=G.r,q=(a)=>V(a[0]*s+Math.sign(a[0
 function sword(C,h,dir,len,{w=.05,up=V(0,0,1),guard='#6b4a33',grip='#3b2a28',col='#e9eef2',sec,gd=true}={}){const M=align(h,dir,up);
  C.geo(blade(sec||[[.1,w*.9,.014],[len*.35,w*.82,.014],[len*.82,w,.013],[len,.002,.002]]),col,{mat:M});
  C.geo(new T.CylinderGeometry(.017,.02,.27,8).translate(0,-.03,0),grip,{mat:M});if(gd)C.geo(new T.BoxGeometry(w*3.6,.035,.05).translate(0,.1,0),guard,{mat:M});C.geo(new T.SphereGeometry(.032,10,8).translate(0,-.17,0),guard,{mat:M})}
-const trim=(t,a,b,c,e=.028)=>((Math.abs(t.x)>a-e)+(Math.abs(t.y)>b-e)+(Math.abs(t.z)>c-e))>1;
+export const trim=(t,a,b,c,e=.028)=>((Math.abs(t.x)>a-e)+(Math.abs(t.y)>b-e)+(Math.abs(t.z)>c-e))>1;
 const CREAM='#f1dfba',WOOD='#7c4f30',WOOD2='#5b3722',STONE='#a08c78';
 
 // ============ DIRECTION A : ils portent un morceau de l'arène ============

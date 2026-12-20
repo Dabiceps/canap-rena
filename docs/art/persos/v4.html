@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Persos v4, la base refaite</title>
+<meta name="claude:search" content="Quatrième version des personnages d'un jeu de bagarre de canapé en vue iso, style fantasy anime. Corps, visages, peau, cheveux et matières refaits de zéro, en trois versions au choix. On garde ou on enlève chaque version et chaque partie, avec une note.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14131f;--pan:#4d4862;--ink:#f4efe6;--mut:#bdb6c9;--line:#3a364c;--ok:#2c8a54;--no:#b0392f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+header.w{padding-top:32px;padding-bottom:8px}h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 12px}
+p{margin:0 0 10px;max-width:70ch}.mut{color:var(--mut)}
+section{border-top:1px solid var(--line);margin-top:48px;padding-top:32px}
+h2{font-size:clamp(26px,3.5vw,36px);line-height:1.1;font-weight:800;margin:0 0 10px}h3{font-size:17px;margin:0 0 4px}
+img{display:block;width:100%;background:var(--pan);cursor:zoom-in}
+.hero{margin-top:18px}
+.p{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;padding:16px 0 28px}
+.p p{font-size:15px;margin-bottom:10px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}figure{margin:0}figcaption{padding:8px 0 0;font-size:15px;color:var(--mut)}
+button{font:600 16px Archivo,Arial,sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--mut);background:none;color:var(--ink);border-radius:4px;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.act{display:flex;gap:8px}.p .act button{flex:1;padding:0 8px;font-size:15px}
+[aria-pressed=true].y{background:var(--ok);border-color:var(--ok)}[aria-pressed=true].n{background:var(--no);border-color:var(--no)}
+.no{opacity:.45}
+.v{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;margin-top:24px;align-items:start}
+textarea{width:100%;font:16px/1.4 Archivo,Arial,sans-serif;min-height:48px;padding:10px;border:1px solid var(--mut);border-radius:4px;background:#1d1b2b;color:var(--ink);resize:vertical}
+#etat{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0;font-size:15px}
+dialog{border:0;padding:0;background:#000;max-width:98vw}dialog img{width:auto;max-width:98vw;max-height:94vh;cursor:zoom-out}dialog::backdrop{background:#000c}
+@media(max-width:760px){.p{grid-template-columns:repeat(2,minmax(0,1fr))}.two,.v{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header class="w"><h1>Persos v4 : la base refaite</h1>
+<p>Corps, visages, peau, cheveux et matières repartent de zéro. La tenue est la même partout, exprès simple, pour que tu juges seulement la base.</p>
+<p class="mut">Clique une image pour l'agrandir. Les cornes et la doublure de la v3 sont gardées de côté : elles se poseront sur la base que tu choisis.</p></header>
+<div id="etat"><div class="w" id="s" role="status"></div></div>
+<main class="w" id="m"></main>
+<div style="height:56px"></div>
+<dialog id="d"><img id="b" alt=""></dialog>
+<script>{
+const P=(i,a,b,c,d)=>[[i+"1","Le visage",a],[i+"2","Les cheveux",b],[i+"3","Le corps",c],[i+"4","Peau et matières",d]];
+const D=[
+["M","Sang d'étoile","Ils ne sont pas humains. C'est ma préférée : la magie se voit sur eux même sans costume ni sort.",P("m","Étoile dans la pupille, oreilles longues, taches de lumière sur les joues.","Ils finissent en lumière, à la couleur du joueur.","Élancé, membres fins.","Peau violette, bleue ou pâle, qui s'éclaire sur les bords.")],
+["N","Taillé au pinceau","Des guerriers plus durs et plus adultes, peints à coups de pinceau.",P("n","Yeux plus étroits, pommettes taillées par l'ombre, une marque peinte.","Masses épaisses, pointes colorées.","Large, grosses mains et grosses bottes.","Cuir et laiton, bords d'ombre irréguliers.")],
+["L","Trait net","La plus proche d'un dessin animé japonais classique.",P("l","Grands yeux, traits fins, joues roses.","Couleurs franches, reflet en zigzag.","Athlétique, entre les deux autres.","Peaux naturelles, ombres nettes, tissus clairs.")]];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=i=>document.getElementById(i),im=(f,a)=>`<img src="planches-v4/${f}.png" alt="${esc(a)}">`,act=id=>`<div class="act" data-id="${id}"><button class="y" data-v="y">Garder</button><button class="n" data-v="n">Enlever</button></div>`;
+let st={},db=null;try{st=JSON.parse(localStorage.getItem("persos4")||"{}")}catch(e){}
+const four=a=>`<div class="p">${a.map(q=>`<div data-box="${q[0]}"><h3>${esc(q[1])}</h3><p class="mut">${esc(q[2])}</p>${act(q[0])}</div>`).join("")}</div>`,fig=(f,c)=>`<figure>${im(f,c)}<figcaption>${esc(c)}</figcaption></figure>`;
+$("m").innerHTML=D.map(([i,t,x,q])=>`<section data-box="${i}"><h2>${esc(t)}</h2><p>${esc(x)}</p>
+<div class="hero">${im(i+"-visages",t+" : les quatre visages")}</div>${four(q)}
+<div>${im(i+"-groupe",t+" : les quatre joueurs en pied")}</div><div style="height:20px"></div>
+<div class="two">${fig(i+"-jeu","Caméra du jeu, à 50°")}${fig(i+"-silhouettes","Silhouettes : 64 px de haut en petit quand l'image est en taille réelle, agrandies dessous")}</div>
+<div class="v"><div><h3>Toute la version</h3>${act(i)}</div><textarea data-n="${i}" aria-label="Note sur ${esc(t)}" placeholder="Ta note (facultatif)"></textarea></div></section>`).join("");
+function show(){document.querySelectorAll(".act").forEach(a=>a.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",(st[a.dataset.id]||{}).c===b.dataset.v)));
+ document.querySelectorAll("[data-box]").forEach(e=>e.classList.toggle("no",(st[e.dataset.box]||{}).c==="n"));
+ document.querySelectorAll("textarea").forEach(t=>{if(t!==document.activeElement)t.value=(st[t.dataset.n]||{}).note||""});
+ const A=D.flatMap(d=>[d[0],...d[3].map(q=>q[0])]),n=v=>A.filter(i=>(st[i]||{}).c===v).length;say(`${n("y")} gardés, ${n("n")} enlevés, ${A.length-n("y")-n("n")} à trier`)}
+function say(m){$("s").textContent=m}
+async function save(id){try{localStorage.setItem("persos4",JSON.stringify(st))}catch(e){}show();const s=st[id];
+ if(db)try{await db.doc("choix/"+id).set({ref:id,choix:s.c||"",note:s.note||"",at:Date.now()})}catch(e){say("Pas enregistré en ligne. Dis-le moi dans la conversation.")}else say("Enregistré sur cet appareil seulement. Dis-moi aussi ton choix dans la conversation.")}
+document.addEventListener("click",e=>{const b=e.target.closest(".act button");if(b){const id=b.parentNode.dataset.id,s=st[id]||(st[id]={});s.c=s.c===b.dataset.v?"":b.dataset.v;save(id);return}
+ if(e.target.matches("main img")){$("b").src=e.target.src;$("b").alt=e.target.alt;$("d").showModal()}});
+$("d").addEventListener("click",()=>$("d").close());
+document.addEventListener("change",e=>{const id=e.target.dataset.n;if(id){(st[id]||(st[id]={})).note=e.target.value;save(id)}});
+show();
+(async()=>{try{db=window.claude&&await window.claude.use("db")}catch(e){}if(!db)return;try{const q=await db.collection("choix").get();for(const d of q.docs){const v=d.data();if(v&&v.ref)st[v.ref]={c:v.choix||"",note:v.note||""}}show()}catch(e){}})();
+}</script></body></html>

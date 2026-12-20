@@ -1,13 +1,67 @@
 # Conversation DA : persos
 
-Responsable : conversation « DA ». Dernière mise à jour : 2026-12-19.
+Responsable : conversation « DA ». Dernière mise à jour : 2026-12-20.
 
 ## État
-Étape 1 livrée, **en attente du choix du client** : 3 directions pour le groupe des 4, en idées et silhouettes (pas de polish).
+**V5 livrée : les 8 DA sont gardées par le client, comme skins au choix dans le lobby. Le corps est à refaire (trop « amas de sphères »).** Le détail des 8 est dans `docs/art/persos/V5.md`.
 
-- Page de choix (privée) : https://claude.ai/artifact/F9mrnw9E57uPQ7hdV8AEmA ; choix lus dans la collection `choix` (ids `A`, `B`, `C`, `A1` à `C4`, `gabarit`), slug `72998952-ed95-47cb-9480-1859be07322d`.
-- Planches : `docs/art/persos/planches/` (groupe, jeu, silhouettes, unique, unique-silhouettes par direction).
-- Source : `docs/art/persos/src/`. Tout refaire : `cd docs/art/persos/src && bash shots.sh <dossier absolu>` (Chrome installé, three.js par CDN, rien à installer).
+| DA | Couleur du joueur en vue de jeu (cible environ 30 %) |
+|---|---|
+| `R` Mages de combat (avis DA : celle-ci, la plus fantasy) | 37, 33, 51, 41 % |
+| `S` Rôdeurs | 37, 20, 35, 44 % |
+| `Q` Arts martiaux | 32, 28, 30, 33 % |
+| `T` Fauves | 26, 29, 28, 29 % |
+| `P` Voyageurs | 41, 33, 42, 45 % |
+| `W` Désert | 24, 25, 21, 26 % |
+| `U` Uniforme | 38, 38, 44, 31 % |
+| `V` Street | 44, 36, 33, 32 % |
+
+- Les 32 planches ont été ouvertes et regardées. Silhouettes à 64 px distinctes à l'œil ; les chapeaux, capuches et cols de fourrure aident le plus. Plus proches entre elles : `U` et `V`.
+- Écarts à reprendre sur la DA choisie : `R3` trop coloré (51 %), `S2` pas assez (20 %), `W` un peu pâle. Sur `W`, le jaune et le crème se détachent moins du sol en bois.
+- Rien n'a été testé dans Unity.
+- Planches : `docs/art/persos/planches-v5/` ; source : `src/tenues.js` ; tout refaire : `cd docs/art/persos/src && bash shots-v5.sh <dossier absolu> [P Q ...]`.
+- Page de choix : https://claude.ai/artifact/1Sce2TtcPkE1aNmBiYw428 ; collection `choix`, ids `P` à `W` et `p1` à `w4` (1 tenue, 2 couleurs, 3 matières, 4 carrure) ; slug `03938ea2-ebb1-4d6c-bd38-8b244155eb2d`.
+
+## v4 (base `N` choisie)
+Page locale : `docs/art/persos/v4.html`. Base `N` « Taillé au pinceau » choisie par le client. La base des persos est refaite de zéro : corps, visage peint, cheveux en mèches, peau et matières. Même tenue simple partout, pour juger seulement la base.
+
+| Version | Idée | Couleur du joueur en vue de jeu (cible environ 30 %) |
+|---|---|---|
+| `M` Sang d'étoile (avis DA : celle-ci) | pas humains : peau violette, bleue ou pâle, oreilles longues, étoile dans la pupille, cheveux qui finissent en lumière | 34, 28, 33, 45 % |
+| `N` Taillé au pinceau | corps large, visage plus dur, ombres brossées, cuir et laiton | 30, 27, 31, 42 % |
+| `L` Trait net | dessin animé japonais classique, peaux naturelles, tissus clairs | 35, 30, 35, 46 % |
+
+- Les 12 planches ont été ouvertes et regardées. Silhouettes à 64 px distinctes à l'œil, mais surtout grâce à la pose, à l'épée et aux cheveux : le costume est le même pour tous.
+- Le perso 4 dépasse la cible de couleur (42 à 46 %) : à redescendre sur la version choisie.
+- Planches : `docs/art/persos/planches-v4/` ; source : `src/base.js` (corps, têtes, coiffures) et `src/matiere.js` (matières, visage peint) ; tout refaire : `cd docs/art/persos/src && bash shots-v4.sh <dossier absolu>`.
+- Page de choix : https://claude.ai/artifact/Swx432RhXGzpdTmj4BRJVm ; collection `choix`, ids `M`, `N`, `L` et `m1` à `l4` (1 visage, 2 cheveux, 3 corps, 4 peau et matières) ; slug `d2208ea9-f8b3-4469-90b6-91bb8f4a87a8`.
+
+## v3 (idées gardées en réserve : esprits et doublure ; base refusée)
+Page locale : `docs/art/persos/v3.html`. Repartie de zéro : fantasy anime, magie adulte, sans morceaux d'arène ni reliques. Même corps homme / femme partout ; trois pistes selon l'endroit où vit la magie.
+
+| Piste | Idée | Couleur du joueur en vue de jeu (cible environ 30 %) |
+|---|---|---|
+| `K` Les esprits (avis DA : celle-ci) | cornes, queue en flamme, mains et pieds colorés ; `k1` bélier, `k2` droites, `k3` bois de cerf, `k4` croissant | 32, 33, 31, 37 % |
+| `I` La doublure | tissu simple dehors, ciel étoilé dedans ; `i1` cape, `i2` manches, `i3` capuche, `i4` chapeau | 45, 43, 30, 70 % |
+| `H` Les cheveux | cheveux à la couleur du joueur, pointes en feu ; `h1` comète, `h2` tresse, `h3` torsade, `h4` boucles | 42, 38, 37, 48 % |
+
+- Silhouettes à 64 px : nettes en K et H ; en I, la cape et la demi-cape se ressemblent. Faiblesses : en I le ciel étoilé se voit peu depuis la caméra du jeu et le chapeau cache le visage ; en H les tenues sont encore simples.
+- Planches : `docs/art/persos/planches-v3/` ; source : `src/trois.js` ; tout refaire : `cd docs/art/persos/src && bash shots-v3.sh <dossier absolu>`.
+- Page de choix : https://claude.ai/artifact/HmyoENFfzuSkUpki7nYAQ3 ; collection `choix`, ids ci-dessus ; slug `87d9f266-dd08-4685-9da2-7d7575ee78a4`.
+
+## v2 (GARDÉE par le client comme bonne base, à retravailler si on la choisit)
+Figée au commit `74183eb`. Page locale : `docs/art/persos/v2.html`. Ne pas modifier ses planches ni sa page en ligne.
+
+Contenu : fantasy anime, magie adulte, gabarit commun homme / femme.
+
+- Base : 2 corps (homme, femme), environ 7 têtes, même hauteur à 6 cm près. Pièces combinables : 4 coiffures, 4 tenues (`t1` manteau fendu, `t2` tunique croisée, `t3` écharpe, `t4` demi-cape), 4 reliques (`r1` pans de mur, `r2` arche brisée, `r3` marches, `r4` couronne de pierres), couleur du joueur sur tissu, yeux, pointes de cheveux, lame et magie.
+- Idée gardée de A : les morceaux d'arène, maintenant en lévitation avec leurs chevrons allumés.
+- Couleur du joueur en vue de jeu : 31, 27, 29, 39 % (cible environ 30 %). Silhouettes à 64 px distinctes à l'œil.
+- Planches : `docs/art/persos/planches-v2/` ; source : `src/heros.js` ; tout refaire : `cd docs/art/persos/src && bash shots-v2.sh <dossier absolu>`.
+- Page de choix (même lien) : https://claude.ai/artifact/F9mrnw9E57uPQ7hdV8AEmA ; collection `choix`, ids `v2`, `t1` à `t4`, `r1` à `r4` ; slug `72998952-ed95-47cb-9480-1859be07322d`. L'enregistrement en ligne marche (un choix du client reçu sur la v1 : B enlevée).
+
+## v1 (archivée)
+Planches dans `docs/art/persos/planches/`, source `src/persos.js`, `bash shots.sh <dossier absolu>`.
 
 | Direction | Massif | Élancé | Moyen | Petit et vif |
 |---|---|---|---|---|
@@ -27,15 +81,47 @@ Part de la surface visible à la couleur du joueur, mesurée en vue de jeu (cam�
 La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre sur la direction choisie. Silhouettes à 64 px (épée comprise) jugées distinctes à l'œil dans les 3 directions ; les plus faibles : le moyen de C (la coupure du corps ne se voit pas) et le petit de A (la cloche fait capuche). Les 15 images ont été ouvertes et regardées.
 
 ## Décisions du client
-Aucune pour l'instant.
+2026-12-19, après la v1 (retour en chat) :
+- **A est la meilleure des trois** : il aime la tête des persos et l'idée des murs. **B refusée** (« vraiment pas ouf »). **C** : il comprend l'idée mais n'est pas fan.
+- Aucune des trois n'est la fantasy qu'il imagine : trop « chevalerie ». Il veut de la **fantasy animée, anime japonais / dessin animé, avec plus de magie**, une magie **adulte**, pas enfantine.
+- Les 4 persos sont trop différents entre eux. Il veut **un gabarit commun** : des humanoïdes, homme et femme, déclinés en **recolors et reskins**. Les 4 gabarits sont donc abandonnés.
+
+2026-12-19, après la v2 :
+- **v2 à garder** : « une assez bonne base », à retravailler si on part dessus.
+- **Plus de morceaux de mur ni de reliques.** Repartir de zéro avec pour seule contrainte la fantasy anime et la magie.
+
+2026-12-19, après la v3 :
+- **Gardés en réserve** : les esprits (cornes) et la doublure (vêtements), « pas mal ».
+- **Refusé : la base des persos.** Gabarit, visage, textures et matières ne font pas du tout magie / anime / fantasy. Le problème est dans le modeling, pas dans les idées.
+- Refaire une passe de zéro avec ce critère : corps, visage, texture et matières d'abord, le costume ensuite.
+
+2026-12-20, après la v4 :
+- **Base choisie : `N` « Taillé au pinceau »**, « vraiment pas mal », « beaucoup mieux ».
+- Lancer une V5 qui garde cette base, avec beaucoup de propositions de DA différentes et originales.
+
+2026-12-20, pendant la V5 :
+- Les premières idées (plantes, membres en verre, masques) vont trop loin. **Pas d'histoire ni de background** : une DA, c'est l'identité visuelle du perso (couleurs, textures, carrure, tenue réfléchie). Il veut aussi du plus classique.
+
+2026-12-20, après la V5 :
+- **Les 8 DA plaisent toutes : ce sont des skins**, chaque joueur met celui qu'il veut dans le lobby.
+- **Le modeling est à refaire** : le corps et la tête se lisent comme un amas de sphères. Il veut un modèle plus lisse et continu. Références de qualité citées : Hades, Wakfu, Dofus (aucune forme reprise).
+- Il demande si Blender donnerait un rendu plus lisse. Réponse : oui. Feu vert pour utiliser Blender demandé, pas encore donné.
+
+## Lien avec les autres DA (lues le 2026-12-20, aucune n'est encore choisie par le client)
+- Magie : leur règle est « contour sombre, jamais de halo ». Les planches v4 ont encore un halo sur la lame, la gemme et le sort : à enlever si cette règle est validée.
+- Magie : la foudre violette (`#A24DFF` en palette A, `#6A35F0` en C) est proche de la peau violette de `M` : à vérifier ensemble si `M` est choisie.
+- Map : les 3 sols sont clairs au soleil et sombres à l'ombre. `M` est sombre : bien au soleil, à vérifier à l'ombre. Les planches v4 sont sur l'ancien sol en bois.
+- Armes : la lame des planches v4 est provisoire, l'arme viendra de la DA armes. Les planches armes et map montrent encore d'anciens persos.
 
 ## Points à savoir
 - Rendu des planches : three.js, réglé à l'œil pour ressembler au look C. Ce n'est pas une capture d'Unity.
 - Les planches ne sont pas des modèles de production : pas de rig, pas de dépliage, budget de triangles non mesuré.
-- Le GDD §2.3 décrit encore un seul perso trapu de 1,2 m ; les planches suivent la bible (adulte, 6,5 à 7 têtes), donc des persos de 1,5 à 2,1 m pour des blocs de 1 m. Échelle à trancher avant le passage dans Unity.
+- Le GDD §2.3 décrit encore un seul perso trapu de 1,2 m ; les planches suivent la bible (adulte, 6,5 à 7 têtes), donc des persos d'environ 2 m (v2) pour des blocs de 1 m. Échelle à trancher avant le passage dans Unity.
 - Couleurs des joueurs : celles de la bible, toujours provisoires. Elles ne sont pas liées à un perso.
 
 ## Reste
-1. Choix du client : direction, persos à récupérer dans les autres, 4 gabarits ou gabarit unique.
-2. Développer à fond la direction retenue : vues face / dos, visages, matières, couleur ramenée vers 30 %, test des 4 couleurs sur chaque perso et test daltonien.
-3. En tirer les principes pour la DA d'UI v3 et mettre à jour la bible §2.
+1. Avec le feu vert du client : un seul corps nu et sa tête dans Blender, à valider avant d'habiller. Ensuite un premier skin, puis les 7 autres sur le même corps.
+2. Poser dessus les idées en réserve (cornes, doublure), puis vues de dos, poses de frappe, dash et sort, test daltonien.
+   Passage dans Blender pour le vrai modèle : seulement quand le client a validé la DA (règle 9 de `SESSIONS.md`).
+3. En tirer les principes pour la DA d'UI v3 et mettre à jour la bible §2 (gabarit commun au lieu de 4).
+4. À faire valider en jeu : cornes, queues, capes et cheveux (ou pierres de la v2) élargissent la silhouette sans changer la hitbox, donc il faut vérifier qu'on comprend où taper.

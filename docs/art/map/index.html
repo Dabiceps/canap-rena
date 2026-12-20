@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Map, 7 lieux à casser</title>
+<meta name="claude:search" content="Sept maps pour un jeu de bagarre de canapé en vue iso, chacune avec sa forme : un barrage, un dragon enterré, une rue de lanternes, une main géante, une ruche, une épave, une carrière en spirale. Chaque map montre l'arène entière, la vue proche, l'après-combat et la place qui reste avec de très gros sorts. On garde ou on enlève chaque map, avec une note.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14131f;--ink:#f4efe6;--mut:#bdb6c9;--line:#3a364c;--ok:#2c8a54;--no:#b0392f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+header.w{padding-top:32px;padding-bottom:16px}h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 12px}
+p{margin:0 0 10px;max-width:70ch}.mut{color:var(--mut)}
+section{border-top:1px solid var(--line);margin-top:56px;padding-top:32px}
+h2{font-size:clamp(28px,4vw,40px);line-height:1.1;font-weight:800;margin:0 0 10px}h3{font-size:18px;margin:0 0 6px}
+img{display:block;width:100%;aspect-ratio:16/9;background:#262336;cursor:zoom-in}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}figure{margin:0}figcaption{padding:8px 0 0;font-size:15px;color:var(--mut)}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 32px;margin:20px 0 0}dt{font-weight:600}dd{margin:0;color:var(--mut)}
+.pal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px 12px;margin:16px 0 8px}.pal i{display:block;height:64px;border:1px solid #ffffff2e}.pal b{display:block;font-size:15px;line-height:1.25;margin-top:6px}.pal span{font-size:14px;color:var(--mut)}
+button{font:600 16px Archivo,Arial,sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--mut);background:none;color:var(--ink);border-radius:4px;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.act{display:flex;gap:8px}[aria-pressed=true].y{background:var(--ok);border-color:var(--ok)}[aria-pressed=true].n{background:var(--no);border-color:var(--no)}
+.v{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;margin-top:24px;align-items:end}
+textarea{width:100%;font:16px/1.4 Archivo,Arial,sans-serif;min-height:48px;padding:10px;border:1px solid var(--mut);border-radius:4px;background:#1d1b2b;color:var(--ink);resize:vertical}
+#etat{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0;font-size:15px}
+dialog{border:0;padding:0;background:#000;max-width:98vw}dialog img{width:auto;max-width:98vw;max-height:94vh;cursor:zoom-out}dialog::backdrop{background:#000c}
+@media(max-width:760px){.two,.v,dl{grid-template-columns:minmax(0,1fr)}.pal{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style></head><body>
+<header class="w"><h1>La map : 7 lieux à casser</h1>
+<p>Tes 4 maps sont agrandies et il y en a 3 nouvelles : la ruche, l'épave et la carrière. Tu en voulais 6 : il y en a donc une de trop, à toi d'enlever celle qui te plaît le moins.</p>
+<p><b>Plus grandes.</b> Les blocs et les persos gardent leur taille, c'est la place pour bouger qui augmente. Les disques orange sont des sorts de 3 m de rayon, le double de l'explosion de base.</p>
+<p><b>Les hauteurs se lisent mieux.</b> Partout la même règle : plus c'est haut, plus c'est clair. Les murs sont foncés, un liseré clair marque le bord d'une chute, une ombre marque le pied d'un mur, et les rampes sont toujours en barres claires.</p>
+<p class="mut">Clique une image pour l'agrandir. Ce sont des rendus 3D réglés pour ressembler au look C, pas des captures d'Unity. La casse est calculée sur la grille de blocs, seule l'eau du barrage est posée à la main.</p></header>
+<div id="etat"><div class="w" id="s" role="status"></div></div>
+<main class="w" id="m"></main>
+<div style="height:56px"></div>
+<dialog id="d"><img id="b" alt=""></dialog>
+<script type="module">
+const D=[
+["barrage","Le barrage","Un arc en gradins qui retient un lac entier. On se bat sur les marches, dos au vide, et tout le monde sait ce qu'il y a derrière le mur.",
+"La digue est percée : l'eau passe et coupe la map en deux.",
+[["Ce qu'on casse","La brique des gradins et la digue. Une brèche en haut lâche un torrent qui emporte vers le vide ceux qui sont sur son passage."],["Forme","Un arc de cercle sur 3 étages, reliés par des escaliers de chaque côté. Environ 2 fois plus de surface qu'avant."],["Ce qui rebondit","Les blocs de pierre claire."],["Fin de round","La digue cède par les deux bouts, l'arc se raccourcit."],["À régler","L'eau qui coule dans une brèche est une mécanique à coder, c'est la map la plus chère de toutes."]],
+[["Dalles","#D3C6A8"],["Brique","#B79F86"],["Brique de la digue","#7E8C86"],["Pierre claire, rampes","#F0E3C4"],["Toits","#3F6F78"],["Vallée","#4E7F6E"]]],
+["dragon","Le dragon enterré","Une colline pleine de terre, avec un dragon mort dedans. Ses côtes tracent le seul couloir. Le reste, c'est toi qui le creuses.",
+"Les buttes sont creusées, de nouveaux passages s'ouvrent.",
+[["Ce qu'on casse","La terre. Au début la map est presque pleine, à la fin elle est ouverte. On creuse un raccourci, une cachette ou un trou sous les pieds d'un autre."],["Forme","Un couloir en S dans la cage thoracique, des poches autour et des rampes pour monter sur les buttes. Environ 1,6 fois plus de surface."],["Ce qui rebondit","Les os, qui ne cassent jamais."],["Fin de round","La colline s'éboule par les bords. Il reste la colonne vertébrale."],["À régler","Les côtes passent parfois devant un perso. Une map très ouverte à la fin : il faudra vérifier qu'on se trouve vite."]],
+[["Terre creusée, sol","#B79C7C"],["Herbe, pas encore creusé","#BECB74"],["Terre, flancs","#9C7F5F"],["Os","#F1E6CB"],["Roche","#8F7C6C"],["Plaine","#8FB7A8"]]],
+["rue","La rue des lanternes","Deux rues en escalier à flanc de colline, la nuit. Entre les deux, des maisons. Le chemin le plus court passe à travers le salon des gens.",
+"Des maisons sont éventrées, on passe d'une rue à l'autre.",
+[["Ce qu'on casse","Les murs et les toits. Une maison est creuse : on l'ouvre pour couper d'une rue à l'autre, 2 m plus bas."],["Forme","Deux bandes longues qui serpentent et montent de gauche à droite. Environ 1,5 fois plus de surface, surtout dans la largeur des rues."],["Ce qui rebondit","Les grosses cloches de bronze."],["Fin de round","La rue du bas glisse dans la pente, puis celle du haut."],["À régler","Un perso derrière une maison est caché par le toit. Il faudra le rendre transparent."]],
+[["Pavés","#B3A6B4"],["Murs de soutien","#7F7390"],["Façades","#D9C6B0"],["Bois","#8A5E4C"],["Toits","#3E5A74"],["Lanternes","#FFD489"],["Nuit","#141C3A"]]],
+["main","La main","La main d'un colosse en argile, tendue au-dessus des nuages. Chaque doigt est une avancée au-dessus du vide.",
+"Un doigt est tombé, un autre tient à peine, la paume est creusée.",
+[["Ce qu'on casse","L'argile. Coupe un doigt à la base et tout le doigt tombe, avec celui qui est dessus."],["Forme","Une paume ouverte, 5 doigts, du vide entre chaque, et des buttes sur la paume. Presque 3 fois plus de surface."],["Ce qui rebondit","Les bagues de jade, au début des doigts. Elles ne cassent pas."],["Fin de round","Les doigts tombent un par un, il ne reste que la paume."],["À régler","Même agrandie, c'est la map où il reste le moins de place avec de gros sorts. Il faut que les blocs coupés du reste tombent dans le vrai moteur aussi."]],
+[["Argile","#DCCDB8"],["Flancs","#CBBBA9"],["Cœur","#8B6A78"],["Bagues","#2E5560"],["Jarres","#9A6A4C"],["Ciel","#5A5E9C"],["Nuages","#F3C9BC"]]],
+["ruche","La ruche","Une ruche coupée en deux, au fond d'un arbre creux. Que des chambres fermées. Au début vous ne pouvez presque pas vous atteindre, alors vous faites vos propres portes.",
+"Les cloisons sont percées, les chambres ne font presque plus qu'une.",
+[["Ce qu'on casse","Les murs de cire. Chaque trou est un nouveau chemin, et une ligne de tir de plus."],["Forme","13 chambres à 6 côtés, collées sans ordre."],["Ce qui rebondit","Les cocons laqués, violet foncé."],["Fin de round","Les chambres du bord se détachent une par une."],["À régler","Ce que fait le miel bleu : je propose qu'il ralentisse."]],
+[["Sol","#8F7590"],["Murs de cire","#DD9C86"],["Dessus des murs","#F0C3A6"],["Cocons","#33243F"],["Miel, environ","#5FC9C4"],["Arbre","#12302E"]]],
+["epave","L'épave","Un navire échoué dans les dunes, loin de toute mer. Deux étages l'un sur l'autre : on se bat sur le pont, et le pont ne tient pas.",
+"Le pont a cédé, une partie du combat se passe dans la cale.",
+[["Ce qu'on casse","Les planches du pont. Casse-les sous quelqu'un et il tombe 3 m plus bas, dans la cale."],["Forme","Une longue coque pointue, avec deux ouvertures au milieu et des rampes pour remonter."],["Ce qui rebondit","Les cabestans de cuivre vert."],["Fin de round","La coque se casse par les deux bouts."],["À régler","Voir un perso qui se bat dans la cale, sous le pont."]],
+[["Pont","#BE9C78"],["Cale","#8C6B5C"],["Coque","#33606A"],["Bord de la coque","#E9D8B4"],["Cuivre","#4E9C8C"],["Dunes","#C9694F"]]],
+["carriere","La carrière","Une carrière d'ardoise creusée en spirale, entourée d'arbres d'automne. Une seule route qui tourne du fond jusqu'en haut, sauf si tu casses les corniches.",
+"Des corniches sont tombées : on coupe d'un tour à l'autre.",
+[["Ce qu'on casse","L'ardoise des corniches. Les veines roses montrent le cristal caché dedans."],["Forme","Une spirale en creux, de 1 m en 1 m, avec le fond au centre."],["Ce qui rebondit","Les bouquets de cristal."],["Fin de round","Les tours du haut s'effondrent vers le fond."],["À régler","Près de la caméra, les murs tournent le dos : là, seul le liseré montre la hauteur."]],
+[["Ardoise, sol","#9FB0C2"],["Ardoise, murs","#6E8098"],["Cristal","#C2559C"],["Caisses","#9C7250"],["Arbres","#D9772F"],["Herbe sèche","#B98A48"]]]];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=i=>document.getElementById(i),act=id=>`<div class="act" data-id="${id}"><button class="y" data-v="y">Garder</button><button class="n" data-v="n">Enlever</button></div>`,fig=(f,c,l="lazy")=>`<figure><img loading="${l}" src="planches/v3/${f}.jpg" alt="${esc(c)}"><figcaption>${esc(c)}</figcaption></figure>`;
+$("m").innerHTML=D.map(([k,t,p,ap,L,pal],i)=>`<section><h2>${esc(t)}${i>3?" <small class=\"mut\" style=\"font-size:18px;font-weight:600\">nouvelle</small>":""}</h2><p>${esc(p)}</p>${fig(k+"-avant","La map entière, au début du round",i?"lazy":"eager")}
+<div class="two">${fig(k+"-proche","Caméra proche, quand les persos sont près les uns des autres")}${fig(k+"-sorts","5 sorts géants en même temps, 3 m de rayon chacun")}</div><div style="margin-top:20px">${fig(k+"-apres","Après le combat. "+ap)}</div>
+<dl>${L.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>
+<h3 style="margin-top:24px">Couleurs</h3><div class="pal">${pal.map(([n,c])=>`<div><i style="background:${c}"></i><b>${esc(n)}</b><span>${c}</span></div>`).join("")}</div>
+
+<div class="v"><div><h3>Cette map</h3>${act(k)}</div><textarea id="n-${k}" data-n="${k}" aria-label="Note sur ${esc(t)}" placeholder="Ta note (facultatif)"></textarea></div></section>`).join("");
+const A=D.map(x=>x[0]);let st={},db=null;try{st=JSON.parse(localStorage.getItem("map2")||"{}")}catch(e){}
+const say=m=>$("s").textContent=m;
+function show(){document.querySelectorAll(".act").forEach(a=>a.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",(st[a.dataset.id]||{}).c===b.dataset.v)));
+ document.querySelectorAll("textarea").forEach(t=>{if(t!==document.activeElement)t.value=(st[t.dataset.n]||{}).note||""});
+ const n=v=>A.filter(i=>(st[i]||{}).c===v).length;say(`${n("y")} gardées, ${n("n")} enlevées, ${A.length-n("y")-n("n")} à trier`)}
+async function save(id){try{localStorage.setItem("map2",JSON.stringify(st))}catch(e){}show();const s=st[id];
+ if(db)try{await db.doc("choix/"+id).set({ref:id,choix:s.c||"",note:s.note||"",at:Date.now()})}catch(e){say("Pas enregistré en ligne. Dis-le moi dans la conversation.")}else say("Enregistré sur cet appareil seulement. Dis-moi aussi ton choix dans la conversation.")}
+document.addEventListener("click",e=>{const b=e.target.closest(".act button");if(b){const id=b.parentNode.dataset.id,s=st[id]||(st[id]={});s.c=s.c===b.dataset.v?"":b.dataset.v;save(id);return}
+ if(e.target.matches("main img")){$("b").src=e.target.src;$("b").alt=e.target.alt;$("d").showModal()}});
+$("d").addEventListener("click",()=>$("d").close());
+document.addEventListener("change",e=>{const id=e.target.dataset.n;if(id){(st[id]||(st[id]={})).note=e.target.value;save(id)}});
+show();
+try{db=window.claude&&await window.claude.use("db")}catch(e){}
+if(db)try{const q=await db.collection("choix").get();for(const d of q.docs){const v=d.data();if(v&&A.includes(v.ref))st[v.ref]={c:v.choix||"",note:v.note||""}}show()}catch(e){}
+</script></body></html>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Persos, 3 directions</title>
-<meta name="claude:search" content="Trois directions pour les quatre personnages d'un jeu de bagarre de canapé en vue iso, rendues en 3D toon avec contour. Chaque direction montre le groupe, la vue de jeu, les silhouettes à 64 px et une variante à gabarit unique. On garde ou on enlève chaque direction et chaque perso, avec une note.">
+<title>Persos v5, huit DA</title>
+<meta name="claude:search" content="Cinquième version des personnages d'un jeu de bagarre de canapé en vue iso, style fantasy anime peint au pinceau. Huit directions de tenues, couleurs, matières et carrures sur le même corps. On garde ou on enlève chaque direction et chaque élément, avec une note.">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#14131f;--pan:#4d4862;--ink:#f4efe6;--mut:#bdb6c9;--line:#3a364c;--ok:#2c8a54;--no:#b0392f}
@@ -27,41 +27,43 @@ textarea{width:100%;font:16px/1.4 Archivo,Arial,sans-serif;min-height:48px;paddi
 #etat{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0;font-size:15px}
 dialog{border:0;padding:0;background:#000;max-width:98vw}dialog img{width:auto;max-width:98vw;max-height:94vh;cursor:zoom-out}dialog::backdrop{background:#000c}
 @media(max-width:760px){.p{grid-template-columns:repeat(2,minmax(0,1fr))}.two,.v{grid-template-columns:minmax(0,1fr)}}
+.som{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0 12px}.som a{color:var(--ink);text-decoration:none;font-weight:600}.som a:focus-visible{outline:3px solid #fff;outline-offset:2px}.som img{cursor:pointer;aspect-ratio:16/9;object-fit:cover}.som span{display:block;padding:6px 0}section{scroll-margin-top:50px}@media(max-width:760px){.som{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body>
-<header class="w"><h1>Qui se bat sur ce canapé ?</h1>
-<p>Trois directions pour le groupe des 4. Regarde surtout l'idée et la silhouette, la finition viendra sur celle que tu choisis. Garde ou enlève une direction entière, et dis aussi quels persos te plaisent dans les autres : on peut en récupérer.</p>
-<p class="mut">Les couleurs ne sont pas liées aux persos : chacun pourra prendre le rouge, le bleu, le jaune ou le vert. Clique une image pour l'agrandir.</p></header>
+<header class="w"><h1>Persos v5 : huit DA</h1>
+<p>Même base « Taillé au pinceau » partout. Ce qui change : la tenue, les couleurs, les matières et la carrure.</p>
+<p class="mut">Clique une image pour l'agrandir. Tu peux garder un élément d'une DA sans garder le reste.</p>
+<nav id="som" class="som" aria-label="Les huit DA"></nav></header>
 <div id="etat"><div class="w" id="s" role="status"></div></div>
 <main class="w" id="m"></main>
-<section class="w"><h2>Gabarits</h2><p>Dans chaque direction, la planche « gabarit unique » montre les mêmes idées sur un seul corps. Tu préfères quoi ?</p>
-<div class="act" data-id="gabarit"><button class="y" data-v="4">4 gabarits</button><button class="y" data-v="1">Gabarit unique</button><button class="y" data-v="?">À tester en jeu</button></div><p style="height:40px"></p></section>
+<div style="height:56px"></div>
 <dialog id="d"><img id="b" alt=""></dialog>
 <script>{
+const P=(i,a,b,c,d)=>[[i+"1","La tenue",a],[i+"2","Les couleurs",b],[i+"3","Les matières",c],[i+"4","La carrure",d]];
 const D=[
-{id:"A",t:"Ils ont arraché un bout de l'arène",d:"L'arène se casse à chaque manche. Eux repartent avec les morceaux, et ça leur sert d'armure : les chevrons et les liserés crème viennent de nos vrais blocs.",
- m:"Le décor et les persos partagent les mêmes motifs : en fin de manche, avec des débris partout, un perso peut se confondre avec un bloc. L'escalier est l'idée la moins claire vue d'en haut.",
- p:[["Le pan de mur","Massif. Un mur entier sanglé au dos."],["La demi-arche","Élancé. L'arche cassée lui passe au-dessus de la tête."],["L'escalier","Moyen. Des marches qui descendent de l'épaule à la main."],["La cloche","Petit et vif. Porte la cloche du début de manche en capuchon."]]},
-{id:"B",t:"L'armure rembourrée",d:"Canap'Rena pris au mot : leur armure vient du salon. Au Moyen Âge, on se battait vraiment en tissu matelassé, donc ça reste crédible. Les visages sont sérieux, c'est l'armure qui est folle.",
- m:"C'est la plus drôle des trois : il faut garder les visages et les poses adultes pour que ça ne vire pas à la blague. L'abat-jour cache le visage vu d'en haut.",
- p:[["Les accoudoirs","Massif. Deux accoudoirs roulés en épaulières."],["Le dossier","Élancé. Un dossier à oreilles monte derrière la tête."],["L'abat-jour","Moyen. Franges devant les yeux, plaid en travers."],["Le pouf","Petit et vif. Un pouf éventré en carapace, ressorts dehors."]]},
-{id:"C",t:"Le vide leur a pris un morceau",d:"Tout le monde finit par tomber dans le vide. Eux sont remontés, mais il manque un bout, et de la magie à leur couleur l'a remplacé. Elle pourrait grossir à chaque augmentation.",
- m:"C'est la plus adulte et la plus magique, mais aussi la plus proche de ce qu'on voit ailleurs en fantasy. Le corps coupé en deux se lit mal vu d'en haut, et cette magie peut se mélanger avec les sorts.",
- p:[["Le bras","Massif. Un bras de cristal deux fois trop grand, poing au sol."],["Les jambes","Élancé. Debout sur deux lames."],["Le ventre","Moyen. Coupé en deux, le haut flotte."],["Le dos","Petit et vif. Son dos part en éclats derrière sa course."]]}];
+["R","Mages de combat","Robes longues, grandes manches et chapeaux. La plus fantasy des huit, et ma préférée.",P("r","Robe fendue, pèlerine courte, chapeau large ou capuche.","Bleu nuit, la couleur du joueur dedans et dessus.","Tissus lourds, bordures découpées.","Grand et fin, élargi par les manches.")],
+["S","Rôdeurs","Capuches, masques et capes de travers. La plus sombre.",P("s","Capuche, masque de tissu, sangles, cape différente sur chacun.","Gris ardoise et noir, capuche et cape à la couleur du joueur.","Cuir souple, métal mat.","Sec, membres près du corps.")],
+["Q","Arts martiaux","Veste croisée et pantalon très large. La plus simple à lire.",P("q","Veste croisée, ceinture nouée, bandes aux avant-bras.","Veste à la couleur du joueur, blanc cassé, noir.","Coton épais, bandes de tissu.","Épaules larges, jambes en volume.")],
+["T","Fauves","Fourrure, cuir et peau nue. La plus brute.",P("t","Grand col de fourrure, long pagne, gros bracelets.","Bruns et crème, pagne et mèches de fourrure colorés.","Fourrure en grosses mèches, cuir usé.","La plus massive, grosses mains.")],
+["P","Voyageurs","Long manteau ouvert, écharpe et sacoches.",P("p","Manteau long, écharpe épaisse, sangle, bottes hautes.","Manteau à la couleur du joueur, brun tabac, crème.","Laine, cuir ciré, toile.","Équilibrée, allongée par le manteau.")],
+["W","Désert","Couches de tissu clair, turbans et pantalons bouffants. La plus légère.",P("w","Turban ou capuche, tunique ouverte, large ceinture nouée.","Crème et sable, bords et ceinture colorés.","Lin, bracelets de laiton.","Souple, bras dégagés.")],
+["U","Uniforme","Veste ajustée, pantalon blanc et bottes noires. La plus nette.",P("u","Veste à boutons, demi-cape, béret, gants blancs.","Veste à la couleur du joueur, blanc, marine.","Drap lisse, cuir verni.","Droite, jambes longues.")],
+["V","Street","Blouson large, pantalon ample et grosses chaussures. La plus moderne.",P("v","Blouson court, capuche dans le dos, bonnet ou bandeau.","Grands blocs de couleur, gris clair, noir.","Toile épaisse, semelles colorées.","Ronde et solide, gros pieds.")]];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const $=i=>document.getElementById(i),im=(f,a)=>`<img src="planches/${f}.png" alt="${esc(a)}">`,act=id=>`<div class="act" data-id="${id}"><button class="y" data-v="y">Garder</button><button class="n" data-v="n">Enlever</button></div>`;
-let st={},db=null;try{st=JSON.parse(localStorage.getItem("persos1")||"{}")}catch(e){}
-$("m").innerHTML=D.map(x=>`<section id="${x.id}"><h2>${x.id}. ${esc(x.t)}</h2><p>${esc(x.d)}</p><p class="mut">Le risque : ${esc(x.m)}</p>
-<div class="hero">${im(x.id+"-groupe","Le groupe, direction "+x.id)}</div>
-<div class="p">${x.p.map((q,i)=>`<div data-box="${x.id}${i+1}"><h3>${esc(q[0])}</h3><p class="mut">${esc(q[1])}</p>${act(x.id+(i+1))}</div>`).join("")}</div>
-<div class="two"><figure>${im(x.id+"-jeu","Vue de jeu "+x.id)}<figcaption>Vue de jeu, caméra à 50°</figcaption></figure><figure>${im(x.id+"-unique","Gabarit unique "+x.id)}<figcaption>Les mêmes en gabarit unique</figcaption></figure></div>
-<figure style="margin-top:20px">${im(x.id+"-silhouettes","Silhouettes noires "+x.id)}<figcaption>Silhouettes vues de la caméra du jeu : en petit, 64 px de haut quand l'image est en taille réelle ; agrandies dessous</figcaption></figure>
-<div class="v"><div><h3>Toute la direction ${x.id}</h3>${act(x.id)}</div><textarea id="n${x.id}" data-n="${x.id}" aria-label="Note sur la direction ${x.id}" placeholder="Ta note (facultatif)"></textarea></div></section>`).join("");
+const $=i=>document.getElementById(i),im=(f,a)=>`<img loading="lazy" src="planches-v5/${f}.png" alt="${esc(a)}">`,act=id=>`<div class="act" data-id="${id}"><button class="y" data-v="y">Garder</button><button class="n" data-v="n">Enlever</button></div>`;
+let st={},db=null;try{st=JSON.parse(localStorage.getItem("persos5")||"{}")}catch(e){}
+const four=a=>`<div class="p">${a.map(q=>`<div data-box="${q[0]}"><h3>${esc(q[1])}</h3><p class="mut">${esc(q[2])}</p>${act(q[0])}</div>`).join("")}</div>`,fig=(f,c)=>`<figure>${im(f,c)}<figcaption>${esc(c)}</figcaption></figure>`;
+$("m").innerHTML=D.map(([i,t,x,q])=>`<section id="da-${i}" data-box="${i}"><h2>${esc(t)}</h2><p>${esc(x)}</p>
+<div class="hero">${im(i+"-groupe",t+" : les quatre joueurs en pied")}</div>${four(q)}
+<div>${im(i+"-visages",t+" : les quatre de près")}</div><div style="height:20px"></div>
+<div class="two">${fig(i+"-jeu","Caméra du jeu, à 50°")}${fig(i+"-silhouettes","Silhouettes : 64 px de haut en petit quand l'image est en taille réelle, agrandies dessous")}</div>
+<div class="v"><div><h3>Toute la DA</h3>${act(i)}</div><textarea data-n="${i}" aria-label="Note sur ${esc(t)}" placeholder="Ta note (facultatif)"></textarea></div></section>`).join("");
+$("som").innerHTML=D.map(([i,t])=>`<a href="#da-${i}" data-box="${i}"><img loading="lazy" src="planches-v5/${i}-groupe.png" alt=""><span>${esc(t)}</span></a>`).join("");
 function show(){document.querySelectorAll(".act").forEach(a=>a.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",(st[a.dataset.id]||{}).c===b.dataset.v)));
  document.querySelectorAll("[data-box]").forEach(e=>e.classList.toggle("no",(st[e.dataset.box]||{}).c==="n"));
  document.querySelectorAll("textarea").forEach(t=>{if(t!==document.activeElement)t.value=(st[t.dataset.n]||{}).note||""});
- const l=v=>D.filter(x=>(st[x.id]||{}).c===v).map(x=>x.id).join(", ")||"aucune";say(`Directions gardées : ${l("y")}. Enlevées : ${l("n")}.`)}
+ const A=D.flatMap(d=>[d[0],...d[3].map(q=>q[0])]),n=v=>A.filter(i=>(st[i]||{}).c===v).length;say(`${n("y")} gardés, ${n("n")} enlevés, ${A.length-n("y")-n("n")} à trier`)}
 function say(m){$("s").textContent=m}
-async function save(id){try{localStorage.setItem("persos1",JSON.stringify(st))}catch(e){}show();const s=st[id];
+async function save(id){try{localStorage.setItem("persos5",JSON.stringify(st))}catch(e){}show();const s=st[id];
  if(db)try{await db.doc("choix/"+id).set({ref:id,choix:s.c||"",note:s.note||"",at:Date.now()})}catch(e){say("Pas enregistré en ligne. Dis-le moi dans la conversation.")}else say("Enregistré sur cet appareil seulement. Dis-moi aussi ton choix dans la conversation.")}
 document.addEventListener("click",e=>{const b=e.target.closest(".act button");if(b){const id=b.parentNode.dataset.id,s=st[id]||(st[id]={});s.c=s.c===b.dataset.v?"":b.dataset.v;save(id);return}
  if(e.target.matches("main img")){$("b").src=e.target.src;$("b").alt=e.target.alt;$("d").showModal()}});
