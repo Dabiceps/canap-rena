@@ -134,7 +134,12 @@ me.transform(Matrix.Rotation(math.radians(15), 4, 'X'))   # penchee de 15 deg ho
 tri = len(me.polygons); bb = [Vector(c) for c in ob.bound_box]
 print('EPEE triangles', tri, 'longueur', round(max(c.z for c in bb) - min(c.z for c in bb), 3), 'largeur', round(max(c.x for c in bb) - min(c.x for c in bb), 3),
       'pointe', round(max(c.z for c in bb), 3), 'materiaux', [m.name for m in me.materials])
-bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+# contour : meme forme, normales lissees (le contour du look C pousse le long des normales ; des faces dures l'ouvriraient aux aretes)
+mc = me.copy(); mc.name = 'EpeeLegere_Contour'; mc.materials.clear(); mc.materials.append(MA)
+for p in mc.polygons: p.use_smooth = True
+oc = bpy.data.objects.new('EpeeLegere_Contour', mc); bpy.context.scene.collection.objects.link(oc)
+bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); oc.select_set(True); bpy.context.view_layer.objects.active = ob
 bpy.ops.export_scene.fbx(filepath=os.path.join(EXP, 'epee-legere.fbx'), use_selection=True, object_types={'MESH'}, apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y',
                          mesh_smooth_type='FACE', path_mode='STRIP', use_tspace=False, bake_space_transform=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ICI, 'epee-legere.blend'), compress=True)
+if os.path.exists(os.path.join(ICI, 'epee-legere.blend1')): os.remove(os.path.join(ICI, 'epee-legere.blend1'))

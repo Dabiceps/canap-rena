@@ -9,7 +9,16 @@ Responsable : conversation « DA : les armes ». Dernière mise à jour : 2026-1
 - **Style choisi : `E`, Large** (« elle est vraiment bien, pile comme je pensais »). `D` et `F` ne sont pas gardés.
 - Il se garde le droit d'ajuster après ses playtests.
 
-## v2 livrée, style Large choisi
+## Épée légère faite (2026-12-20), feu vert du client
+- **Blender** : `docs/art/armes/blender/epee.py` (modèle, export) et `controle.py` (en main, traversées mesurées sur toutes les images). Export : `docs/art/armes/export/epee-legere.fbx` + `epee-couleurs.png`. Images : `docs/art/armes/planches-blender/`.
+- **819 triangles**, 2 matériaux (acier et cuir peints ; couleur du joueur sur la plaque de garde, les lacets et la bague), plus une copie lissée qui ne sert qu'au contour. Pointe à 1,08 m de la main (lame provisoire : 1,05 m).
+- **Changé par rapport à la planche `e1`** : épée remontée de 2,5 cm (le poing va de -5 à +8 cm le long de l'os, le pouce rentrait dans la garde) et penchée de 15° hors du plan du coup (sinon la lame traverse la tête en début de course). Aucune traversée de la garde ni de la lame dans la main, la tête, le tronc ou les jambes, en garde, course et frappe.
+- **Unity** (branche `claude/epee-legere`, worktree `.claude/worktrees/epee-legere`, pas fusionnée, pas poussée) : `HeroBody.AddSword` remplace la lame provisoire, contour du look C, visuel seulement. Ressources : `Assets/_Project/Art/Models/Weapons/Resources/`.
+- **Mesuré dans Unity** : lame à 0,22 m au moins du centre de la tête en course et en frappe ; tranchant devant dans le coup (0,76 sur 1) ; frappe toujours en 20 images. Tests : EditMode 451/451, PlayMode 11/11.
+- **Images** (branche) : `docs/art/armes/planches-unity/` (vidéo de course et frappe dans la rue, planche, zoom de la frappe).
+- **Pas fait ou pas vérifié** : tranchant allumé (question au client : couleur du joueur ou de l'élément) ; vue de haut, la lame se voit de profil pendant la frappe, fine, et se confond avec l'arc bleu de la frappe ; rendu jugé à l'œil sur les captures, pas à la manette ; les six autres armes.
+
+
 Cadre et règles : `docs/art/armes/DIRECTIONS.md`. Sept armes par style : épée légère, épée lourde, dague, lance, arc, arbalète, grimoire.
 
 | Id | Style | Lame | Garde |
