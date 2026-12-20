@@ -2,6 +2,18 @@
 
 **Décision du client, 2026-12-20 : pas de backstory.** Party game casual, dans l'esprit de Gang Beasts ou Party Animals. Quatre combattants qui maîtrisent les armes et la magie se tapent pour savoir qui est le meilleur. Pas de système d'argent : « mage fauché » reste une blague, jamais une règle.
 
+## Tour 5 : trois noms avec leur DA
+
+Retour du client, 2026-12-20 : il aime bien **Respell** et **One More Spell**, et demande leur DA plus un troisième nom du même style. Pas encore de choix final.
+
+| Id | Nom | Logo | Moment en jeu | Recherche du 2026-12-20 (pas juridique) |
+|---|---|---|---|---|
+| `rs` | **Respell** (préféré DA) | retiré au sort à chaque lancement : mêmes lettres, autres largeurs et hauteurs, une lettre prend la couleur d'un élément (6 tirages dessinés) | « Round 4. Même arène. Autres sorts. » | rien à ce nom sur Steam, itch.io, web |
+| `om` | One More Spell | le dernier L est une main en L (loser) qui lance un sort | « Vert prend le L. Encore une ? » | **risque fort** : « Just One More Spell », roguelite de création de sorts, annoncé sur Steam (app 4365310) |
+| `wm` | Wand More Time | le dernier trait du W est une baguette, sa traînée fait un tour complet | « Wand more time? Oui / Non » | rien à ce nom sur Steam, itch.io, web |
+
+Cherchés aussi, sans jeu trouvé à ce nom sur Steam : Hexagain, Rehex, Hex Again, Spell Again.
+
 ## Tour 4 : le nom doit évoquer le roguelike
 
 Retour du client, 2026-12-20 : il aimerait une référence au roguelike dans le nom, une idée de répétition. Mage Beef reste la base qu'il préfère.

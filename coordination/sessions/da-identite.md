@@ -8,8 +8,12 @@ Responsable : conversation « DA : l'identité ». Dernière mise à jour : 2026
 - Écartés : Sursaut et Pousse-toi, trop poussés.
 - 2026-12-20 : **nom en anglais**. Mage Beef est le préféré du client jusqu'ici, pas encore validé. 6 autres noms anglais proposés dans `TEXTES.md` (tour 3), sans logo ; aucun trouvé sur Steam, itch.io ou le web.
 - 2026-12-20 : il aimerait que le nom évoque le roguelike, une idée de répétition. 6 noms proposés (`TEXTES.md`, tour 4), avis DA : Mage Beef Again. Pas encore choisi.
+- 2026-12-20 : il aime bien **Respell** et **One More Spell**, demande leur DA et un troisième nom du même style. Choix final pas encore fait.
 
 ## État
+**Tour 5 livré : Respell (`rs`, avis DA), One More Spell (`om`, déconseillé : « Just One More Spell » arrive sur Steam), Wand More Time (`wm`). Même page de choix, en attente du client.** Fichiers `respell*`, `one-more-spell*`, `wand-more-time*`. Refaire : dans `src/`, `python logos.py 5` (avec la commande `uv` ci-dessous) puis `node png.mjs 5`, puis passer les écrans en jpg. Les écrans lisent `map/planches/v3/` et `persos/planches-v5/`. Contrôlé : page en local sur bureau et mobile, boutons compris ; enregistrement en ligne pas testé.
+
+### Tour 2 (page dans git, `359c973`)
 **Tour 2 livré : 4 noms avec logo, 2 noms sans logo, un seul ton de textes. En attente du choix.** Détail : `docs/art/identite/TEXTES.md`.
 
 | Id | Nom | Logo | Fichiers |

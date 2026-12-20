@@ -64,7 +64,7 @@ def d(p,k=100):
         o.append({'moveTo':'M','lineTo':'L','qCurveTo':'Q','curveTo':'C','closePath':'Z','endPath':''}[v]+s)
     return ''.join(o)
 # a : violet du sommeil ; b : bleu de pierre ; c : le morceau saisi
-VERS={'couleur-sombre':('#F4EFE6',J,dict(a='#9A90DC',b='#A9BBDD',c='#FF7566')),'couleur-clair':('#1B1528',J,dict(a='#6C61B4',b='#34426F',c='#D8403A')),'noir':('#000000',['#000000']*4,{}),'blanc':('#FFFFFF',['#FFFFFF']*4,{})}
+VERS={'couleur-sombre':('#F4EFE6',J,dict(a='#9A90DC',b='#A9BBDD',c='#FF7566',feu='#FF8A1F',glace='#86E6FF',foudre='#B45CFF')),'couleur-clair':('#1B1528',J,dict(a='#6C61B4',b='#34426F',c='#D8403A',feu='#D95F00',glace='#1583B5',foudre='#7A2BD6')),'noir':('#000000',['#000000']*4,{}),'blanc':('#FFFFFF',['#FFFFFF']*4,{})}
 def sort(nom,parts,marge=.12,carre=False):  # parts : [(tracé, rôle)] ; rôle = 'e' encre ou 0..3 joueur
     bs=[box(p) for p,_ in parts];x0,y0,x1,y1=min(b[0] for b in bs),min(b[1] for b in bs),max(b[2] for b in bs),max(b[3] for b in bs)
     if carre:
@@ -198,5 +198,62 @@ def cr():  # CANAP'RENA : quatre persos, un canapé, le mot dedans
     S=siege();m,w=mot(DG,'CANAP',-.03);t,v=mot(DG,"'RENA",-.03);k=w/v;x=2.95
     M=[(maps(p,dep(x,-.28,.86)),'e') for p in m]+[(maps(p,dep(x,.52,.86*k)) if 0 else maps(p,lambda q:(x+q[0]*.86*k,.50+q[1]*.66)),'c' if i==0 else 'e') for i,p in enumerate(t)]
     sort('canaprena',S+M,.1);sort('canaprena-icone',S,.12,True)
-for f in(s1,s2,a1,a2,p1,p2,mf,sl,mb,cr):f()
+# ---------- TOUR 5 : Respell, One More Spell, Wand More Time
+TIR=[([150,50,100,50,125,50,150],3,'feu'),([50,125,50,150,50,150,75],1,'glace'),([100,150,75,50,150,75,50],5,'foudre'),([75,50,150,125,50,100,125],2,'feu'),([125,75,50,75,100,150,100],4,'glace'),([50,100,125,50,75,125,150],6,'foudre')]
+AN={}
+def anyb(w):
+    if w not in AN:AN[w]=font('anybody',wdth=w,wght=900)
+    return AN[w]
+HA=[1.30,1.12,1.42,1.18,1.34,1.10,1.24]
+def tirage(L,W=5.6,e=.10,n=0,i=0):  # même mot, autres largeurs, toujours la même longueur en tout
+    G=[]
+    for ch,w in zip('RESPELL',L):
+        p=mot(anyb(w),ch)[0][0];b=box(p);G.append((p,b[0],b[2]-b[0]))
+    k=(W-e*6)/sum(g[2] for g in G);x=0;o=[]
+    for j,(p,x0,w) in enumerate(G):
+        h=1.78 if j==i else HA[(j+3*n)%7];o.append(maps(p,lambda q:(x+(q[0]-x0)*k,q[1]*h)));x+=w*k+e
+    return o
+def rs():
+    for n,(L,i,c) in enumerate(TIR):
+        sort('respell'+(f'-tirage{n+1}' if n else ''),[(p,c if j==i else 'e') for j,p in enumerate(tirage(L,n=n,i=i))],.1)
+    a=mot(anyb(150),'R')[0][0];b=mot(anyb(100),'R')[0][0];a=maps(a,dep(-box(a)[0],0));b=maps(b,dep(-box(b)[0],0))  # un R, deux tirages
+    h=lambda q:(q[0]*.80,q[1]*1.3);sort('respell-icone',[(maps(inter(a,rect(-1,-2,4,-.46)),h),'e'),(maps(inter(b,rect(-1,-.42,4,1)),lambda q:(q[0]*.92,q[1]*1.3)),'feu')],.14,True)
+def rr(x0,y0,x1,y1,r):  # rectangle arrondi
+    o=[]
+    for cx,cy,a in((x1-r,y0+r,-90),(x1-r,y1-r,0),(x0+r,y1-r,90),(x0+r,y0+r,180)):o+=[(cx+r*math.cos(math.radians(a+t)),cy+r*math.sin(math.radians(a+t))) for t in range(0,91,15)]
+    return poly([o])
+def flamme(x,y,k):
+    F=[(0,0,1),(-.20,-.10),(-.25,-.30),(-.10,-.50),(-.06,-.74,1),(.10,-.60),(.14,-.46),(.22,-.56,1),(.27,-.30),(.19,-.09),(0,0,1)]
+    return poly([[(x+a*k,y+b*k) for a,b in lisse(F)]])
+def main_l(x,h):  # la main en L : index levé, pouce à droite, trois doigts repliés, taillée à pans coupés
+    f=lambda L:poly([[(x+a,b) for a,b in L]]);o=.032
+    I=f([(.02,-.50),(.0,-h+.16),(.10,-h),(.30,-h),(.40,-h+.16),(.42,-.50)])
+    P=f([(-.50,-.50),(-.44,-.60),(.42,-.60),(.50,-.46),(.62,-.36),(1.00,-.50),(1.14,-.46),(1.17,-.32),(1.08,-.21),(.72,-.02),(.56,.12),(-.34,.12),(-.50,-.06)])
+    L=[f([(-.205-o/2,-.70),(-.205+o/2,-.70),(-.205+o/2,-.16),(-.205-o/2,-.16)]),f([(0-o/2,-.62),(0+o/2,-.62),(0+o/2,-.16),(0-o/2,-.16)]),f([(-.42,-.18),(.10,-.18),(.10,-.18+o),(-.42,-.18+o)])]
+    L+=[f([(-.1,-h*.60),(.28,-h*.60),(.28,-h*.60+o),(-.1,-h*.60+o)]),f([(.12,-h+.07),(.28,-h+.07),(.30,-h+.24),(.10,-h+.24)])]  # pli et ongle
+    return [diff(un([I,P]),un(L))]
+def om():
+    s,w=mot(BS,'SPEL',.05);k=1.5;S=[maps(p,dep(0,0,k)) for p in s];W=w*k;t,v=mot(BS,'ONE MORE',.05);z=W/v
+    T=[maps(p,dep(0,-k-.13,z)) for p in t];H=k+.13+z;x=W+.62;M=main_l(x,H)
+    sort('one-more-spell',[(p,'e') for p in T+S+M]+[(flamme(x+.20,-H-.06,1.0),'feu')],.1)
+    M=main_l(0,1.32);sort('one-more-spell-icone',[(p,'e') for p in M]+[(flamme(.20,-1.38,1.0),'feu')],.12,True)
+def wbag(x,k=1,l=1.95):  # un W dont le dernier trait est une baguette
+    f=lambda L:poly([[(x+a*k,b*k) for a,b in L]])
+    W=f([(0,-1),(.36,-1),(.50,-.42),(.64,-1),(.88,-1),(1.02,-.56),(1.13,-.44),(1.02,-.01),(.90,0),(.77,-.50),(.62,0),(.32,0)])
+    ux,uy=.30,-1;n=math.hypot(ux,uy);ux/=n;uy/=n;A=lambda s,o:(1.07+ux*s-uy*o,0+uy*s+ux*o)
+    b=f([A(0,-.02),A(.50,-.06),A(.50,.23),A(0,.21)]);B=f([A(.55,-.01),A(l,.05),A(l,.13),A(.55,.19)]);t=A(l+.02,.09);return W,b,B,(x+t[0]*k,t[1]*k)
+def boucle(x,y,r,w,a0=186,tour=285):  # la traînée de la baguette : un tour complet, encore une fois
+    n=48;A=[];B=[]
+    for i in range(n+1):
+        t=i/n;a=math.radians(a0-tour*t);e=w*(1-t)**.8;c,s=math.cos(a),math.sin(a);A.append((x+(r+e*.5)*c,y+(r+e*.5)*s));B.append((x+(r-e*.5)*c,y+(r-e*.5)*s))
+    return poly([A+B[::-1]])
+def wm():
+    W,b,B,t=wbag(0,1);a,w=mot(DG,'AND',-.03);x=1.50
+    g=lambda q:(q[0]+x,q[1]);A=[maps(p,g) for p in a];h=poly([[(t[0]-.08-.1,t[1]),(t[0]+.12,t[1]),(1.50,0),(1.0,0)]])
+    R=box(un(A))[2];m,v=mot(DG,'MORE TIME',-.03);z=R/v;M=[maps(p,lambda q:(q[0]*z,q[1]*z*1.12+z*1.12+.12)) for p in m]
+    T=lambda t,r,w:boucle(t[0]+.03-r*math.cos(math.radians(186)),t[1]-.05-r*math.sin(math.radians(186)),r,w)
+    sort('wand-more-time',[(W,'e')]+[(p,'e') for p in A+M]+[(b,'e'),(B,'e'),(T(t,.40,.22),'foudre')],.1)
+    W,b,B,t=wbag(0,1,1.5);sort('wand-more-time-icone',[(W,'e'),(b,'e'),(B,'e'),(T(t,.42,.26),'foudre')],.12,True)
+import sys
+for f in((rs,om,wm) if '5' in sys.argv else (s1,s2,a1,a2,p1,p2,mf,sl,mb,cr,rs,om,wm)):f()
 print(len(os.listdir(OUT)),'svg')
