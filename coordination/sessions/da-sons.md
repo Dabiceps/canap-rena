@@ -3,7 +3,7 @@
 Responsable : conversation « DA : les sons ». Dernière mise à jour : 2026-12-20.
 
 ## État
-**Tour 3 livré : 3 prises simples et douces des 6 mêmes sons, en attente du choix du client.** Pas de musique (le client la veut plus tard).
+**En pause à la demande du client : on reprend les sons avec le skill `sfx-designer` quand les effets visuels (VFX) seront faits.** Tour 3 livré : 3 prises simples et douces des 6 mêmes sons. Aucune prise choisie. Pas de musique (le client la veut plus tard).
 
 | Prise | Contenu |
 |---|---|
@@ -22,6 +22,7 @@ Responsable : conversation « DA : les sons ». Dernière mise à jour : 2026-12
 - Tour 2 : L'acier chante, Le grand trait et L'éther sont refusés (commit `03440a8`) : **pas agréables à l'oreille**, trop aigus ou trop graves par moments, trop modifiés.
 - **Le dash doit être juste un bruit d'air, un whoosh.**
 - **Référence d'agrément : Hades 1 et 2.** On s'en inspire, on n'en reprend aucun son.
+- Tour 3 (commit `e597bdc`) : **le dash est « pas mal »**, prise non précisée. **Les explosions sont à refaire** : elles sonnent comme des bombes réalistes, il veut des explosions de sorts, de feu et de magie. Pas maintenant.
 - Pas de musique pour l'instant.
 
 ## Règles tirées des retours
@@ -48,8 +49,9 @@ Points faibles connus : Souffle et Féerique partagent les mêmes sources, la di
 - **Armes choisies** : l'épée et le coup qui touche prennent le poids et la matière de chaque arme.
 
 ## Reste
-1. Retour du client, son par son.
-2. Pousser les sons choisis : 3 à 4 variantes par son, couches par élément et par arme, sons de map et d'interface.
-3. Brancher dans Unity à la place des sons provisoires de `docs/audio/SONS_J1.md`.
+1. Attendre les VFX. Ne rien refaire avant.
+2. Refaire les explosions, et revoir le lancement du sort, en explosions de magie calées sur l'image de chaque VFX : le feu ou l'élément devant, pas le souffle de bombe ni les gravats.
+3. Pousser les autres sons : 3 à 4 variantes par son, couches par élément et par arme, sons de map et d'interface.
+4. Brancher dans Unity à la place des sons provisoires de `docs/audio/SONS_J1.md`.
 
 Note licence : les dossiers `owner-*` du skill `sfx-designer` ne sont pas en CC0, donc pas utilisés.
