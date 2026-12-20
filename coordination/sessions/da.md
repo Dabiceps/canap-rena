@@ -3,6 +3,17 @@
 Responsable : conversation « DA ». Dernière mise à jour : 2026-12-20.
 
 ## État
+**Étape 1 dans Blender livrée : un corps homme avec sa tête, sans costume. En attente de la validation du client ; aucun skin avant sa réponse.**
+
+- Source : `docs/art/persos/blender/` (`corps.py` = maillage, `perso.py` = visage, cheveux, matières, squelette et rendus, `apercu.py` = aperçu argile, `corps-homme.blend`). Images : `docs/art/persos/planches-corps/`.
+- Tout refaire : `blender -b --factory-startup -P perso.py -- <dossier absolu> [face,tq,profil,dos,tete,tface,jeu,zoomjeu,test]`.
+- Une seule peau continue de la tête aux pieds, faite par boucles, fermée (0 arête ouverte). Oreilles, cheveux, traits du visage et ourlets sont des pièces posées dessus.
+- Taille : 2,05 m avec les cheveux.
+- Triangles sans lissage : corps 7 340, cheveux 2 812, visage 1 476, ourlets et traits 1 998, oreilles 304, total 13 930. La bible vise 8 à 12 k : le visage et les traits passeront en texture, et le corps caché sous une tenue sera retiré. Les images ont un niveau de lissage en plus ; la vue de jeu a été comparée sans lissage, la différence se voit à peine.
+- Squelette de 21 os aux noms du format Humanoid, sans os de doigts. Pose de test (bras levé, coude et genoux pliés) regardée : rien ne casse. Jusqu'à 5 os par point, à ramener à 4 pour Unity.
+- Pas fait : dépliage, texture, export, test dans Unity, poing fermé pour tenir l'arme.
+
+### V5 (skins)
 **V5 livrée : les 8 DA sont gardées par le client, comme skins au choix dans le lobby. Le corps est à refaire (trop « amas de sphères »).** Le détail des 8 est dans `docs/art/persos/V5.md`.
 
 | DA | Couleur du joueur en vue de jeu (cible environ 30 %) |
@@ -105,7 +116,7 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 2026-12-20, après la V5 :
 - **Les 8 DA plaisent toutes : ce sont des skins**, chaque joueur met celui qu'il veut dans le lobby.
 - **Le modeling est à refaire** : le corps et la tête se lisent comme un amas de sphères. Il veut un modèle plus lisse et continu. Références de qualité citées : Hades, Wakfu, Dofus (aucune forme reprise).
-- Il demande si Blender donnerait un rendu plus lisse. Réponse : oui. Feu vert pour utiliser Blender demandé, pas encore donné.
+- Il demande si Blender donnerait un rendu plus lisse. Réponse : oui. Feu vert donné le 2026-12-20 (« Go, lance tout »), transmis par la session principale.
 
 ## Lien avec les autres DA (lues le 2026-12-20, aucune n'est encore choisie par le client)
 - Magie : leur règle est « contour sombre, jamais de halo ». Les planches v4 ont encore un halo sur la lame, la gemme et le sort : à enlever si cette règle est validée.
@@ -120,7 +131,7 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - Couleurs des joueurs : celles de la bible, toujours provisoires. Elles ne sont pas liées à un perso.
 
 ## Reste
-1. Avec le feu vert du client : un seul corps nu et sa tête dans Blender, à valider avant d'habiller. Ensuite un premier skin, puis les 7 autres sur le même corps.
+1. Corps homme : attendre la validation du client. Ensuite un premier skin (avis DA : Mages de combat), le corps femme, puis les 7 autres skins.
 2. Poser dessus les idées en réserve (cornes, doublure), puis vues de dos, poses de frappe, dash et sort, test daltonien.
    Passage dans Blender pour le vrai modèle : seulement quand le client a validé la DA (règle 9 de `SESSIONS.md`).
 3. En tirer les principes pour la DA d'UI v3 et mettre à jour la bible §2 (gabarit commun au lieu de 4).
