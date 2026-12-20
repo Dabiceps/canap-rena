@@ -7,9 +7,11 @@ Responsable : conversation « DA : la map ». Dernière mise à jour : 2026-12-2
 - 2026-12-19, relayé par le superviseur : plus de morceaux de mur ni de reliques flottantes autour des persos. La map va avec des persos anime et magie, sans partager de motifs avec eux.
 - 2026-12-20 (retour) : « magnifiques », il les garde, mais il les veut **plus grandes** (des augmentations donneront des sorts énormes, il faut la place d'esquiver), avec **3 maps de plus, pour arriver à 6**. La **verticalité** était dure à lire sur les deux premières (barrage, dragon), bonne sur la rue.
 - Il a parlé de 3 maps alors qu'il y en avait 4, sans clic sur la page : les 4 sont agrandies, il y en a donc 7, à lui d'en enlever une.
+- 2026-12-20 (décision) : **on garde les 7**, le tri se fera en playtest. Son doute : sur l'épave et la ruche, détruire n'a pas beaucoup d'intérêt. Il a ensuite relativisé : la destruction n'est pas la mécanique principale, c'est un plus.
+- À regarder en playtest : est-ce qu'on casse par envie sur l'épave et la ruche, et est-ce que ces maps restent bonnes quand personne ne casse rien ?
 
 ## État
-**7 maps livrées, une de trop : le client doit en enlever une.** Point de départ de chacune : qu'est-ce qu'on casse, et qu'est-ce que ça change ?
+**7 maps validées par le client pour un essai en jeu : on garde les 7.** Point de départ de chacune : qu'est-ce qu'on casse, et qu'est-ce que ça change ?
 
 | Map (id) | Surface au sol, murs et trous compris | Forme | Ce qu'on casse | Ce qui rebondit | Fin de round proposée |
 |---|---|---|---|---|---|
