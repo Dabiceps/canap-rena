@@ -14,7 +14,7 @@ namespace CanapRena.EditorTools
     public static class ProjectSetupHero
     {
         const string Dir = "Assets/_Project/Art/Models/Characters/HerosHomme";
-        const string Model = Dir + "/heros-homme.fbx", Guard = Dir + "/heros-homme-garde.fbx", Albedo = Dir + "/heros-homme-couleur.png";
+        const string Model = Dir + "/heros-homme.fbx", Albedo = Dir + "/heros-homme-couleur.png";
         const string PrefabDir = "Assets/_Project/Art/Models/Characters/Resources";
 
         static readonly (string human, string bone)[] Bones =
@@ -53,26 +53,23 @@ namespace CanapRena.EditorTools
             var avatar = AssetDatabase.LoadAllAssetsAtPath(Model).OfType<Avatar>().FirstOrDefault();
             if (avatar == null || !avatar.isValid || !avatar.isHuman) { Debug.LogError("[Hero] the avatar is not a valid humanoid."); return; }
 
-            var guard = Importer(Guard);
-            guard.animationType = ModelImporterAnimationType.Human;
-            guard.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
-            guard.sourceAvatar = avatar;
-            guard.importAnimation = true;
-            var clips = guard.defaultClipAnimations;
-            foreach (var c in clips)
-            {
-                c.name = "Garde";
-                c.loopTime = true;
-                c.lockRootRotation = c.lockRootHeightY = c.lockRootPositionXZ = true;
-                c.keepOriginalOrientation = c.keepOriginalPositionY = c.keepOriginalPositionXZ = true;
-            }
-            guard.clipAnimations = clips;
-            guard.SaveAndReimport();
-            var clip = AssetDatabase.LoadAllAssetsAtPath(Guard).OfType<AnimationClip>().First(c => !c.name.StartsWith("__"));
+            var guard = Clip("garde", "Garde", true, avatar);
+            var run = Clip("course", "Course", true, avatar);
+            var strike = Clip("frappe", "Frappe", false, avatar);
 
             string controllerPath = Dir + "/HerosHomme.controller";
             AssetDatabase.DeleteAsset(controllerPath);
-            var controller = AnimatorController.CreateAnimatorControllerAtPathWithClip(controllerPath, clip);
+            string maskPath = Dir + "/HautDuCorps.mask";
+            AssetDatabase.DeleteAsset(maskPath);
+            var mask = new AvatarMask();
+            foreach (var part in new[] { AvatarMaskBodyPart.Root, AvatarMaskBodyPart.LeftLeg, AvatarMaskBodyPart.RightLeg, AvatarMaskBodyPart.LeftFootIK, AvatarMaskBodyPart.RightFootIK, AvatarMaskBodyPart.LeftHandIK, AvatarMaskBodyPart.RightHandIK })
+                mask.SetHumanoidBodyPartActive(part, false);
+            AssetDatabase.CreateAsset(mask, maskPath);
+            // the weights and the times of the layers are driven by HeroMotion
+            var controller = AnimatorController.CreateAnimatorControllerAtPathWithClip(controllerPath, guard);
+            AddLayer(controller, "Course", run, null);
+            AddLayer(controller, "Frappe", strike, null);
+            AddLayer(controller, "FrappeHaut", strike, mask);
 
             string materialPath = Dir + "/HerosHomme.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
@@ -102,16 +99,45 @@ namespace CanapRena.EditorTools
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             Directory.CreateDirectory(PrefabDir);
             PrefabUtility.SaveAsPrefabAsset(go, PrefabDir + "/HerosHomme.prefab");
-            Debug.Log($"[Hero] prefab saved: {skin.sharedMesh.triangles.Length / 3} triangles, {skin.sharedMesh.vertexCount} vertices, {skin.bones.Length} bones, bounds {skin.bounds.size}, guard {clip.length:0.00} s, human {clip.isHumanMotion}");
-            animator.Rebind();
-            animator.Update(0.01f);
-            foreach (var n in new[] { "HerosHomme", "Hips", "Head", "Foot.L", "Hand.R", "Weapon.R" })
-            {
-                var b = go.GetComponentsInChildren<Transform>().FirstOrDefault(x => x.name == n);
-                if (b != null) Debug.Log($"[Hero] guard, {n}: {b.position:0.000}, scale {b.lossyScale:0.00}");
-            }
+            Debug.Log($"[Hero] prefab saved: {skin.sharedMesh.triangles.Length / 3} triangles, {skin.sharedMesh.vertexCount} vertices, {skin.bones.Length} bones, bounds {skin.bounds.size}, guard {guard.length:0.000} s, run {run.length:0.000} s, strike {strike.length:0.000} s, human {guard.isHumanMotion && run.isHumanMotion && strike.isHumanMotion}");
             Object.DestroyImmediate(go);
             AssetDatabase.SaveAssets();
+        }
+
+        static void AddLayer(AnimatorController controller, string name, AnimationClip clip, AvatarMask mask)
+        {
+            controller.AddLayer(name);
+            var layers = controller.layers;
+            var layer = layers[layers.Length - 1];
+            layer.defaultWeight = 0f;
+            layer.avatarMask = mask;
+            var state = layer.stateMachine.AddState(clip.name);
+            state.motion = clip;
+            layer.stateMachine.defaultState = state;
+            controller.layers = layers;
+        }
+
+        /// <summary>One clip on the avatar of the model. In place: the whole movement stays in the pose.</summary>
+        static AnimationClip Clip(string file, string name, bool loop, Avatar avatar)
+        {
+            string path = $"{Dir}/heros-homme-{file}.fbx";
+            var importer = Importer(path);
+            importer.animationType = ModelImporterAnimationType.Human;
+            importer.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
+            importer.sourceAvatar = avatar;
+            importer.importAnimation = true;
+            importer.animationCompression = ModelImporterAnimationCompression.Off; // short clips: the planted foot matters more than the size
+            var clips = importer.defaultClipAnimations;
+            foreach (var c in clips)
+            {
+                c.name = name;
+                c.loopTime = loop;
+                c.lockRootRotation = c.lockRootHeightY = c.lockRootPositionXZ = true;
+                c.keepOriginalOrientation = c.keepOriginalPositionY = c.keepOriginalPositionXZ = true;
+            }
+            importer.clipAnimations = clips;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().First(c => !c.name.StartsWith("__"));
         }
 
         static ModelImporter Importer(string path)

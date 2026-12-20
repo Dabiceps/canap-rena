@@ -108,14 +108,17 @@ if 'course' in QUOI:
 # ------------------------------------------------------------------ frappe : 0,06 preparation, 0,10 coup, 0,20 retour
 if 'frappe' in QUOI:
     S = charge('UAL2_Standard_RM.glb'); k = 10.4 / 12
-    CLE = [(0, 2.6), (.06, 4.4), (.085, 5.35), (.11, 6.15), (.135, 6.8), (.16, 7.25), (.24, 7.5), (.36, 8.2)]; tps = [min(.36, i / 60) for i in range(22)] + [.36]
+    CLE = [(0, 3.4), (.03, 4.5), (.06, 5.75), (.08, 6.25), (.10, 6.7), (.13, 7.1), (.16, 7.28), (.24, 7.5), (.36, 8.2)]; tps = [min(.36, i / 60) for i in range(22)] + [.36]
     T = lire(S, 'Sword_Regular_A', [float(np.interp(t, *zip(*CLE))) * k for t in tps])
     for x, t in zip(tps, T):                                                   # le buste accompagne la lame vers la gauche, puis tient la pose
-        y = ss(x, .09, .165)
+        y = ss(x, .065, .14)
         for n in ORDRE[2:]: t['r'][n] = Quaternion((0, 0, 1), radians((34 if n not in ('Neck', 'Head') else 8) * y)) @ t['r'][n]
         for n in ('UpperArm.R', 'LowerArm.R', 'Hand.R'): t['r'][n] = Quaternion((0, 1, 0), radians(14 * y)) @ t['r'][n]
     for t in T: t['h'].z *= .62                                 # accroupi moins profond : la silhouette reste lisible de haut
     cuire('Frappe', T); p = traj('Weapon.R', len(T)); an = []
     for i in range(len(T)):
         sc.frame_set(i); m = RIG.matrix_world @ rep('Weapon.R').matrix; b = m @ Vector((0, 1.0, 0)); an.append((round(tps[i], 3), round(math.degrees(math.atan2(b.x, -b.y))), round(b.z, 2), round(math.hypot(b.x, b.y), 2)))
+    ep = []
+    for x in (0, 2, 4, 5, 6, 8, 10, 14, 21): sc.frame_set(x); d = rep('UpperArm.L').head - rep('UpperArm.R').head; ep.append((round(x / 60, 3), round(-math.degrees(math.atan2(d.y, d.x)))))
+    print('VERIF frappe, angle des epaules pour HeroMotion (temps, degres Unity) :', ep)
     print('VERIF frappe (temps, angle de la pointe, hauteur, distance) :', an); planche('frappe', [0, 4, 6, 8, 10, 15], True)

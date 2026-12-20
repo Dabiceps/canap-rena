@@ -1,4 +1,6 @@
+using System.Linq;
 using CanapRena.Core;
+using CanapRena.Gameplay;
 using UnityEngine;
 
 namespace CanapRena.MapArt
@@ -14,6 +16,12 @@ namespace CanapRena.MapArt
         /// <summary>One bit per player: who wears the hero model (all of them by default; a capture can compare with the block).</summary>
         public static int Mask = ~0;
 
+        /// <summary>Plain blade in the hand, only there to read the strike until the real sword comes.</summary>
+        public static bool TrainingBlade = true;
+        const float BladeLength = 1.05f;
+
+        static Mesh _blade;
+        static Material _steel;
         static readonly Material[] Outlines = new Material[4];
         static GameObject _prefab;
 
@@ -21,6 +29,9 @@ namespace CanapRena.MapArt
         static void ResetStatics()
         {
             Mask = ~0;
+            TrainingBlade = true;
+            _blade = null;
+            _steel = null;
             _prefab = null;
             System.Array.Clear(Outlines, 0, 4);
         }
@@ -39,8 +50,37 @@ namespace CanapRena.MapArt
             var skin = go.GetComponentInChildren<SkinnedMeshRenderer>();
             skin.sharedMaterials = new[] { skin.sharedMaterial, Outline(id) }; // one sub mesh: the second material draws it again
             var animator = go.GetComponent<Animator>();
-            animator.Play(0, 0, id * 0.27f); // four players do not breathe in step
+            animator.Play("Garde", 0, id * 0.27f); // four players do not breathe in step
+            go.AddComponent<HeroMotion>().Init(agent.GetComponent<PlayerAgent>());
+            if (TrainingBlade) AddBlade(go);
             return true;
+        }
+
+        static void AddBlade(GameObject hero)
+        {
+            var bone = hero.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == WeaponBone);
+            if (bone == null) return;
+            if (_blade == null)
+            {
+                // a flat diamond, its length along the Y axis of the bone
+                const float w = 0.035f, t = 0.012f, tip = BladeLength, neck = BladeLength - 0.12f;
+                var ring = new[] { new Vector3(w, 0, 0), new Vector3(0, 0, t), new Vector3(-w, 0, 0), new Vector3(0, 0, -t) };
+                var v = ring.Select(p => p - new Vector3(0, 0.12f, 0)).Concat(ring.Select(p => p + new Vector3(0, neck, 0))).Append(new Vector3(0, tip, 0)).ToArray();
+                var tri = new System.Collections.Generic.List<int>();
+                for (int i = 0; i < 4; i++) { int j = (i + 1) % 4; tri.AddRange(new[] { i, i + 4, j + 4, i, j + 4, j, i + 4, 8, j + 4 }); }
+                tri.AddRange(new[] { 0, 1, 2, 0, 2, 3 });
+                _blade = new Mesh { name = "TrainingBlade", vertices = v, triangles = tri.ToArray() };
+                _blade.RecalculateNormals();
+                _blade.RecalculateBounds();
+                _steel = new Material(Resources.Load<Material>("LookTestShader_B").shader) { name = "TrainingBlade" };
+                _steel.SetColor("_BaseColor", new Color(0.80f, 0.86f, 0.95f));
+                _steel.SetColor("_ShadowTint", new Color(0.70f, 0.72f, 0.95f));
+                _steel.SetFloat("_SideDarken", 0f);
+            }
+            var go = new GameObject("TrainingBlade");
+            go.transform.SetParent(bone, false);
+            go.AddComponent<MeshFilter>().sharedMesh = _blade;
+            go.AddComponent<MeshRenderer>().sharedMaterials = new[] { _steel, hero.GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterials[1] };
         }
 
         static Material Outline(int id)
