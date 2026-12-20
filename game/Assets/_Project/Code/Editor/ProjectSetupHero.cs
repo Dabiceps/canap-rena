@@ -56,6 +56,10 @@ namespace CanapRena.EditorTools
             var guard = Clip("garde", "Garde", true, avatar);
             var run = Clip("course", "Course", true, avatar);
             var strike = Clip("frappe", "Frappe", false, avatar);
+            var dash = Clip("dash", "Dash", false, avatar);
+            var spell = Clip("sort", "Sort", false, avatar);
+            var fall = Clip("chute", "Chute", false, avatar);
+            var death = Clip("mort", "Mort", false, avatar);
 
             string controllerPath = Dir + "/HerosHomme.controller";
             AssetDatabase.DeleteAsset(controllerPath);
@@ -65,11 +69,22 @@ namespace CanapRena.EditorTools
             foreach (var part in new[] { AvatarMaskBodyPart.Root, AvatarMaskBodyPart.LeftLeg, AvatarMaskBodyPart.RightLeg, AvatarMaskBodyPart.LeftFootIK, AvatarMaskBodyPart.RightFootIK, AvatarMaskBodyPart.LeftHandIK, AvatarMaskBodyPart.RightHandIK })
                 mask.SetHumanoidBodyPartActive(part, false);
             AssetDatabase.CreateAsset(mask, maskPath);
+            // the spell: the free hand only, so it plays over the run and over a strike
+            string handPath = Dir + "/MainLibre.mask";
+            AssetDatabase.DeleteAsset(handPath);
+            var hand = new AvatarMask();
+            for (var part = AvatarMaskBodyPart.Root; part < AvatarMaskBodyPart.LastBodyPart; part++)
+                hand.SetHumanoidBodyPartActive(part, part == AvatarMaskBodyPart.LeftArm || part == AvatarMaskBodyPart.LeftFingers);
+            AssetDatabase.CreateAsset(hand, handPath);
             // the weights and the times of the layers are driven by HeroMotion
             var controller = AnimatorController.CreateAnimatorControllerAtPathWithClip(controllerPath, guard);
             AddLayer(controller, "Course", run, null);
             AddLayer(controller, "Frappe", strike, null);
             AddLayer(controller, "FrappeHaut", strike, mask);
+            AddLayer(controller, "Dash", dash, null);
+            AddLayer(controller, "Chute", fall, null);
+            AddLayer(controller, "Mort", death, null);
+            AddLayer(controller, "Sort", spell, hand);
 
             string materialPath = Dir + "/HerosHomme.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
@@ -99,7 +114,7 @@ namespace CanapRena.EditorTools
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             Directory.CreateDirectory(PrefabDir);
             PrefabUtility.SaveAsPrefabAsset(go, PrefabDir + "/HerosHomme.prefab");
-            Debug.Log($"[Hero] prefab saved: {skin.sharedMesh.triangles.Length / 3} triangles, {skin.sharedMesh.vertexCount} vertices, {skin.bones.Length} bones, bounds {skin.bounds.size}, guard {guard.length:0.000} s, run {run.length:0.000} s, strike {strike.length:0.000} s, human {guard.isHumanMotion && run.isHumanMotion && strike.isHumanMotion}");
+            Debug.Log($"[Hero] prefab saved: {skin.sharedMesh.triangles.Length / 3} triangles, {skin.sharedMesh.vertexCount} vertices, {skin.bones.Length} bones, bounds {skin.bounds.size}, guard {guard.length:0.000} s, run {run.length:0.000} s, strike {strike.length:0.000} s, dash {dash.length:0.000} s, spell {spell.length:0.000} s, fall {fall.length:0.000} s, death {death.length:0.000} s, human {new[] { guard, run, strike, dash, spell, fall, death }.All(c => c.isHumanMotion)}");
             Object.DestroyImmediate(go);
             AssetDatabase.SaveAssets();
         }

@@ -6,7 +6,8 @@ namespace CanapRena.MapArt
     /// <summary>
     /// Plays the guard, the run and the strike of the hero from the state of the simulation. Looks only, and never ahead or
     /// behind: the strike pose is read from PlayerSimulation.ActionTime, the step from the speed of the player.
-    /// Layers (ProjectSetupHero): 0 guard, 1 run, 2 strike (whole body, standing), 3 strike (upper body, running).
+    /// Layers (ProjectSetupHero): 0 guard, 1 run, 2 strike (whole body, standing), 3 strike (upper body, running), 4 dash,
+    /// 5 fall, 6 death, 7 spell (free hand only). The spell is read from PlayerSimulation.SpellsCast, after the shot.
     /// </summary>
     [RequireComponent(typeof(Animator))]
     public sealed class HeroMotion : MonoBehaviour
@@ -16,7 +17,10 @@ namespace CanapRena.MapArt
         /// <summary>Timing of the strike clip: startup, active, recovery (s).</summary>
         const float ClipStartup = 0.06f, ClipActive = 0.10f, ClipRecovery = 0.20f, ClipLength = ClipStartup + ClipActive + ClipRecovery;
         const float StartTime = 0.08f, StopTime = 0.06f, StrikeIn = 0.03f, StrikeOut = 0.08f, HoldUntil = 0.24f;
-        static readonly int Run = Animator.StringToHash("Course"), Strike = Animator.StringToHash("Frappe");
+        /// <summary>Clips made by mouvement.py: the dash fills DashPart, then gets up until DashClip; the others in seconds.</summary>
+        const float DashPart = 0.15f, DashClip = 0.30f, DashIn = 0.02f, DashOut = 0.12f, SpellClip = 0.4f, FallClip = 0.5f, DeathClip = 1.0f, DownIn = 0.06f;
+        static readonly int Run = Animator.StringToHash("Course"), Strike = Animator.StringToHash("Frappe"), DashState = Animator.StringToHash("Dash"),
+            Spell = Animator.StringToHash("Sort"), FallState = Animator.StringToHash("Chute"), DeathState = Animator.StringToHash("Mort");
 
         // Strike on the run: the hips belong to the run, so the back adds the turn that the hips give in the whole body strike
         // (clip time, degrees). Set so that the blade covers the arc of the game, from right to left.
@@ -26,12 +30,18 @@ namespace CanapRena.MapArt
 
         PlayerAgent _agent;
         Animator _animator;
-        Transform _spine, _chest, _head;
-        float _phase, _legYaw, _strikeTime;
+        Transform _spine, _chest, _head, _armL, _handL;
+        float _phase, _legYaw, _strikeTime, _dashTime = DashClip, _dashYaw, _spellTime = SpellClip, _fallTime, _deathTime;
+        int _spells = -1;
+        bool _fell, _down;
 
         /// <summary>How much of the run is shown (0 = guard, 1 = run), and of the strike.</summary>
         public float RunWeight { get; private set; }
         public float StrikeWeight { get; private set; }
+        public float DashWeight { get; private set; }
+        public float SpellWeight { get; private set; }
+        public float FallWeight { get; private set; }
+        public float DeathWeight { get; private set; }
 
         internal void Init(PlayerAgent agent)
         {
@@ -42,6 +52,8 @@ namespace CanapRena.MapArt
                 if (t.name == "Spine") _spine = t;
                 else if (t.name == "Chest") _chest = t;
                 else if (t.name == "Head") _head = t;
+                else if (t.name == "UpperArm.L") _armL = t;
+                else if (t.name == "Hand.L") _handL = t;
             }
         }
 
@@ -50,8 +62,20 @@ namespace CanapRena.MapArt
             var sim = _agent != null ? _agent.Simulation : null;
             if (sim == null || _animator.speed == 0f) return; // speed 0: hit-stop, the pose is frozen
             float dt = Time.deltaTime;
+            StepDown(sim, dt);
+            StepDash(sim, dt);
             StepRun(sim, dt);
             StepStrike(sim, dt);
+            StepSpell(sim, dt);
+            float up = 1f - Mathf.Max(FallWeight, DeathWeight);
+            _animator.SetLayerWeight(4, DashWeight * up);
+            _animator.SetLayerWeight(5, FallWeight);
+            _animator.SetLayerWeight(6, DeathWeight);
+            _animator.SetLayerWeight(7, SpellWeight * up);
+            _animator.Play(DashState, 4, _dashTime / DashClip);
+            _animator.Play(FallState, 5, Mathf.Min(_fallTime / FallClip, 1f));
+            _animator.Play(DeathState, 6, Mathf.Min(_deathTime / DeathClip, 1f));
+            _animator.Play(Spell, 7, Mathf.Min(_spellTime / SpellClip, 1f));
             _animator.SetLayerWeight(1, RunWeight);
             _animator.SetLayerWeight(2, StrikeWeight * (1f - RunWeight));
             _animator.SetLayerWeight(3, StrikeWeight * RunWeight);
@@ -70,7 +94,8 @@ namespace CanapRena.MapArt
             bool runs = speed > 0.3f;
             RunWeight = Mathf.MoveTowards(RunWeight, runs ? 1f : 0f, dt / (runs ? StartTime : StopTime));
             float yaw = 0f, direction = 1f;
-            if (runs)
+            if (DashWeight > 0f) yaw = _dashYaw; // the whole body goes with the dash, no stepping back
+            else if (runs)
             {
                 // The model looks where the player aims, the legs go where the player goes; beyond 100 degrees they step back.
                 yaw = Vector3.SignedAngle(_agent.transform.forward, want, Vector3.up);
@@ -80,6 +105,56 @@ namespace CanapRena.MapArt
             _legYaw = Mathf.MoveTowardsAngle(_legYaw, yaw, 900f * dt);
             transform.localRotation = Quaternion.Euler(0f, _legYaw, 0f);
             _phase = Mathf.Repeat(_phase + direction * Mathf.Min(speed / RunSpeed, 1.7f) * dt / RunCycle, 1f);
+        }
+
+        void StepDash(PlayerSimulation sim, float dt)
+        {
+            if (sim.Action == PlayerAction.Dash)
+            {
+                if (DashWeight <= 0f || _dashTime >= DashPart)
+                {
+                    _dashYaw = Vector3.SignedAngle(_agent.transform.forward, sim.ActionDirection, Vector3.up);
+                    _legYaw = _dashYaw; // at once: the dash is a flash
+                }
+                float t = sim.ActionTime + Mathf.Clamp(Time.time - Time.fixedTime, 0f, Time.fixedDeltaTime);
+                _dashTime = Mathf.Min(DashPart * t / Mathf.Max(sim.Tuning.dashDuration, 1e-4f), DashPart);
+                DashWeight = Mathf.MoveTowards(DashWeight, 1f, dt / DashIn);
+                return;
+            }
+            // after the dash: gets up, and hands over to the run or the guard
+            _dashTime = Mathf.Min(_dashTime + dt, DashClip * 0.999f);
+            DashWeight = Mathf.MoveTowards(DashWeight, 0f, dt / DashOut);
+        }
+
+        void StepSpell(PlayerSimulation sim, float dt)
+        {
+            if (_spells < 0) _spells = sim.SpellsCast;
+            if (sim.SpellsCast != _spells) { _spells = sim.SpellsCast; _spellTime = 0f; }
+            else _spellTime = Mathf.Min(_spellTime + dt, SpellClip);
+            // the hand is out at once, holds, then comes back: the shot is already gone
+            float t = _spellTime;
+            SpellWeight = t >= SpellClip ? 0f : Mathf.Min(Mathf.Clamp01(t / 0.04f + 0.8f), 1f - Mathf.SmoothStep(0f, 1f, (t - 0.18f) / (SpellClip - 0.18f)));
+        }
+
+        void StepDown(PlayerSimulation sim, float dt)
+        {
+            if (sim.State == PlayerLifeState.Alive)
+            {
+                if (_down) { _down = _fell = false; FallWeight = DeathWeight = DashWeight = 0f; _fallTime = _deathTime = 0f; _dashTime = DashClip; } // back for a new round
+                return;
+            }
+            if (!_down) { _down = true; DashWeight = 0f; _spellTime = SpellClip; }
+            if (sim.State == PlayerLifeState.Falling) _fell = true;
+            if (_fell)
+            {
+                _fallTime += dt; // dead under the floor: the fall goes on, out of sight
+                FallWeight = Mathf.MoveTowards(FallWeight, 1f, dt / DownIn);
+            }
+            else
+            {
+                _deathTime += dt; // the body stays where it fell until the next round
+                DeathWeight = Mathf.MoveTowards(DeathWeight, 1f, dt / DownIn);
+            }
         }
 
         void StepStrike(PlayerSimulation sim, float dt)
@@ -104,11 +179,20 @@ namespace CanapRena.MapArt
         {
             if (_spine == null || _chest == null || _head == null) return; // also during a hit-stop: the animator writes the frozen pose again every frame
             // the legs are turned toward the movement: the back turns the chest and the head toward the aim again
-            float twist = Twist.Evaluate(_strikeTime) * StrikeWeight * RunWeight, yaw = twist - _legYaw;
-            if (Mathf.Abs(yaw) + Mathf.Abs(twist) < 0.1f) return;
-            _spine.rotation = Quaternion.AngleAxis(yaw * 0.45f, Vector3.up) * _spine.rotation;
-            _chest.rotation = Quaternion.AngleAxis(yaw * 0.55f, Vector3.up) * _chest.rotation;
-            _head.rotation = Quaternion.AngleAxis(-twist * 0.6f, Vector3.up) * _head.rotation; // eyes on the target
+            float twist = Twist.Evaluate(_strikeTime) * StrikeWeight * RunWeight, yaw = (twist - _legYaw) * (1f - DashWeight) * (1f - Mathf.Max(FallWeight, DeathWeight));
+            if (Mathf.Abs(yaw) + Mathf.Abs(twist) >= 0.1f)
+            {
+                _spine.rotation = Quaternion.AngleAxis(yaw * 0.45f, Vector3.up) * _spine.rotation;
+                _chest.rotation = Quaternion.AngleAxis(yaw * 0.55f, Vector3.up) * _chest.rotation;
+                _head.rotation = Quaternion.AngleAxis(-twist * 0.6f, Vector3.up) * _head.rotation; // eyes on the target
+            }
+            if (SpellWeight > 0f && _armL != null && _handL != null)
+            {
+                // the free hand points where the spell goes, whatever the stance
+                var from = _handL.position - _armL.position;
+                var to = _agent.transform.forward * new Vector2(from.x, from.z).magnitude + Vector3.up * from.y;
+                _armL.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(from, to), SpellWeight) * _armL.rotation;
+            }
         }
     }
 }
