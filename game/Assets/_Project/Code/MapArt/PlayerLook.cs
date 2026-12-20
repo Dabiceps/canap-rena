@@ -33,6 +33,7 @@ namespace CanapRena.MapArt
 
         static void Apply(Transform root, int id)
         {
+            if (HeroBody.Wear(root, id, Ring)) return;
             if (Bodies[id] == null) Build(id);
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
             {
