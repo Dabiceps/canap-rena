@@ -68,3 +68,4 @@
 | 2026-12-20 | Client | Animations : recherches d’abord (faites), puis course et frappe à partir de la banque Quaternius gratuite (CC0), transférées sur notre perso puis stylisées. Méthode : `docs/art/persos/ANIMATION.md` | « Oui, lance », puis « Oui, télécharge » |
 | 2026-12-20 | Client | Course et frappe du perso (base Quaternius CC0, lame provisoire) fusionnées dans main ; règles et collisions inchangées. Restent : vraie épée légère, dash, sort, mort, traînée à refaire avec les VFX | « Oui, fusionne » |
 | 2026-12-20 | Client | Épée légère `E` (819 triangles, métal sans lueur, garde et lacets à la couleur du joueur) fusionnée dans main à la place de la lame provisoire ; portée et collisions inchangées. Couleur du bord allumé encore à choisir | « Oui, fusionne » |
+| 2026-12-20 | Client | Dash, sort, chute et mort du perso fusionnés (visuel seulement, règles inchangées). Suite : effets du feu dans Unity. | Lead |
