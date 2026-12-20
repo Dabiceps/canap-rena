@@ -63,3 +63,10 @@ Captures relues : `docs/level/captures/rue/`.
 - Cause des caisses : `StreetMeshes.Prop()` les met dans la `CellGrid` puis `SurfaceNets.Build`, comme les murs. Il leur faut leur propre maillage, sans changer l'emprise au sol ni la collision.
 - À revoir dans la même passe : cloches (`Bell()`, anneau fait de sphères collées), lampadaires et lanternes.
 - Contrôles : tests EditMode et PlayMode, captures proche et large avant / après, regardées ; images par seconde non dégradées.
+
+### Objets clean : séparation faite, style en attente
+- Les objets (caisses, cloches, lampadaires, guirlandes) sont dans `Code/MapArt/StreetObjects.cs`, avec leur propre maillage. `SurfaceNets` ne sert plus qu'au sol et aux maisons.
+- Caisses : cubes nets de 1 m, provisoires. Cloches, lampadaires et guirlandes : formes inchangées pour l'instant.
+- Nouveau test : chaque objet est dessiné sur les cases qu'il bloque, et une caisse cassée disparaît sans emporter sa voisine.
+- Tests : EditMode 451/451, PlayMode 9/9.
+- Reste : le style de la DA map, les captures avant / après, la mesure d'images par seconde.
