@@ -58,3 +58,5 @@
 | 2026-12-20 | Client | Map : les 7 maps sont gardées, tri en playtest (doute sur l'intérêt de casser dans l'épave et la ruche) | Conversation DA map |
 | 2026-12-20 | Client | Sons : en pause jusqu'aux VFX. Dash : idée du souffle d'air gardée ; explosions à refaire en explosions de magie, calées sur l'image | Conversation sons |
 | 2026-12-20 | Client | Nom : il aime Respell et One More Spell, choix final pas fait | Conversation identité |
+| 2026-12-20 | Client | **DA validée (persos, map, armes, magie).** Suite : une tranche jouable à 4 dans Unity avant toute production en série : 1 map (la rue des lanternes), 1 perso, 1 épée légère, le feu. Feu vert pour Blender, le corps d'abord, sans costume, validé par le client avant les skins. UI placeholder fusionnée dans main | « ok pour la DA c'est good », puis « Go, lance tout » |
+| 2026-12-20 | Superviseur (provisoire, annoncé au client) | Persos d'environ 2 m pour des blocs de 1 m, au lieu de 1,2 m dans le GDD §2.3 ; collisions et murs à ajuster avec | Les dessins validés font environ 2 m |
