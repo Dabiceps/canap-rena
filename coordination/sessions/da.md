@@ -173,7 +173,7 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - Couleurs des joueurs : celles de la bible, toujours provisoires. Elles ne sont pas liées à un perso.
 
 ## Reste
-1. Faire essayer course et frappe (branche `claude/perso-unity`) au client, puis fusion. Ensuite (fait : course, frappe, dash, sort, chute, mort ; épée dans la main par la session armes) : premier skin (avis DA : Mages de combat), corps femme, puis les 7 autres skins.
+1. Faire essayer dash, sort, chute et mort (branche `claude/perso-unity`) au client, puis fusion. Ensuite : premier skin (avis DA : Mages de combat), corps femme, puis les 7 autres skins.
 2. Poser dessus les idées en réserve (cornes, doublure), puis vues de dos, poses de frappe, dash et sort, test daltonien.
    Passage dans Blender pour le vrai modèle : seulement quand le client a validé la DA (règle 9 de `SESSIONS.md`).
 3. En tirer les principes pour la DA d'UI v3 et mettre à jour la bible §2 (gabarit commun au lieu de 4).
