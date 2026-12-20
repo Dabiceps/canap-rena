@@ -9,7 +9,7 @@ Responsable : conversation « DA : la magie ». Dernière mise à jour : 2026-12
 
 ## Retour du client sur la v2, 2026-12-20
 - **Direction validée** : couleurs et effets « vraiment plus proches » de ce qu'il imaginait, la DA se rapproche de ce qu'il aime.
-- **À refaire** : surtout la partie impact. Les VFX finaux se feront avec de meilleurs outils (Blender ou autre), recherche d'outils en cours.
+- **À refaire** : surtout la partie impact. Les VFX finaux se feront avec de meilleurs outils (Blender ou autre), voir « Outils VFX » plus bas.
 - Tri sort par sort pas encore fait sur la page.
 
 ## État : v2, direction validée, impacts à reprendre
@@ -39,6 +39,22 @@ Planches regardées ; 4 sorts en même temps lisibles au soleil, à l'ombre et e
 - Le feu est proche du rouge de danger de la map ; la magie pure est proche du vert du joueur 4.
 - Daltonisme, sols des autres maps, coût en perf dans Unity : pas testés.
 - Réactions (Surcharge, Catalyseur) : pas dessinées.
+
+## Outils VFX : recherche du 2026-12-20 (proposition, à valider)
+**Chaîne proposée, sans achat** : Blender (Python) pour les meshes et les flipbooks peints -> shaders HLSL URP écrits en texte (rampe, érosion) -> Particle System monté par script C# d'éditeur -> capture et corrections.
+
+| Outil | Constat | Vérifié |
+|---|---|---|
+| Particle System + HLSL | tout se fait en texte et en C#, sans clic | API publique Unity ; pas encore essayé ici |
+| VFX Graph 17.3 (installé) | classes de création de graphe internes au package : copier un modèle oui, en écrire un proprement non | lu dans le package |
+| MCP for Unity (Coplay), MIT | particules, traînées, shaders ; VFX Graph par copie de modèle. Confort, pas obligatoire | code lu, non installé |
+| Effekseer, MIT | actif, plugin Unity avec dossier URP ; pas de pilotage par script confirmé | dépôt lu, Unity 6000.3 non testé |
+| Material Maker 1.8, MIT | code d'export en lot présent : utile pour les textures de bruit | code lu, non essayé |
+| EmberGen | 300 $ la 1re année d'après le sous-agent ; pilotage par script non confirmé | non |
+| Houdini Indie | scriptable, prix à confirmer (269 ou 299 $/an) ; Apprentice non commercial | non |
+| Flipbooks Unity Labs | feu, fumée, explosion en CC0 ; rendu réaliste, donc plutôt base ou référence | licence lue sur la page |
+
+Premier essai : UNE explosion de feu (flash, onde de choc, langues de feu sculptées, débris, fumée rongée), comparée à la v2. Unity n'est lancé que par le lead dev : à coordonner.
 
 # Archive v1 (refusée)
 
