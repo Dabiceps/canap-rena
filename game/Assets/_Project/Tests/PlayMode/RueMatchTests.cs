@@ -176,6 +176,20 @@ namespace CanapRena.Tests.PlayMode
             Transform Bone(string n) => motion.GetComponentsInChildren<Transform>().First(t => t.name == n);
             var toes = new[] { Bone("Toes.L"), Bone("Toes.R") };
             var blade = Bone(HeroBody.WeaponBone);
+            // the light sword: in the hand, light, its blade clear of the head on the run, its cutting edge first in the strike
+            var sword = blade.Find(HeroBody.SwordName);
+            Assert.IsNotNull(sword, "the sword is in the hand");
+            var steel = sword.GetComponentsInChildren<MeshFilter>().First(f => !f.name.EndsWith("_Contour"));
+            int swordTris = 0;
+            for (int m = 0; m < steel.sharedMesh.subMeshCount; m++) swordTris += (int)steel.sharedMesh.GetIndexCount(m) / 3;
+            Assert.Less(swordTris, 1500, "a light game model");
+            var bladePts = steel.sharedMesh.vertices.Where(v => v.y > 0.15f).ToArray();
+            float edgeSide = Mathf.Sign(steel.sharedMesh.bounds.max.x + steel.sharedMesh.bounds.min.x); // the cutting edge is the wide side
+            var head = Bone("Head");
+            float headClear = 9f;
+            void Clear() { var c = head.position + Vector3.up * 0.1f; foreach (var v in bladePts) headClear = Mathf.Min(headClear, Vector3.Distance(steel.transform.TransformPoint(v), c)); }
+            var edgeLead = new List<float>();
+            Vector3 lastMid = Vector3.zero;
             string video = Environment.GetEnvironmentVariable("HERO_VIDEO");
             int image = 0, frame = 0;
             IEnumerator Frame()
@@ -210,6 +224,7 @@ namespace CanapRena.Tests.PlayMode
                 {
                     yield return Frame();
                     if (rise < 0 && motion.RunWeight >= 1f) rise = i + 1;
+                    Clear();
                     if (i > 12) feet.Add((toes[0].position, toes[1].position, ((sim.Position - sim.PreviousPosition) / Time.fixedDeltaTime).magnitude));
                 }
                 Assert.Greater(feet.Min(f => f.speed), 5.9f, "nothing in the way: the measure is clean");
@@ -253,6 +268,10 @@ namespace CanapRena.Tests.PlayMode
                         var tip = blade.TransformPoint(new Vector3(0f, 1f, 0f)) - agent.transform.position;
                         float angle = Vector3.SignedAngle(sim.ActionDirection, new Vector3(tip.x, 0f, tip.z), Vector3.up);
                         if (sim.Action == PlayerAction.StrikeActive) { if (first > 900f) first = angle; last = angle; }
+                        var mid = steel.transform.TransformPoint(new Vector3(0f, 0.6f, 0f));
+                        if (sim.Action == PlayerAction.StrikeActive && images > 1) edgeLead.Add(Vector3.Dot(steel.transform.TransformDirection(Vector3.right * edgeSide), (mid - lastMid).normalized));
+                        lastMid = mid;
+                        Clear();
                         log.Append($"{sim.ActionTime:0.00}:{angle:0} ");
                     }
                     Debug.Log($"[Hero] strike {(pass == 0 ? "standing" : "running")}: {images} images, weight {peak:0.00}, run at least {least:0.00}, tip angle (time:degrees, left < 0) {log}");
@@ -268,6 +287,9 @@ namespace CanapRena.Tests.PlayMode
                 }
             }
             finally { Time.captureFramerate = 0; }
+            Debug.Log($"[Hero] sword: {swordTris} triangles, blade to the head centre at least {headClear:0.00} m, cutting edge first {edgeLead.Average():0.00} (1 = straight ahead), along the bone {Vector3.Dot(steel.transform.up, blade.up):0.00}");
+            Assert.Greater(headClear, 0.12f, "the blade does not go through the head");
+            Assert.Greater(edgeLead.Average(), 0.5f, "the strike leads with the cutting edge");
             yield return Unload();
         }
 
