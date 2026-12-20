@@ -66,11 +66,31 @@ namespace CanapRena.Tests.PlayMode
             yield return new WaitForSeconds(1.5f);
             yield return Shot("1-large");
 
+            if (!string.IsNullOrEmpty(CaptureFolder)) yield return Tour(host, world, homes);
+
             // then everybody waits for the sudden death: the streets have to finish the round alone
             float old = Time.timeScale;
             Time.timeScale = 8f;
             yield return Until(() => host.Round.Phase == RoundPhase.SuddenDeath, 60f);
             Assert.AreEqual(RoundPhase.SuddenDeath, host.Round.Phase);
+            if (!string.IsNullOrEmpty(CaptureFolder))
+            {
+                Time.timeScale = 1f;
+                yield return new WaitForSeconds(1.8f);
+                yield return Shot("6-annonce");
+                yield return Until(() => host.Round.RingsCollapsed == 1, 10f);
+                yield return new WaitForSeconds(0.9f);
+                yield return Shot("7-la-rue-du-bas-glisse");
+                Time.timeScale = 8f;
+                // the player of the final island lives on: the others are moved there too, to see the upper street go
+                foreach (var p in world.Players) p.Teleport(new Vector3(22.5f + p.Id % 2, 4f, 14.5f + p.Id / 2));
+                yield return Until(() => host.Round.RingsCollapsed == 5 || host.Round.Phase != RoundPhase.SuddenDeath, 30f);
+                Time.timeScale = 1f;
+                yield return new WaitForSeconds(0.9f);
+                yield return Shot("8-la-rue-du-haut-glisse");
+                yield return Unload();
+                yield break;
+            }
             int alive = world.Players.Count(p => p.State == PlayerLifeState.Alive);
             Assert.AreEqual(4, alive, "nobody falls before the sudden death");
             yield return Until(() => host.Round.Phase != RoundPhase.SuddenDeath, 60f);
@@ -79,6 +99,19 @@ namespace CanapRena.Tests.PlayMode
             Assert.Greater(host.Round.RingsCollapsed, 0);
             yield return Until(() => host.Round.Phase == RoundPhase.Draft, 20f);
             Assert.AreEqual(RoundPhase.Draft, host.Round.Phase);
+
+            // next round: every street is back in its place
+            Time.timeScale = 8f;
+            yield return Until(() => host.Round.RoundNumber == 2 && host.Round.Phase == RoundPhase.Active, 40f);
+            Time.timeScale = old;
+            Assert.AreEqual(RoundPhase.Active, host.Round.Phase);
+            var view = Object.FindFirstObjectByType<StreetView>().transform;
+            for (int i = 0; i < 8; i++)
+            {
+                var zone = view.Find("Zone" + i);
+                Assert.IsTrue(zone.gameObject.activeSelf, "zone " + i);
+                Assert.Less(zone.localPosition.magnitude, 0.001f, "zone " + i);
+            }
             yield return Unload();
         }
 
@@ -101,6 +134,25 @@ namespace CanapRena.Tests.PlayMode
         }
 
         // ---- captures (RUE_CAPTURE = folder) ----
+
+        // Shade, houses, broken walls, then back home with a new terrain.
+        static IEnumerator Tour(MatchHost host, GameplayWorld world, Vector3[] homes)
+        {
+            IEnumerator Place(string shot, params Vector3[] at)
+            {
+                for (int i = 0; i < 4; i++) world.Players[i].Teleport(at[i]);
+                yield return new WaitForSeconds(1.6f);
+                yield return Shot(shot);
+            }
+            // behind the lower houses, in a house, at the foot of the stairs
+            yield return Place("3-ombre-et-cachettes", new Vector3(12.5f, 1f, 10f), new Vector3(11f, 3f, 15.5f), new Vector3(21f, 2f, 9.5f), new Vector3(7.5f, 1f, 8.5f));
+            yield return Place("4-rampes-et-escaliers", new Vector3(7.8f, 0.5f, 5.5f), new Vector3(8f, 2f, 12.5f), new Vector3(17f, 2.5f, 11f), new Vector3(16.8f, 1.5f, 4.5f));
+            for (int i = 0; i < 3; i++)
+                world.Spawn(new CanapRena.Core.Augmentations.SpawnRequest { OwnerId = world.Players[0].Id, Kind = CanapRena.Core.Augmentations.OffensiveKind.Explosion, Position = new Vector3(12f + i * 1.5f, 1f, 12f - i * 1.5f), Radius = 1.6f });
+            yield return Place("5-maison-cassee", new Vector3(8.5f, 1f, 6f), new Vector3(16.5f, 2f, 8f), new Vector3(17.5f, 2f, 6f), new Vector3(9.5f, 1f, 5f));
+            foreach (var p in world.Players) p.Respawn(homes[p.Id]);
+            yield return new WaitForSeconds(0.5f);
+        }
 
         static IEnumerator Shot(string name)
         {
@@ -155,18 +207,26 @@ namespace CanapRena.Tests.PlayMode
             var sw = new System.Diagnostics.Stopwatch();
             var all = new List<double>();
             var wait = new List<double>();
+            void Flush()
+            {
+                RenderTexture.active = rt;
+                pixel.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
+                RenderTexture.active = null;
+            }
             IEnumerator Sample(string what, Func<bool> more)
             {
-                for (int i = 0; i < 60; i++) yield return null;
+                for (int i = 0; i < 60; i++)
+                {
+                    yield return null;
+                    Flush(); // no queue of images left when the first measure starts
+                }
                 all.Clear(); wait.Clear(); renders = 0;
                 sw.Restart();
                 while (more())
                 {
                     yield return null;
                     double processor = sw.Elapsed.TotalMilliseconds;
-                    RenderTexture.active = rt;
-                    pixel.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
-                    RenderTexture.active = null;
+                    Flush();
                     double total = sw.Elapsed.TotalMilliseconds;
                     sw.Restart();
                     all.Add(total);
@@ -179,11 +239,26 @@ namespace CanapRena.Tests.PlayMode
             }
             if (!File.Exists(file)) File.AppendAllText(file, $"{SystemInfo.graphicsDeviceName} | {SystemInfo.processorType} | {SystemInfo.graphicsDeviceType}\n");
             yield return Sample("4 joueurs au depart", () => all.Count < 600);
+            // breaking: one explosion every 0.2 s on the solid cells of the map, from one corner to the other
+            var terrain = (CanapRena.Core.GridTerrain)host.Terrain;
+            var world = GameplayWorldHost.Instance.World;
+            var solid = new Queue<Vector3>();
+            for (int i = 0; i < terrain.Width * terrain.Depth; i += 5)
+                if (terrain.KindAt(i % terrain.Width, i / terrain.Width) == CanapRena.Core.TerrainCellKind.Block) solid.Enqueue(new Vector3(i % terrain.Width + 0.5f, 0f, i / terrain.Width + 0.5f));
+            float next = 0f;
+            yield return Sample("casse, une explosion toutes les 0,2 s", () =>
+            {
+                if (Time.time < next) return true;
+                next = Time.time + 0.2f;
+                if (solid.Count == 0) return false;
+                world.Spawn(new CanapRena.Core.Augmentations.SpawnRequest { OwnerId = world.Players[0].Id, Kind = CanapRena.Core.Augmentations.OffensiveKind.Explosion, Position = solid.Dequeue(), Radius = 1.6f });
+                return true;
+            });
             Time.timeScale = 8f;
-            yield return Until(() => host.Round.Phase == RoundPhase.SuddenDeath, 60f);
+            yield return Until(() => host.Round.RoundTime > 49f, 60f);
             Time.timeScale = 1f;
             float end = Time.time + 12f;
-            yield return Sample("mort subite, 12 s", () => Time.time < end);
+            yield return Sample("mort subite, 12 s, 2 zones tombent", () => Time.time < end);
             UnityEngine.Rendering.RenderPipelineManager.endCameraRendering -= Count;
             cam.targetTexture = null;
             rt.Release();
