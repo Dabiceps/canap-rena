@@ -122,3 +122,46 @@ if 'frappe' in QUOI:
     for x in (0, 2, 4, 5, 6, 8, 10, 14, 21): sc.frame_set(x); d = rep('UpperArm.L').head - rep('UpperArm.R').head; ep.append((round(x / 60, 3), round(-math.degrees(math.atan2(d.y, d.x)))))
     print('VERIF frappe, angle des epaules pour HeroMotion (temps, degres Unity) :', ep)
     print('VERIF frappe (temps, angle de la pointe, hauteur, distance) :', an); planche('frappe', [0, 4, 6, 8, 10, 15], True)
+# ------------------------------------------------------------------ dash, sort, chute, mort : temps du jeu -> fraction du clip source
+SRC = {}
+def source(f):
+    if f not in SRC: SRC[f] = charge(f)
+    return SRC[f]
+def tire(f, clip, CLE, dur):
+    S = source(f); n0, n1 = bpy.data.actions[clip].frame_range; tps = [min(dur, i / 60) for i in range(int(round(dur * 60)) + 1)]
+    return tps, lire(S, clip, [(n0 + (n1 - n0) * float(np.interp(x, *zip(*CLE)))) * 24 / sc.render.fps for x in tps])
+def bas(n):
+    r = []
+    for i in range(n): sc.frame_set(i); r.append(min(co_(CH.evaluated_get(bpy.context.evaluated_depsgraph_get()))[:, 2]))
+    return r
+if 'dash' in QUOI:                                                             # glissade fendue : 0,15 s de dash, puis 0,15 s de reprise
+    tps, T = tire('UAL2_Standard_RM.glb', 'Sword_Dash', [(0, .1), (.03, .22), (.07, .32), (.15, .5), (.22, .62), (.30, .74)], .30)
+    for x, t in zip(tps, T):
+        y = ss(x, 0, .05) * (1 - ss(x, .15, .30))                                 # plus bas et plus etire pendant le dash
+        t['h'].z -= .12 * y
+        for n in ('Spine', 'Chest'): t['r'][n] = Quaternion((1, 0, 0), radians(10 * y)) @ t['r'][n]
+    cuire('Dash', T); z = bas(len(T)); h = [round((RIG.matrix_world @ rep('Head').head).z, 2) for i in range(1) for _ in [sc.frame_set(9)]]
+    print('VERIF dash : images', len(T), ', pied le plus bas min / max', round(min(z), 3), round(max(z), 3), ', tete a 0,15 s', h); planche('dash', [0, 2, 4, 9, 13, 18], True)
+if 'sort' in QUOI:                                                             # le tir part a 0 : la main est deja tendue, puis recul et retour
+    tps, T = tire('UAL1_Standard_RM.glb', 'Spell_Simple_Shoot', [(0, 0), (.06, .25), (.2, .6), (.4, 1)], .4)
+    LB = {n: amplifie(T, n, p, 2.2) for n, p in (('UpperArm.L', 'Chest'), ('LowerArm.L', 'UpperArm.L'), ('UpperArm.R', 'Chest'), ('LowerArm.R', 'UpperArm.R'))}
+    for i, t in enumerate(T):
+        for c in ('.L', '.R'): hd = t['r']['LowerArm' + c].inverted() @ t['r']['Hand' + c]; t['r']['UpperArm' + c] = t['r']['Chest'] @ LB['UpperArm' + c][i]; t['r']['LowerArm' + c] = t['r']['UpperArm' + c] @ LB['LowerArm' + c][i]; t['r']['Hand' + c] = t['r']['LowerArm' + c] @ hd
+    cuire('Sort', T); sc.frame_set(0); print('VERIF sort : images', len(T), ', main gauche / droite en avant (m)', round(-(RIG.matrix_world @ rep('Hand.L').head).y, 2), round(-(RIG.matrix_world @ rep('Hand.R').head).y, 2))
+    planche('sort', [0, 4, 8, 12, 18, 24], False)
+if 'chute' in QUOI:                                                            # perd pied : bras en l'air, puis tient la pose
+    tps, T = tire('UAL1_Standard_RM.glb', 'Hit_Knockback', [(0, 0), (.12, .2), (.3, .4), (.5, .45)], .5)
+    for x, t in zip(tps, T): t['h'].z += .15 * ss(x, .05, .3)                  # les pieds quittent le sol
+    cuire('Chute', T); print('VERIF chute : images', len(T)); planche('chute', [0, 6, 12, 18, 24, 30], True)
+if 'mort' in QUOI:                                                             # tombe sur le dos, reste au sol
+    tps, T = tire('UAL1_Standard_RM.glb', 'Death01', [(0, 0), (.1, .1), (.35, .3), (.6, .45), (1.0, .6)], 1.0)
+    cuire('Mort', T); z = bas(len(T)); print('VERIF mort : images', len(T), ', point le plus bas a la fin', round(z[-1], 3), ', hauteur du corps a la fin', round(max(co_(CH.evaluated_get(bpy.context.evaluated_depsgraph_get()))[:, 2]), 2))
+    planche('mort', [0, 6, 15, 24, 36, 60], True)
+# ------------------------------------------------------------------ essai brut : VOIR=fichier:clip,... montre 8 poses sans retouche
+if 'voir' in QUOI:
+    sc.render.resolution_x = sc.render.resolution_y = 300; LA.hide_render = True; vus = {}
+    for paire in os.environ['VOIR'].split(','):
+        f, clip = paire.split(':')
+        if f not in vus: vus[f] = charge(f)
+        a = bpy.data.actions[clip]; n0, n1 = a.frame_range; T = lire(vus[f], clip, [(n0 + (n1 - n0) * i / 7) * 24 / sc.render.fps for i in range(8)])
+        for k, t in enumerate(T): poser(t); rendu(f"voir_{clip}_c{k}", 90, 5, (0, -.3, .8), 85); rendu(f"voir_{clip}_j{k}", 25, 50, (0, -.3, .6), 85)
