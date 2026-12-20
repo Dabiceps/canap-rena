@@ -118,6 +118,10 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - **Le modeling est à refaire** : le corps et la tête se lisent comme un amas de sphères. Il veut un modèle plus lisse et continu. Références de qualité citées : Hades, Wakfu, Dofus (aucune forme reprise).
 - Il demande si Blender donnerait un rendu plus lisse. Réponse : oui. Feu vert donné le 2026-12-20 (« Go, lance tout »), transmis par la session principale.
 
+2026-12-20, après le premier corps Blender :
+- **Corps non validé.** Trop plat, vêtements pas naturels, gros aplats de couleur. Il demande de regarder beaucoup plus de références (corps, vêtements, concept art, character design, modeling), puis un rendu propre, niveau professionnel.
+- Plan : 1) regarder en images des making-of pro (80.lv : Ares, Zagreus et Link façon Hades ; les 7 familles de plis) sans rien copier dans le dépôt ; 2) anatomie et plans du visage plus sculptés ; 3) tenue simple et ample (haut, pantalon, bottes) avec vrais plis par simulation de tissu, épaisseur et coutures, sans faire un des 8 skins ; 4) couleur peinte : occlusion, arêtes claires, dégradé de haut en bas, ombres teintées, lumière de bord.
+
 ## Lien avec les autres DA (lues le 2026-12-20, aucune n'est encore choisie par le client)
 - Magie : leur règle est « contour sombre, jamais de halo ». Les planches v4 ont encore un halo sur la lame, la gemme et le sort : à enlever si cette règle est validée.
 - Magie : la foudre violette (`#A24DFF` en palette A, `#6A35F0` en C) est proche de la peau violette de `M` : à vérifier ensemble si `M` est choisie.
