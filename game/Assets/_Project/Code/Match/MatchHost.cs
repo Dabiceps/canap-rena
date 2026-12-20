@@ -5,6 +5,7 @@ using CanapRena.Core;
 using CanapRena.Core.Augmentations;
 using CanapRena.Gameplay;
 using CanapRena.Level;
+using CanapRena.MapArt;
 using CanapRena.Match.Demo;
 using CanapRena.Match.Lobby;
 using CanapRena.UI;
@@ -97,6 +98,7 @@ namespace CanapRena.Match
             if (arenaRoot == null) arenaRoot = ArenaBuilder.Build(_map, Vector3.zero).Root;
             _blocks = ArenaBuilder.CollectBlocks(arenaRoot);
             _temporaryBlocks = TemporaryBlockPool.Create(arenaRoot);
+            if (_map.CameraFov > 0f) GroupCamera.Create(arenaRoot, _map); // frames the living players; maps without it keep the scene camera
             if (roundTuning == null) roundTuning = ScriptableObject.CreateInstance<RoundTuning>();
             if (!float.IsNaN(LaunchOptions.SuddenDeathStart))
             {

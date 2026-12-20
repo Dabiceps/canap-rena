@@ -5,6 +5,7 @@
         "CanapRena.Core",
         "CanapRena.Gameplay",
         "CanapRena.Level",
+        "CanapRena.MapArt",
         "CanapRena.Match",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
