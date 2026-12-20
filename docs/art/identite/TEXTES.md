@@ -10,10 +10,12 @@ Retour du client, 2026-12-20 : nom en anglais, pas en français. **Mage Beef est
 |---|---|---|
 | Petty Mages | des mages rancuniers pour rien | rien sur Steam, itch.io, web |
 | Mana Slap | une claque magique | rien sur Steam, itch.io, web |
-| Salty Mages | des mages mauvais perdants | rien sur Steam, itch.io ; web à faire |
-| Hexed Off | « pissed off » avec un sort | rien sur Steam, itch.io ; web à faire |
-| Robe Rage | « road rage » en robe de mage | rien sur Steam, itch.io ; web à faire |
-| Couch Mages | la version anglaise de Canap'Rena | rien sur Steam, itch.io ; web à faire |
+| Salty Mages | des mages mauvais perdants | rien sur Steam, itch.io, web |
+| Hexed Off | « pissed off » avec un sort | rien sur Steam, itch.io, web |
+| Robe Rage | « road rage » en robe de mage | rien sur Steam, itch.io, web |
+| Couch Mages | la version anglaise de Canap'Rena | rien sur Steam, itch.io, web |
+
+Voisins de genre à connaître, vus pendant la recherche : MageQuit, MAGE et Mage Mania, des jeux de baston de mages à plusieurs.
 
 Écartés car déjà pris : Mage Rage, Cast Out, Mad Mages, Spell Yeah, Spell Trouble.
 

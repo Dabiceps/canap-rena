@@ -6,7 +6,7 @@ Responsable : conversation « DA : l'identité ». Dernière mise à jour : 2026
 - 2026-12-20 : **pas de backstory**. Party game casual façon Gang Beasts ou Party Animals : quatre combattants qui maîtrisent les armes et la magie se tapent pour savoir qui est le meilleur.
 - 2026-12-20 : pas de système d'argent, peur de gonfler le scope. L'idée du « mage impayé » lui plaît comme blague ; le nom « Ardoise » non.
 - Écartés : Sursaut et Pousse-toi, trop poussés.
-- 2026-12-20 : **nom en anglais**. Mage Beef est le préféré du client jusqu'ici, pas encore validé. 6 autres noms anglais proposés dans `TEXTES.md` (tour 3), sans logo ; recherche web à finir pour 4 d'entre eux.
+- 2026-12-20 : **nom en anglais**. Mage Beef est le préféré du client jusqu'ici, pas encore validé. 6 autres noms anglais proposés dans `TEXTES.md` (tour 3), sans logo ; aucun trouvé sur Steam, itch.io ou le web.
 
 ## État
 **Tour 2 livré : 4 noms avec logo, 2 noms sans logo, un seul ton de textes. En attente du choix.** Détail : `docs/art/identite/TEXTES.md`.
