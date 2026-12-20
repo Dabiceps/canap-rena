@@ -52,3 +52,14 @@ Captures relues : `docs/level/captures/rue/`.
 2. **Départs** : adversaire le plus proche à 12 ou 13 m pour tous, mais les départs du bas à droite et du haut à gauche sont plus à l'écart (20 et 21 m en moyenne contre 15 et 16). À juger en playtest.
 3. **Rotation de la caméra entre les rounds** : elle ne joue plus sur cette map, les maisons du fond cacheraient la rue. D'accord pour s'en passer ici ?
 4. **Textes du HUD** : le score se lit mal sur les toits du fond. À voir avec la conversation UI (un fond derrière le texte suffirait).
+
+## Retour du client après test, 2026-12-20
+- Caméra : « pas mal ». Taille de la map : parfaite. Maisons : parfaites, ne pas y toucher.
+- **À refaire : les objets posés sur la map (caisses, cloches, etc.).** Ils ont le même rendu fondu que les voxels : les caisses ne sont pas carrées et sortent bizarres. Seule exigence : **clean, contours bien définis, plus de rendu fondu**. Le style (hard surface ou autre) est au choix de l'agent DA.
+- Pas testé : mort subite. Tirs du haut vers le bas : décision en suspens, pas assez de sorts qui marchent.
+
+### À faire : objets clean
+- Style : la conversation DA map (`local_dd5c3558-abd0-4085-8ec4-68028253be0f`) tranche, puis la conversation map-rue l'applique.
+- Cause des caisses : `StreetMeshes.Prop()` les met dans la `CellGrid` puis `SurfaceNets.Build`, comme les murs. Il leur faut leur propre maillage, sans changer l'emprise au sol ni la collision.
+- À revoir dans la même passe : cloches (`Bell()`, anneau fait de sphères collées), lampadaires et lanternes.
+- Contrôles : tests EditMode et PlayMode, captures proche et large avant / après, regardées ; images par seconde non dégradées.
