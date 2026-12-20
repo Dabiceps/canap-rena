@@ -54,7 +54,7 @@ def peint(nom, noir, ombre, base, clair, brosse=.16, seuil=.26, haut=.80, k_ao=1
     do = vec('DOT_PRODUCT', ge.outputs['Normal'], (0, 0, 1)); do.name = 'SOLEIL'
     if visage:
         ra = vec('NORMALIZE', vec('SUBTRACT', rp.outputs['Vector'], tuple(HC + Vector((0, .03, .01)))).outputs[0])
-        sm = vec('ADD', vec('MULTIPLY', ge.outputs['Normal'], (.30,) * 3).outputs[0], vec('MULTIPLY', ra.outputs[0], (.70,) * 3).outputs[0])
+        sm = vec('ADD', vec('MULTIPLY', ge.outputs['Normal'], (.50,) * 3).outputs[0], vec('MULTIPLY', ra.outputs[0], (.50,) * 3).outputs[0])
         L(vec('NORMALIZE', sm.outputs[0]).outputs[0], do.inputs[0]); lu = ma('MULTIPLY', do.outputs['Value'], .95)
     mp = N('ShaderNodeMapping'); mp.inputs['Rotation'].default_value = (.3, .5, .4); mp.inputs['Scale'].default_value = (34, 34, 9); L(rp.outputs['Vector'], mp.inputs['Vector'])
     nz = N('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1; nz.inputs['Detail'].default_value = 4; L(mp.outputs[0], nz.inputs['Vector'])
@@ -62,6 +62,7 @@ def peint(nom, noir, ombre, base, clair, brosse=.16, seuil=.26, haut=.80, k_ao=1
     gn = N('ShaderNodeTexNoise'); gn.inputs['Scale'].default_value = 7; gn.inputs['Detail'].default_value = 2; L(rp.outputs['Vector'], gn.inputs['Vector'])
     v = ma('ADD', ma('ADD', lu, br), ma('MULTIPLY', ar, 1.1 * k_ar))
     v = ma('SUBTRACT', v, ma('MULTIPLY', ma('SUBTRACT', 1, ao), .55 * k_ao))
+    v = ma('ADD', ma('SUBTRACT', v, ma('MULTIPLY', sp.outputs[2], .8)), ma('MULTIPLY', ma('SUBTRACT', 1, at.outputs['Alpha']), .5))          # ombres peintes a la main (visage)
     # nuances lentes dans chaque ton : taches de couleur et degrade du bas vers le haut
     sz = N('ShaderNodeSeparateXYZ'); L(rp.outputs['Vector'], sz.inputs[0])
     gr = ma('ADD', ma('MULTIPLY', ma('DIVIDE', sz.outputs[2], 1.9), .7), ma('MULTIPLY', ma('SUBTRACT', gn.outputs[0], .5), .9), True)
@@ -96,7 +97,7 @@ def contour_mat():
 
 M = dict(
     peau=peint('Peau', '#3f1a22', '#82403a', '#cd8d62', '#f0bd8a', .08, .24, .80, .9, 1.0),
-    visage=peint('Visage', '#3f1a22', '#82403a', '#cd8d62', '#f0bd8a', .04, .22, .90, .45, .22, visage=True),
+    visage=peint('Visage', '#3f1a22', '#82403a', '#cd8d62', '#f0bd8a', .04, .24, .90, .55, .30, visage=True),
     lin_=peint('Lin', '#37313f', '#857a89', '#c9bba8', '#f4ead6', .14, .34, .90, 1.2, 1.3),
     toile=peint('Toile', '#141320', '#2b2d42', '#48506b', '#7883a0', .16, .28, .82, 1.1, 1.1),
     pans=peint('Pans', '#171420', '#33303f', '#565261', '#8a8492', .16, .28, .82, 1.1, 1.1),
@@ -160,6 +161,12 @@ for s, c in ((1, '.L'), (-1, '.R')):
     a2 = Vector((sin(radians(37)), -.20, -cos(radians(37)))).normalized(); po = Vector((.203, .010, 1.592)) + Vector((sin(radians(42)), 0, -cos(radians(42)))) * .3 + a2 * .268
     os_('Shoulder' + c, f(.03, .0, 1.60), f(*ep), 'Chest', False); os_('UpperArm' + c, f(*ep), f(*co), 'Shoulder' + c); os_('LowerArm' + c, f(*co), f(*po), 'UpperArm' + c)
     os_('Hand' + c, f(*po), f(*(po + a2 * .17)), 'LowerArm' + c)
+    ax = (a2 + Vector((-.04, -.02, -.10))).normalized(); F_ = Vector((0, -1, 0)); F_ = (F_ - ax * F_.dot(ax)).normalized(); T_ = F_.cross(ax).normalized(); T_ = T_ if T_.z > 0 else -T_
+    d1 = (ax * cos(radians(22)) - T_ * sin(radians(22))).normalized(); d2 = (ax * cos(radians(55)) - T_ * sin(radians(55))).normalized(); k0 = corps.MAIN
+    q0 = po + ax * .094 * k0; q1 = q0 + d1 * .036 * k0; q2 = q1 + d2 * .045 * k0; t0 = po + ax * .050 * k0 + F_ * .030; t1 = t0 + (F_ * .75 + ax * .75 - T_ * .42).normalized() * .048 * k0; t2 = t1 + (F_ * .25 + ax * .95 - T_ * .42).normalized() * .040 * k0
+    for n_, a_, b_, pa_ in (('Fingers1', q0, q1, 'Hand'), ('Fingers2', q1, q2, 'Fingers1'), ('Thumb1', t0, t1, 'Hand'), ('Thumb2', t1, t2, 'Thumb1')):
+        os_(n_ + c, f(*a_), f(*b_), pa_ + c, False).align_roll(Vector((s * T_.x, T_.y, T_.z)))
+    MAIN_ = (po, ax, F_, T_, k0)
     os_('UpperLeg' + c, f(.095, .004, .960), f(.112, -.008, .545), 'Hips', False); os_('LowerLeg' + c, f(.112, -.008, .545), f(.125, .014, .105), 'UpperLeg' + c)
     os_('Foot' + c, f(.125, .014, .105), f(.130, -.125, .030), 'LowerLeg' + c); os_('Toes' + c, f(.130, -.125, .030), f(.130, -.205, .025), 'Foot' + c)
 bpy.ops.object.mode_set(mode='OBJECT')
@@ -170,6 +177,19 @@ for v in C.data.vertices:
     if v.co.z > 1.795 or (v.co.z > 1.76 and v.co.y < -.06):
         for g_ in C.vertex_groups: g_.remove([v.index])
         C.vertex_groups['Head'].add([v.index], 1, 'REPLACE')
+def poids_main():
+    """Doigts ensemble (2 os) et pouce (2 os) : poids poses a la main, plus nets que l'automatique."""
+    po, ax, F_, T_, k0 = MAIN_
+    for v in C.data.vertices:
+        c = '.L' if v.co.x > 0 else '.R'; e = Vector((abs(v.co.x), v.co.y, v.co.z)) - po; s = e.dot(ax) / k0; l = e.dot(F_) / k0
+        if e.length > .30 or s < .012 or abs(v.co.x) < .3: continue
+        po_ = ss(l, .046, .062) * ss(s, .030, .060)
+        if po_ > .5 or (l > .046 and s < .10): t = ss(s, .030, .075) * ss(l, .040, .062); b = ss(s + l, .150, .180); W = {'Hand': 1 - t, 'Thumb1': t * (1 - b), 'Thumb2': t * b}
+        else: t = ss(s, .085, .112); b = ss(s - .4 * e.dot(T_) / k0, .128, .152); W = {'Hand': 1 - t, 'Fingers1': t * (1 - b), 'Fingers2': t * b}
+        for g_ in C.vertex_groups: g_.remove([v.index])
+        for n, x in W.items():
+            if x > 0: C.vertex_groups[n + c].add([v.index], x, 'REPLACE')
+poids_main()
 CAGE = C.copy(); CAGE.data = C.data.copy()                       # garde la cage legere pour le jeu
 CAGE.name = 'Corps_cage_jeu'; col.objects.link(CAGE); CAGE.hide_render = True; CAGE.hide_viewport = True
 C.modifiers.clear(); subdiv(C, 2); applique(C)
@@ -302,10 +322,12 @@ def plis(o, L):
 # haut : le tissu tire de l'epaule vers la ceinture, et se pince au-dessus de la ceinture (1 = devant, -1 = dos)
 plis(HA, [((-.150, 1.50, 1), (-.030, 1.22, 1), .011, .0125), ((.155, 1.49, 1), (.050, 1.20, 1), .011, .0125), ((-.165, 1.43, 1), (-.085, 1.20, 1), .010, .0105), ((.165, 1.40, 1), (.112, 1.19, 1), .011, .0110),
           ((-.010, 1.42, 1), (.010, 1.19, 1), .012, .0110), ((-.125, 1.31, 1), (-.130, 1.18, 1), .010, .0090),
-          ((.12, 1.55, -1), (.03, 1.22, -1), .011, .0090), ((-.12, 1.55, -1), (-.04, 1.22, -1), .011, .0090)])
+          ((.135, 1.54, -1), (.045, 1.21, -1), .012, .0125), ((-.135, 1.53, -1), (-.060, 1.21, -1), .012, .0125), ((.150, 1.42, -1), (.105, 1.19, -1), .011, .0115), ((-.150, 1.40, -1), (-.115, 1.19, -1), .011, .0115),
+          ((.015, 1.50, -1), (-.010, 1.21, -1), .013, .0110), ((-.110, 1.60, -1), (.020, 1.47, -1), .012, .0080), ((.110, 1.60, -1), (-.030, 1.50, -1), .012, .0070)])
 # pantalon : plis en travers du genou et du haut de la cuisse
 plis(PA, [((.070, .86, 1), (.150, .70, 1), .012, .0110), ((-.150, .84, 1), (-.080, .68, 1), .012, .0110), ((.075, .60, 1), (.165, .52, 1), .010, .0120), ((-.165, .62, 1), (-.085, .53, 1), .010, .0120), ((.080, .50, 1), (.155, .42, 1), .010, .0105), ((-.150, .50, 1), (-.085, .43, 1), .010, .0105),
-          ((.160, .58, -1), (.080, .48, -1), .011, .0115), ((-.160, .58, -1), (-.080, .48, -1), .011, .0115)])
+          ((.170, .57, -1), (.075, .50, -1), .015, .0070), ((-.170, .57, -1), (-.075, .50, -1), .015, .0070)])
+a = co_(PA); g_ = np.exp(-((a[:, 2] - .51) / .07) ** 4) * (a[:, 1] > .02); pose_co(PA, a + (lisse(a, aretes(PA), 14, .5) - a) * g_[:, None])   # arriere du genou propre
 # le pantalon reste sous les pans
 bp = arbre(PN); a = co_(PA)
 for i, p in enumerate(a):
@@ -349,12 +371,13 @@ def chaussure():
         if p.center.z < .0215: p.material_index = 1
     return o
 CH = chaussure()
-def sangle(nom, garde, e=.0085):
-    o = morceau(nom, garde, lambda p: e, M['biais']); a = co_(o); a[:, 2] = np.maximum(a[:, 2], .004); a = lisse(a, aretes(o), 3, .5)
+def sangle(nom, garde, e=.0085, mat='biais'):
+    o = morceau(nom, garde, lambda p: e, M[mat]); a = co_(o); a[:, 2] = np.maximum(a[:, 2], .004); a = lisse(a, aretes(o), 3, .5)
     bm = bmesh.new(); bm.from_mesh(o.data); Eb = np.array([[v.index for v in e.verts] for e in bm.edges if e.is_boundary]); bm.free()
     pose_co(o, lisse(lisse(a, Eb, 16, .5), aretes(o), 2, .4))
     s = o.modifiers.new('Epaisseur', 'SOLIDIFY'); s.thickness = .005; s.offset = 0; applique(o); return o
-SA = [sangle('Sangle pied', lambda c: c.z < .12 and .052 < -c.y - .25 * (c.z - .05) < .084), sangle('Sangle cheville', lambda c: .100 < c.z + .25 * c.y < .128 and c.z < .16)]
+SA = [sangle('Sangle pied', lambda c: c.z < .12 and .052 < -c.y - .25 * (c.z - .05) < .084), sangle('Sangle cheville', lambda c: .100 < c.z + .25 * c.y < .128 and c.z < .16),
+      sangle('Bout renforce', lambda c: .022 < c.z < .10 and -c.y + .35 * c.z > .168, .0065, 'semelle'), sangle('Talon', lambda c: .022 < c.z < .085 and c.y > .040, .0065, 'semelle')]
 def anneau(nom, z0, z1, ecart, mat, inc, cible, n=120, rangs=8, bombe=.004):
     """Ceinture posee sur les vetements."""
     vs = []
@@ -438,8 +461,10 @@ def pose(x, z, h=.0007):
     hit = BV.ray_cast(Vector((x, -.6, z)), Vector((0, 1, 0)))
     return Vector((x, hit[0].y - h, z)) if hit[0] else Vector((x, -.1, z))
 def bande(nom, xs, hautf, basf, mat, h, rangs=3, miroir=True):
+    global COTE
     obs = []
     for s in ((1, -1) if miroir else (1,)):
+        COTE = s
         vs, fs = [], []
         for x in xs:
             a, b = hautf(x), basf(x); b = min(a, b)
@@ -452,9 +477,9 @@ def bande(nom, xs, hautf, basf, mat, h, rangs=3, miroir=True):
 def pts(a, b, n): return [a + (b - a) * i / (n - 1) for i in range(n)]
 X0, X1, ZY = .0160, .0520, .0030                     # coin interieur, coin exterieur, hauteur des yeux
 def u(x): return max(0, min(1, (x - X0) / (X1 - X0)))
-def lidh(x): return ZY + .0040 * u(x) + .0086 * sin(pi * u(x) ** .78) ** .75
-def lidb(x): return ZY + .0040 * u(x) - .0052 * sin(pi * u(x) ** 1.25) ** .9
-XI, ZI, RI = .0340, ZY + .0046, .0086
+def lidh(x): return ZY + .0056 * u(x) + .0076 * sin(pi * u(x) ** .78) ** .75
+def lidb(x): return ZY + .0056 * u(x) - .0046 * sin(pi * u(x) ** 1.25) ** .9
+XI, ZI, RI = .0340, ZY + .0052, .0084
 def disque(cx, cz, rx, rz):
     f = lambda x: math.sqrt(max(0, 1 - ((x - cx) / rx) ** 2)) * rz
     return (lambda x: min(cz + f(x), lidh(x)), lambda x: max(cz - f(x), lidb(x)))
@@ -464,16 +489,17 @@ a, b = disque(XI, ZI, RI, RI * 1.12); V += bande('Iris', pts(XI - RI, XI + RI, 2
 a, b = disque(XI, ZI + .0005, RI * .50, RI * .62); V += bande('Pupille', pts(XI - RI * .5, XI + RI * .5, 14), a, b, M['pup'], .0013)
 V += bande('Ombre', pts(X0, X1, 22), lidh, lambda x: lidh(x) - .0034 * sin(pi * u(x)), M['ombreoeil'], .0015, 1)
 a, b = disque(XI - .0034, ZI + .0042, .0024, .0026); V += bande('Eclat', pts(XI - .0058, XI - .0010, 10), a, b, M['eclat'], .0019, 2)
+def sourire(x): return .0030 * max(0, (x + .006) / .0295) ** 2
 def ext(x): return max(0, (x - X1) / .0061)
 V += bande('Cil', pts(X0 - .002, X1 + .006, 28), lambda x: lidh(x) + (.0008 + .0036 * u(x) ** .8) * (1 - ext(x)) + .0028 * ext(x),
            lambda x: lidh(x) - .0012 * u(x) * (1 - ext(x)) + .0027 * ext(x), M['cil'], .0022, 2)
 V += bande('Cil bas', pts(X0 + .016, X1 + .001, 14), lambda x: lidb(x) + .0004, lambda x: lidb(x) - .0015 * u(x), M['cil'], .0016, 1)
 V += bande('Paupiere', pts(X0 + .006, X1 + .002, 16), lambda x: lidh(x) + .0060 - .002 * u(x), lambda x: lidh(x) + .0060 - .002 * u(x) - .0010 * sin(pi * u(x)), M['pli'], .0010, 1)
-def sb(x): return ZY + .0165 + .0095 * min(1, (x - .010) / .036) - .0080 * max(0, (x - .046) / .015)
-V += bande('Sourcil', pts(.0100, .0610, 22), lambda x: sb(x) + .0030 * min(1, (.0630 - x) / .020), lambda x: sb(x) - .0058 * min(1, (.0612 - x) / .034), M['sourcil'], .0016, 2)
+def sb(x): m = min(1, (x - .010) / .036); return ZY + .0140 + .0125 * m - .0085 * max(0, (x - .046) / .015) + (.0034 * m if COTE > 0 else 0)   # un sourcil plus haut que l'autre
+V += bande('Sourcil', pts(.0100, .0610, 22), lambda x: sb(x) + .0040 * min(1, (.0630 - x) / .020), lambda x: sb(x) - .0066 * min(1, (.0612 - x) / .034), M['sourcil'], .0016, 2)
 bo = -.0635
-V += bande('Bouche', pts(-.0235, .0235, 26), lambda x: bo + .0010 * cos(x / .0235 * pi * 1.5) + .0022 * (x / .0235) ** 2 + .0007,
-           lambda x: bo + .0010 * cos(x / .0235 * pi * 1.5) + .0022 * (x / .0235) ** 2 - .0011 * (1 - (x / .0236) ** 2), M['cil'], .0009, 1, False)
+V += bande('Bouche', pts(-.0235, .0235, 26), lambda x: bo + .0010 * cos(x / .0235 * pi * 1.5) + .0022 * (x / .0235) ** 2 + .0009 + sourire(x),
+           lambda x: bo + .0010 * cos(x / .0235 * pi * 1.5) + .0022 * (x / .0235) ** 2 + sourire(x) - .0015 * (1 - (x / .0236) ** 2), M['cil'], .0009, 1, False)
 V += bande('Levre', pts(-.0100, .0100, 12), lambda x: bo - .0085, lambda x: bo - .0085 - .0021 * (1 - (x / .01) ** 2), M['pli'], .0008, 1, False)
 V += bande('Nez', pts(-.0125, .0125, 20), lambda x: -.0318 + .0030 * (abs(x) / .0125) ** 2, lambda x: -.0318 + .0030 * (abs(x) / .0125) ** 2 - .0042 * (1 - (abs(x) / .0126) ** 2) ** .6, M['traitp'], .0009, 2, False)
 V += bande('Arete', pts(.0085, .0125, 6), lambda x: -.004 - (.0125 - x) * 1.2, lambda x: -.004 - (.0125 - x) * 1.2 - .020 * sin(pi * (x - .0084) / .0042) , M['traitp'], .0009, 4, False)
@@ -591,12 +617,23 @@ for o in bpy.data.objects: o.select_set(o in PEINTS)
 bpy.context.view_layer.objects.active = C
 bpy.ops.object.bake(type='AO', target='VERTEX_COLORS'); log('occlusion calculee')
 for o in V: o.hide_render = False
+def sous_nez(P):
+    q = (P - np.array(HC)) / GT; return np.exp(-(q[:, 0] / .030) ** 4 - ((q[:, 2] + .046) / .0125) ** 4) * (q[:, 1] < -.05)
+def ombres_visage(P):
+    """Plans du visage poses au pinceau : creux de joue, tempe, coin de l'oeil, sous la levre, sous la machoire."""
+    q = (P - np.array(HC)) / GT; x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]; r = np.zeros(len(P))
+    def tr(A, B, w0, w1, f):
+        a, d = np.array(A), np.array(B) - np.array(A); t = np.clip(((x - a[0]) * d[0] + (z - a[1]) * d[1]) / (d @ d), 0, 1)
+        return f * np.exp(-((np.hypot(x - a[0] - t * d[0], z - a[1] - t * d[1])) / (w0 + (w1 - w0) * t)) ** 4)
+    for a in ((.082, -.030), (.047, -.058), .017, .005, .70), ((.084, .030), (.074, .000), .011, .006, .50), ((.0135, .016), (.0150, .004), .0055, .004, .55), ((.0, -.0775), (.009, -.0765), .0038, .0025, .55):
+        r = np.maximum(r, tr(*a) * (y < 0))
+    return np.clip(r, 0, 1)
 for o in PEINTS:
     me = o.data; nv = len(me.vertices); ao = np.repeat(lit(me.color_attributes['ao'].data, 'color', nv * 4).reshape(-1, 4)[:, :1], 3, 1)
     E_ = aretes(o); P = co_(o); n = no_(o); L_ = np.linalg.norm(P[E_[:, 0]] - P[E_[:, 1]], axis=1).mean()
     ao = lisse(ao, E_, 2, .5)[:, 0]
     k = min(40, max(2, int((.011 / L_) ** 2))); cu = ((P - lisse(P, E_, k, .6)) * n).sum(1); cu = lisse(np.repeat(cu[:, None], 3, 1), E_, 1, .5)[:, 0]
-    q = np.stack([ao, np.clip(cu / .0032, -1, 1) * .5 + .5, np.zeros(nv), np.ones(nv)], 1)
+    q = np.stack([ao, np.clip(cu / .0032, -1, 1) * .5 + .5, ombres_visage(P) if o is C else np.zeros(nv), 1 - sous_nez(P) if o is C else np.ones(nv)], 1)
     me.color_attributes.remove(me.color_attributes['ao']); me.color_attributes.new('peint', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', q.ravel())
 
 # ------------------------------------------------------------------ peau du squelette (4 os au plus par point, limite d'Unity)
@@ -614,7 +651,15 @@ def rigge(o, os_seul=None, bassin=0):
             for k, x in sorted(acc.items(), key=lambda t: -t[1])[:4]: gs[k].add([v.index], x, 'REPLACE')
     o.modifiers.new('Squelette', 'ARMATURE').object = RIG; o.parent = RIG
 C.modifiers.clear(); C.modifiers.new('Squelette', 'ARMATURE').object = RIG
-for o in [PA, HA, CH, BA, BA2, BJ, BJ2, PN] + SA + BI: rigge(o, None, .35 if o is PN or o.name.startswith('Biais pans') else 0)
+def rigge_pans(o):
+    """Les pans suivent la cuisse du meme cote : la jambe ne passe plus au travers quand le genou monte."""
+    o.vertex_groups.clear(); g3 = [o.vertex_groups.new(name=n) for n in ('Hips', 'UpperLeg.L', 'UpperLeg.R')]
+    for v in o.data.vertices:
+        j = .94 * (1 - ss(v.co.z, .915, 1.105)); g_ = ss(v.co.x, -.065, .065)
+        for g, x in zip(g3, (1 - j, j * g_, j * (1 - g_))):
+            if x > 0: g.add([v.index], x, 'REPLACE')
+    o.modifiers.new('Squelette', 'ARMATURE').object = RIG; o.parent = RIG
+for o in [PA, HA, CH, BA, BA2, BJ, BJ2, PN] + SA + BI: rigge_pans(o) if o is PN or o.name.startswith('Biais pans') else rigge(o)
 for o in [CT, CE, BO, AR, PE]: rigge(o, 'Hips')
 for o in V + OR + [CAL, ME]: rigge(o, 'Head')
 for o, e in [(C, .0036), (PA, .0040), (HA, .0030), (PN, .0036), (CH, .0040), (CAL, .0036), (ME, .0032), (CT, .003), (CE, .0030), (PE, .0028), (BO, .002), (BA, .003), (BA2, .003), (BJ, .003), (BJ2, .003)] + [(o, .0026) for o in OR + SA]: contour(o, e)
@@ -630,13 +675,28 @@ def enchaine(L):
     for n, axe, d in L: tourne(n, axe, d)
     RIG.location.z = 0; bpy.context.view_layer.update()
     RIG.location.z = -co_(CH.evaluated_get(bpy.context.evaluated_depsgraph_get()))[:, 2].min() - .003
+def rep(n): return RIG.pose.bones[n]
+def oriente(n, d):
+    b = rep(n); bpy.context.view_layer.update(); a = (b.tail - b.head).normalized(); R_ = a.rotation_difference(Vector(d).normalized()).to_matrix().to_4x4(); h = b.matrix.translation.copy()
+    b.matrix = Matrix.Translation(h) @ R_ @ Matrix.Translation(-h) @ b.matrix; bpy.context.view_layer.update()
+def membre(n1, n2, cible, pole):
+    """Place le bout d'un membre a deux os sur une cible ; pole = cote ou part le coude ou le genou."""
+    b1, b2 = rep(n1), rep(n2); bpy.context.view_layer.update(); a = b1.head.copy(); l1, l2 = b1.length, b2.length; d = Vector(cible) - a; D = min(d.length, (l1 + l2) * .9995); d.normalize()
+    x = (l1 * l1 - l2 * l2 + D * D) / (2 * D); p = Vector(pole); p = (p - d * p.dot(d)).normalized(); k = a + d * x + p * math.sqrt(max(0, l1 * l1 - x * x))
+    oriente(n1, k - a); oriente(n2, a + d * D - k)
+def pied(c, lacet):
+    b = rep('Foot' + c); bpy.context.view_layer.update(); h = b.matrix.translation.copy(); b.matrix = Matrix.Translation(h) @ (Matrix.Rotation(radians(lacet), 4, 'Z') @ b.bone.matrix_local.to_3x3().to_4x4()); bpy.context.view_layer.update()
+def ferme(c, d1, d2, p=0):
+    for n, d in (('Fingers1', d1), ('Fingers2', d2), ('Thumb1', p), ('Thumb2', p)): rep(n + c).matrix_basis = Matrix.Rotation(radians(-d), 4, 'X')
+    bpy.context.view_layer.update()
 def pose_garde():
-    """Debout, poids sur une jambe, buste tourne, pret a bouger."""
-    enchaine([('Hips', 'Y', -3), ('Hips', 'Z', 8), ('Spine', 'Y', 4), ('Spine', 'X', 4), ('Chest', 'Z', -16), ('Chest', 'Y', 2), ('Neck', 'X', 5), ('Head', 'Z', 14), ('Head', 'X', -5), ('Head', 'Y', -3),
-        ('UpperLeg.L', 'Y', -7), ('UpperLeg.L', 'X', -15), ('LowerLeg.L', 'X', 20), ('Foot.L', 'Y', 9), ('Foot.L', 'X', -4), ('UpperLeg.L', 'Z', 14),
-        ('UpperLeg.R', 'Y', 8), ('UpperLeg.R', 'X', 5), ('LowerLeg.R', 'X', 4), ('Foot.R', 'X', -8), ('Foot.R', 'Y', -5), ('UpperLeg.R', 'Z', -16),
-        ('UpperArm.L', 'Y', 17), ('UpperArm.L', 'X', 8), ('LowerArm.L', 'X', -34), ('LowerArm.L', 'Z', -12),
-        ('UpperArm.R', 'Y', -20), ('UpperArm.R', 'X', 10), ('LowerArm.R', 'X', -26), ('LowerArm.R', 'Z', 10)])
+    """Poids sur la jambe droite : bassin et epaules penches en sens inverse, buste tourne, une main a la ceinture."""
+    enchaine([('Hips', 'Y', 6), ('Hips', 'Z', 12), ('Spine', 'Y', -8), ('Spine', 'X', -3), ('Chest', 'Z', -22), ('Chest', 'Y', -5), ('Chest', 'X', 2), ('Neck', 'X', 6), ('Head', 'Z', 18), ('Head', 'X', -2), ('Head', 'Y', 5)])
+    rep('Hips').matrix = Matrix.Translation((-.050, 0, -.022)) @ rep('Hips').matrix; bpy.context.view_layer.update()
+    tourne('UpperLeg.L', 'Z', 18); tourne('UpperLeg.R', 'Z', -22)
+    membre('UpperLeg.R', 'LowerLeg.R', (-.100, .035, .105), (-.15, -1, 0)); pied('.R', -16); membre('UpperLeg.L', 'LowerLeg.L', (.235, -.150, .108), (.55, -1, 0)); pied('.L', 32)
+    membre('UpperArm.L', 'LowerArm.L', (.215, -.130, 1.175), (1, .55, -.1)); oriente('Hand.L', (-.55, -.28, -.75)); ferme('.L', 12, 22)
+    membre('UpperArm.R', 'LowerArm.R', (-.375, -.100, 1.060), (-.5, 1, 0)); oriente('Hand.R', (-.12, -.35, -1)); ferme('.R', 62, 85, 22)
 def pose_test():
     enchaine([('Chest', 'Z', 18), ('Head', 'Z', -14), ('UpperArm.R', 'Y', 62), ('LowerArm.R', 'X', -70), ('UpperArm.L', 'X', -45), ('LowerArm.L', 'X', -65),
         ('UpperLeg.L', 'X', -48), ('LowerLeg.L', 'X', 62), ('UpperLeg.R', 'X', 20), ('LowerLeg.R', 'X', 18)])

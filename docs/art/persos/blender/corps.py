@@ -64,20 +64,20 @@ def plans_tete():
     p(0, 1, .12, .124)         # arriere du crane
     p(0, 1, -.75, .100)        # nuque
     p(0, .42, -1, .1060)       # la machoire remonte vers l'oreille
-    p(1, .15, -.95, .1080)     # angle de la machoire
+    p(1, .15, -.95, .1110)     # angle de la machoire
     p(1, 0, .06, .0835)        # cotes
     p(1, -.95, .10, .0965)     # pommette et tempe
-    p(1, -.42, -.50, .0925)    # machoire
-    p(.70, -1, -.62, .1180)    # joue basse
-    p(.42, -1, -.80, .1345)   # cote du menton
-    p(0, -.22, -1, .1330)      # dessous du menton
+    p(1, -.42, -.50, .0905)    # machoire
+    p(.70, -1, -.62, .1130)    # joue basse
+    p(.42, -1, -.80, .1290)   # cote du menton
+    p(0, -.22, -1, .1365)      # dessous du menton
     p(1, -.1, .9, .111)        # haut du crane cote
     p(1, .9, .2, .099)         # arriere cote
     return P
 PLANS = plans_tete()
 
 def rayon_tete(d):
-    k = 17.0
+    k = 26.0
     s = 0
     for n, dist in PLANS:
         c = n.dot(d)
