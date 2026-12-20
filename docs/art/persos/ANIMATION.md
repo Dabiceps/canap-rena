@@ -12,7 +12,7 @@ Sans banque : poses clés en code, pieds placés par IK, puis cuisson en rotatio
 ## Sources de mouvement
 | Source | Décision | Raison |
 |---|---|---|
-| [Quaternius UAL 1](https://quaternius.itch.io/universal-animation-library) | retenue | CC0 ; version gratuite de 45 animations ; jog et sprint dans le pack, présence dans la version gratuite à vérifier |
+| [Quaternius UAL 1](https://quaternius.itch.io/universal-animation-library) | retenue | CC0 ; version gratuite de 45 animations ; `Jog_Fwd_Loop` et `Sprint_Loop` présents ; fichiers et liste dans `mouvements/LISEZMOI.md` |
 | [Quaternius UAL 2](https://quaternius.itch.io/universal-animation-library-2) | retenue | CC0 ; version gratuite de 42 animations, dont `Sword_Regular_A`, son retour, des combos et `Sword_Dash` |
 | Mixamo | réserve | compte Adobe ; fichiers bruts à ne pas mettre dans le dépôt ; conditions pas relues à la source |
 | Kimodo (NVIDIA) | réserve | génération par texte ; environ 17 Go de mémoire vidéo, 8 Go sur la machine ; convertisseur à écrire |

@@ -65,3 +65,4 @@
 | 2026-12-20 | Client | Rue des lanternes : nouveaux objets posés (caisses, cloches, lampadaires, lanternes) fusionnés dans main, à juger dans Unity | « Oui, fusionne » |
 | 2026-12-20 | Client | Perso : deuxième corps Blender gardé (corps, tenue, matière peinte). Suite : une seule passe sur le visage et la pose, puis version légère pour Unity (8 à 12 000 triangles, textures cuites). Pas encore de skin ; l’épée légère passe dans Blender après | « Oui, lance le perso » |
 | 2026-12-20 | Client | Nouveau perso (corps commun homme, garde animée, sans épée) fusionné dans main à la place du bloc gris sur la rue des lanternes ; collisions inchangées | « Oui, fusionne » |
+| 2026-12-20 | Client | Animations : recherches d’abord (faites), puis course et frappe à partir de la banque Quaternius gratuite (CC0), transférées sur notre perso puis stylisées. Méthode : `docs/art/persos/ANIMATION.md` | « Oui, lance », puis « Oui, télécharge » |
