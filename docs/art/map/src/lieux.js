@@ -1,4 +1,5 @@
 // Les 4 maps v2. monde.html?d=dragon|barrage|rue|main&m=avant|apres|blocs
+import * as OB from './objets.js';
 import {T,V,S,d,AP,RAW,rnd,rr,pick,L,cl,C,mixc,n3,light,mat,basic,lum,add,get,type,set,box,each,top,boom,fall,surface,cubes,stone,debris,findRamps,putRamps,sorts,SORTS,relief,tube,ramp,bg,water,shoot} from './monde.js';
 import {mesh as sdf,cap,ell} from './kit.js';import {DIRS3} from './trois.js';
 const A={
@@ -61,20 +62,20 @@ else if(d==='rue'){// deux rues qui serpentent à flanc de colline. Entre elles,
  const house=(x0,x1,z0,y,ht,t,rf)=>{const z1=z0+3;box(x0,x1,y,y+ht-1,z0,z1,(x,_,z)=>x===x0||x===x1||z===z0||z===z1?t:0);box(x0,x1,y-1,y-1,z0,z1,tF);Hs.push({x0,x1,z0,z1,y,ht,t,rf})};
  for(const[a,b,k,t,f]of[[-19,-14,3,tA,0],[-10,-5,3,tB,1],[-1,3,4,tA,2],[4,6,3,tB,0],[8,14,3,tA,1]])house(a,b,m((a+b)>>1)-11,h(a),k,t,f);
  for(const[a,b,t,f]of[[-19,-14,tB,2],[-10,-5,tA,0],[-1,4,tB,1],[8,14,tA,2]])house(a,b,m((a+b)>>1),h(a)-2,2,t,f);
- for(const[x,o,w]of[[-7,-2,1],[1,-2,1],[11,-2,2],[-17,-2,1],[-18,9,2],[-9,9,1],[1,9,2],[10,9,1],[14,7,1],[-6,7,1]])box(x,x+w-1,h(x)-(o>0?2:0),h(x)-(o>0?2:0),m(x)+o,m(x)+o,tK);
+ for(const[x,o,w]of[[-7,-2,1],[1,-2,1],[11,-2,2],[-17,-2,1],[-18,9,2],[-9,9,1],[1,9,2],[10,9,1],[14,7,1],[-6,7,1]])if(AP)box(x,x+w-1,h(x)-(o>0?2:0),h(x)-(o>0?2:0),m(x)+o,m(x)+o,tK);else{const g=OB.caisse(w);g.position.set(x+w/2,h(x)-(o>0?2:0),m(x)+o+.5);S.add(g)}
  after=[[-7.5,0,m(-8)+2.5,2.8],[1.5,1.4,m(1)-.4,2.4],[11.5,1.8,m(11)+1.6,2.8],[0,3.4,m(0)-8,2.2],[-16,.8,m(-16)-8.2,2.1],[-15,-1.6,m(-15)+8.6,2],[4.6,-.3,m(4)+9.6,2.2],[11,3.6,m(11)-8,2]];
  PP=[[-7.6,m(-8)+7.4],[3.6,m(3)-4.4],[-14.6,m(-15)-4.2],[8.4,m(8)+7]];RY=[.4,-.5,.5,-.3];SP=[[-8,m(-8)-4.2],[2.4,m(2)-4],[-15,m(-15)+7.2],[1.6,m(1)+7.2],[12,m(12)+7.4]];
  const br=mat('#3F7F72',{ea:.9,edge:'#CFE9C8',amt:.5}),cloche=(x,y,z)=>{add(new T.LatheGeometry([[.98,0],[1,.12],[.86,.2],[.74,.7],[.66,1.15],[.45,1.45],[0,1.55]].map(p=>new T.Vector2(...p)),28),br,[x,y,z]);for(const k of[.42,1.02])add(new T.TorusGeometry(k<.5?.83:.71,.05,8,32),br,[x,y+k,z],[Math.PI/2,0,0]);add(new T.TorusGeometry(.2,.07,8,18),br,[x,y+1.68,z])};
  deco=()=>{for(let i=XA;i<XB;i++)if(h(i+1)>h(i)){ramp(i+.2,h(i),m(i)-3.4,4.4,0,cla,mur,1.6);ramp(i+.2,h(i)-2,m(i)+7.4,4.4,0,cla,mur,1.6)}
-  for(const[x,y,z]of[[-11.4,1,m(-11)-5.2],[12.4,3,m(12)-4.6],[-1,0,m(-1)+5.8],[-19,-2,m(-19)+5.6]])cloche(x,y,z);
+  for(const[x,y,z]of[[-11.4,1,m(-11)-5.2],[12.4,3,m(12)-4.6],[-1,0,m(-1)+5.8],[-19,-2,m(-19)+5.6]]){const g=OB.cloche();g.position.set(x,y,z);S.add(g)}
   for(const x of[-12,-3,6]){const b=m(x),y=h(x-1);ramp(x,y-2,b+2.5,2,3,cla,mur);ramp(x,y-1,b+1,2,3,cla,mur,2)}
   if(!RAW)for(const o of Hs){const D=o.z1-o.z0+2.1,zc=(o.z0+o.z1+1)/2,Y=o.y+o.ht,rh=o.ht>2?1.5:1.05,sh=a=>new T.Shape(a.map(p=>new T.Vector2(...p)));
    for(let x=o.x0;x<=o.x1;x++){let n=0;for(let z=o.z0;z<=o.z1;z++)if(get(x,Y-1,z))n++;const edge=x===o.x0||x===o.x1;if(n<(edge?3:2))continue;add(new T.ExtrudeGeometry(sh([[-D/2,-.06],[0,rh],[D/2,-.06],[D/2,.16],[0,rh+.24],[-D/2,.16]]),{depth:1+(edge?.35:0),bevelEnabled:false}).rotateY(Math.PI/2),toits[o.rf],[x-(x===o.x0?.35:0),Y,zc]);if(edge)add(new T.ExtrudeGeometry(sh([[-D/2+.6,0],[0,rh-.1],[D/2-.6,0]]),{depth:.5,bevelEnabled:false}).rotateY(Math.PI/2),o.t===tA?pla:pla2,[x+.25,Y,zc])}
    const win=(x,y,z,ry)=>{const g=new T.Group();g.position.set(x,y,z);g.rotation.y=ry;S.add(g);for(const[w,k,e,mm]of[[.72,.82,0,bois],[.56,.66,.03,feu],[.05,.66,.06,bois],[.56,.05,.06,bois]]){const b=new T.Mesh(new T.BoxGeometry(w,k,.06),mm);b.position.z=e;g.add(b)}};
    for(let x=o.x0+1;x<o.x1;x++)if(get(x,Y-1,o.z1)&&(x-o.x0)%2)win(x+.5,Y-.5,o.z1+1.06,0);for(let z=o.z0+1;z<o.z1;z++)if(get(o.x1,Y-1,z)&&(z-o.z0)%2)win(o.x1+1.06,Y-.5,z+.5,Math.PI/2)}
   const lamp=(x,y,z,k,r)=>{const l=new T.PointLight('#FFB469',RAW?0:k,r,1.6);l.position.set(x,y,z);S.add(l)};
-  for(const x of[-16.5,-8.5,0,8.5,13]){const i=Math.round(x),b=m(i),y=h(i)+3.3,a=V(x-.6,y,b-7.2),c=V(x+.7,y-1.1,b+.4),at=t=>a.clone().lerp(c,t).add(V(0,-.5*Math.sin(t*Math.PI),0));add(tube([0,.25,.5,.75,1].map(at),.018,20),bois,null,null,false);for(const t of[.22,.5,.78]){const p=at(t);add(new T.SphereGeometry(.2,12,10).scale(1,1.2,1),t===.5?feu2:feu,[p.x,p.y-.26,p.z],null,false)}lamp(x,y-1.5,b-2.4,26,9)}
-  for(const x of[-18,-10,-1,8,15]){const b=m(x)+3,y=h(x)-2;add(new T.CylinderGeometry(.06,.08,1.5,8),bois,[x,y+.75,b+7.4]);add(new T.BoxGeometry(.36,.42,.36),feu,[x,y+1.65,b+7.4],null,false);add(new T.ConeGeometry(.36,.26,4).rotateY(.785),toits[0],[x,y+2,b+7.4]);lamp(x,y+1.7,b+6.6,15,7)}
+  for(const x of[-16.5,-8.5,0,8.5,13]){const i=Math.round(x),b=m(i),y=h(i)+3.3,a=V(x-.6,y,b-7.2),c=V(x+.7,y-1.1,b+.4),at=t=>a.clone().lerp(c,t).add(V(0,-.5*Math.sin(t*Math.PI),0));add(tube([0,.25,.5,.75,1].map(at),.018,20),bois,null,null,false);for(const t of[.22,.5,.78]){const p=at(t);{const g=OB.lanterne(t===.5?OB.feu2:OB.feu);g.position.copy(p);S.add(g)}}lamp(x,y-1.5,b-2.4,26,9)}
+  for(const x of[-18,-10,-1,8,15]){const b=m(x)+3,y=h(x)-2;{const g=OB.lampadaire();g.position.set(x,y,b+7.4);S.add(g)}lamp(x,y+1.7,b+6.6,15,7)}
   for(let i=0;i<270;i++){const X=rr(-56,56),Z=rr(-52,40);if(Z>-16&&Z<16&&Math.abs(X)<23)continue;const y=Z<0?L(-4,2,cl(-Z/40))-Math.max(0,Math.abs(X)-23)*.12:-9-Z*.28,w=rr(2,3.6),l=rr(2.4,4),k=rr(2,4);add(new T.BoxGeometry(w,k+8,l),pla2,[X,y+k/2-4,Z],null,false);add(new T.ExtrudeGeometry(new T.Shape([[-l/2-.4,0],[0,1.5],[l/2+.4,0]].map(p=>new T.Vector2(...p))),{depth:w+.5,bevelEnabled:false}).rotateY(Math.PI/2),toits[i%3],[X-w/2-.25,y+k,Z],null,false);if(i%2)add(new T.PlaneGeometry(.5,.6),basic('#E0A865'),[X+rr(-.5,.5),y+k-.8,Z+l/2+.03],null,false)}
   bg('col=a*.6;',A,400,-26)}}
 

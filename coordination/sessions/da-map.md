@@ -45,6 +45,28 @@ Provisoires tant que le tri n'est pas fini. Mesurées à l'écran sur les planch
 
 - À tester en premier : le feu sur l'épave (pont et dunes orangés), la glace sur la carrière (sol bleu gris clair), la foudre violette sur la rue et la ruche.
 
+## Objets posés : la règle « fabriqué » (les 7 maps)
+Demandé par le client après avoir joué la rue : du clean, des contours bien définis. Planche : `docs/art/map/planches/v3/objets.jpg`. Géométrie exacte, en mètres : `docs/art/map/src/objets.js`.
+
+**Le terrain est peint et fondu, les objets sont fabriqués.** Ce contraste dit aussi ce qui est un objet.
+1. **Forme** : pièces séparées (cadre, panneau, coin), jamais passées par le maillage lissé des voxels. Détails en vrai relief, 6 cm au moins ; rien de plus fin, ça ne se voit pas à la caméra.
+2. **Arêtes** : faces plates, normales franches, chanfrein de 2 à 4 cm, environ 1,5 fois plus clair que la face. Pas de coin arrondi, pas de gros liseré blanc.
+3. **Matière** : un aplat par pièce, 3 tons d'ombre nets. Ni texture peinte, ni bruit, ni reflet blanc.
+4. **Contour** : `#1E1730`, 1,7 px en 1080, épaisseur constante à l'écran, sur chaque pièce principale. Normales soudées pour la coque, sinon elle s'ouvre aux coins.
+5. **Lumière** : les lanternes n'éclairent les objets qu'à 45 %, sinon le bois vire au jaune du joueur ou à l'orange des sorts.
+6. **Code de jeu** : ça casse = assemblé, joints et lattes visibles. Ça rebondit = rond, massif, deux bandes claires. Décor sans collision = fin.
+
+| Objet | Forme | Couleurs |
+|---|---|---|
+| Caisse | 0,94 m dans sa case de 1 m. Cadre de 13 à 15 cm, panneaux en retrait d'environ 5 cm, couvercle à 3 lattes qui déborde, 4 coins de fer en haut | cadre et lattes `#A5806F`, panneaux `#7E5C52`, fer `#3B4468` |
+| Caisse longue | la même, prolongée : 6 lattes, un montant au milieu, 6 fers. Jamais étirée. Pas de sangles ni de serrure : elle ressemblerait à un coffre à ouvrir | idem |
+| Cloche | rayon 0,98 m, hauteur 1,85 m. Lèvre, jupe, deux bandes en saillie de 7 cm, 10 bossages entre les deux, épaule en marche, anse carrée de 3 pièces | bronze `#40717F`, bandes et bossages `#8FB4BC`, anse `#3B4468` |
+| Lampadaire | 2,5 m. Socle de pierre à 2 marches, poteau carré de 13 cm, cage à 4 montants, vitres en retrait, toit à 4 pans qui déborde | pierre `#8E86A6`, fer `#3B4468`, toit `#41658C`, vitres `#FFE3B5` |
+| Lanterne | 58 cm de large, 8 pans, un cerclage au milieu, coiffes étroites pour que le papier se voie du dessus. Contre un mur : la tête du lampadaire, en plus petit | papier `#FFE3B5`, une sur trois `#F7B98A`, jamais le jaune du joueur ; fer `#3B4468` |
+
+- Les autres maps gardent les 6 points et changent seulement de matière : pierre taillée (barrage), bois et cordage (épave), laque (ruche), etc. L'os, le cristal et l'argile restent des formes naturelles, mais à facettes franches et avec le contour.
+- Vu en 3D dans la rue, de près et au plus large. Pas fait : Unity, versions des 6 autres maps, état cassé (dans la planche « après », la rue montre encore les anciennes caisses).
+
 ## Conséquences pour le GDD (à trancher par le superviseur avec le game designer)
 - La mort subite en anneaux carrés et la couronne centrale de 4×4 ne collent plus à ces formes. Chaque map propose sa propre façon de rétrécir.
 - Main : il faut que les blocs qui ne sont plus reliés au reste tombent. Fait dans les planches (`fall()`), pas vérifié dans le moteur du jeu.
