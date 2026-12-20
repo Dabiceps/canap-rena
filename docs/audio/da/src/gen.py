@@ -1,5 +1,6 @@
-"""Bruitages de Canap'Rena : une base (Lame nue) et 3 facons globales d'y mettre la magie, 6 sons et une melee a 4 joueurs chacune.
-Les 2 styles refuses au tour 1 (La bete, Le ravale) sont dans le commit e95a917.
+"""Bruitages de Canap'Rena, tour 3 : des sons simples et agreables, 3 prises par action, plus Lame nue (tour 1) pour comparer.
+Regles : un geste = un vrai son (2 ou 3 couches au plus), aucune hauteur qui glisse, aucune distorsion, 3 demi-tons au plus, une seule petite piece pour tous.
+Tours precedents dans git : e95a917 (La bete, Le ravale), 03440a8 (L'acier chante, Le grand trait, L'ether).
 Usage : python -P docs/audio/da/src/gen.py DOSSIER_TRAVAIL   (WAV et rapports la ; MP3, mesures et sources dans docs/audio/da)
 Ne joue aucun son. Utilise le skill sfx-designer (~/.claude/skills). Sources CC0 seulement."""
 import copy, json, sys
@@ -7,7 +8,8 @@ from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 SK = Path.home() / ".claude/skills/sfx-designer"
-sys.path.insert(0, str(SK / "scripts"))
+sys.path[:0] = [str(SK / "scripts"), str(Path(__file__).resolve().parent)]
+from confort import confort                                           # noqa: E402
 from sfx import analyze, audio_io, effects, loudness, ops            # noqa: E402
 from sfx.render import write_outputs                                  # noqa: E402
 
@@ -53,60 +55,45 @@ D = {
            S("chute", 519262, 1.36, .5, .36, -5, 0), S("sol", 614064, 0, .4, .38, -9, 0),
            S("lame-tombe", 815763, 5.75, .55, .62, -15, 1, fo=.4)]}}
 
-# --- la magie, posee par-dessus Lame nue. Noms en "m-" : le script mesure leur part dans le son.
-def M(name, i, start, dur, at, db, st=0, bend=None, room=.5, wet=.3, chain=(), **k):
-    """Couche magique : matiere enregistree, hauteur qui glisse (bend = demi-tons au debut, a la fin), petit espace clair."""
-    c = [*chain]
-    if bend: c.append({"op": "varispeed", "st": [[0, bend[0]], [dur * .8, bend[1]]]})
-    c += [{"op": "fade", "in": .002, "out": dur * .5}, {"op": "reverb", "decay": room, "predelay_ms": 8, "damp_hz": 9000, "wet": wet, "early": .3}, {"op": "widen", "amount": .2, "min_hz": 300}]
-    k.setdefault("fo", .05)
-    return S("m-" + name, i, start, dur, at, db, st, chain=c, **k)
-def H(name, at, db, dur, f, cut, room=.6, voices=5):
-    """Souffle d'harmoniques : plusieurs voix desaccordees, hauteur qui glisse, aigus ouverts puis fermes. Toujours sous le reste."""
-    return G("m-" + name, "tone", at, db, [{"op": "lowpass", "freq": cut}, {"op": "fade", "in": dur * .12, "out": dur * .6},
-             {"op": "reverb", "decay": room, "predelay_ms": 5, "damp_hz": 9000, "wet": .4}, {"op": "widen", "amount": .3, "min_hz": 250}], "body", dur=dur, freq=f, wave="saw", voices=voices, detune_cents=22)
-def plus(e, db, *magie):             # base Lame nue, baissee de db, + magie
-    b = copy.deepcopy(D["L"][e])
-    for l in b:
-        l["gain_db"] += db
-        if e == "dash" and l["name"] in ("tissu", "air"):   # plus grave que l'epee et en deux temps, pour ne pas les confondre
-            l["source"]["pitch_st"] -= 7; l["at"] += .07
-        if e == "dash" and l["name"] == "pied": l["gain_db"] += 6                # la reponse au bouton doit etre immediate
-    return b + list(magie)
-ST, SH = 788532, 320521              # lame tiree (chante a 3 kHz), lame degainee (tres claire)
-pdr = lambda dur, g=200: {"op": "granulate", "dur": dur, "grain_ms": g, "density": 45, "spread": 3, "pitch_st": 1}
+# --- tour 3
+def A(name, i, start, dur, db, st=0, at=0, fi=.03, fo=None, low=90, role="body", anchor="peak", **k):
+    """Un vrai son, garde presque tel quel : on coupe le grondement sous `low` et on fond l'entree et la sortie."""
+    return S(name, i, start, dur, at, db, st, role, anchor, fi=fi, fo=fo or dur * .6, chain=[hp(low), *([{"op": "width", "amount": .5}] if role != "attack" else [])], **k)
+def halo(db, notes, dur, at=0):
+    """Magie douce : deux ou trois notes fixes et accordees (la, mi, si), attaque ronde, qui s'eteignent toutes seules."""
+    return [G(f"halo-{n}", "tone", at, db - 4 * k, [{"op": "env", "points": [[0, -50], [.025, 0], [dur * .35, -9], [dur, -40]]}, {"op": "fade", "in": .01, "out": .05},
+              {"op": "reverb", "decay": .8, "predelay_ms": 5, "damp_hz": 6000, "wet": .35}], "body", dur=dur, freq=f, wave="sine", voices=3, detune_cents=4) for k, (n, f) in enumerate(notes)]
+LA, MI, SI = ("la", 440), ("mi", 659.3), ("si", 987.8)
+choc = lambda db=-4, at=0: A("choc", 395357, .1, .25, db, 0, at, .002, .2, 60, "attack", "onset")
 D.update({
- "V": {  # L'acier qui chante : la lame resonne, la magie est cette resonance
-  "epee": plus("epee", 0, M("chant", ST, .15, .4, 0, -14, -5, (0, 3)), M("fil", SH, .05, .25, 0, -19, -3)),
-  "touche": plus("touche", 0, M("chant", ST, .15, .5, .01, -10, -12, (1, -1), chain=[dr(8, .4)]), M("eclat", SH, .05, .35, 0, -13, -5)),
-  "sort": plus("sort", -4, M("chant", ST, .15, .6, 0, -5, -12, (-3, 4), .7, .4), M("chant-haut", ST, .17, .55, .03, -11, -5, (-3, 4), .7, .4), M("fil", SH, .05, .4, 0, -13, -7, (0, 5))),
-  "explosion": plus("explosion", 0, M("cloche", 815763, 1.95, .6, .01, -5, -17, (0, -2), .9, .4, [dr(10, .5)]), M("chant", ST, .15, .8, .03, -6, -14, (2, -3), .9, .45), M("eclat", SH, .05, .5, 0, -10, -7)),
-  "dash": plus("dash", 0, M("chant", ST, .17, .3, 0, -11, -16, (5, -5), .4), M("fil", SH, .07, .22, .02, -19, -10, (4, -4), .4)),
-  "mort": plus("mort", 0, M("chant", ST, .15, .85, .05, -6, -9, (1, -10), 1.0, .5), M("chant-bas", ST, .17, .85, .08, -9, -14, (1, -10), 1.0, .5), M("eclat", SH, .05, .5, 0, -12, -5, (0, -6)))},
- "T": {  # Le grand trait : l'exageration d'un anime, contact enorme, vide, puis l'onde de choc
-  "epee": plus("epee", -2, G("m-trait", "whoosh", -.05, -9, [hp(500)], "body", dur=.15, f_start=900, f_end=8000, peak=.45), S("m-fouet", 393811, 0, .2, 0, -6, 5, anchor="peak", chain=[hp(300)]), M("sillage", 532492, 1, .22, .05, -15, 5, (4, -6), .3, .25)),
-  "touche": plus("touche", 0, S("m-claque", 770176, 0, .1, 0, -6, 0, chain=[pk(5, -3)]), S("m-craque", 559842, .13, .12, 0, -7, 2, fo=.08, chain=[hp(200)]), M("onde", 701309, 0, .4, .09, -5, 0, (3, -5), .4, .3), M("decharge", 582631, .1, .22, .09, -12, 5, None, .3, .2)),
-  "sort": plus("sort", -3, S("m-craque", 559842, .13, .1, 0, -9, 4, fo=.07, chain=[hp(250)]), M("jet", 440146, .38, .5, .03, -6, 7, (4, -4), .5, .3, [hp(120)]), M("pression", 532492, .75, .4, .04, -10, 2, (5, -3), .4, .3), M("decharge", 582631, .1, .3, .02, -10, 7, None, .4, .25)),
-  "explosion": [S("claquement", 559842, .12, .07, 0, -1, 0, "attack", fo=.05, chain=[pk(4, -4)]), S("coup", 385938, .13, .07, 0, -5, 0, fo=.05), S("charge", 251759, .03, 1.0, .10, 0, -1, fo=.6),
-                M("onde", 701309, 0, .8, .10, -3, -3, (3, -5), .8, .35), S("pierre", 711657, 0, .8, .12, -7, -1, fo=.5), M("decharge", 582631, .1, .5, .14, -10, 2, None, .6, .3), low(.10, -7)],
-  "dash": plus("dash", -1, G("m-trait", "whoosh", -.01, -9, [hp(150)], "body", dur=.22, f_start=2200, f_end=250, peak=.15), S("m-fouet", 393811, 0, .2, 0, -8, -8, anchor="peak"), M("jet", 267887, .05, .28, .09, -5, 2, (5, -4), .3, .25, [hp(150)])),
-  "mort": plus("mort", -3, S("m-claque", 770176, 0, .1, 0, -4, -2, chain=[pk(5, -3)]), S("m-craque", 559842, .13, .1, 0, -4, 0, fo=.07), M("onde", 701309, 0, 1.0, .16, 1, -2, (4, -8), 1.0, .4), M("pression", 532492, .75, .7, .16, -8, 0, (3, -9), .8, .35))},
- "E": {  # L'ether : l'air se charge, un souffle d'harmoniques et de la poussiere de verre
-  "epee": plus("epee", 0, M("vent", 403003, 5, .3, -.04, -14, 12, (-3, 4), .4, .35, [hp(500)], anchor=None), H("souffle", -.03, -24, .3, [[0, 260], [.3, 420]], [[0, 5000], [.3, 1500]], .4)),
-  "touche": plus("touche", 0, H("souffle", 0, -20, .4, [[0, 440], [.4, 200]], [[0, 7000], [.4, 1000]], .5), M("poudre", 521345, 4.7, 1.4, .02, -14, -12, None, .5, .4, [pdr(.35), hp(1200)], anchor=None)),
-  "sort": plus("sort", -5, H("souffle", 0, -13, .6, [[0, 196], [.12, 392], [.6, 440]], [[0, 9000], [.6, 1800]], .7, 7), M("vent", 403003, 5, .55, .0, -5, 5, (-4, 4), .6, .4, [hp(150)], anchor=None), M("poudre", 521345, 4.7, 1.4, .01, -11, -10, None, .7, .45, [pdr(.5), hp(1200)], anchor=None)),
-  "explosion": plus("explosion", 0, H("souffle", .01, -12, 1.1, [[0, 330], [.15, 196], [1.1, 147]], [[0, 9000], [1.1, 900]], .9, 7), M("poudre", 521345, 4.7, 1.4, .06, -9, -13, None, .9, .45, [pdr(.9), hp(900)], anchor=None), M("vent", 403003, 5, .9, .03, -8, 2, (3, -5), .9, .4, [hp(120)], anchor=None)),
-  "dash": plus("dash", -1, H("souffle", .03, -18, .34, [[0, 330], [.34, 110]], [[0, 7000], [.26, 1500]], .4), M("vent", 403003, 5, .34, .04, -7, 1, (4, -6), .4, .35, [hp(120)], anchor=None)),
-  "mort": plus("mort", 0, H("souffle", .04, -13, 1.1, [[0, 440], [.3, 392], [1.1, 130]], [[0, 8000], [1.1, 900]], 1.0, 7), M("vent", 403003, 5, 1.0, .1, -7, 3, (3, -8), 1.0, .45, [hp(120)], anchor=None), M("poudre", 521345, 4.7, 1.4, .1, -12, -11, (2, -6), 1.0, .45, [pdr(1.0), hp(1000)], anchor=None))}})
-# les queues magiques ont un peu plus de place que la base
-DUR = {"epee": .42, "touche": .55, "sort": .75, "explosion": 1.4, "dash": .42, "mort": 1.5}
-# part de magie visee au moment le plus fort, la meme pour les 3 styles : le physique reste physique, les pouvoirs sont magiques
-MAGIE = {"epee": .35, "touche": .38, "sort": .65, "explosion": .45, "dash": .5, "mort": .5}
+ "S": {  # Souffle : presque rien que de l'air
+  "epee": [A("air", 733890, 0, .34, 0, 3, fi=.02)],
+  "touche": [choc(), A("corps", 522332, .14, .3, -6, 0, .0, .002, .2, 50, anchor="onset")],
+  "sort": [A("flamme", 267887, 0, .75, 0, 2, fi=.06)],
+  "explosion": [A("charge", 251759, .05, 1.1, 0, 0, 0, .002, .8, 45, "attack", "onset"), A("poussiere", 619424, 11.9, 1.1, -12, 0, .05, .08, .8, anchor=None)],
+  "dash": [A("air", 449994, .30, .6, 0, 0, fi=.09, fo=.42)],
+  "mort": [choc(), A("corps", 519262, 1.36, .4, -7, 0, .22, .01, .2, 60, anchor="onset"), A("souffle", 403003, 6.2, 1.1, -8, 0, .08, .12, .9, anchor=None)]},
+ "P": {  # Plein : le meme air, avec du corps
+  "epee": [A("air", 263595, 1.04, .26, 0, 0, fi=.015, fo=.16), A("traine", 449994, .33, .4, -7, 3, fi=.05, fo=.3)],
+  "touche": [A("impact", 385938, .13, .3, 0, 0, 0, .002, .2, 50, "attack", "onset"), choc(-8), A("corps", 522332, .14, .3, -8, 0, 0, .002, .2, 50, anchor="onset")],
+  "sort": [A("flamme", 267887, 0, .75, 0, -2, fi=.06), A("allumage", 412558, .4, .4, -9, 0, .02, .04, .3)],
+  "explosion": [A("charge", 251759, .05, 1.1, 0, -1, 0, .002, .8, 45, "attack", "onset"), A("impact", 397596, .25, .8, -6, 0, 0, .002, .6, 45, anchor="onset"), A("pierre", 711657, 0, 1.0, -9, 0, .02, .002, .8, anchor="onset")],
+  "dash": [A("air", 267887, .02, .5, 0, 0, fi=.07, fo=.36, low=130), A("tissu", 494795, .2, .28, -9, 0, fi=.04)],
+  "mort": [A("impact", 385938, .13, .3, -1, 0, 0, .002, .2, 50, "attack", "onset"), A("corps", 519262, 1.36, .4, -5, 0, .22, .01, .2, 60, anchor="onset"), A("souffle", 738085, .15, 1.1, -10, 0, .05, .1, .9, 80, anchor=None)]},
+ "F": {  # Feerique : le meme air, avec un halo doux
+  "epee": [A("air", 733890, 0, .34, 0, 3, fi=.02), *halo(-21, [MI], .34, 0)],
+  "touche": [choc(), A("corps", 522332, .14, .3, -6, 0, .0, .002, .2, 50, anchor="onset"), *halo(-16, [LA, MI], .4)],
+  "sort": [A("air", 449994, .28, .75, 0, 1, fi=.07), A("vent", 403003, 6.2, .7, -8, 2, 0, .06, .5, anchor=None), *halo(-16, [LA, MI, SI], .7)],
+  "explosion": [A("charge", 251759, .05, 1.1, 0, 0, 0, .002, .8, 45, "attack", "onset"), A("poussiere", 619424, 11.9, 1.1, -10, 0, .05, .08, .8, anchor=None), *halo(-11, [("la-grave", 220), ("mi-grave", 329.6), LA], 1.1, .03)],
+  "dash": [A("air", 449994, .30, .6, 0, 0, fi=.09, fo=.42), *halo(-21, [LA, MI], .42, 0)],
+  "mort": [choc(), A("souffle", 403003, 6.2, 1.2, -6, 0, .06, .12, 1.0, anchor=None), *halo(-16, [("la-grave", 220), ("mi-grave", 329.6)], 1.2, .05)]}})
+DUR = {"epee": .38, "touche": .42, "sort": .8, "explosion": 1.25, "dash": .5, "mort": 1.3}
+MONTEE = {"epee": .07, "dash": .10, "sort": .08}     # la montee de l'air avant le plus fort : c'est elle qui fait le whoosh
 def long(s, e): return EV[e][2] if s == "L" else DUR[e]
 
 def recipe(s, e):
     return {"name": f"{s}-{e}", "duration": T + long(s, e) + .1, "seed": 7, "style": "cinematic", "tags": ["organic"], "fade_out": .002,
-            "buses": {"main": {"chain": [hp(40)]}, "sub": {"mono": True, "chain": [{"op": "lowpass", "freq": 120, "order": 4}]}},
+            "buses": {"main": {"chain": [hp(40)] if s == "L" else [hp(40), {"op": "reverb", "decay": .35, "predelay_ms": 6, "damp_hz": 8000, "wet": .12, "early": .4}]}, "sub": {"mono": True, "chain": [{"op": "lowpass", "freq": 120, "order": 4}]}},
             "master": {"ceiling_db": -1, "mono_lows_hz": 150, "clip": False}, "layers": D[s][e],
             "beats": [{"t": T, "name": "attaque", "hit": e != "epee"}]}
 
@@ -130,26 +117,17 @@ def one(a):
     s, e, work = a; d = Path(work) / f"{s}-{e}"; d.mkdir(parents=True, exist_ok=True)
     r = recipe(s, e); p = d / "recipe.json"; p.write_text(json.dumps(r, indent=1), encoding="utf8")
     wav = d / f"{s}-{e}.wav"; wav.unlink(missing_ok=True)
-    for tour in range(1 if s == "L" else 2):
-        log = write_outputs(p, d, n_variations=1)
-        if s == "L" or tour: break
-        sm = {q.stem: audio_io.load(q) for q in (d / "stems").glob("*.wav")}
-        ecart = moment(sum(v for q, v in sm.items() if "m-" in q)) - moment(sum(v for q, v in sm.items() if "m-" not in q))
-        for l in r["layers"]:
-            if l["name"].startswith("m-"): l["gain_db"] = round(l["gain_db"] + 10 * np.log10(MAGIE[e] / (1 - MAGIE[e])) - ecart, 2)
-        p.write_text(json.dumps(r, indent=1), encoding="utf8")
+    log = write_outputs(p, d, n_variations=1)
     m = analyze.analyze(wav, r, stems_dir=d / "stems", base_dir=d)
-    x = audio_io.load(wav); tgt, pre, _ = EV[e]; n = long(s, e)
+    x = audio_io.load(wav); tgt, pre, _ = EV[e]; n = long(s, e); pre = pre if s == "L" else MONTEE.get(e, pre)
     x = x[:, int((T - pre) * SR):int((T - pre + n) * SR)].copy()
     k = int(.004 * SR); x[:, :k] *= np.linspace(0, 1, k); k = int((.06 if s == "L" else .12) * SR); x[:, -k:] *= np.linspace(1, 0, k)
     x = finish(x, tgt); w = Path(work) / "wav" / f"{s}-{e}.wav"; audio_io.save_wav(w, x, SR, "PCM_16")
     audio_io.save_mp3(w, OUT / "sons" / f"{s}-{e}.mp3", 192)
     env = np.abs(x).max(0); b = int(.005 * SR); en = env[: len(env) // b * b].reshape(-1, b).max(1); over = np.where(en > en.max() * .1)[0]
     pkk = np.where(en > en.max() * .5)[0][0]
-    sm = {q.stem: audio_io.load(q) for q in (d / "stems").glob("*.wav")}; tot = sum(v for v in sm.values())
-    mag = [v for q, v in sm.items() if "m-" in q]; part = round(100 * 10 ** ((moment(sum(mag)) - moment(tot)) / 10)) if mag else 0
-    mes = {"magie_pct": part, "duree_s": round(x.shape[1] / SR, 3), "duree_audible_s": round((over[-1] + 1) * .005, 3), "attaque_ms": int(pkk * 5), "volume_200ms_lufs": round(moment(x), 1),
-           "crete_dbtp": round(loudness.true_peak_db(x), 1), "correlation_mono": round(float(np.corrcoef(x)[0, 1]), 2), **bands(x)}
+    mes = {"duree_s": round(x.shape[1] / SR, 3), "duree_audible_s": round((over[-1] + 1) * .005, 3), "attaque_ms": int(pkk * 5), "volume_200ms_lufs": round(moment(x), 1),
+           "crete_dbtp": round(loudness.true_peak_db(x), 1), "correlation_mono": round(float(np.corrcoef(x)[0, 1]), 2), **bands(x), **confort(x)}
     prof = [round(float(v), 3) for v in (env[: len(env) // 90 * 90].reshape(90, -1).max(1) / env.max())]
     return f"{s}-{e}", mes, prof, log["warnings"], [f"{c['check']}: {c['detail']}" for c in m["checks"] if c["pass"] is not True], [f"{c['check']}: {c['detail']}" for c in m["cheapness"] if c["status"] == "warn"]
 

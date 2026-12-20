@@ -3,44 +3,53 @@
 Responsable : conversation « DA : les sons ». Dernière mise à jour : 2026-12-20.
 
 ## État
-**Tour 2 livré : 3 façons de mettre l'anime et la magie sur la base Lame nue, en attente du choix du client.** Pas de musique (le client la veut plus tard).
+**Tour 3 livré : 3 prises simples et douces des 6 mêmes sons, en attente du choix du client.** Pas de musique (le client la veut plus tard).
 
-| Style | Comment la magie entre dans le son | Matières ajoutées |
-|---|---|---|
-| `V` L'acier chante (avis DA : celui-ci) | la lame résonne, et la magie est cette résonance ; elle monte au sort, tombe à la mort | vraies lames, hauteur qui glisse ; aucune synthèse |
-| `T` Le grand trait | exagération d'anime : l'air fouette, le contact claque, un court vide, puis l'onde de choc | impacts, air sous pression, étincelles ; un peu de synthèse (épée, dash) |
-| `E` L'éther | l'air est chargé : vent et souffle d'harmoniques qui s'ouvre puis se referme | vent, verre fondu en texture, synthèse |
-| `L` Lame nue | la base brute, gardée pour comparer | air, acier, tissu, pierre |
+| Prise | Contenu |
+|---|---|
+| `S` Souffle | presque rien que de l'air ; le dash est un simple whoosh |
+| `P` Plein | le même naturel avec du corps : vrai impact, tissu, pierre |
+| `F` Féerique (avis DA : celle-ci) | l'air de Souffle avec un halo doux de deux ou trois notes fixes (la, mi, si) |
+| `L` Lame nue | préférée du tour 1, gardée pour comparer |
 
 - Page d'écoute : https://claude.ai/artifact/UhxSQnC4adMweWEACvxfrC ; collection `choix` (`choix` = `y` ou `n`, `note`) ; slug `e05ea8d9-3b6b-468c-b326-ac60c23b9705`.
-- Ids : `V`, `T`, `E` pour un style, puis `V-epee`, `-touche`, `-sort`, `-explosion`, `-dash`, `-mort`.
+- Ids : `S`, `P`, `F` pour une prise, puis `S-epee`, `-touche`, `-sort`, `-explosion`, `-dash`, `-mort`. Le client peut mélanger les prises son par son.
 - Fichiers : `docs/audio/da/sons/` (MP3), `SOURCES.md` (auteur et licence par son, tout en CC0 ou synthèse), `mesures.json`.
-- Tout refaire, WAV compris : `python -P docs/audio/da/src/gen.py <dossier de travail>` (40 s, skill `sfx-designer` nécessaire). Le script remet aussi les formes d'onde dans la page.
+- Tout refaire, WAV compris : `python -P docs/audio/da/src/gen.py <dossier de travail>` (skill `sfx-designer` nécessaire). Le script remet aussi les formes d'onde dans la page.
 
 ## Décisions du client
-- 2026-12-20, tour 1 : **Lame nue est la préférée des trois**, mais trop brute : il lui manque la DA fantasy animée et la magie.
-- **La DA sonore doit être globale**, pas un thème. La bête et Le ravalé sont refusés comme style du jeu : trop ciblés. La bête irait pour un sort qui invoque une bête (recette gardée dans le commit `e95a917`).
+- Tour 1 : Lame nue est la préférée, mais trop brute, il lui manque la fantasy animée et la magie. La bête et Le ravalé sont refusés comme style du jeu : **la DA sonore doit être globale, pas un thème**. La bête irait pour un sort d'invocation (commit `e95a917`).
+- Tour 2 : L'acier chante, Le grand trait et L'éther sont refusés (commit `03440a8`) : **pas agréables à l'oreille**, trop aigus ou trop graves par moments, trop modifiés.
+- **Le dash doit être juste un bruit d'air, un whoosh.**
+- **Référence d'agrément : Hades 1 et 2.** On s'en inspire, on n'en reprend aucun son.
 - Pas de musique pour l'instant.
 
-## Règle de dosage (tour 2)
-Part de magie visée au moment le plus fort, la même dans les 3 styles : épée 35 %, coup 38 %, explosion 45 %, dash 50 %, mort 50 %, sort 65 %. Réglée par le script (`MAGIE` dans `gen.py`), donc facile à monter ou à baisser si le client trouve ça trop ou pas assez magique.
+## Règles tirées des retours
+1. Un geste = un vrai son, deux ou trois couches au plus.
+2. Aucune hauteur qui glisse, aucune distorsion, 3 demi-tons de réglage au plus.
+3. Un whoosh monte, passe et s'éteint : garder la montée d'air (70 à 100 ms), ne pas la couper.
+4. La magie est derrière : notes fixes et accordées entre elles, donc jamais fausses quand 4 joueurs jouent ensemble.
+
+## Recherche
+- **Hades** : aucune source trouvée sur la fabrication du dash, des coups ou des sorts. Darren Korb fait les sons lui-même, joue beaucoup pour régler l'équilibre, et met en avant le son le plus important du moment. [The Sound of Hades](https://gameplay.co/hades-game-music-sound-design-darren-korb-supergiant-games/)
+- **Diablo IV** : vrais enregistrements (bâtons enflammés agités devant les micros pour un sort de feu), jamais deux fois le même son à l'identique, nombre de sons simultanés limité à cause de la vue iso. [Blizzard](https://news.blizzard.com/en-gb/article/23731236/diablo-iv-quarterly-updateoctober-2021)
+- **Baldur's Gate 3** : actions puissantes mais subtiles, sans trop en faire. [Larian](https://www.asoundeffect.com/baldurs-gate-3-game-sound-design/)
+- **Gêne à l'écoute** : des études pointent l'acuité (aigus perçants), et pour certaines la rugosité. Lu seulement dans des résumés de recherche.
 
 ## Contrôles
 **Personne n'a écouté ces sons avant le client** : ils sont réglés par la mesure (volume, durée, attaque, spectre).
-- Même volume perçu pour un même son dans toutes les versions. Durées : épée et dash 0,42 s, coup 0,55 s, sort 0,75 s, explosion 1,4 s, mort 1,5 s.
-- Mêlée : les mêmes 46 sons en 8 s, hauteur ±5 % comme dans le GDD §8.5.
-- Dash rendu plus grave et en deux temps (pied, puis air) pour ne plus ressembler au coup d'épée.
+- `src/confort.py` mesure une acuité et une rugosité approchées. **Elle ne prédit pas le goût du client** : Lame nue, sa préférée, y est la plus rugueuse des quatre versions des tours 1 et 2. Elle sert de garde-fou, pas de note.
+- Même volume perçu pour un même son dans toutes les versions. Mêlée : les mêmes 46 sons en 8 s, hauteur ±5 % comme dans le GDD §8.5.
 
-Points faibles connus : explosion et mort restent proches dans les trois ; Trait et Éther se ressemblent sur les gestes physiques ; les queues magiques de L'éther perdent du volume sur une enceinte mono.
+Points faibles connus : Souffle et Féerique partagent les mêmes sources, la différence est le halo ; explosion et mort restent proches ; dans Plein, l'épée et le coup qui touche ont une forme proche ; le sort de Féerique perd un peu de volume en mono.
 
 ## Ce qui changera
 - **Magie choisie** : une couche par élément (feu, glace, foudre) par-dessus le sort, l'explosion et le dash.
 - **Armes choisies** : l'épée et le coup qui touche prennent le poids et la matière de chaque arme.
-- La façon de mettre la magie ne change pas.
 
 ## Reste
-1. Retour du client : un style, la dose de magie, les sons à revoir.
-2. Pousser le style choisi : 3 à 4 variantes par son, couches par élément et par arme, sons de map et d'interface.
+1. Retour du client, son par son.
+2. Pousser les sons choisis : 3 à 4 variantes par son, couches par élément et par arme, sons de map et d'interface.
 3. Brancher dans Unity à la place des sons provisoires de `docs/audio/SONS_J1.md`.
 
-Note licence : les dossiers `owner-*` du skill `sfx-designer` ne sont pas en CC0, donc pas utilisés. Les voix et chœurs CC0 du skill demandent un téléchargement, pas fait.
+Note licence : les dossiers `owner-*` du skill `sfx-designer` ne sont pas en CC0, donc pas utilisés.
