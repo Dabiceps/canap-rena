@@ -54,3 +54,7 @@
 | 2026-12-20 | Client | Map : les 3 premières directions abandonnées (même forme carrée). Nouvelles maps gardées (« magnifiques »), à agrandir pour laisser la place aux sorts énormes, hauteurs plus lisibles, 6 maps visées ; 7 livrées, une à enlever. La map actuelle du jeu est un placeholder. Détail : `da-map.md` | Conversation DA map |
 | 2026-12-20 | Client | Identité : pas de backstory (party game casual, quatre combattants), pas de système d'argent, nom en anglais. Mage Beef préféré, pas encore validé. Détail : `da-identite.md` | Conversation identité |
 | 2026-12-20 | Client | Sons : base « Lame nue », avec une magie d'anime présente partout ; DA sonore globale, pas un thème. Choix entre 3 façons de l'ajouter en attente. Détail : `da-sons.md` | Conversation sons |
+| 2026-12-20 | Client | Persos : les 8 tenues de la V5 sont gardées et deviennent des skins à choisir dans le lobby, sur un corps homme et un corps femme communs. Corps à refaire en plus lisse. Blender pas encore autorisé | Conversation DA persos |
+| 2026-12-20 | Client | Map : les 7 maps sont gardées, tri en playtest (doute sur l'intérêt de casser dans l'épave et la ruche) | Conversation DA map |
+| 2026-12-20 | Client | Sons : en pause jusqu'aux VFX. Dash : idée du souffle d'air gardée ; explosions à refaire en explosions de magie, calées sur l'image | Conversation sons |
+| 2026-12-20 | Client | Nom : il aime Respell et One More Spell, choix final pas fait | Conversation identité |
