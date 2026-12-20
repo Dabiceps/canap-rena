@@ -3,15 +3,17 @@ import {T,V,mix,cap,ell,sheet,CREAM,PI,bz,M,sweep,plate,crease,ellp} from './out
 import {sst,box,ring} from './kit.js';
 import {Hero} from './matiere.js';
 const HI='#e9eef6',ST='#b3bfd1',SD='#8592aa',SP='#5d6880',DK='#3b3f52',LEA='#4a2f2c',WOOD='#5a3a35',me={ty:'metal'},le={ty:'leather'};
-export const EL={feu:'#ff8a1f',glace:'#86e6ff',foudre:'#b45cff'};
+// couleurs validées de la magie (coordination/sessions/da-magie.md) : « moyen » sur le tranchant, « cœur » au centre du trait
+export const EL={feu:'#FF6A14',glace:'#78D2F4',foudre:'#A050FF',pure:'#5FE0AE'};
+const COEUR={[EL.feu]:'#FFF1B8'};
 // lame : P(t) ligne, rows(t) = points [x,z] de gauche à droite, cols = une couleur par facette, 'E' = tranchant
 function lame(C,P,rows,cols,el,n=64){const A={steel:[[],[]],edge:[[],[]]},R=[];
  for(let i=0;i<=n;i++){const t=i/n,p=P(t),d=P(Math.min(1,t+.003)).sub(P(Math.max(0,t-.003))).normalize(),s=V(d.y,-d.x,0);R.push(rows(t).map(([x,z])=>[p.clone().addScaledVector(s,x),z]))}
  const tri=(b,c,...v)=>v.forEach(q=>{b[0].push(q.x,q.y,q.z);b[1].push(c)}),at=([p,z],k)=>V(p.x,p.y,p.z+z*k);
- for(let i=0;i<n;i++)for(let j=0;j<cols.length;j++)for(const k of[1,-1]){const a=at(R[i][j],k),b=at(R[i][j+1],k),c=at(R[i+1][j],k),d=at(R[i+1][j+1],k),e=cols[j]==='E',q=e?A.edge:A.steel,col=e?HI:cols[j];k>0?tri(q,col,a,b,d,a,d,c):tri(q,col,a,d,b,a,c,d)}
+ for(let i=0;i<n;i++)for(let j=0;j<cols.length;j++)for(const k of[1,-1]){const a=at(R[i][j],k),b=at(R[i][j+1],k),c=at(R[i+1][j],k),d=at(R[i+1][j+1],k),e=cols[j]==='E',q=e?A.edge:A.steel,col=e?HI:cols[j];if(e&&el){[0,.34,.66,1].slice(0,3).forEach((u,m,U)=>{const w=U[m+1]??1,A0=a.clone().lerp(b,u),B0=a.clone().lerp(b,w),C0=c.clone().lerp(d,u),D0=c.clone().lerp(d,w),h=m===1?COEUR[el]||'#FFFFFF':el;k>0?tri(q,h,A0,B0,D0,A0,D0,C0):tri(q,h,A0,D0,B0,A0,C0,D0)});continue}k>0?tri(q,col,a,b,d,a,d,c):tri(q,col,a,d,b,a,c,d)}
  // dos et talon fermés
  for(let i=0;i<n;i++)for(const j of[0,cols.length]){if(R[i][j][1]<.003)continue;const a=at(R[i][j],1),b=at(R[i][j],-1),c=at(R[i+1][j],1),d=at(R[i+1][j],-1);j?tri(A.steel,SP,a,b,d,a,d,c):tri(A.steel,SP,a,d,b,a,c,d)}
- for(const[nm,[X,K]]of Object.entries(A)){if(!X.length)continue;const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(X,3));let i=0;const lit=nm==='edge'&&el;C.geo(crease(G,.985),lit?el:ST,lit?{glow:1}:{...me,paint:()=>[K[i++]]})}}
+ for(const[nm,[X,K]]of Object.entries(A)){if(!X.length)continue;const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(X,3));let i=0;const lit=nm==='edge'&&el;C.geo(crease(G,.985),lit?el:ST,lit?{glow:1,paint:()=>[K[i++]]}:{...me,paint:()=>[K[i++]]})}}
 // poignée : cuir, deux lacets croisés à la couleur du joueur
 function grip(C,a,b,r=.019,lw=.0085){sweep(C,bz(V(0,a,0),V(0,b,0)),t=>r*(1+.12*Math.sin(t*PI)),t=>r*(1+.12*Math.sin(t*PI)),LEA,{n:16,...le});const L=b-a,N=L/.085;for(const s of[1,-1])sweep(C,t=>{const q=s*t*N*2*PI,k=r*(1.1+.12*Math.sin(t*PI));return V(Math.cos(q)*k,a+t*L,Math.sin(q)*k)},lw,.0065,'P',{n:Math.round(N*22),ty:'cloth'})}
 const tail=(C,p,d,len,w,ph=0)=>{let i=0;const nu=6,nv=26,N=(nu+1)*(nv+1);C.geo(sheet((u,v)=>p.clone().addScaledVector(d,v*len).add(V((u-.5)*2*w+Math.sin(v*6+ph)*.035*v,0,Math.sin(v*5+ph)*.05*v+(u-.5)*w)),nu,nv,.008),'P',{ty:'cloth',paint:()=>[(i++%N)/(nu+1)>=nv-1?CREAM:'P']})};

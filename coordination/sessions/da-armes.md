@@ -19,7 +19,7 @@ Cadre et règles : `docs/art/armes/DIRECTIONS.md`. Sept armes par style : épée
 | `D` | Tendue | droite, deux tranchants, renflée avant la pointe | deux ailettes inégales en V |
 
 - Persos des planches : base `N` « Taillé au pinceau » choisie par le client. Matières reprises d'elle.
-- **Montré sur les planches choisies, sans confirmation à part du client** : à l'attaque, seul le tranchant s'allume, à la couleur de l'élément. Couleurs provisoires (feu `#ff8a1f`, glace `#86e6ff`, foudre `#b45cff`), à aligner sur la v2 de la magie.
+- **Montré sur les planches choisies, sans confirmation à part du client** : à l'attaque, seul le tranchant s'allume, à la couleur de l'élément. Couleurs reprises de la magie validée (2026-12-20, `da-magie.md`) : « moyen » sur le tranchant (feu `#FF6A14`, glace `#78D2F4`, foudre `#A050FF`, magie pure `#5FE0AE`, pas encore montrée), filet « cœur » au centre (feu `#FFF1B8`, les autres blanc). Pointes de flèche et texte du grimoire : « moyen » seul. Planches `E` refaites, `D` et `F` non.
 - Page : https://claude.ai/artifact/GTUuwQ1wEDS9cGxaC1HDHv (même lien que la v1) ; slug `7d2b9ea7-abdf-477e-a95a-956bea1da6a5` ; collection `choix`, ids `D` `E` `F` (avec note) et `d1` à `f7`.
 - Planches : `docs/art/armes/planches-v2/`. Tout refaire : `cd docs/art/armes/src-v2 && python prep.py && bash shots.sh <dossier absolu>` (environ 1 min). `prep.py` recopie la base des persos : si `persos/src/base.js` change, il s'arrête sur un message au lieu de rendre de travers.
 - Vérifié : toutes les planches regardées ; en noir, les 7 armes d'un style se distinguent, et les 3 styles aussi sur les lames.
@@ -28,7 +28,7 @@ Cadre et règles : `docs/art/armes/DIRECTIONS.md`. Sept armes par style : épée
 - La page en ligne ne montre plus que le style Large ; D et F restent dans `planches-v2/` (rendus avant les retouches).
 
 ## Reste
-1. Caler les couleurs du tranchant allumé sur la v2 de la magie.
+1. Épée légère dans Blender, pour mesurer le coût avant les six autres : attend le feu vert du client.
 2. Variantes et autres types d'armes, puis production dans le jeu (à lancer par le superviseur).
 
 # Archive v1 (refusée)

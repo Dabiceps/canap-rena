@@ -6,7 +6,7 @@
 
 Écarté aussi : le doré, la garde en croix de chevalier, le cristal dans la garde, les runes. Matières reprises de la base des persos choisie (« Taillé au pinceau ») : acier, cuir, bois sombre, ombres brossées.
 
-Commun aux 3 styles : lame d'acier à facettes, un côté clair et un côté sombre pour qu'elle se lise de loin ; poignée en cuir lacée à la couleur du joueur. À l'attaque, **seul le tranchant s'allume**, à la couleur de l'élément (proposition, à valider).
+Commun aux 3 styles : lame d'acier à facettes, un côté clair et un côté sombre pour qu'elle se lise de loin ; poignée en cuir lacée à la couleur du joueur. À l'attaque, **seul le tranchant s'allume**, à la couleur de l'élément, avec un filet clair au centre (couleurs de la magie validée ; le principe du tranchant seul n'a pas été confirmé à part).
 
 | Style | La lame | La garde |
 |---|---|---|
