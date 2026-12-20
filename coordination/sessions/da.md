@@ -138,6 +138,17 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - **Pas fait** : course, dash, frappe, sort et mort (le perso glisse en garde) ; arme en main ; couleur du joueur sur la tenue (seulement anneau, barre et contour teinté) ; autres maps que la rue ; test à la manette par le client.
 - **Défauts connus** : en accroupi profond, la jupe se froisse derrière ; le contour fait des marches d'escalier dans les captures ; `perso.py` et `planches-corps/` sont à archiver.
 
+2026-12-20, course et frappe (branche `claude/perso-unity`, `3224dc7` et `55e8b8c`, pas fusionnée, pas poussée) :
+- **Sources** : `Jog_Fwd_Loop` et `Sword_Regular_A` (Quaternius, CC0), transférés et stylisés par `docs/art/persos/blender/mouvement.py`. Sprint écarté : 8,25 m/s d'origine, trop loin de nos 6 m/s.
+- **Unity** : `HeroMotion` lit la simulation et ne la change pas. 4 couches : garde, course, frappe corps entier (à l'arrêt), frappe haut du corps (en courant, le dos ajoute la rotation que le bassin ne donne plus). Reconstruire : menu CanapRena/Build hero character.
+- **Mesuré dans Unity, à 60 images/s** : course à 6,00 m/s ; pied posé, glissement moyen 0,21 m/s et pire 0,37 (Blender : 0,05 et 0,16), donc **au-dessus du seuil de 0,2 de `ANIMATION.md`**. Frappe : 20 images, comme la simulation ; pendant le coup, la pointe va d'environ +90° à droite à -55° à gauche, à l'arrêt comme en courant.
+- **Transitions, depuis le geste au stick** : course pleine en 6 images (0,10 s), garde en 8 images (0,13 s). Le fondu lui-même dure 0,08 et 0,06 s ; à l'arrêt il attend que le joueur ait fini de freiner.
+- **Tests** : PlayMode 11/11 (nouveau : `Hero_RunsAndStrikes_LikeTheSimulation`), EditMode 451/451. 4 héros au lieu de 4 blocs : environ +0,5 ms par image (2,4 à 2,9 ms, deux passes, RTX 5060 portable).
+- **Images** : `docs/art/persos/planches-mouvement/` (vidéo en vue du jeu, poses clés de profil et de haut, frappe en courant).
+- **Provisoire** : lame simple dans la main, visible en jeu ; `HeroBody.TrainingBlade = false` l'enlève. La vraie épée vient de la session armes.
+- **Pas vérifié** : viser ailleurs que là où on court et courir à reculons (codé, ni testé ni regardé), arrêt sur image au moment où un coup touche, essai à la manette.
+- **Pas fait** : dash, sort, mort (pendant un dash, le perso court), skins, couleur du joueur sur la tenue.
+
 ## Lien avec les autres DA (lues le 2026-12-20, aucune n'est encore choisie par le client)
 - Magie : leur règle est « contour sombre, jamais de halo ». Les planches v4 ont encore un halo sur la lame, la gemme et le sort : à enlever si cette règle est validée.
 - Magie : la foudre violette (`#A24DFF` en palette A, `#6A35F0` en C) est proche de la peau violette de `M` : à vérifier ensemble si `M` est choisie.
@@ -151,7 +162,7 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - Couleurs des joueurs : celles de la bible, toujours provisoires. Elles ne sont pas liées à un perso.
 
 ## Reste
-1. Faire essayer la branche `claude/perso-unity` au client, puis fusion. Ensuite : animations (course, frappe, dash), épée dans la main, premier skin (avis DA : Mages de combat), corps femme, puis les 7 autres skins.
+1. Faire essayer course et frappe (branche `claude/perso-unity`) au client, puis fusion. Ensuite : dash, sort et mort, vraie épée dans la main, premier skin (avis DA : Mages de combat), corps femme, puis les 7 autres skins.
 2. Poser dessus les idées en réserve (cornes, doublure), puis vues de dos, poses de frappe, dash et sort, test daltonien.
    Passage dans Blender pour le vrai modèle : seulement quand le client a validé la DA (règle 9 de `SESSIONS.md`).
 3. En tirer les principes pour la DA d'UI v3 et mettre à jour la bible §2 (gabarit commun au lieu de 4).

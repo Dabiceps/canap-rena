@@ -155,6 +155,122 @@ namespace CanapRena.Tests.PlayMode
             yield return Unload();
         }
 
+        /// <summary>
+        /// The hero runs when the player moves and strikes when the player strikes, at the times of the simulation; the planted foot
+        /// does not slide. With HERO_VIDEO set to a folder, writes one image out of two there (30 per second).
+        /// </summary>
+        [UnityTest, Timeout(400000)]
+        public IEnumerator Hero_RunsAndStrikes_LikeTheSimulation()
+        {
+            var pads = new Gamepad[3];
+            yield return StartMatch(ScenePath, pads);
+            var world = GameplayWorldHost.Instance.World;
+            var sim = world.Players[1];
+            var start = new Vector3(9.2f, 1f, 7.4f);
+            world.Players[0].Teleport(new Vector3(10.5f, 1f, 10f)); world.Players[2].Teleport(new Vector3(12f, 1f, 10f)); world.Players[3].Teleport(new Vector3(13.5f, 1f, 10f));
+            sim.Teleport(start);
+            yield return new WaitForSeconds(2f);
+            var agent = Object.FindObjectsByType<PlayerAgent>(FindObjectsSortMode.None).First(a => a.Simulation == sim);
+            var motion = agent.GetComponentInChildren<HeroMotion>();
+            Assert.IsNotNull(motion);
+            Transform Bone(string n) => motion.GetComponentsInChildren<Transform>().First(t => t.name == n);
+            var toes = new[] { Bone("Toes.L"), Bone("Toes.R") };
+            var blade = Bone(HeroBody.WeaponBone);
+            string video = Environment.GetEnvironmentVariable("HERO_VIDEO");
+            int image = 0, frame = 0;
+            IEnumerator Frame()
+            {
+                yield return null;
+                if (string.IsNullOrEmpty(video) || frame++ % 2 != 0) yield break;
+                var cam = Camera.main;
+                var rt = RenderTexture.GetTemporary(1920, 1080, 24, RenderTextureFormat.ARGB32);
+                cam.targetTexture = rt; cam.Render(); cam.targetTexture = null;
+                RenderTexture.active = rt;
+                var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0);
+                RenderTexture.active = null;
+                File.WriteAllBytes(Path.Combine(video, $"{image++:0000}.jpg"), tex.EncodeToJPG(92));
+                Object.Destroy(tex);
+                RenderTexture.ReleaseTemporary(rt);
+            }
+            if (!string.IsNullOrEmpty(video)) { Directory.CreateDirectory(video); CanvasesToCamera(Camera.main); }
+            Time.captureFramerate = 60;
+            try
+            {
+                for (int i = 0; i < 20; i++) yield return Frame();
+                Assert.AreEqual(0f, motion.RunWeight, "guard when the player stands");
+
+                // run straight along the street: the stick is relative to the camera
+                Vector3 camRight = Camera.main.transform.right, camUp = Vector3.Cross(camRight, Vector3.up);
+                var along = new Vector2(Vector3.Dot(Vector3.right, camRight), Vector3.Dot(Vector3.right, camUp)).normalized;
+                Set(pads[0].leftStick, along);
+                var feet = new List<(Vector3 l, Vector3 r, float speed)>();
+                int rise = -1;
+                for (int i = 0; i < 62; i++)
+                {
+                    yield return Frame();
+                    if (rise < 0 && motion.RunWeight >= 1f) rise = i + 1;
+                    if (i > 12) feet.Add((toes[0].position, toes[1].position, ((sim.Position - sim.PreviousPosition) / Time.fixedDeltaTime).magnitude));
+                }
+                Assert.Greater(feet.Min(f => f.speed), 5.9f, "nothing in the way: the measure is clean");
+                Assert.AreEqual(1f, motion.RunWeight, "runs when the player moves");
+                Set(pads[0].leftStick, Vector2.zero);
+                int fall = 0;
+                while (motion.RunWeight > 0f && fall < 60) { yield return Frame(); fall++; }
+                Assert.AreEqual(0f, motion.RunWeight, "back to the guard");
+                var slides = new List<float>();
+                foreach (var side in new Func<(Vector3 l, Vector3 r, float speed), Vector3>[] { f => f.l, f => f.r })
+                {
+                    float low = feet.Min(f => side(f).y);
+                    for (int i = 1; i < feet.Count; i++)
+                    {
+                        Vector3 a = side(feet[i - 1]), b = side(feet[i]);
+                        if (Mathf.Max(a.y, b.y) < low + 0.02f) slides.Add(new Vector2(b.x - a.x, b.z - a.z).magnitude * 60f);
+                    }
+                }
+                Debug.Log($"[Hero] run: speed {feet.Average(f => f.speed):0.00} m/s, guard to run {rise} images, run to guard {fall} images, planted foot {slides.Count} images, slide mean {slides.Average():0.00} worst {slides.Max():0.00} m/s");
+                Assert.Less(slides.Average(), 0.35f, "the planted foot does not slide");
+
+                // strike standing, then on the run
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    for (int i = 0; i < 25; i++) yield return Frame();
+                    if (pass == 1) { sim.Teleport(start); for (int i = 0; i < 20; i++) yield return Frame(); Set(pads[0].leftStick, along); for (int i = 0; i < 20; i++) yield return Frame(); }
+                    Press(pads[0].buttonWest);
+                    yield return Frame();
+                    Release(pads[0].buttonWest);
+                    var log = new System.Text.StringBuilder();
+                    float peak = 0f, first = 999f, last = -999f, least = 1f;
+                    int images = 0;
+                    for (int i = 0; i < 40; i++)
+                    {
+                        yield return Frame();
+                        if (!sim.IsStriking) { if (images > 0) break; continue; }
+                        images++;
+                        peak = Mathf.Max(peak, motion.StrikeWeight);
+                        least = Mathf.Min(least, motion.RunWeight);
+                        Assert.Greater(motion.GetComponent<Animator>().speed, 0f, "nobody in reach: no hit-stop in the measure");
+                        var tip = blade.TransformPoint(new Vector3(0f, 1f, 0f)) - agent.transform.position;
+                        float angle = Vector3.SignedAngle(sim.ActionDirection, new Vector3(tip.x, 0f, tip.z), Vector3.up);
+                        if (sim.Action == PlayerAction.StrikeActive) { if (first > 900f) first = angle; last = angle; }
+                        log.Append($"{sim.ActionTime:0.00}:{angle:0} ");
+                    }
+                    Debug.Log($"[Hero] strike {(pass == 0 ? "standing" : "running")}: {images} images, weight {peak:0.00}, run at least {least:0.00}, tip angle (time:degrees, left < 0) {log}");
+                    Assert.AreEqual(1f, peak, 0.01f, "the strike is fully shown");
+                    Assert.That(images, Is.InRange(19, 24), "0.36 s, like the simulation");
+                    Assert.Greater(first, 60f, "the blade starts on the right");
+                    Assert.Less(last, -20f, "and ends on the left");
+                    if (pass == 1) Assert.AreEqual(1f, least, "the legs keep running");
+                    for (int i = 0; i < 12; i++) yield return Frame();
+                    Set(pads[0].leftStick, Vector2.zero);
+                    for (int i = 0; i < 20; i++) yield return Frame();
+                    Assert.AreEqual(0f, motion.StrikeWeight, "the strike is over");
+                }
+            }
+            finally { Time.captureFramerate = 0; }
+            yield return Unload();
+        }
+
         // Lobby: the keyboard and three pads join, the keyboard starts, then the countdown runs out.
         IEnumerator StartMatch(string scene, Gamepad[] pads)
         {
