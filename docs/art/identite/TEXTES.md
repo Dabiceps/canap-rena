@@ -2,6 +2,21 @@
 
 **Décision du client, 2026-12-20 : pas de backstory.** Party game casual, dans l'esprit de Gang Beasts ou Party Animals. Quatre combattants qui maîtrisent les armes et la magie se tapent pour savoir qui est le meilleur. Pas de système d'argent : « mage fauché » reste une blague, jamais une règle.
 
+## Tour 4 : le nom doit évoquer le roguelike
+
+Retour du client, 2026-12-20 : il aimerait une référence au roguelike dans le nom, une idée de répétition. Mage Beef reste la base qu'il préfère.
+
+| Nom | Idée | Recherche du 2026-12-20 (pas juridique) |
+|---|---|---|
+| **Mage Beef Again** (préféré DA) | encore une embrouille, encore un round | rien sur Steam, itch.io ; web : rien à « Beef Again » |
+| Hex Repeat | « rinse and repeat » avec un sort | rien sur Steam, itch.io, web |
+| Rebeef | l'embrouille qui repart, en un mot | rien sur Steam, itch.io, web |
+| Beefed Up Mages | des mages de plus en plus forts à chaque round | rien à ce nom ; « Muscle Magic », jeu de mages musclés, est proche |
+| Respell | relancer un sort, recommencer | rien à ce nom sur Steam, itch.io, web |
+| One More Mage | « one more run » | rien à ce nom ; « No More Mages » est sur Steam, risque de confusion |
+
+Écartés car pris ou trop proches : Recast, Run It Back, One More Spell, Mage Loop, Cast Die Repeat, Beef Up.
+
 ## Tour 3 : noms en anglais
 
 Retour du client, 2026-12-20 : nom en anglais, pas en français. **Mage Beef est son préféré jusqu'ici**, pas encore validé. Mages Fauchés est gêné par « Broke Wizards », déjà sur Steam.
