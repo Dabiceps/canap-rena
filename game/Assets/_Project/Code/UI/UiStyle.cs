@@ -3,44 +3,77 @@ using UnityEngine;
 
 namespace CanapRena.UI
 {
-    /// <summary>Colours and sizes of the in-game uGUI (reference resolution 1920 x 1080). Rarity colours stay away from the player palette hues.</summary>
+    /// <summary>
+    /// The ONLY place where the look of the in-game uGUI is decided: colours, sizes, font and sprites (reference
+    /// resolution 1920 x 1080). Placeholder style: neutral greys, player colours, no gold, no fantasy font, no coloured
+    /// background. The screens (MatchHud, LobbyScreen, PlayerMarkers) hold layout and logic only; reskinning the UI later
+    /// means editing this file (or swapping its sprites/font) and nothing else.
+    /// </summary>
     public static class UiStyle
     {
         public static readonly Vector2 ReferenceResolution = new Vector2(1920f, 1080f);
 
-        public static readonly Color Panel = new Color(0.05f, 0.06f, 0.09f, 0.88f);
-        public static readonly Color Card = new Color(0.14f, 0.15f, 0.2f, 1f);
-        public static readonly Color CardChosen = new Color(0.26f, 0.28f, 0.36f, 1f);
-        public static readonly Color Text = new Color(0.95f, 0.95f, 0.97f, 1f);
-        public static readonly Color TextDim = new Color(0.7f, 0.72f, 0.78f, 1f);
+        // ---- colours ---------------------------------------------------------------------------------------------
+        public static readonly Color Panel = new Color(0.07f, 0.07f, 0.08f, 0.9f);
+        public static readonly Color Card = new Color(0.17f, 0.17f, 0.19f, 1f);
+        public static readonly Color CardChosen = new Color(0.3f, 0.3f, 0.33f, 1f);
+        public static readonly Color Text = new Color(0.96f, 0.96f, 0.96f, 1f);
+        public static readonly Color TextDim = new Color(0.68f, 0.68f, 0.7f, 1f);
         public static readonly Color Dimmed = new Color(1f, 1f, 1f, 0.35f);
+        public static readonly Color LobbyDim = new Color(0f, 0f, 0f, 0.45f);
+        public static readonly Color BarBack = new Color(0f, 0f, 0f, 0.65f);
+        public static readonly Color RingBack = new Color(1f, 1f, 1f, 0.22f);
+        public static readonly Color CrownColor = new Color(1f, 1f, 1f, 1f);
+        public static readonly Color MalusColor = new Color(0.9f, 0.4f, 0.4f, 1f);
 
-        static readonly Color Silver = new Color(0.75f, 0.78f, 0.82f, 1f);
-        static readonly Color Gold = new Color(0.95f, 0.72f, 0.2f, 1f);
-        static readonly Color Prismatic = new Color(0.75f, 0.4f, 0.95f, 1f);
-        static readonly Color Fusion = new Color(0.2f, 0.85f, 0.85f, 1f);
-        static readonly Color Malus = new Color(0.45f, 0.15f, 0.2f, 1f);
+        // Placeholder rarity frames (neutral ramp; the rarity name is always printed too). Prismatic cycles its hue.
+        static readonly Color Silver = new Color(0.6f, 0.6f, 0.63f, 1f);
+        static readonly Color Bright = new Color(0.97f, 0.97f, 0.97f, 1f);
+        static readonly Color Fusion = new Color(0.3f, 0.85f, 0.85f, 1f);
+        static readonly Color Malus = new Color(0.75f, 0.25f, 0.25f, 1f);
 
-        /// <summary>Frame colour of a rarity: its data (frameColor) at the given time (animatedFrame cycles the hue slowly).</summary>
+        // ---- font and sprites (null sprite = flat colour; swap for real art later) --------------------------------
+        public static FontStyle TextStyle => FontStyle.Bold;
+        public static Sprite BoxSprite => null;
+        public static Sprite BarSprite => null;
+
+        static Font _font;
+        public static Font Font => _font != null ? _font : (_font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+
+        // ---- font sizes (readable at 3 m on a 1080p screen: body text never below 24) -----------------------------
+        public const int SizeHeader = 34, SizeScore = 40, SizeSmall = 24, SizeBody = 26, SizeCardName = 32, SizeCardRarity = 24, SizeCardDesc = 26, SizeCardDescMin = 18;
+        public const int SizeTitle = 40, SizeBanner = 64, SizeEndTitle = 72, SizeEndBody = 44, SizeSlotName = 44, SizeSlotDevice = 30, SizeLobbyTitle = 72, SizeLobbyHint = 42;
+
+        // ---- match HUD (kept minimal: round/phase at the top, scores under it) --------------------------------------
+        public const float ScoreSpacing = 230f, ScoreTop = -50f;
+
+        // ---- draft: one quarter of the screen per player ---------------------------------------------------------
+        public const int DraftCards = 4;
+        public const float QuadWidth = 944f, QuadHeight = 480f, DraftOffsetY = -52f, BannerY = 488f, QuadGap = 16f, QuadPad = 20f, CardGap = 12f;
+        public const float QuadHeaderHeight = 84f, CardBorder = 5f;
+
+        // ---- vote: 4 cards at the centre -----------------------------------------------------------------------------
+        public const int VoteSlots = 4;
+        public const float VoteCardWidth = 420f, VoteCardHeight = 280f, VoteCardGap = 20f, VotePad = 30f;
+
+        // ---- lobby: 4 slots at the bottom ----------------------------------------------------------------------------
+        public const float SlotWidth = 420f, SlotHeight = 280f, SlotGap = 30f, SlotBottom = 90f;
+
+        // ---- in-world markers (ring on the ground + bar above the head) -----------------------------------------------
+        public const float RingRadius = 0.85f, RingWidth = 0.14f, RingLift = 0.04f;
+        public const int RingSegments = 48;
+        public const float BarWidth = 110f, BarHeight = 14f, BarHeadHeight = 2.35f, BarBorder = 2f;
+
+        /// <summary>Frame colour of a rarity at the given time (animated rarities cycle their hue slowly).</summary>
         public static Color Frame(RarityDefinition rarity, float time)
         {
             if (rarity == null) return Silver;
-            if (rarity.animatedFrame) return Color.HSVToRGB(Mathf.Repeat(time * 0.15f, 1f), 0.55f, 1f);
-            if (rarity.frameColor.a > 0f) return rarity.frameColor;
-            return Rarity(rarity); // asset without frameColor yet
-        }
-
-        public static Color CrownColor => Gold;
-        public static Color MalusColor => new Color(0.85f, 0.25f, 0.3f, 1f);
-
-        static Color Rarity(RarityDefinition rarity)
-        {
-            if (rarity == null) return Silver;
+            if (rarity.animatedFrame) return Color.HSVToRGB(Mathf.Repeat(time * 0.15f, 1f), 0.45f, 1f);
             if (rarity.isMalus) return Malus;
             if (rarity.requiresFusionParents) return Fusion;
             string id = rarity.id ?? "";
-            if (id.IndexOf("PRISM", System.StringComparison.OrdinalIgnoreCase) >= 0) return Prismatic;
-            if (id.IndexOf("GOLD", System.StringComparison.OrdinalIgnoreCase) >= 0) return Gold;
+            if (id.IndexOf("PRISM", System.StringComparison.OrdinalIgnoreCase) >= 0) return Color.HSVToRGB(Mathf.Repeat(time * 0.15f, 1f), 0.45f, 1f);
+            if (id.IndexOf("GOLD", System.StringComparison.OrdinalIgnoreCase) >= 0) return Bright;
             return Silver;
         }
     }

@@ -6,6 +6,7 @@
         "CanapRena.Gameplay",
         "CanapRena.Level",
         "CanapRena.Match",
+        "CanapRena.UI",
         "Unity.InputSystem",
         "Unity.InputSystem.TestFramework",
         "UnityEngine.TestRunner"
