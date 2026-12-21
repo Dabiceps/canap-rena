@@ -10,6 +10,7 @@ namespace CanapRena.Gameplay
     {
         public int Id, OwnerId, Generation;
         public AugTag Tags;
+        public Carrier Carrier;
         public Vector3 Position;
         public float ArmRemaining, TriggerRadius, BlastRadius, Damage;
         public bool Armed => ArmRemaining <= 0f;
@@ -19,6 +20,7 @@ namespace CanapRena.Gameplay
     public sealed class DecoyState
     {
         public int Id, OwnerId, Generation;
+        public Carrier Carrier;
         public Vector3 Position, Direction;
         public float Remaining, FireDelay;
         public bool Fired;
@@ -162,7 +164,7 @@ namespace CanapRena.Gameplay
                         _orbCooldowns.Add(new OrbCooldown { OwnerId = owner.Id, TargetId = target.Id, Left = owner.Tuning.orbitHitInterval });
                         if (!ApplyHit(owner, target, hit)) break;
                         _impactTargetId = target.Id;
-                        owner.Loadout.Dispatch(TriggerKind.OnImpact, new TriggerArgs
+                        Trigger(owner, TriggerKind.OnImpact, Carrier.None, new TriggerArgs
                         {
                             SubjectTags = tags, SubjectId = id, TargetId = target.Id, Generation = 1, Position = orb, Direction = outward, Amount = damage,
                         });
@@ -198,7 +200,7 @@ namespace CanapRena.Gameplay
             }
             _mines.Add(new MineState
             {
-                Id = NextObjectId(), OwnerId = ownerId, Tags = tags, Generation = generation, Position = position,
+                Id = NextObjectId(), Carrier = _carrier, OwnerId = ownerId, Tags = tags, Generation = generation, Position = position,
                 ArmRemaining = armSeconds, TriggerRadius = triggerRadius, BlastRadius = blastRadius, Damage = damage,
             });
         }
@@ -227,7 +229,7 @@ namespace CanapRena.Gameplay
                     _mines.RemoveAt(i--);
                     Spawn(new SpawnRequest
                     {
-                        OwnerId = m.OwnerId, Kind = OffensiveKind.Explosion, Tags = m.Tags, Generation = m.Generation,
+                        OwnerId = m.OwnerId, Carrier = m.Carrier, Kind = OffensiveKind.Explosion, Tags = m.Tags, Generation = m.Generation,
                         Position = m.Position, Radius = m.BlastRadius, Damage = m.Damage,
                     });
                     break;
@@ -252,7 +254,7 @@ namespace CanapRena.Gameplay
             }
             _decoys.Add(new DecoyState
             {
-                Id = NextObjectId(), OwnerId = ownerId, Generation = generation, Position = position,
+                Id = NextObjectId(), Carrier = _carrier, OwnerId = ownerId, Generation = generation, Position = position,
                 Direction = direction, Remaining = seconds, FireDelay = fireDelay,
             });
         }
@@ -277,7 +279,7 @@ namespace CanapRena.Gameplay
                 }
                 Spawn(new SpawnRequest
                 {
-                    OwnerId = d.OwnerId, Kind = OffensiveKind.Projectile, Tags = AugTag.PROJ, Generation = d.Generation,
+                    OwnerId = d.OwnerId, Carrier = d.Carrier, Kind = OffensiveKind.Projectile, Tags = AugTag.PROJ, Generation = d.Generation,
                     Position = d.Position, Direction = d.Direction, Damage = owner.Stats.Get(StatIds.SpellDamage, AugTag.PROJ),
                 });
             }

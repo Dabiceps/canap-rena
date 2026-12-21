@@ -56,6 +56,8 @@ namespace CanapRena.Gameplay
         /// <summary>A bonus draw was won at the opening of the draft (first eliminated, prime): PlayerId, Amount = DraftBonusKind
         /// (0 = 4th card, 1 = free reroll for this round, 2 = one card a rarity higher), CardIndex = the upgraded card for kind 2, otherwise -1.</summary>
         DraftBonus = 19,
+        /// <summary>PlayerId posed their card (or spell) on a carrier: CardIndex = (int)Carrier, AugmentationId.</summary>
+        DraftCarrierChosen = 20,
     }
 
     /// <summary>Round event for presentation (UI, VFX, SFX, camera). The simulation only emits.</summary>

@@ -46,6 +46,16 @@ namespace CanapRena.Gameplay
         [Min(0f)] public float dashInvulnerability = 0.12f;
         [Min(0f)] public float dashCooldown = 1.2f;
 
+        [Header("Parry (KIT §1)")]
+        [Min(0.01f)] public float parryWindow = 0.2f;
+        [Min(0f)] public float parryCooldown = 1.5f;
+        [Tooltip("Seconds without any action after a parry that caught nothing.")]
+        [Min(0f)] public float parryMissRecovery = 0.25f;
+        [Tooltip("Speed pushed into a parried attacker (m/s) and the slow that follows.")]
+        public float parryKnockback = 7f;
+        [Range(0f, 1f)] public float parrySlow = 0.4f;
+        [Min(0f)] public float parrySlowDuration = 0.5f;
+
         [Header("Character")]
         public float maxHealth = 100f;
         [Tooltip("Knockback received x (1 + lostHealth / 100 x growth). GDD §2.3: 1.2.")]

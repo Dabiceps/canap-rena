@@ -31,6 +31,8 @@ namespace CanapRena.Core.Augmentations
         public int OwnerId;
         public string SourceAugmentationId;
         public OffensiveKind Kind;
+        /// <summary>Carrier of the object; left at None, the world fills in the one of the trigger being resolved.</summary>
+        public Carrier Carrier;
         public AugTag Tags;
         public int Generation;
         /// <summary>Explicit follow mode; the simulation never guesses it from tags or ids. FollowSubjectId is read only for Projectile.</summary>

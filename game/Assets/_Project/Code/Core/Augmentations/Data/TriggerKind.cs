@@ -26,5 +26,9 @@ namespace CanapRena.Core.Augmentations
         OnExplosion = 12,
         /// <summary>The owner teleported (blink). Args: Position = arrival, Direction, Amount = length travelled, SubjectTags = DASH.</summary>
         OnBlink = 13,
+        /// <summary>A parry window opens.</summary>
+        OnParryStart = 14,
+        /// <summary>Something was parried: TargetId = the attacker.</summary>
+        OnParry = 15,
     }
 }

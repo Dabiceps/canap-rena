@@ -14,7 +14,7 @@ namespace CanapRena.Gameplay
     /// The controller never steps the world. Out of the round = not Alive (Falling counts: a fall is a death) or removed.
     /// No allocation per step, deterministic.
     /// </summary>
-    public sealed class RoundController
+    public sealed partial class RoundController
     {
         const double Tolerance = 1e-3; // accumulated float dt: 50 s must not be reached at 49.9999
 
@@ -158,8 +158,11 @@ namespace CanapRena.Gameplay
         {
             if (Phase != RoundPhase.Draft) return false;
             var draft = GetDraft(playerId);
-            if (draft == null || draft.HasChosen || index < 0 || index >= draft.Cards.Count) return false;
+            if (draft == null) return false;
             var p = _world.GetPlayer(playerId);
+            if (p == null || p.IsRemoved) return false;
+            if (draft.Step == DraftStep.Weapon || draft.Step == DraftStep.Spell) return ChooseKit(draft, p, index);
+            if (draft.HasChosen || index < 0 || index >= draft.Cards.Count) return false;
             if (p == null || p.IsRemoved) return false;
             ApplyChoice(draft, p, index);
             return true;
@@ -200,7 +203,7 @@ namespace CanapRena.Gameplay
             if (Phase != RoundPhase.Draft || RerollsLeft(playerId) <= 0) return false;
             var draft = GetDraft(playerId);
             var p = _world.GetPlayer(playerId);
-            if (draft == null || draft.HasChosen || draft.Cards.Count == 0 || p == null || p.IsRemoved) return false;
+            if (draft == null || draft.Step != DraftStep.Card || draft.HasChosen || draft.Cards.Count == 0 || p == null || p.IsRemoved) return false;
             _scratch.Clear();
             for (int i = 0; i < draft.Cards.Count; i++) _scratch.Add(draft.Cards[i]);
             var slots = _slotRarities[playerId];
@@ -214,6 +217,7 @@ namespace CanapRena.Gameplay
                 for (int i = 0; i < _scratch.Count; i++) draft.CardList.Add(_scratch[i]);
                 return false;
             }
+            AddSpellOffer(draft, p);
             _rerollsUsed[playerId]++; // only a successful reroll changes the seed of the next one
             if (_freeRerolls[playerId] > 0) _freeRerolls[playerId]--; else _rerolls[playerId]--; // the free reroll of the round goes first
             Emit(new RoundEvent(RoundEventKind.Rerolled, RoundNumber, playerId));
@@ -272,7 +276,7 @@ namespace CanapRena.Gameplay
             RoundNumber = 0;
             MatchWinnerId = -1;
             LastRoundWinnerId = -1;
-            BeginRound();
+            if (!BeginOpeningDraft()) BeginRound();
         }
 
         public void Step(float dt)
@@ -486,6 +490,8 @@ namespace CanapRena.Gameplay
                 DrawBonuses(id, draws, slots);
                 _draftService.DrawInSlots(_draftCandidates, p.Loadout, DraftRandom.Derive(_draftSeed, RoundNumber, id),
                     _tuning.draftExcludedRarityIds, _draftRules, draft.CardList, slots, _tuning.rarityTiers);
+                draft.Step = DraftStep.Card;
+                AddSpellOffer(draft, p);
             }
             Emit(new RoundEvent(RoundEventKind.DraftOpened, RoundNumber));
             for (int i = 0; i < _bonusEvents.Count; i++) Emit(_bonusEvents[i]);
@@ -495,7 +501,7 @@ namespace CanapRena.Gameplay
                 var draft = _drafts[i];
                 var p = _world.GetPlayer(_ids[i]);
                 if (p == null || p.IsRemoved || draft.Manual || draft.Cards.Count == 0) continue;
-                AutoChoose(draft, p);
+                AutoAnswer(draft, p);
             }
         }
 
@@ -584,23 +590,16 @@ namespace CanapRena.Gameplay
 
         void StepDraft()
         {
-            if (Reached(_phaseTime, _tuning.draftTimeout))
-            {
-                for (int i = 0; i < _ids.Length; i++)
-                {
-                    var draft = _drafts[i];
-                    var p = _world.GetPlayer(_ids[i]);
-                    if (p == null || p.IsRemoved || draft.HasChosen || draft.Cards.Count == 0) continue;
-                    AutoChoose(draft, p);
-                }
-            }
+            bool waiting = false;
             for (int i = 0; i < _ids.Length; i++)
             {
                 var draft = _drafts[i];
                 var p = _world.GetPlayer(_ids[i]);
-                if (p == null || p.IsRemoved || draft.HasChosen || draft.Cards.Count == 0) continue;
-                return; // somebody still has to choose
+                if (p == null || p.IsRemoved || draft.Finished) continue;
+                if (Reached(_phaseTime - draft.StepStart, StepDuration(draft))) AutoAnswer(draft, p);
+                waiting |= !draft.Finished;
             }
+            if (waiting) return; // somebody still has to choose
             // Everybody else left during the draft: the match is over.
             if (_initialParticipants >= 2 && CountParticipants() < 2)
             {
@@ -608,6 +607,27 @@ namespace CanapRena.Gameplay
                 return;
             }
             BeginRound();
+        }
+
+        // Time out (or a player nobody drives): first offer, first compatible place, last spell slot.
+        void AutoAnswer(PlayerDraft draft, PlayerSimulation player)
+        {
+            switch (draft.Step)
+            {
+                case DraftStep.Weapon:
+                case DraftStep.Spell:
+                    ChooseKit(draft, player, 0);
+                    break;
+                case DraftStep.Card:
+                    AutoChoose(draft, player);
+                    break;
+                case DraftStep.Carrier:
+                    if (!ChooseCarrier(draft.PlayerId, player.Kit.FirstFree(draft.Chosen))) draft.Step = DraftStep.Done;
+                    break;
+                case DraftStep.SpellSlot:
+                    ChooseCarrier(draft.PlayerId, Carrier.Spell4);
+                    break;
+            }
         }
 
         void AutoChoose(PlayerDraft draft, PlayerSimulation player)
@@ -620,9 +640,22 @@ namespace CanapRena.Gameplay
         void ApplyChoice(PlayerDraft draft, PlayerSimulation player, int index)
         {
             draft.ChosenIndex = index;
+            draft.StepStart = _phaseTime;
             var card = draft.Cards[index];
-            player.Loadout.Acquire(card);
-            Emit(new RoundEvent(RoundEventKind.DraftCardChosen, RoundNumber, draft.PlayerId, cardIndex: index, augmentationId: card.id));
+            var spell = index < draft.Offers.Count ? draft.Offers[index].Spell : null;
+            draft.Step = DraftStep.Done;
+            Emit(new RoundEvent(RoundEventKind.DraftCardChosen, RoundNumber, draft.PlayerId, cardIndex: index,
+                augmentationId: spell != null ? spell.id : card.id));
+            if (spell != null)
+            {
+                int slot = player.Kit.FreeSpellSlot();
+                if (slot >= 0) player.Kit.SetSpell(slot, spell);
+                else draft.Step = DraftStep.SpellSlot;
+            }
+            else if (!card.transformation) player.Loadout.Acquire(card);
+            else if (player.Kit.FirstFree(card) != Carrier.None) draft.Step = DraftStep.Carrier;
+            // A manual player answers the second question; the others at once.
+            if (!draft.Manual && draft.Step != DraftStep.Done) AutoAnswer(draft, player);
         }
 
         // ---- Crown, malus, prime (GDD 5) -----------------------------------------------------------------------------------

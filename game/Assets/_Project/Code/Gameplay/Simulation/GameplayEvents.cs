@@ -51,6 +51,10 @@ namespace CanapRena.Gameplay
         /// <summary>The arena event begins. SubjectId = ArenaEventKind, Amount = its duration.</summary>
         ArenaEventStarted = 20,
         ArenaEventEnded = 21,
+        /// <summary>A parry window opens. PlayerId = the player, Amount = window seconds.</summary>
+        ParryStarted = 22,
+        /// <summary>Something was parried. PlayerId = the parrier, OtherId = the attacker, SubjectId = projectile or strike id.</summary>
+        Parried = 23,
     }
 
     public enum DeathCause

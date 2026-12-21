@@ -26,6 +26,8 @@ namespace CanapRena.Core.Augmentations
     public struct TriggerArgs
     {
         public AugTag SubjectTags;
+        /// <summary>Carrier that fired the trigger (None = the player itself).</summary>
+        public Carrier Carrier;
         public int SubjectId;
         public int TargetId;
         /// <summary>Generation of the subject (GDD §4.3: base spell g0, child g+1, max depth 2).</summary>

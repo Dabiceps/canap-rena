@@ -13,6 +13,10 @@ namespace CanapRena.Core.Augmentations
         public RarityDefinition rarity;
         public FamilyDefinition family;
         public AugTag tags;
+        [Tooltip("Posed on one carrier chosen by the player (KIT §4) instead of applying to the player.")]
+        public bool transformation;
+        [Tooltip("Transformation only: the kinds of carrier that can take it.")]
+        public CarrierMask accepts = CarrierMask.All;
         [Min(1)] public int maxLevel = 3;
         [Tooltip("values[level-1]. Missing levels reuse the last defined one.")]
         public List<LevelValues> values = new List<LevelValues>();

@@ -8,6 +8,7 @@ namespace CanapRena.Gameplay
     {
         public int Id;
         public int OwnerId;
+        public Carrier Carrier;
         public AugTag Tags;
         public int Generation;
         public Vector3 Position;

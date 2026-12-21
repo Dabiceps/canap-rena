@@ -10,6 +10,7 @@ namespace CanapRena.Gameplay
         public int OwnerId;
         /// <summary>Segments of one trail share it: a target takes damage once per tick per group, not once per overlapping segment.</summary>
         public int GroupId;
+        public Carrier Carrier;
         public AugTag Tags;
         public int Generation;
         public float Duration;
@@ -23,6 +24,7 @@ namespace CanapRena.Gameplay
         public bool Active;
         public int Id;
         public int GroupId;
+        public Carrier Carrier;
         public int OwnerId;
         public AugTag Tags;
         public int Generation;

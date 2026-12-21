@@ -47,6 +47,7 @@ namespace CanapRena.Core.Augmentations
         sealed class Entry
         {
             public float Base;
+            public bool HasBase;
             public readonly List<StatModifier> Modifiers = new List<StatModifier>();
         }
 
@@ -55,6 +56,17 @@ namespace CanapRena.Core.Augmentations
 
         /// <param name="order">Resolution order; null = the project's order (ResolutionPhaseService.Current).</param>
         public StatSheet(ResolutionOrder order = null) => _order = order;
+
+        readonly StatSheet _parent;
+
+        /// <summary>A sheet laid over another one (a carrier over its player): same modifiers, its own bases where set.</summary>
+        public StatSheet(StatSheet parent)
+        {
+            _parent = parent;
+            _order = parent._order;
+        }
+
+        Entry Find(string statId) => _entries.TryGetValue(statId, out var e) ? e : null;
 
         public ResolutionOrder Order => _order ?? ResolutionPhaseService.Current;
 
@@ -68,9 +80,19 @@ namespace CanapRena.Core.Augmentations
             return e;
         }
 
-        public void SetBase(string statId, float value) => GetOrCreate(statId).Base = value;
+        public void SetBase(string statId, float value)
+        {
+            var e = GetOrCreate(statId);
+            e.Base = value;
+            e.HasBase = true;
+        }
 
-        public float GetBase(string statId) => _entries.TryGetValue(statId, out var e) ? e.Base : 0f;
+        public float GetBase(string statId)
+        {
+            var e = Find(statId);
+            if (e != null && (e.HasBase || _parent == null)) return e.Base;
+            return _parent != null ? _parent.GetBase(statId) : 0f;
+        }
 
         public void AddModifier(string statId, StatModifier modifier) => GetOrCreate(statId).Modifiers.Add(modifier);
 
@@ -89,18 +111,22 @@ namespace CanapRena.Core.Augmentations
         /// </summary>
         public float Get(string statId, AugTag subjectTags = AugTag.None)
         {
-            if (!_entries.TryGetValue(statId, out var e)) return 0f;
+            var own = Find(statId);
+            var inherited = _parent?.Find(statId);
+            if (own == null && inherited == null) return 0f;
             var order = Order;
-            var mods = e.Modifiers;
-            float value = e.Base;
+            var mods = own?.Modifiers;
+            var parentMods = inherited?.Modifiers;
+            int parentCount = parentMods?.Count ?? 0, count = parentCount + (mods?.Count ?? 0);
+            float value = GetBase(statId);
             // Rank Count = modifiers whose phase and op have no place in the order: applied last.
             for (int rank = 0; rank <= order.Count; rank++)
             {
                 float add = 0f, percent = 0f, mult = 1f;
                 bool any = false;
-                for (int i = 0; i < mods.Count; i++)
+                for (int i = 0; i < count; i++)
                 {
-                    var m = mods[i];
+                    var m = i < parentCount ? parentMods[i] : mods[i - parentCount];
                     if (!subjectTags.HasAll(m.Scope) || order.StatRank(in m) != rank) continue;
                     any = true;
                     switch (m.Op)

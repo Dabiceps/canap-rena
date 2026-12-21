@@ -20,6 +20,9 @@ namespace CanapRena.Gameplay
         StrikeActive = 2,
         StrikeRecovery = 3,
         Dash = 4,
+        Parry = 5,
+        /// <summary>A parry that caught nothing: no action until it ends.</summary>
+        ParryRecovery = 6,
     }
 
     /// <summary>What a hit applies to its target.</summary>
@@ -28,6 +31,7 @@ namespace CanapRena.Gameplay
         public int AttackerId;
         public int SubjectId;
         public AugTag Tags;
+        public Carrier Carrier;
         public int Generation;
         public float Damage;
         /// <summary>Knockback speed before the target's growing multiplier (m/s).</summary>
@@ -47,7 +51,10 @@ namespace CanapRena.Gameplay
         readonly GameplayWorld _world;
         readonly List<int> _strikeHits = new List<int>();
         float _strikeBuffer;
-        float _spellBuffer;
+        readonly float[] _spellBuffers = new float[Carriers.SpellSlots];
+        readonly float[] _spellCooldowns = new float[Carriers.SpellSlots];
+        float _parryBuffer;
+        Carrier _lastHitCarrier;
         float _dashBuffer;
         float _fallStartY;
         float _fallSpeed;
@@ -105,7 +112,17 @@ namespace CanapRena.Gameplay
         public Vector3 ActionDirection { get; private set; }
         public int CurrentStrikeId { get; private set; }
 
-        public float SpellCooldownRemaining { get; private set; }
+        /// <summary>Recharge of the first spell (slot 0).</summary>
+        public float SpellCooldownRemaining => _spellCooldowns[0];
+        public float SpellCooldown(int slot) => slot >= 0 && slot < Carriers.SpellSlots ? _spellCooldowns[slot] : 0f;
+        /// <summary>Weapon, spells and the cards of each carrier.</summary>
+        public PlayerKit Kit { get; }
+        public float ParryCooldownRemaining { get; private set; }
+        public bool IsParrying => State == PlayerLifeState.Alive && Action == PlayerAction.Parry;
+        public bool StrikeHeld { get; private set; }
+        /// <summary>Seconds the weapon button has been down (0 when up).</summary>
+        public float StrikeHeldTime { get; private set; }
+        public int SpellsHeld { get; private set; }
         public float DashCooldownRemaining { get; private set; }
         /// <summary>Dashes available now (several with AUG_DASH_DOUBLE); DashCooldownRemaining is the recharge of the next one.</summary>
         public int DashChargesLeft => Mathf.Max(0, MaxDashCharges - _dashSpent);
@@ -141,6 +158,7 @@ namespace CanapRena.Gameplay
             Stats = new StatSheet(order);
             tuning.ApplyBaseStats(Stats);
             Loadout = new AugmentationLoadout(id, Stats, world, world.AugmentationEvents);
+            Kit = new PlayerKit(this, world, world.AugmentationEvents);
             Position = position;
             PreviousPosition = position;
             Health = MaxHealth;
@@ -168,7 +186,13 @@ namespace CanapRena.Gameplay
             ActionDirection = Vector3.zero;
             MoveVelocity = Vector3.zero;
             KnockbackVelocity = Vector3.zero;
-            SpellCooldownRemaining = 0f;
+            System.Array.Clear(_spellCooldowns, 0, _spellCooldowns.Length);
+            System.Array.Clear(_spellBuffers, 0, _spellBuffers.Length);
+            ParryCooldownRemaining = 0f;
+            _parryBuffer = 0f;
+            StrikeHeld = false;
+            StrikeHeldTime = 0f;
+            SpellsHeld = 0;
             DashCooldownRemaining = 0f;
             _dashSpent = 0;
             _blinking = false;
@@ -180,7 +204,6 @@ namespace CanapRena.Gameplay
             DeathStamp = -1;
             AimActive = false;
             _strikeBuffer = 0f;
-            _spellBuffer = 0f;
             _dashBuffer = 0f;
             _fallSpeed = 0f;
             _dropSpeed = 0f;
@@ -250,7 +273,13 @@ namespace CanapRena.Gameplay
             if (Statuses.IsLocked) CancelDashOnLock();
 
             // Timers first, then this step's presses (buffered for inputBuffer seconds).
-            SpellCooldownRemaining = Mathf.Max(0f, SpellCooldownRemaining - dt);
+            for (int i = 0; i < Carriers.SpellSlots; i++)
+            {
+                _spellCooldowns[i] = Mathf.Max(0f, _spellCooldowns[i] - dt);
+                _spellBuffers[i] -= dt;
+            }
+            ParryCooldownRemaining = Mathf.Max(0f, ParryCooldownRemaining - dt);
+            _parryBuffer -= dt;
             DashCooldownRemaining = Mathf.Max(0f, DashCooldownRemaining - dt);
             if (DashCooldownRemaining <= 0f && _dashSpent > 0)
             {
@@ -261,11 +290,15 @@ namespace CanapRena.Gameplay
             InvulnerableRemaining = Mathf.Max(0f, InvulnerableRemaining - dt);
             _sinceLastStrike += dt;
             _strikeBuffer -= dt;
-            _spellBuffer -= dt;
             _dashBuffer -= dt;
             float window = Mathf.Max(Tuning.inputBuffer, Epsilon);
             if (command.Strike) _strikeBuffer = window;
-            if (command.Spell) _spellBuffer = window;
+            for (int i = 0; i < Carriers.SpellSlots; i++) if (command.SpellPressed(i)) _spellBuffers[i] = window;
+            if (command.Parry) _parryBuffer = window;
+            StrikeHeld = command.StrikeHeld;
+            StrikeHeldTime = StrikeHeld ? StrikeHeldTime + dt : 0f;
+            SpellsHeld = command.SpellsHeld;
+            StepParry(dt);
             if (command.Dash) _dashBuffer = window;
 
             Vector3 move = ApplyDeadZone(command.Move);
@@ -295,7 +328,7 @@ namespace CanapRena.Gameplay
             {
                 AdvanceStrike(dt);
                 float maxSpeed = Stats.Get(StatIds.MoveSpeed);
-                if (IsStriking) maxSpeed *= Tuning.strikeMoveSpeedFactor;
+                if (IsStriking) maxSpeed *= Kit.Weapon != null ? Kit.Weapon.moveSpeedFactor : Tuning.strikeMoveSpeedFactor;
                 maxSpeed *= Statuses.SpeedMultiplier;
                 Vector3 target = move * maxSpeed;
                 float baseSpeed = Mathf.Max(Stats.Get(StatIds.MoveSpeed), Epsilon);
@@ -324,7 +357,7 @@ namespace CanapRena.Gameplay
                 _dashEnded = false;
                 // No landing on a fall or a death in the same frame (review J2-3 point 4).
                 if (State == PlayerLifeState.Alive && hasGround)
-                    Loadout.Dispatch(TriggerKind.OnDashEnd, new TriggerArgs
+                    _world.Trigger(this, TriggerKind.OnDashEnd, Carrier.Dash, new TriggerArgs
                 {
                     SubjectTags = AugTag.DASH, SubjectId = Id, TargetId = -1, Position = Position, Direction = ActionDirection,
                 });
@@ -386,6 +419,7 @@ namespace CanapRena.Gameplay
             if (State != PlayerLifeState.Alive || IsInvulnerable) return false;
             Health = Mathf.Max(0f, Health - Absorb(hit.Damage));
             if (hit.AttackerId != Id) LastAttackerId = hit.AttackerId;
+            _lastHitCarrier = hit.Carrier;
             Vector3 dir = Planar(hit.Direction);
             dir = dir.sqrMagnitude > Epsilon ? dir.normalized : -Facing;
             // Multiplier computed after the damage (the blow that brings you low sends you far).
@@ -407,7 +441,9 @@ namespace CanapRena.Gameplay
         {
             if (IsStriking) { Action = PlayerAction.None; ActionTime = 0f; }
             _strikeBuffer = 0f;
-            _spellBuffer = 0f;
+            System.Array.Clear(_spellBuffers, 0, _spellBuffers.Length);
+            _parryBuffer = 0f;
+            if (Action == PlayerAction.Parry || Action == PlayerAction.ParryRecovery) { Action = PlayerAction.None; ActionTime = 0f; }
             _dashBuffer = 0f;
             _world.Emit(new GameplayEvent(GameplayEventKind.StatusLock, request.SourceId, Id, Id, request.Tags, Position, Vector3.zero, request.LockDuration));
         }
@@ -507,16 +543,62 @@ namespace CanapRena.Gameplay
             var args = new TriggerArgs { SubjectTags = killTags, SubjectId = Id, TargetId = Id, Position = Position, Direction = Facing };
             Loadout.Dispatch(TriggerKind.OnDeath, args);
             var killer = killerId != Id ? _world.GetPlayer(killerId) : null;
-            if (killer != null) killer.Loadout.Dispatch(TriggerKind.OnKill, args);
+            if (killer != null) _world.Trigger(killer, TriggerKind.OnKill, cause == DeathCause.Health ? _lastHitCarrier : Carrier.None, args);
         }
 
         void TryStartBufferedAction(Vector3 move)
         {
             if (Action != PlayerAction.None) return;
             if (_dashBuffer > 0f && DashChargesLeft > 0) StartDash(move);
+            else if (_parryBuffer > 0f && ParryCooldownRemaining <= 0f) StartParry();
             else if (_strikeBuffer > 0f) StartStrike();
-            else if (_spellBuffer > 0f && SpellCooldownRemaining <= 0f) CastSpell();
+            else
+                for (int i = 0; i < Carriers.SpellSlots; i++)
+                {
+                    if (_spellBuffers[i] <= 0f || _spellCooldowns[i] > 0f || !Kit.HasSpell(i)) continue;
+                    CastSpell(i);
+                    break;
+                }
         }
+
+        void StartParry()
+        {
+            _parryBuffer = 0f;
+            Action = PlayerAction.Parry;
+            ActionTime = 0f;
+            ActionDirection = Aim;
+            ParryCooldownRemaining = Tuning.parryCooldown;
+            _world.Emit(new GameplayEvent(GameplayEventKind.ParryStarted, Id, -1, Id, AugTag.DEF, Position, Aim, Tuning.parryWindow));
+            _world.Trigger(this, TriggerKind.OnParryStart, Carrier.Parry, new TriggerArgs
+            {
+                SubjectTags = AugTag.DEF, SubjectId = Id, TargetId = -1, Position = Position, Direction = Aim,
+            });
+        }
+
+        void StepParry(float dt)
+        {
+            if (Action != PlayerAction.Parry && Action != PlayerAction.ParryRecovery) return;
+            ActionTime += dt;
+            float length = Action == PlayerAction.Parry ? Tuning.parryWindow : Tuning.parryMissRecovery;
+            if (ActionTime < length - Epsilon) return;
+            Action = Action == PlayerAction.Parry && Tuning.parryMissRecovery > 0f ? PlayerAction.ParryRecovery : PlayerAction.None;
+            ActionTime = 0f;
+        }
+
+        /// <summary>Caught something: the window closes without the miss penalty, and the parry's cards fire.</summary>
+        internal void ParrySucceeded(PlayerSimulation attacker, AugTag tags, int subjectId)
+        {
+            Action = PlayerAction.None;
+            ActionTime = 0f;
+            int other = attacker != null ? attacker.Id : -1;
+            _world.Emit(new GameplayEvent(GameplayEventKind.Parried, Id, other, subjectId, tags, Position, ActionDirection));
+            _world.Trigger(this, TriggerKind.OnParry, Carrier.Parry, new TriggerArgs
+            {
+                SubjectTags = tags, SubjectId = subjectId, TargetId = other, Position = Position, Direction = ActionDirection,
+            });
+        }
+
+        internal void Push(Vector3 velocity) => KnockbackVelocity = velocity * Stats.Get(StatIds.KnockbackTaken);
 
         // Client decision 2026-12-14: a freeze stops a dash dead. The dash is cleared with its pending forced dash and its invulnerability
         // (the only source of InvulnerableRemaining); the speed it had is lost with it.
@@ -538,11 +620,11 @@ namespace CanapRena.Gameplay
             ActionDirection = move.sqrMagnitude > 0f ? move.normalized : Facing;
             _dashSpent = Mathf.Min(_dashSpent + 1, MaxDashCharges);
             // One recharge runs at a time; a single charge (and a forced dash) restarts it in full.
-            if (DashCooldownRemaining <= 0f || MaxDashCharges == 1) DashCooldownRemaining = Stats.Get(StatIds.DashCooldown, AugTag.DASH);
+            if (DashCooldownRemaining <= 0f || MaxDashCharges == 1) DashCooldownRemaining = Kit.Stats(Carrier.Dash).Get(StatIds.DashCooldown, AugTag.DASH);
             _blinking = Stats.Get(StatIds.DashBlink, AugTag.DASH) > 0.5f;
             InvulnerableRemaining = Stats.Get(StatIds.DashInvulnerability, AugTag.DASH);
             _world.Emit(new GameplayEvent(GameplayEventKind.Dash, Id, -1, Id, AugTag.DASH, Position, ActionDirection));
-            Loadout.Dispatch(TriggerKind.OnDash, new TriggerArgs
+            _world.Trigger(this, TriggerKind.OnDash, Carrier.Dash, new TriggerArgs
             {
                 SubjectTags = AugTag.DASH, SubjectId = Id, TargetId = -1, Position = Position, Direction = ActionDirection,
             });
@@ -580,7 +662,7 @@ namespace CanapRena.Gameplay
             if (travelled <= 0f) return;
             Position = best;
             _world.Emit(new GameplayEvent(GameplayEventKind.Blink, Id, -1, Id, AugTag.DASH, from, ActionDirection, travelled));
-            Loadout.Dispatch(TriggerKind.OnBlink, new TriggerArgs
+            _world.Trigger(this, TriggerKind.OnBlink, Carrier.Dash, new TriggerArgs
             {
                 SubjectTags = AugTag.DASH, SubjectId = Id, TargetId = -1, Position = best, Direction = ActionDirection, Amount = travelled,
             });
@@ -606,47 +688,41 @@ namespace CanapRena.Gameplay
             _world.Emit(new GameplayEvent(GameplayEventKind.Strike, Id, -1, CurrentStrikeId, AugTag.MELEE, Position, ActionDirection));
         }
 
-        void CastSpell()
+        void CastSpell(int slot)
         {
-            _spellBuffer = 0f;
-            const AugTag tags = AugTag.PROJ;
+            _spellBuffers[slot] = 0f;
+            var carrier = Carriers.Spell(slot);
+            var spell = Kit.Spell(slot);
+            AugTag tags = spell != null ? AugTag.PROJ | spell.element : AugTag.PROJ;
             SpellsCast++;
-            SpellCooldownRemaining = Stats.Get(StatIds.SpellCooldown, tags);
-            float speed = Stats.Get(StatIds.SpellSpeed, tags);
-            var projectile = _world.CreateProjectile(Id, Position, Aim, tags, 0,
-                Stats.Get(StatIds.SpellDamage, tags),
-                speed,
-                Stats.Get(StatIds.SpellRadius, tags),
-                Stats.Get(StatIds.SpellKnockback, tags) * Stats.Get(StatIds.Knockback, tags),
-                Stats.Get(StatIds.SpellRange, tags));
-            _world.Emit(new GameplayEvent(GameplayEventKind.Cast, Id, -1, projectile.Id, tags, Position, Aim));
-            Loadout.Dispatch(TriggerKind.OnCast, new TriggerArgs
-            {
-                SubjectTags = tags, SubjectId = projectile.Id, TargetId = -1, Generation = 0, Position = Position, Direction = Aim, Amount = projectile.Damage,
-            });
+            _spellCooldowns[slot] = Kit.Stats(carrier).Get(StatIds.SpellCooldown, tags);
+            if (spell == null || spell.shape == null) _world.LaunchSpell(this, carrier, tags, Aim);
+            else spell.shape.Cast(_world, this, carrier, tags, Aim);
         }
 
         void AdvanceStrike(float dt)
         {
             if (!IsStriking) return;
             ActionTime += dt;
-            float activeEnd = Tuning.strikeStartup + Tuning.strikeActive;
-            if (ActionTime >= activeEnd + Tuning.strikeRecovery - Epsilon)
+            var weapon = Kit.Weapon;
+            float startup = weapon != null ? weapon.startup : Tuning.strikeStartup;
+            float activeEnd = startup + (weapon != null ? weapon.active : Tuning.strikeActive);
+            if (ActionTime >= activeEnd + (weapon != null ? weapon.recovery : Tuning.strikeRecovery) - Epsilon)
             {
                 Action = PlayerAction.None;
                 ActionTime = 0f;
             }
             else if (ActionTime >= activeEnd - Epsilon) Action = PlayerAction.StrikeRecovery;
-            else if (ActionTime >= Tuning.strikeStartup - Epsilon) Action = PlayerAction.StrikeActive;
+            else if (ActionTime >= startup - Epsilon) Action = PlayerAction.StrikeActive;
             if (!_strikeActiveFired && (Action == PlayerAction.StrikeActive || Action == PlayerAction.StrikeRecovery))
             {
                 _strikeActiveFired = true;
                 StrikeChain = StrikeChain > 0 && _sinceLastStrike < Tuning.strikeChainWindow ? StrikeChain + 1 : 1;
                 _sinceLastStrike = 0f;
-                Loadout.Dispatch(TriggerKind.OnStrike, new TriggerArgs
+                _world.Trigger(this, TriggerKind.OnStrike, Carrier.Strike, new TriggerArgs
                 {
                     SubjectTags = AugTag.MELEE, SubjectId = CurrentStrikeId, TargetId = -1, Position = Position, Direction = ActionDirection,
-                    Amount = Stats.Get(StatIds.StrikeDamage, AugTag.MELEE),
+                    Amount = Kit.Stats(Carrier.Strike).Get(StatIds.StrikeDamage, AugTag.MELEE),
                 });
             }
         }
