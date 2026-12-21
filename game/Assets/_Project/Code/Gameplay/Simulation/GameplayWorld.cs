@@ -10,7 +10,7 @@ namespace CanapRena.Gameplay
     /// (lists iterated in order, no randomness, no Unity time). Implements IEffectWorld for augmentation effects.
     /// Usage: AddPlayer, then each fixed step SetCommand for every player and Step(dt).
     /// </summary>
-    public sealed class GameplayWorld : IEffectWorld, IStatusWorld, IPlayerControlWorld, ITerrainWorld, IChainWorld
+    public sealed partial class GameplayWorld : IEffectWorld, IStatusWorld, IPlayerControlWorld, ITerrainWorld, IChainWorld, IDeployWorld
     {
         const float Epsilon = 1e-4f;
         /// <summary>An explosion whose centre is this close to a destructible block (plan distance to the cell) destroys it.</summary>
@@ -163,6 +163,7 @@ namespace CanapRena.Gameplay
             for (int i = 0; i < _dashTrails.Count; i++) _dashTrails[i] = default;
             _zoneDamage.Clear();
             ClearRecasts(-1);
+            ClearDeployed();
             _zoneTimer = 0f;
         }
 
@@ -197,6 +198,10 @@ namespace CanapRena.Gameplay
             ResolveStrikes();
             StepProjectiles(dt);
             Settle();
+            StepOrbs(dt);
+            StepMines(dt);
+            StepDecoys(dt);
+            StepPillarContacts(dt);
             for (int i = 0; i < _players.Count; i++)
             {
                 var p = _players[i];
@@ -530,8 +535,33 @@ namespace CanapRena.Gameplay
                 p.ReturnDamageFactor = factor > 0f ? factor : DefaultReturnDamageFactor;
                 if (p.PierceLeft > 0 || p.BoomerangReturn) p.HitIds = new List<int>(4);
             }
+            MakeRoom(ownerId);
             _pendingProjectiles.Add(p);
             return p;
+        }
+
+        // GDD 4.3 rule 7: at most N offensive objects per player, the oldest one goes first.
+        void MakeRoom(int ownerId)
+        {
+            var owner = GetPlayer(ownerId);
+            int max = owner != null ? Mathf.Max(1, owner.Tuning.maxObjectsPerPlayer) : 60;
+            int alive = 0;
+            ProjectileState oldest = null;
+            for (int i = 0; i < _projectiles.Count; i++)
+            {
+                var q = _projectiles[i];
+                if (!q.Alive || q.OwnerId != ownerId) continue;
+                alive++;
+                if (oldest == null) oldest = q;
+            }
+            for (int i = 0; i < _pendingProjectiles.Count; i++)
+            {
+                var q = _pendingProjectiles[i];
+                if (!q.Alive || q.OwnerId != ownerId) continue;
+                alive++;
+                if (oldest == null) oldest = q;
+            }
+            if (alive >= max && oldest != null) oldest.Alive = false;
         }
 
         const float DefaultReturnDamageFactor = 0.7f;
@@ -752,10 +782,16 @@ namespace CanapRena.Gameplay
             for (int e = 0; e < _pendingExplosions.Count; e++)
             {
                 var r = _pendingExplosions[e];
+                if (r.OwnerId < 0) { ResolveHazard(in r); continue; }
                 var owner = GetPlayer(r.OwnerId);
                 if (owner == null || owner.IsRemoved) continue;
                 Emit(new GameplayEvent(GameplayEventKind.Explosion, owner.Id, -1, 0, r.Tags, r.Position, Vector3.zero, r.Radius));
                 DestroyTerrainBlocks(owner, in r);
+                // Effects reacting to an explosion queue theirs at the end of this list: handled by the same loop.
+                owner.Loadout.Dispatch(TriggerKind.OnExplosion, new TriggerArgs
+                {
+                    SubjectTags = r.Tags, TargetId = -1, Generation = r.Generation, Position = r.Position, Radius = r.Radius, Amount = r.Damage,
+                });
                 for (int t = 0; t < _players.Count; t++)
                 {
                     var target = _players[t];
@@ -788,7 +824,7 @@ namespace CanapRena.Gameplay
             var terrain = Terrain;
             if (terrain == null) return;
             float reach = ExplosionContactReach;
-            if (owner.Stats.Get(StatIds.DrillBlocks, r.Tags) > 0.5f) reach = Mathf.Max(reach, r.Radius);
+            if (owner != null && owner.Stats.Get(StatIds.DrillBlocks, r.Tags) > 0.5f) reach = Mathf.Max(reach, r.Radius);
             int x0 = Mathf.Max(0, Mathf.FloorToInt(r.Position.x - reach)), x1 = Mathf.Min(terrain.Width - 1, Mathf.FloorToInt(r.Position.x + reach));
             int z0 = Mathf.Max(0, Mathf.FloorToInt(r.Position.z - reach)), z1 = Mathf.Min(terrain.Depth - 1, Mathf.FloorToInt(r.Position.z + reach));
             float reachSqr = reach * reach;
@@ -799,9 +835,12 @@ namespace CanapRena.Gameplay
                     float dx = Mathf.Max(Mathf.Max(cx - r.Position.x, r.Position.x - (cx + 1)), 0f);
                     float dz = Mathf.Max(Mathf.Max(cz - r.Position.z, r.Position.z - (cz + 1)), 0f);
                     if (dx * dx + dz * dz > reachSqr) continue;
+                    bool wasPillar = terrain.TemporaryAt(cx, cz) == TemporaryKind.Pillar;
+                    int pillarOwner = wasPillar ? TemporaryOwner(cx, cz) : -1;
                     if (!terrain.DestroyBlock(cx, cz)) continue;
                     ForgetTemporary(cx, cz);
-                    EmitTerrainChanged(terrain, owner.Id, cx, cz, 0);
+                    if (wasPillar) BurstPillar(pillarOwner, cx, cz);
+                    EmitTerrainChanged(terrain, owner != null ? owner.Id : -1, cx, cz, 0);
                 }
             }
         }
@@ -921,7 +960,9 @@ namespace CanapRena.Gameplay
         {
             var t = _temporaries[index];
             _temporaries[index].Used = false;
-            if (terrain != null && terrain.RemoveTemporary(t.Cx, t.Cz)) EmitTerrainChanged(terrain, t.OwnerId, t.Cx, t.Cz, 2);
+            if (terrain == null || !terrain.RemoveTemporary(t.Cx, t.Cz)) return;
+            EmitTerrainChanged(terrain, t.OwnerId, t.Cx, t.Cz, 2);
+            if (t.Kind == TemporaryKind.Pillar) BurstPillar(t.OwnerId, t.Cx, t.Cz);
         }
 
         /// <summary>Advances simulation time, expires temporary cells, forgets those the terrain already lost (destroyed, collapsed).</summary>
@@ -1042,6 +1083,8 @@ namespace CanapRena.Gameplay
                 var stats = attacker.Stats;
                 float range = stats.Get(StatIds.StrikeRange, tags);
                 float halfArc = stats.Get(StatIds.StrikeArc, tags) * 0.5f;
+                if (stats.Get(StatIds.StrikeReflect, tags) > 0.5f) ReflectProjectiles(attacker, range, halfArc);
+                Arena?.TryCatch(attacker, range, halfArc);
                 for (int t = 0; t < _players.Count; t++)
                 {
                     var target = _players[t];
@@ -1081,7 +1124,7 @@ namespace CanapRena.Gameplay
                 bool bounces = false;
                 bool hitTerrain = Terrain != null && TryFindTerrainImpact(Terrain, p, travel, out travel, out bounces);
                 Vector3 start = p.Position;
-                Vector3 step = p.Direction * travel;
+                Vector3 step = p.Direction * travel + Wind * dt;
                 p.Position += step;
                 p.RemainingDistance -= travel;
 
@@ -1263,12 +1306,14 @@ namespace CanapRena.Gameplay
             var owner = GetPlayer(p.OwnerId);
             if (owner == null || owner.IsRemoved) return;
             _impactTargetId = hitTargetId;
+            int explosions = _pendingExplosions.Count;
             owner.Loadout.Dispatch(TriggerKind.OnImpact, new TriggerArgs
             {
                 SubjectTags = p.Tags, SubjectId = p.Id, TargetId = hitTargetId, Generation = p.Generation,
                 Position = p.Position, Direction = direction, Amount = p.Damage,
             });
             _impactTargetId = -1;
+            SurgeImpact(owner, p.Generation, p.Position, explosions);
         }
 
         /// <summary>Moves spawned projectiles into flight, then fires OnCast for those created by an effect (so inheritable PROJ effects apply to them).</summary>

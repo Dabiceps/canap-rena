@@ -91,6 +91,26 @@
     { "key": "RAR_GOLD.name", "value": "Or" },
     { "key": "RAR_PRISMATIC.name", "value": "Prismatique" },
     { "key": "RAR_FUSION.name", "value": "Fusion" },
-    { "key": "RAR_MALUS.name", "value": "Malus" }
+    { "key": "RAR_MALUS.name", "value": "Malus" },
+    { "key": "AUG_PROJ_ORBIT.name", "value": "Satellites" },
+    { "key": "AUG_PROJ_ORBIT.desc", "value": "2 / 3 / 4 orbes tournent autour de toi et blessent au contact" },
+    { "key": "AUG_MELEE_REFLECT.name", "value": "Renvoi" },
+    { "key": "AUG_MELEE_REFLECT.desc", "value": "Ta frappe renvoie les projectiles ennemis, qui deviennent les tiens" },
+    { "key": "AUG_DASH_DOUBLE.name", "value": "Double dash" },
+    { "key": "AUG_DASH_DOUBLE.desc", "value": "+1 / +2 / +3 charge de dash" },
+    { "key": "AUG_DASH_DECOY.name", "value": "Leurre" },
+    { "key": "AUG_DASH_DECOY.desc", "value": "Ton dash laisse un clone qui lance un sort" },
+    { "key": "AUG_DASH_BLINK.name", "value": "Clignement" },
+    { "key": "AUG_DASH_BLINK.desc", "value": "Ton dash devient une téléportation de 5 m qui traverse les blocs" },
+    { "key": "AUG_DASH_GUARD.name", "value": "Garde" },
+    { "key": "AUG_DASH_GUARD.desc", "value": "Invulnérable un peu plus longtemps, puis bouclier de 15 / 20 / 25 pendant 2 s" },
+    { "key": "AUG_DASH_MINE.name", "value": "Mineur" },
+    { "key": "AUG_DASH_MINE.desc", "value": "Ton dash pose une mine" },
+    { "key": "AUG_PRISM_CHAIN.name", "value": "Réaction en chaîne" },
+    { "key": "AUG_PRISM_CHAIN.desc", "value": "Chaque explosion en déclenche une plus petite juste à côté" },
+    { "key": "FUS_THUNDERSTEP.name", "value": "Pas de foudre" },
+    { "key": "FUS_THUNDERSTEP.desc", "value": "Ta téléportation électrocute tout ce qui est sur le trajet" },
+    { "key": "FUS_GLACIER.name", "value": "Glacier" },
+    { "key": "FUS_GLACIER.desc", "value": "Tes piliers gèlent au contact et finissent en éclats de glace" }
   ]
 }

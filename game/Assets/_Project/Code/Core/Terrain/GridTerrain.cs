@@ -230,6 +230,13 @@ namespace CanapRena.Core
         public bool IsCollapsed(int cx, int cz)
             => cx >= 0 && cz >= 0 && cx < _width && cz < _depth && _collapsed[cz * _width + cx];
 
+        /// <summary>Collapse zone of a cell (the value CollapseRing takes), -1 outside the grid.</summary>
+        public int ZoneAt(int cx, int cz)
+        {
+            if (cx < 0 || cz < 0 || cx >= _width || cz >= _depth) return -1;
+            return _zones != null ? _zones[cz * _width + cx] : Math.Min(Math.Min(cx, cz), Math.Min(_width - 1 - cx, _depth - 1 - cz));
+        }
+
         public int CollapseRing(int k)
         {
             int changed = 0;

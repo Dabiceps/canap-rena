@@ -57,6 +57,9 @@ namespace CanapRena.Gameplay
         bool _forcedDashPending;
         float _sinceLastStrike = 999f;
         bool _dashEnded;
+        bool _blinking;
+        int _dashSpent;
+        float _shield;
 
         public int Id { get; }
         /// <summary>Statuses on this player (burn, frost...): data, read by presentation for their visuals.</summary>
@@ -104,6 +107,12 @@ namespace CanapRena.Gameplay
 
         public float SpellCooldownRemaining { get; private set; }
         public float DashCooldownRemaining { get; private set; }
+        /// <summary>Dashes available now (several with AUG_DASH_DOUBLE); DashCooldownRemaining is the recharge of the next one.</summary>
+        public int DashChargesLeft => Mathf.Max(0, MaxDashCharges - _dashSpent);
+        public int MaxDashCharges => Mathf.Max(1, Mathf.RoundToInt(Stats.Get(StatIds.DashCharges, AugTag.DASH)));
+        /// <summary>Damage the shield can still absorb (AUG_DASH_GUARD), 0 = none.</summary>
+        public float Shield => ShieldRemaining > 0f ? _shield : 0f;
+        public float ShieldRemaining { get; private set; }
         public float InvulnerableRemaining { get; private set; }
         public bool IsInvulnerable => InvulnerableRemaining > 0f;
         /// <summary>Seconds without ground under the feet (coyote time).</summary>
@@ -161,6 +170,10 @@ namespace CanapRena.Gameplay
             KnockbackVelocity = Vector3.zero;
             SpellCooldownRemaining = 0f;
             DashCooldownRemaining = 0f;
+            _dashSpent = 0;
+            _blinking = false;
+            _shield = 0f;
+            ShieldRemaining = 0f;
             InvulnerableRemaining = 0f;
             TimeOffGround = 0f;
             LastAttackerId = -1;
@@ -239,6 +252,12 @@ namespace CanapRena.Gameplay
             // Timers first, then this step's presses (buffered for inputBuffer seconds).
             SpellCooldownRemaining = Mathf.Max(0f, SpellCooldownRemaining - dt);
             DashCooldownRemaining = Mathf.Max(0f, DashCooldownRemaining - dt);
+            if (DashCooldownRemaining <= 0f && _dashSpent > 0)
+            {
+                _dashSpent--;
+                if (_dashSpent > 0) DashCooldownRemaining = Stats.Get(StatIds.DashCooldown, AugTag.DASH);
+            }
+            ShieldRemaining = Mathf.Max(0f, ShieldRemaining - dt);
             InvulnerableRemaining = Mathf.Max(0f, InvulnerableRemaining - dt);
             _sinceLastStrike += dt;
             _strikeBuffer -= dt;
@@ -262,14 +281,14 @@ namespace CanapRena.Gameplay
             {
                 float slice = Mathf.Min(dt, Mathf.Max(0f, Tuning.dashDuration - ActionTime));
                 float speed = DashSpeed;
-                displacement = ActionDirection * (speed * slice);
+                displacement = _blinking ? Vector3.zero : ActionDirection * (speed * slice);
                 ActionTime += dt;
                 if (ActionTime >= Tuning.dashDuration - Epsilon)
                 {
                     Action = PlayerAction.None;
                     _dashEnded = true;
                     ActionTime = 0f;
-                    MoveVelocity = ActionDirection * Mathf.Min(speed, Stats.Get(StatIds.MoveSpeed));
+                    MoveVelocity = _blinking ? Vector3.zero : ActionDirection * Mathf.Min(speed, Stats.Get(StatIds.MoveSpeed));
                 }
             }
             else
@@ -290,6 +309,7 @@ namespace CanapRena.Gameplay
 
             displacement += KnockbackVelocity * dt;
             KnockbackVelocity = Vector3.MoveTowards(KnockbackVelocity, Vector3.zero, Tuning.knockbackDeceleration * dt);
+            displacement += _world.Wind * dt;
             bool hasGround;
             var terrain = _world.Terrain;
             if (terrain != null) hasGround = MoveOnTerrain(terrain, displacement, dt);
@@ -364,7 +384,7 @@ namespace CanapRena.Gameplay
         public bool ReceiveHit(in HitInfo hit)
         {
             if (State != PlayerLifeState.Alive || IsInvulnerable) return false;
-            Health = Mathf.Max(0f, Health - hit.Damage);
+            Health = Mathf.Max(0f, Health - Absorb(hit.Damage));
             if (hit.AttackerId != Id) LastAttackerId = hit.AttackerId;
             Vector3 dir = Planar(hit.Direction);
             dir = dir.sqrMagnitude > Epsilon ? dir.normalized : -Facing;
@@ -380,7 +400,11 @@ namespace CanapRena.Gameplay
             if (State != PlayerLifeState.Alive) return;
             int stacks = Statuses.Apply(in request, out bool lockStarted);
             _world.Emit(new GameplayEvent(GameplayEventKind.StatusApplied, request.SourceId, Id, Id, request.Tags, Position, Vector3.zero, stacks));
-            if (!lockStarted) return;
+            if (lockStarted) BreakActionOnLock(in request);
+        }
+
+        void BreakActionOnLock(in StatusRequest request)
+        {
             if (IsStriking) { Action = PlayerAction.None; ActionTime = 0f; }
             _strikeBuffer = 0f;
             _spellBuffer = 0f;
@@ -393,7 +417,7 @@ namespace CanapRena.Gameplay
             float damage = Statuses.Advance(dt, out int sourceId, out AugTag tags);
             if (damage > 0f)
             {
-                Health = Mathf.Max(0f, Health - damage);
+                Health = Mathf.Max(0f, Health - Absorb(damage));
                 if (sourceId != Id) LastAttackerId = sourceId;
             }
             if (Statuses.AccumulateEvent(damage, sourceId, tags, dt, Tuning.zoneTickInterval, out float total, out int source, out AugTag eventTags))
@@ -424,9 +448,33 @@ namespace CanapRena.Gameplay
         internal void DamageSelf(float amount, AugTag tags)
         {
             if (State != PlayerLifeState.Alive || amount <= 0f) return;
-            Health = Mathf.Max(0f, Health - amount);
+            Health = Mathf.Max(0f, Health - Absorb(amount));
             _world.Emit(new GameplayEvent(GameplayEventKind.Hit, Id, Id, Id, tags, Position, Vector3.zero, amount));
             if (Health <= 0f) Die(DeathCause.Health, LastAttackerId, tags); // never self as attacker (prime): last real attacker or nobody (-1)
+        }
+
+        /// <summary>The part of <paramref name="damage"/> the shield does not take.</summary>
+        float Absorb(float damage)
+        {
+            if (Shield <= 0f || damage <= 0f) return damage;
+            float taken = Mathf.Min(_shield, damage);
+            _shield -= taken;
+            return damage - taken;
+        }
+
+        internal void GiveShield(float amount, float seconds)
+        {
+            if (State != PlayerLifeState.Alive || amount <= 0f || seconds <= 0f) return;
+            _shield = Mathf.Max(Shield, amount);
+            ShieldRemaining = Mathf.Max(ShieldRemaining, seconds);
+        }
+
+        /// <summary>Freezes outright (glacier pillar), same effect as a full stack of frost. No damage.</summary>
+        internal void Freeze(in StatusRequest request)
+        {
+            if (State != PlayerLifeState.Alive || request.LockDuration <= 0f) return;
+            Statuses.Lock(in request);
+            BreakActionOnLock(in request);
         }
 
         /// <summary>IPlayerControlWorld: heals, capped at max health (AUG_DEF_VAMP). Ignored when not alive.</summary>
@@ -465,7 +513,7 @@ namespace CanapRena.Gameplay
         void TryStartBufferedAction(Vector3 move)
         {
             if (Action != PlayerAction.None) return;
-            if (_dashBuffer > 0f && DashCooldownRemaining <= 0f) StartDash(move);
+            if (_dashBuffer > 0f && DashChargesLeft > 0) StartDash(move);
             else if (_strikeBuffer > 0f) StartStrike();
             else if (_spellBuffer > 0f && SpellCooldownRemaining <= 0f) CastSpell();
         }
@@ -488,13 +536,62 @@ namespace CanapRena.Gameplay
             Action = PlayerAction.Dash;
             ActionTime = 0f;
             ActionDirection = move.sqrMagnitude > 0f ? move.normalized : Facing;
-            DashCooldownRemaining = Stats.Get(StatIds.DashCooldown, AugTag.DASH);
+            _dashSpent = Mathf.Min(_dashSpent + 1, MaxDashCharges);
+            // One recharge runs at a time; a single charge (and a forced dash) restarts it in full.
+            if (DashCooldownRemaining <= 0f || MaxDashCharges == 1) DashCooldownRemaining = Stats.Get(StatIds.DashCooldown, AugTag.DASH);
+            _blinking = Stats.Get(StatIds.DashBlink, AugTag.DASH) > 0.5f;
             InvulnerableRemaining = Stats.Get(StatIds.DashInvulnerability, AugTag.DASH);
             _world.Emit(new GameplayEvent(GameplayEventKind.Dash, Id, -1, Id, AugTag.DASH, Position, ActionDirection));
             Loadout.Dispatch(TriggerKind.OnDash, new TriggerArgs
             {
                 SubjectTags = AugTag.DASH, SubjectId = Id, TargetId = -1, Position = Position, Direction = ActionDirection,
             });
+            // After OnDash: slabs of the ice bridge already lie under the path, mine and decoy stay at the departure.
+            if (_blinking) Blink();
+        }
+
+        // Teleports to the farthest free spot of the path: blocks are crossed, the void is not.
+        void Blink()
+        {
+            Vector3 from = Position;
+            float reach = Stats.Get(StatIds.DashDistance, AugTag.DASH);
+            float spacing = Mathf.Max(0.02f, Tuning.blinkProbeSpacing);
+            int n = Mathf.CeilToInt(reach / spacing);
+            Vector3 best = from;
+            float travelled = 0f;
+            var terrain = _world.Terrain;
+            for (int i = 1; i <= n; i++)
+            {
+                float d = Mathf.Min(reach, i * spacing);
+                Vector3 p = from + ActionDirection * d;
+                if (terrain == null)
+                {
+                    if (_world.Ground != null && !_world.Ground.HasGround(p)) break;
+                    best = p;
+                    travelled = d;
+                    continue;
+                }
+                if (!terrain.TryGetGroundHeight(p.x, p.z, out float ground)) break;
+                // A cell under a block reads the block top as ground: higher than a step = inside something.
+                if (ground > from.y + Tuning.stepHeight || !BodyFits(terrain, p.x, ground, p.z)) continue;
+                best = new Vector3(p.x, ground, p.z);
+                travelled = d;
+            }
+            if (travelled <= 0f) return;
+            Position = best;
+            _world.Emit(new GameplayEvent(GameplayEventKind.Blink, Id, -1, Id, AugTag.DASH, from, ActionDirection, travelled));
+            Loadout.Dispatch(TriggerKind.OnBlink, new TriggerArgs
+            {
+                SubjectTags = AugTag.DASH, SubjectId = Id, TargetId = -1, Position = best, Direction = ActionDirection, Amount = travelled,
+            });
+        }
+
+        bool BodyFits(ITerrain terrain, float x, float y, float z)
+        {
+            float r = Tuning.bodyRadius * 0.9f, lo = y + Tuning.stepHeight, hi = y + Tuning.bodyHeight;
+            return !terrain.IsBlockedAt(x, z, lo, hi, out _)
+                && !terrain.IsBlockedAt(x + r, z, lo, hi, out _) && !terrain.IsBlockedAt(x - r, z, lo, hi, out _)
+                && !terrain.IsBlockedAt(x, z + r, lo, hi, out _) && !terrain.IsBlockedAt(x, z - r, lo, hi, out _);
         }
 
         void StartStrike()

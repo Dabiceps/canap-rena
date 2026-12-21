@@ -14,11 +14,13 @@ namespace CanapRena.Core.Augmentations
         public string secondsKey = "seconds";
         public string maxKey = "max";
         public string lineLengthKey = "lineLength";
+        [UnityEngine.Tooltip("Objects of a higher generation raise nothing (GDD 4.3).")]
+        public int maxSourceGeneration = 1;
 
         public void Execute(EffectContext context)
         {
             var world = context?.World as ITerrainWorld;
-            if (world == null) return;
+            if (world == null || context.Args.Generation > maxSourceGeneration) return;
             var kind = (TemporaryKind)(int)context.GetValue(kindKey);
             if (kind == TemporaryKind.None) return;
             float seconds = context.GetValue(secondsKey);

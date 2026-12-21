@@ -84,6 +84,18 @@ namespace CanapRena.Gameplay
         [Tooltip("Distance between two terrain probes along the spell's path (m).")]
         [Min(0.02f)] public float projectileProbeSpacing = DefaultProjectileProbeSpacing;
 
+        [Header("Orbs, blink, pillars (not in §9.1)")]
+        [Tooltip("Degrees per second of the orbs of AUG_PROJ_ORBIT.")]
+        public float orbitTurnSpeed = 200f;
+        [Tooltip("Seconds before the same owner's orbs hurt the same target again (GDD §4.3 rule 6).")]
+        [Min(0.05f)] public float orbitHitInterval = 0.5f;
+        [Tooltip("Step between two landing tests of the blink (m).")]
+        [Min(0.02f)] public float blinkProbeSpacing = 0.1f;
+        [Tooltip("Distance from a pillar's face at which a glacier pillar freezes (m, on top of the body radius).")]
+        public float pillarFreezeReach = 0.15f;
+        [Tooltip("Seconds before the same pillar freezes the same target again.")]
+        public float pillarFreezeCooldown = 2.5f;
+
         public const float DefaultProjectileSliceBottom = 0.1f;
         public const float DefaultProjectileSliceTop = 0.9f;
         public const float DefaultProjectileProbeSpacing = 0.2f;
@@ -97,6 +109,8 @@ namespace CanapRena.Gameplay
         public float explosionKnockback = 6f;
         [Tooltip("An effect cannot spawn an object of a higher generation (GDD §4.3: depth 2).")]
         [Min(0)] public int maxOffensiveGeneration = 2;
+        [Tooltip("Offensive objects a player can have flying at once; the oldest disappears first (GDD 4.3).")]
+        [Min(1)] public int maxObjectsPerPlayer = 60;
         [Tooltip("Zones alive at the same time in the world (fixed pool, read when the first player is added).")]
         [Min(1)] public int zonePoolSize = 128;
 
@@ -126,6 +140,15 @@ namespace CanapRena.Gameplay
             stats.SetBase(StatIds.MagnetTurnRate, 0f);
             stats.SetBase(StatIds.ReactionPower, 1f);
             stats.SetBase(StatIds.ReactionRadius, 1f);
+            stats.SetBase(StatIds.OrbitCount, 0f);
+            stats.SetBase(StatIds.OrbitRadius, 0f);
+            stats.SetBase(StatIds.OrbitDamage, 0f);
+            stats.SetBase(StatIds.DashCharges, 1f);
+            stats.SetBase(StatIds.DashBlink, 0f);
+            stats.SetBase(StatIds.StrikeReflect, 0f);
+            stats.SetBase(StatIds.PillarFreeze, 0f);
+            stats.SetBase(StatIds.PillarShards, 0f);
+            stats.SetBase(StatIds.PillarShardDamage, 0f);
         }
     }
 }

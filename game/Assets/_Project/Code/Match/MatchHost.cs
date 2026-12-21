@@ -27,7 +27,7 @@ namespace CanapRena.Match
     /// vote seeded. -demo (LaunchOptions): every player is driven by a DemoCommandSource, the draft choice, the votes and some rerolls are seeded.
     /// </summary>
     [DefaultExecutionOrder(100)] // Start after the PlayerAgents registered (default order 0).
-    public sealed class MatchHost : MonoBehaviour, IRoundEventSink
+    public sealed partial class MatchHost : MonoBehaviour, IRoundEventSink
     {
         [SerializeField] TextAsset mapJson;
         [Tooltip("Empty = RoundTuning defaults (GDD §5).")]
@@ -122,6 +122,8 @@ namespace CanapRena.Match
             var host = GameplayWorldHost.Instance;
             host.World.Terrain = _terrain;
             _round = new RoundController(host.World, roundTuning, this);
+            host.World.Arena?.Stop();
+            ConfigureArenaEvents(host.World);
 
             _demo = LaunchOptions.Demo;
             if (_demo) InstallDemo();
@@ -173,7 +175,7 @@ namespace CanapRena.Match
         {
             for (int s = 0; s < LobbyRoster.MaxPlayers; s++)
                 _lobbyScreen.SetSlot(s, _roster.IsSlotJoined(s), _roster.IsSlotJoined(s) ? _slotLabels[s] : "");
-            _lobbyScreen.SetReady(_roster.CanStart);
+            _lobbyScreen.SetReady(CanStartMatch);
         }
 
         static bool EnterPressed(Keyboard k) => k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame;
@@ -192,7 +194,7 @@ namespace CanapRena.Match
             var pads = Gamepad.all;
 
             // Start first: only a player who joined before this frame can start, so the press that joins never also starts.
-            if (_roster.CanStart)
+            if (CanStartMatch)
             {
                 bool start = k != null && EnterPressed(k) && _roster.IsJoined(LobbyRoster.KeyboardDevice);
                 for (int i = 0; i < pads.Count && !start; i++)
@@ -250,7 +252,7 @@ namespace CanapRena.Match
                 _slots[i].GetComponent<IDeviceBoundSource>().BindDevice(device);
                 _pads[i] = device >= 0 ? InputSystem.GetDeviceById(device) as Gamepad : null;
             }
-            players = joined;
+            players = AddBots(joined);
             _lobbyScreen.Show(false);
             _launchIndex = 0;
             _stage = Stage.Launching;
@@ -277,7 +279,8 @@ namespace CanapRena.Match
             for (int i = 0; i < registry.Errors.Count; i++) Debug.LogWarning("[MatchHost] registry: " + registry.Errors[i], this);
             var rules = AssetDiscovery.FindAll<SynergyRule>();
             rules.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
-            IDraftChooser chooser = _demo ? new DemoDraftChooser(matchSeed) : null;
+            IDraftChooser chooser = _demo ? new DemoDraftChooser(matchSeed)
+                : RequestedBots > 0 ? new SeededRandomDraftChooser(matchSeed) : (IDraftChooser)null;
             _round.ConfigureDraft(registry.All, matchSeed, chooser, rules);
             Debug.Log($"[MatchHost] draft: {registry.All.Count} augmentations, seed {matchSeed}{(_demo ? ", demo" : "")}.", this);
         }
@@ -355,6 +358,7 @@ namespace CanapRena.Match
                 // Every human picks: the keyboard player with 1/2/3, each gamepad player with left/right + south.
                 for (int i = 0; i < players.Length; i++)
                 {
+                    if (IsBot(i)) continue; // bots pick at once
                     int id = players[i].Simulation.Id;
                     _round.SetDraftManual(id, true);
                     if (_pads[i] == null) _keyboardPlayerId = id;
@@ -535,7 +539,7 @@ namespace CanapRena.Match
         }
 
         // Players the match does not read a device for (bots, -demo, scene players without keyboard): their votes are seeded.
-        bool IsHuman(int playerId) => !_demo && (_lobbyMode || playerId == _keyboardPlayerId);
+        bool IsHuman(int playerId) => !_demo && !IsBotPlayer(playerId) && (_lobbyMode || playerId == _keyboardPlayerId);
 
         void OnVoteOpened()
         {
@@ -566,7 +570,7 @@ namespace CanapRena.Match
                 int id = agent.Simulation.Id;
                 if (id == holder || IsHuman(id) || cards.Count == 0) continue;
                 var rng = new DraftRandom(DraftRandom.Derive(matchSeed ^ 0x51ED270B, _round.RoundNumber, id));
-                _round.CastVote(id, rng.NextInt(cards.Count));
+                _round.CastVote(id, IsBot(i) ? BotVote(ref rng, cards) : rng.NextInt(cards.Count));
             }
         }
 

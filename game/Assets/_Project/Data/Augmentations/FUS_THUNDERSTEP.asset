@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1c0de00000000000000000000000001, type: 3}
+  m_Name: FUS_THUNDERSTEP
+  m_EditorClassIdentifier: 
+  id: FUS_THUNDERSTEP
+  nameKey: FUS_THUNDERSTEP.name
+  descKey: FUS_THUNDERSTEP.desc
+  rarity: {fileID: 11400000, guid: b2000000000000000000000000000004, type: 2}
+  family: {fileID: 11400000, guid: c3000000000000000000000000000003, type: 2}
+  tags: 4100
+  maxLevel: 1
+  values:
+  - entries:
+    - key: damage
+      value: 12
+    - key: halfWidth
+      value: 0.6
+  vfxId: 
+  sfxId: 
+  iconId: icon_fus_thunderstep
+  fusionParents:
+  - {fileID: 11400000, guid: d6000000000000000000000000000005, type: 2}
+  - {fileID: 11400000, guid: d4b00000000000000000000000000001, type: 2}
+  effects:
+  - trigger: 13
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1000
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: LineStrikeEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        damageKey: damage
+        halfWidthKey: halfWidth
+        tags: 4100

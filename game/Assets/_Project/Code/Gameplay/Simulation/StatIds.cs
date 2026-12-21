@@ -63,5 +63,23 @@ namespace CanapRena.Gameplay
         public const string ReactionPower = "ReactionPower";
         /// <summary>Multiplier (base 1) on the radius of the explosions of those reactions (Catalyseur: +0.3).</summary>
         public const string ReactionRadius = "ReactionRadius";
+
+        /// <summary>Orbs turning around the player (base 0, AUG_PROJ_ORBIT), their orbit radius and contact damage.</summary>
+        public const string OrbitCount = "OrbitCount";
+        public const string OrbitRadius = "OrbitRadius";
+        public const string OrbitDamage = "OrbitDamage";
+
+        /// <summary>Dashes that can be chained before waiting (base 1, AUG_DASH_DOUBLE); they recharge one at a time.</summary>
+        public const string DashCharges = "DashCharges";
+        /// <summary>Above 0 = the dash is a teleport through blocks (AUG_DASH_BLINK).</summary>
+        public const string DashBlink = "DashBlink";
+        /// <summary>Above 0 = strikes send enemy projectiles back as the striker's own (AUG_MELEE_REFLECT).</summary>
+        public const string StrikeReflect = "StrikeReflect";
+
+        /// <summary>Seconds (base 0 = off) an enemy touching an own pillar is frozen (FUS_GLACIER).</summary>
+        public const string PillarFreeze = "PillarFreeze";
+        /// <summary>Ice shards a pillar bursts into when it ends, and their damage (FUS_GLACIER).</summary>
+        public const string PillarShards = "PillarShards";
+        public const string PillarShardDamage = "PillarShardDamage";
     }
 }

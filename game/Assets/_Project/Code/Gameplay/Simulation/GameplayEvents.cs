@@ -40,6 +40,17 @@ namespace CanapRena.Gameplay
         /// Position = the target, Amount = index of the line in the ReactionTable, Tags = the line's outputTags.
         /// </summary>
         ElementalReaction = 15,
+        /// <summary>A teleport. PlayerId = the player, Position = departure, Direction = unit direction, Amount = length.</summary>
+        Blink = 16,
+        /// <summary>A strike sent a projectile back. PlayerId = new owner, OtherId = former owner, Position = the projectile.</summary>
+        Reflect = 17,
+        /// <summary>A lightning path (Pas de foudre). PlayerId = owner, Position = start, Direction = unit, Amount = length, SubjectId = half width in cm.</summary>
+        LineStrike = 18,
+        /// <summary>An arena event is coming. SubjectId = ArenaEventKind, Amount = seconds before it, Direction = wind.</summary>
+        ArenaEventAnnounced = 19,
+        /// <summary>The arena event begins. SubjectId = ArenaEventKind, Amount = its duration.</summary>
+        ArenaEventStarted = 20,
+        ArenaEventEnded = 21,
     }
 
     public enum DeathCause

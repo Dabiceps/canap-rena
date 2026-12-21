@@ -2,6 +2,7 @@
     "name": "CanapRena.Match",
     "rootNamespace": "CanapRena.Match",
     "references": [
+        "CanapRena.AI",
         "CanapRena.Core",
         "CanapRena.Gameplay",
         "CanapRena.Level",

@@ -41,6 +41,9 @@ namespace CanapRena.Gameplay
         int[] _rerolls = Array.Empty<int>();       // by player id: rerolls left
         int[] _rerollsUsed = Array.Empty<int>();   // by player id, this match (seeds the next reroll)
         int[] _bonusDraws = Array.Empty<int>();    // by player id: bonus draws won for the next offer (first out, prime)
+        int[] _extraCards = Array.Empty<int>();    // by player id: extra card won (golden chicken) for the next offer
+        ArenaEventDirector _arenaEvents;
+        int _targetScore;
         int[] _freeRerolls = Array.Empty<int>();   // by player id: free rerolls valid until the next round opens
         readonly List<string> _sharedSlots = new List<string>(4);   // rarity of each card slot, rolled once per round (same for all players)
         List<string>[] _slotRarities = Array.Empty<List<string>>(); // by player id: slots of the current offer (after a rarity bonus)
@@ -81,7 +84,10 @@ namespace CanapRena.Gameplay
         public int MatchWinnerId { get; private set; } = -1;
         public int RingsCollapsed => _nextCollapse;
         public int RingCount => _rings.Length;
-        public int RoundsToWin => Mathf.Max(1, _tuning.roundsToWin);
+        /// <summary>Collapse zone falling at position <paramref name="order"/> of the sudden death.</summary>
+        public int RingAt(int order) => _rings[order];
+        /// <summary>MatchSettings.TargetScore read when the match starts, else RoundTuning.roundsToWin.</summary>
+        public int RoundsToWin => _targetScore > 0 ? _targetScore : Mathf.Max(1, _tuning.roundsToWin);
         /// <summary>False during the countdown and after the match: the host sends empty commands.</summary>
         public bool AcceptsInput => Phase == RoundPhase.Active || Phase == RoundPhase.SuddenDeath || Phase == RoundPhase.RoundEnd;
 
@@ -130,6 +136,21 @@ namespace CanapRena.Gameplay
             for (int i = 0; i < _ids.Length && i < _drafts.Length; i++)
                 if (_ids[i] == playerId) return _drafts[i];
             return null;
+        }
+
+        /// <summary>Random map events (GDD 6.3) for the next match; null = off.</summary>
+        public void ConfigureEvents(ArenaEventDirector director)
+        {
+            _arenaEvents = director;
+            if (director != null) director.ChickenCaught += RewardChicken;
+        }
+
+        // Golden chicken: one reroll, and one card more in the next offer.
+        void RewardChicken(int playerId)
+        {
+            if (playerId < 0 || playerId >= _rerolls.Length) return;
+            _rerolls[playerId]++;
+            _extraCards[playerId] = 1;
         }
 
         /// <summary>Picks card index 0-2 for the player during the Draft phase. False if not drafting, already chosen or bad index.</summary>
@@ -234,6 +255,7 @@ namespace CanapRena.Gameplay
             _rerollsUsed = new int[maxId + 1];
             _bonusDraws = new int[maxId + 1];
             _freeRerolls = new int[maxId + 1];
+            _extraCards = new int[maxId + 1];
             _slotRarities = new List<string>[maxId + 1];
             for (int i = 0; i < _ids.Length; i++)
             {
@@ -245,6 +267,7 @@ namespace CanapRena.Gameplay
             _voteCards.Clear();
             _voteDefs.Clear();
             _rings = BuildRings(collapseRings);
+            _targetScore = MatchSettings.TargetScore;
             _initialParticipants = CountParticipants();
             RoundNumber = 0;
             MatchWinnerId = -1;
@@ -274,6 +297,7 @@ namespace CanapRena.Gameplay
                     if (Phase == RoundPhase.Active && Reached(_roundTime, _tuning.suddenDeathStart)) BeginSuddenDeath();
                     else if (Phase == RoundPhase.SuddenDeath) _suddenDeathTime += dt;
                     if (Phase == RoundPhase.SuddenDeath) StepRings();
+                    _arenaEvents?.Step(dt, RoundTime);
                     break;
                 case RoundPhase.RoundEnd:
                     if (Reached(_phaseTime, _tuning.roundEndPause)) NextRound();
@@ -310,6 +334,7 @@ namespace CanapRena.Gameplay
             _suddenDeathTime = 0;
             _nextAnnounce = 0;
             _nextCollapse = 0;
+            _arenaEvents?.BeginRound(RoundNumber);
             SetPhase(RoundPhase.Countdown);
             Emit(new RoundEvent(RoundEventKind.RoundStarted, RoundNumber));
             if (_tuning.countdownDuration <= 0f) BeginActive();
@@ -454,6 +479,8 @@ namespace CanapRena.Gameplay
                 var slots = _slotRarities[id] ?? (_slotRarities[id] = new List<string>(baseCards + 1));
                 slots.Clear();
                 for (int s = 0; s < baseCards && s < _sharedSlots.Count; s++) slots.Add(_sharedSlots[s]);
+                if (_extraCards[id] > 0 && slots.Count < _sharedSlots.Count) slots.Add(_sharedSlots[slots.Count]);
+                _extraCards[id] = 0;
                 int draws = _bonusDraws[id] + (id == _firstEliminated ? _tuning.firstEliminatedBonuses : 0);
                 _bonusDraws[id] = 0;
                 DrawBonuses(id, draws, slots);
@@ -837,6 +864,7 @@ namespace CanapRena.Gameplay
 
         void SetPhase(RoundPhase phase)
         {
+            if (phase != RoundPhase.Active && phase != RoundPhase.SuddenDeath) _arenaEvents?.Stop();
             Phase = phase;
             _phaseTime = 0;
             // Burns and zones only advance while fighting (Revue 4 point 8).
