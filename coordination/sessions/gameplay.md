@@ -1,0 +1,38 @@
+# Gameplay : suivi
+
+## Contrat pour l'UI (socle des porteurs, KIT.md)
+
+**Porteurs** : `Carrier` = `None, Strike, Dash, Parry, Spell1..Spell4` (`Carriers.Spell(slot)`, `Carriers.SpellSlot(c)`, `Carriers.Places(c)` = 3 / 2 / 1 / 3).
+
+**Tirage** (`RoundController`, phase `Draft`) :
+- Avant `StartMatch` : `ConfigureDraft(...)`, `ConfigureKit(armes, sorts)`, `SetDraftManual(id, true)`.
+- `RoundNumber == 0` : choix de départ (arme puis premier sort). Ensuite : un choix après chaque round.
+- `GetDraft(id)` → `PlayerDraft` : `Step` (`Weapon, Spell, Card, Carrier, SpellSlot, Done`), `Offers` (`DraftOffer` : `Card` **ou** `Spell` **ou** `Weapon`), `ChosenIndex`, `Finished`.
+- `ChooseDraftCard(id, index)` : aux étapes `Weapon`, `Spell`, `Card`.
+- `ChooseCarrier(id, porteur)` : aux étapes `Carrier` (carte à poser) et `SpellSlot` (sort à remplacer). `CancelCarrier(id)` revient aux offres.
+- `ChoiceTimeLeft(id)` : temps restant de l'étape du joueur (8 s, puis 4 s pour le porteur ; au bout : première offre, première place libre, sort 4).
+- `TryReroll(id)` à l'étape `Card`. `Cards[i]` est nul quand l'offre est un sort : lire `Offers`.
+- Événements : `DraftOpened`, `DraftCardChosen` (index, id), `DraftCarrierChosen` (`CardIndex = (int)Carrier`, id), `Rerolled`.
+
+**Qui peut prendre quoi** (pour griser) : `player.Kit.CanPlace(carte, porteur)`, `PlacesUsed(porteur)`, `FirstFree(carte)`, `carte.transformation`, `carte.accepts`.
+
+**HUD** (`PlayerSimulation`) :
+- `Kit.Weapon`, `Kit.Spell(0..3)`, `Kit.HasSpell(i)`, `Kit.Loadout(porteur)?.Instances` ; les cartes globales restent dans `Loadout`.
+- `SpellCooldown(i)`, total : `Kit.Stats(Carriers.Spell(i)).Get(StatIds.SpellCooldown)`.
+- `ParryCooldownRemaining` (total `Tuning.parryCooldown`), `DashCooldownRemaining`, `DashChargesLeft`, `IsParrying`.
+
+**Événements de jeu** : `Cast` (`Amount` = emplacement 0-3), `ParryStarted`, `Parried` (`PlayerId` = pareur, `OtherId` = attaquant).
+
+**Données** : `WeaponDefinition`, `SpellDefinition` (`id, nameKey, descKey, element`, chiffres, `shape`). `AugmentationDefinition.transformation / accepts`.
+
+**Pas encore là** : les assets des armes et des sorts, et l'appel à `ConfigureKit` dans `MatchHost` (lots 3 et 4). En attendant, l'UI peut créer des définitions avec `ScriptableObject.CreateInstance`. Aucune carte existante n'est encore une transformation.
+
+## Choix provisoires
+- Parade : fenêtre ouverte = sorts renvoyés et frappes annulées ; les zones et les explosions passent. Ratée : aucune action 0,25 s, on peut bouger.
+- Un sort paré revient avec les cartes posées sur la parade.
+- Remplacer un sort ou changer d'arme garde les cartes du porteur.
+- Carte-sort dans le tirage : la dernière des cartes, rounds 1 à 4, tant qu'un emplacement est libre.
+- Clavier : parade F, sorts clic droit / A / E / R, frappe clic gauche (J et K restent en secours).
+- Leurre : couleur du joueur. Orbes : 0,5 s, 200°/s. Blink : ne traverse pas le vide. Les éclats du Glacier ne relèvent pas de pilier (sinon boucle sans fin, trouvée par les matchs de bots).
+- Événements : météores sur des cases au hasard, blocs montants = ligne de piliers temporaires, coupure = lumières baissées (la variante émissive peut manquer dans un build), bannière `OnGUI`.
+- Bots : le vote du malus pèse 3 fois plus contre le porteur de la Couronne.
