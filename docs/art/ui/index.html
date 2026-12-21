@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Interface de Respell</title>
+<meta name="claude:search" content="Trois directions artistiques pour l'interface du jeu Respell, à comparer et à choisir. On parcourt neuf écrans au clavier, à la manette ou à la souris : titre, lobby, réglages, arme, cartes, combat, pause, podium et planche. Maquette interactive de menus de jeu vidéo sur fond sombre, avec boutons de choix et notes.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@700;800;900&family=Gabarito:wght@500;600;700;800&family=Dela+Gothic+One&family=M+PLUS+1:wght@700;800&display=swap">
+<link rel="stylesheet" href="ui.css">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}body{margin:0;background:#100D1C;color:#F4EFE6;font:500 17px/1.5 Gabarito,Arial,sans-serif;overflow-x:clip}
+.w{max-width:1500px;margin:0 auto;padding:0 20px}h1{font-size:clamp(32px,4vw,44px);line-height:1.05;margin:26px 0 6px;font-weight:800}h2{font-size:32px;line-height:1.1;margin:0 0 10px;font-weight:800}p{margin:0 0 10px;max-width:68ch}
+.outils{display:flex;flex-wrap:wrap;gap:8px 10px;margin:14px 0}.page button{font:600 16px Gabarito,Arial,sans-serif;min-height:44px;padding:0 14px;border:0;background:#2A2640;color:#F4EFE6;border-radius:4px;cursor:pointer}.page button[aria-pressed=true]{background:#F4EFE6;color:#1B1528}.page button:focus-visible,textarea:focus-visible,#cadre:focus-visible{outline:3px solid #86E6FF;outline-offset:2px}
+#dirs button{font-size:20px;min-height:52px;padding:0 22px}.sep{width:16px}
+#cadre{position:relative;width:100%;aspect-ratio:16/9;max-height:86vh;background:#000;overflow:hidden}#cadre:fullscreen{max-height:none;aspect-ratio:auto;height:100%}.dal{filter:url(#deut)}
+.cmd{color:#C9C2D8;font-size:16px;margin:12px 0 0;max-width:none}#choix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin:44px 0 20px}.act{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}label{display:block;font-size:15px;color:#C9C2D8}textarea{display:block;width:100%;margin-top:6px;font:500 16px/1.4 Gabarito,Arial,sans-serif;padding:10px;border:2px solid #4A4466;border-radius:4px;background:#1B1829;color:#F4EFE6;resize:vertical}
+#etat{min-height:26px}footer{color:#C9C2D8;padding-bottom:60px;font-size:16px}footer p{max-width:90ch}@media(max-width:820px){#choix{grid-template-columns:minmax(0,1fr)}.sep{display:none}}
+.nu .page{display:none!important}.nu .w{max-width:none;padding:0}.nu #cadre{height:100vh;max-height:none;aspect-ratio:auto}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="deut" color-interpolation-filters="linearRGB"><feColorMatrix values=".367 .861 -.228 0 0 .280 .673 .047 0 0 -.012 .043 .969 0 0 0 0 0 1 0"/></filter></svg>
+<div class="w"><div class="page"><h1>L’interface de Respell</h1><p>Trois directions, les mêmes écrans. Joue avec, puis dis-moi laquelle tu prends.</p><div class="outils" id="dirs"></div><div class="outils" id="ecrs"></div></div>
+<div id="cadre" tabindex="0" aria-label="Maquette jouable, flèches pour choisir, Entrée pour valider"><div id="st"></div></div>
+<div class="page"><p class="cmd">Clavier : flèches, Entrée, Échap. 1, 2, 3 changent de direction, N et P changent d’écran. Manette : stick et croix pour jouer, Select change de direction, stick droit ou Start change d’écran. Quatre manettes marchent en même temps. <span id="mn"></span></p>
+<div class="outils"><button data-pad="ps">PlayStation</button><button data-pad="xb">Xbox</button><button data-pad="kb">Clavier</button><span class="sep"></span><button data-logo="lame">Logo lame</button><button data-logo="echo">Logo écho</button><button data-logo="coupe">Logo coupe</button><span class="sep"></span><button id="rej">Revoir l’ouverture</button><button id="len" aria-pressed="false">Ralenti</button><button id="dal" aria-pressed="false">Vue daltonien</button><button id="ple">Plein écran</button></div>
+<div id="choix"></div><p id="etat" role="status"></p>
+<footer><p>Le perso, les armes et la rue sont ceux du jeu. Les six autres maps sont des images de la DA. Les pseudos, les scores et les cartes à l’écran sont des exemples.</p><p>Polices libres (OFL) : Alegreya Sans, Gabarito, Dela Gothic One, M PLUS 1.</p></footer></div></div>
+<script>const AVIS={A:'',B:'',C:''}</script>
+<script src="donnees.js"></script><script src="dessin.js"></script><script src="ecrans.js"></script><script src="app.js"></script>
+</body></html>
