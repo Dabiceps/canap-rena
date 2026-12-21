@@ -3,7 +3,7 @@
 Responsable : conversation « DA : les sons ». Dernière mise à jour : 2026-12-21.
 
 ## État
-**2026-12-21 : sons des animations livrés, à faire écouter au client.** Il a levé la pause pour eux. Les explosions et les sons d'éléments attendent toujours les VFX. Détail dans « Sons des animations » plus bas.
+**2026-12-21 : sons des animations branchés dans le jeu à la demande du client (« Oui, on branche »), sur la branche `claude/sons-anim`, pas encore fusionnée.** Sons du logo Respell livrés, à faire écouter. Les explosions et les sons d'éléments du jeu attendent toujours les VFX.
 
 Avant ça : **en pause à la demande du client : on reprend les explosions et les éléments avec le skill `sfx-designer` quand les effets visuels (VFX) seront faits.** Tour 3 livré : 3 prises simples et douces des 6 mêmes sons. Aucune prise choisie. Pas de musique (le client la veut plus tard).
 
@@ -20,7 +20,15 @@ Avant ça : **en pause à la demande du client : on reprend les explosions et le
 - Tout refaire, WAV compris : `python -P docs/audio/da/src/gen.py <dossier de travail>` (skill `sfx-designer` nécessaire). Le script remet aussi les formes d'onde dans la page.
 
 ## Sons des animations (2026-12-21)
-Dossier : `docs/audio/da/anim/`. Rien n'est branché dans Unity : on attend le oui du client. **Personne ne les a écoutés avant lui.**
+Dossier : `docs/audio/da/anim/`. **Personne ne les a écoutés avant le client.**
+
+**Branchement (branche `claude/sons-anim`, copie de travail `.claude/worktrees/sons-anim`)**
+- `SfxPlayer` tire une variante au hasard, jamais deux fois la même de suite. Les pas ont leurs propres pistes : ils ne coupent pas un coup.
+- `HeroMotion.FootPlanted` signale le contact du pied, à 0,04 et 0,54 du cycle de course. À revoir si l'animation de course change.
+- Chute dans le vide : `chute` seul, sans le corps sur la pierre.
+- Test `Hero_Sounds_FollowTheSimulation`. Toutes les suites passent : PlayMode 13, EditMode 451.
+- Pas mesuré : le retard ajouté par le tampon audio d'Unity. Pas entendu en jeu.
+- Explosion, compte à rebours et choix gardent leurs sons provisoires.
 
 - **À écouter** : `course-frappe-epee-nouveau.mp4` et `dash-sort-chute-mort-jeu-nouveau.mp4`. Les mêmes en `-avant.mp4` ont les sons provisoires du jeu, au même volume perçu. `variantes.mp3` : les 15 sons à la suite, dans l'ordre du tableau.
 - **Refaire** : `python -P docs/audio/da/src/anim.py <dossier de travail>`. Sources : `anim/SOURCES.md`. Mesures : `anim/mesures.json`.
@@ -35,7 +43,7 @@ Dossier : `docs/audio/da/anim/`. Rien n'est branché dans Unity : on attend le o
 | `chute` | vent et tissu qui s'éteignent | 160 ms |
 | `mort` | assise, dos au sol, épée posée | 600 ms, dos au sol |
 
-**Pour brancher** : lancer chaque WAV à l'instant de l'événement du jeu, le retard du pic est déjà dans le fichier. Les pas ont besoin d'un signal au contact du pied et la chute de l'événement `Fall` : aujourd'hui, les deux sont muets.
+**Règle** : lancer chaque WAV à l'instant de l'événement du jeu, le retard du pic est déjà dans le fichier. Si la durée d'un coup change, recaler le son.
 
 **Calage** : dans les vidéos livrées, le pic tombe à moins de 1 ms de l'instant visé. Cet instant vient d'images lues une par une à 30 images/s, donc la vraie marge est d'environ une image (33 ms), et deux pour les pas.
 - Avec les sons provisoires : l'épée tombe 104 ms trop tôt, le dash 85 ms trop tard.
@@ -49,6 +57,22 @@ Dossier : `docs/audio/da/anim/`. Rien n'est branché dans Unity : on attend le o
 - *Faible* : le repérage dans la vidéo donne 3 instants dans la première et rate tous les pas ; il faut lire les images. Le préréglage de gros coup empile 6 couches, dont 2 non CC0. L'analyse juge un whoosh comme un choc et se plaint à tort ; elle n'a signalé ni le double choc des pas ni la mort trop grave. Peu de vrais pas sur pierre en stock (2, plus un de Kenney). Il ne dit pas si un son est agréable.
 
 Points faibles connus : les trois dashs partagent le même whoosh ; `touche_2` est plus sourd que les deux autres ; la source du vent de la chute vient d'un auteur qui l'a peut-être traitée.
+
+## Sons du logo Respell (2026-12-21)
+Demandés par le client via la conversation « DA : l'identité du jeu ». Dossier `docs/audio/da/logo/`. **À écouter : `respell-titre-son.mp4`**, puis `attente-30s.mp3` (30 s sur l'écran titre). Refaire : `python -P docs/audio/da/src/logo.py <dossier de travail>`. Rien dans Unity.
+
+| WAV | Départ dans la vidéo | Contenu | Volume (200 ms, LUFS) |
+|---|---|---|---|
+| `arrivee` | 0 s, pic à 0,26 | air, puis choc du freinage | -18 |
+| `tension` | 0,58 s | lame qu'on tire, à peine audible | -31 |
+| `coupe` | 0,80 s | air et tranche | -16 |
+| `glace` | 0,90 s | craquement, éclats, trois notes fixes très bas | -18 |
+| `coupe_retour` | 3,90 s puis toutes les 3 s | le même air, 11 LUFS plus bas | -27 |
+| `feu` | 3,90 s | souffle de flamme, crépitement | -24 |
+| `foudre` | 6,90 s | crépitement électrique, étincelles | -25 |
+| `glace_retour` | 9,90 s, retour du cycle | la glace sans les notes | -25 |
+
+La coupe et les éléments vont de gauche à droite comme à l'image. Aucune matière d'élément n'avait été choisie avant : c'est une première proposition, à ne pas prendre comme base des sorts sans son avis.
 
 ## Décisions du client
 - Tour 1 : Lame nue est la préférée, mais trop brute, il lui manque la fantasy animée et la magie. La bête et Le ravalé sont refusés comme style du jeu : **la DA sonore doit être globale, pas un thème**. La bête irait pour un sort d'invocation (commit `e95a917`).
@@ -82,7 +106,7 @@ Points faibles connus : Souffle et Féerique partagent les mêmes sources, la di
 - **Armes choisies** : l'épée et le coup qui touche prennent le poids et la matière de chaque arme.
 
 ## Reste
-0. Retour du client sur les sons des animations, puis branchement dans Unity.
+0. Oui du client pour fusionner `claude/sons-anim` dans main, puis son retour en jouant. Son retour sur les sons du logo.
 1. Attendre les VFX pour les explosions et les éléments.
 2. Refaire les explosions, et revoir le lancement du sort, en explosions de magie calées sur l'image de chaque VFX : le feu ou l'élément devant, pas le souffle de bombe ni les gravats.
 3. Pousser les autres sons : 3 à 4 variantes par son, couches par élément et par arme, sons de map et d'interface.

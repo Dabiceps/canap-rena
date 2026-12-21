@@ -1,0 +1,21 @@
+# Sources et licences des sons du logo
+
+Enregistrements en CC0 1.0 (domaine public). Seule synthèse : le halo de trois notes fixes de `glace`. Rien ne vient d'un jeu ou d'une œuvre. Fichier écrit par `../src/logo.py`.
+
+| Source | Auteur | Licence | Utilisé dans |
+|---|---|---|---|
+| [Short-Fireball-Woosh.flac](https://freesound.org/people/wjl/sounds/267887/) | wjl | CC0 1.0 | feu |
+| [Sword stab 2](https://freesound.org/people/ihitokage/sounds/395373/) | ihitokage | CC0 1.0 | coupe |
+| [whoosh_med_mid.wav](https://freesound.org/people/DJT4NN3R/sounds/449994/) | DJT4NN3R | CC0 1.0 | arrivee |
+| [FX - Swoosh - Light](https://freesound.org/people/bolkmar/sounds/475132/) | bolkmar | CC0 1.0 | coupe, coupe_retour |
+| [Footsteps Stone (11).wav](https://freesound.org/people/Wdomino/sounds/517124/) | Wdomino | CC0 1.0 | arrivee |
+| [Fall Impacts](https://freesound.org/people/SeanPorio/sounds/519262/) | SeanPorio | CC0 1.0 | arrivee |
+| [break01.wav](https://freesound.org/people/Johnny97/sounds/566448/) | Johnny97 | CC0 1.0 | glace, glace_retour |
+| [Long Crackle 04.wav](https://freesound.org/people/ironcross32/sounds/582631/) | ironcross32 | CC0 1.0 | foudre |
+| [ice_cracking_01.flac](https://freesound.org/people/wwstudioswastaken/sounds/624163/) | wwstudioswastaken | CC0 1.0 | glace, glace_retour |
+| [Sword draw](https://freesound.org/people/xkeril/sounds/666580/) | xkeril | CC0 1.0 | tension |
+| [Fire Crackling - Cozy Campfire & Fireplace SFX](https://freesound.org/people/LilMati/sounds/714566/) | LilMati | CC0 1.0 | feu |
+| [Whoosh 03](https://freesound.org/people/velcronator/sounds/733890/) | velcronator | CC0 1.0 | coupe |
+| [ice cracking](https://freesound.org/people/getwecked/sounds/764657/) | getwecked | CC0 1.0 | glace, glace_retour |
+| [12 - Bonus - Sparks Flying](https://freesound.org/people/Snoops_Audio1/sounds/807671/) | Snoops_Audio1 | CC0 1.0 | foudre |
+| [Swooshes, swish, small, variations, stick, woosh, swing, weapon](https://freesound.org/people/Oldome/sounds/855286/) | Oldome | CC0 1.0 | coupe_retour |
