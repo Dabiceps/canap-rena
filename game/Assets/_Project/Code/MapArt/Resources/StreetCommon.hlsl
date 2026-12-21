@@ -11,8 +11,20 @@ CBUFFER_END
 
 float4 _StreetHeads[4];
 float4 _StreetNight, _StreetAlarmColor;
+float4 _StreetSink; // 1/depth and strength on the walls, start and 1/range of a fall (world height)
+TEXTURE3D(_StreetNoise); SAMPLER(sampler_StreetNoise);
+
+float n3(float3 p)
+{
+    float3 i = floor(p), f = p - i;
+    f = f * f * (3 - 2 * f);
+    return SAMPLE_TEXTURE3D_LOD(_StreetNoise, sampler_StreetNoise, (i + f + 0.5) / 32, 0).r;
+}
+float h1(float2 p) { float3 q = frac(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return frac((q.x + q.y) * q.z); }
+float2 h2(float2 p) { return float2(h1(p + 3.7), h1(p + 71.3)); }
 
 // Dithered hole around the line camera -> hidden player (radius 1.9 m), only in front of the player.
+// _Window = 2 (ground): the floor at the feet of the player stays.
 void OpenWindow(float3 positionWS, float2 pixel)
 {
     if (_Window < 0.5) return;
@@ -20,7 +32,7 @@ void OpenWindow(float3 positionWS, float2 pixel)
     for (int i = 0; i < 4; i++)
     {
         float w = _StreetHeads[i].w;
-        if (w <= 0.001) continue;
+        if (w <= 0.001 || (_Window > 1.5 && positionWS.y < _StreetHeads[i].y - 0.6)) continue;
         float3 to = _StreetHeads[i].xyz - _WorldSpaceCameraPos;
         float len = length(to);
         float3 dir = to / len, p = positionWS - _WorldSpaceCameraPos;
@@ -34,7 +46,7 @@ void OpenWindow(float3 positionWS, float2 pixel)
 }
 
 // How deep in the night: the foot of the walls (grid height), and a fallen zone that dives into it (world height).
-float Sunk(float gridY, float worldY) { return max(saturate(-gridY / 8) * 0.85, saturate((-6 - worldY) / 10)); }
+float Sunk(float gridY, float worldY) { return max(saturate(-gridY * _StreetSink.x) * _StreetSink.y, saturate((-_StreetSink.z - worldY) * _StreetSink.w)); }
 
 // The zone is about to fall: pulsing red, with bands running on the tops.
 float3 AlarmGlow(float3 color, float3 gridPos, bool up)

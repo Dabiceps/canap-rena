@@ -17,11 +17,12 @@ namespace CanapRena.Level
         public readonly Vector2Int Rises;   // ramp: plan direction of the rise (+x = (1,0), +z = (0,1))
         public readonly float From, To;     // ramp: heights above Level on the low and high edges (v1: 0 and 1)
         public readonly string Look;        // v2: what it is drawn as (bell, crate, plaster, wood...), null = plain
+        public readonly string Ground;      // v2: wall / cover: look of the floor under it, seen once it is broken
 
         public CellType(CellKind kind, int level, float height, bool bounces, bool destructible, Vector2Int rises,
-            float from = 0f, float to = 1f, string look = null)
+            float from = 0f, float to = 1f, string look = null, string ground = null)
         {
-            From = from; To = to; Look = look;
+            From = from; To = to; Look = look; Ground = ground;
             Kind = kind; Level = level; Height = height; Bounces = bounces; Destructible = destructible; Rises = rises;
         }
     }
@@ -53,6 +54,16 @@ namespace CanapRena.Level
         public ArenaProp(bool garland, Vector3 a, Vector3 b, int zone) { Garland = garland; A = a; B = b; Zone = zone; }
     }
 
+    /// <summary>Any other decor without collision (v2): what it is, where, facing where, how big; the view that draws the map knows the kinds.</summary>
+    public readonly struct ArenaThing
+    {
+        public readonly string Kind;
+        public readonly Vector3 At;
+        public readonly float YawDegrees, Size;
+        public readonly int Zone;
+        public ArenaThing(string kind, Vector3 at, float yawDegrees, float size, int zone) { Kind = kind; At = at; YawDegrees = yawDegrees; Size = size; Zone = zone; }
+    }
+
     /// <summary>
     /// A map in the block grid format v1 or v2 (docs/level/FORMAT_MAP.md). Cell (x, z) covers [x, x+1] x [z, z+1]
     /// from the grid origin; floor level L has its top face at y = L. Pure data, no scene dependency.
@@ -73,6 +84,9 @@ namespace CanapRena.Level
         public string View { get; private set; } = "";
         public IReadOnlyList<ArenaRoof> Roofs => _roofs;
         public IReadOnlyList<ArenaProp> Props => _props;
+        public IReadOnlyList<ArenaThing> Things => _things;
+        /// <summary>v2: grid position of the origin of the drawn plates (docs/art/map/src/lieux.js), to place the scenery around.</summary>
+        public Vector2 Origin { get; private set; }
         /// <summary>v2 sudden death pace of this map (NaN = the round tuning decides).</summary>
         public float CollapseInterval { get; private set; } = float.NaN;
         public float CollapseAnnounce { get; private set; } = float.NaN;
@@ -87,6 +101,7 @@ namespace CanapRena.Level
         readonly List<int> _rings = new List<int>();
         readonly List<ArenaRoof> _roofs = new List<ArenaRoof>();
         readonly List<ArenaProp> _props = new List<ArenaProp>();
+        readonly List<ArenaThing> _things = new List<ArenaThing>();
         int[,] _zones;
 
         /// <summary>Outside the grid = void.</summary>
@@ -116,6 +131,7 @@ namespace CanapRena.Level
             };
             if (root.ContainsKey("view")) map.View = Str(root, "view");
             if (root.ContainsKey("cameraFov")) map.CameraFov = Num(root, "cameraFov");
+            if (root.ContainsKey("originX")) map.Origin = new Vector2(Num(root, "originX"), Num(root, "originZ"));
             if (map.Width <= 0 || map.Depth <= 0) throw new FormatException("Map: width and depth must be > 0");
 
             var legend = new Dictionary<char, CellType>();
@@ -168,15 +184,20 @@ namespace CanapRena.Level
                 }
             if (root.TryGetValue("decor", out var dv) && dv is Dictionary<string, object> decor)
             {
-                foreach (var item in Arr(decor, "garlands"))
+                foreach (var item in Optional(decor, "garlands"))
                 {
                     var g = (Dictionary<string, object>)item;
                     map._props.Add(new ArenaProp(true, new Vector3(Num(g, "x0"), Num(g, "y0"), Num(g, "z0")), new Vector3(Num(g, "x1"), Num(g, "y1"), Num(g, "z1")), Int(g, "zone")));
                 }
-                foreach (var item in Arr(decor, "lamps"))
+                foreach (var item in Optional(decor, "lamps"))
                 {
                     var l = (Dictionary<string, object>)item;
                     map._props.Add(new ArenaProp(false, new Vector3(Num(l, "x"), Num(l, "y"), Num(l, "z")), default, Int(l, "zone")));
+                }
+                foreach (var item in Optional(decor, "things"))
+                {
+                    var t = (Dictionary<string, object>)item;
+                    map._things.Add(new ArenaThing(Str(t, "kind"), new Vector3(Num(t, "x"), Num(t, "y"), Num(t, "z")), Num(t, "yawDegrees"), Num(t, "size"), Int(t, "zone")));
                 }
             }
 
@@ -207,7 +228,7 @@ namespace CanapRena.Level
                 case "wall":
                 case "cover":
                     return new CellType(kind == "wall" ? CellKind.Wall : CellKind.Cover, Int(def, "level"), Num(def, "height"),
-                        Bool(def, "bounces"), Bool(def, "destructible"), default, look: look);
+                        Bool(def, "bounces"), Bool(def, "destructible"), default, look: look, ground: def.ContainsKey("ground") ? Str(def, "ground") : null);
                 case "ramp":
                     return new CellType(CellKind.Ramp, Int(def, "level"), 0f, false, false, ParseRise(Str(def, "rises"), key),
                         def.ContainsKey("from") ? Num(def, "from") : 0f, def.ContainsKey("to") ? Num(def, "to") : 1f, look);
@@ -234,6 +255,7 @@ namespace CanapRena.Level
         static int Int(Dictionary<string, object> o, string f) => Get(o, f) is double d ? (int)d : throw new FormatException($"Map: '{f}' must be a number");
         static bool Bool(Dictionary<string, object> o, string f) => Get(o, f) is bool b ? b : throw new FormatException($"Map: '{f}' must be a boolean");
         static List<object> Arr(Dictionary<string, object> o, string f) => Get(o, f) as List<object> ?? throw new FormatException($"Map: '{f}' must be an array");
+        static List<object> Optional(Dictionary<string, object> o, string f) => o.ContainsKey(f) ? Arr(o, f) : new List<object>();
         static Dictionary<string, object> Obj(Dictionary<string, object> o, string f)
             => Get(o, f) as Dictionary<string, object> ?? throw new FormatException($"Map: '{f}' must be an object");
     }

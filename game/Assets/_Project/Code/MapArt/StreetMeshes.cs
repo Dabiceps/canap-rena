@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CanapRena.MapArt
 {
-    /// <summary>One thing standing on the street: a house (Roof >= 0), a crate group or a bell. Cells = z * width + x.</summary>
+    /// <summary>One thing standing on the ground: a house (Roof >= 0), a crate group or a round object. Cells = z * width + x.</summary>
     public sealed class StreetProp
     {
         public int Zone, Roof = -1;
@@ -14,19 +14,32 @@ namespace CanapRena.MapArt
         public readonly List<int> Cells = new List<int>();
     }
 
-    /// <summary>Geometry of the lantern street from the map data. No scene object here: the ground can be built on a worker thread.</summary>
+    /// <summary>A rectangle of the ground of one zone: what is redrawn when a block of it breaks.</summary>
+    public sealed class GroundPiece
+    {
+        public int Zone, X0, Z0, X1, Z1;
+    }
+
+    /// <summary>Geometry of a drawn map from its data and its <see cref="MapTheme"/>. No scene object here: the ground can be built on a worker thread.</summary>
     public sealed class StreetMeshes
     {
-        const int Bottom = -7; // the streets stand on tall walls that sink into the night
         readonly ArenaMap _map;
+        readonly MapTheme _theme;
+        readonly byte[] _under, _over; // paint of the ground below the level of a cell, and of the block above it (0 = an object)
+        public readonly List<GroundPiece> Pieces = new List<GroundPiece>();
         public readonly List<StreetProp> Props = new List<StreetProp>();
         public readonly int ZoneCount;
 
-        public StreetMeshes(ArenaMap map)
+        public StreetMeshes(ArenaMap map, MapTheme theme)
         {
             _map = map;
+            _theme = theme;
+            _under = new byte[map.Width * map.Depth];
+            _over = new byte[_under.Length];
             for (int z = 0; z < map.Depth; z++)
                 for (int x = 0; x < map.Width; x++) ZoneCount = Mathf.Max(ZoneCount, map.RingOf(x, z) + 1);
+            Paints();
+            Cut();
 
             var taken = new HashSet<int>();
             for (int r = 0; r < map.Roofs.Count; r++)
@@ -51,7 +64,7 @@ namespace CanapRena.MapArt
                 for (int x = 0; x < map.Width; x++)
                 {
                     var c = map.GetCell(x, z);
-                    if (!IsSolid(c) || taken.Contains(z * map.Width + x)) continue;
+                    if (!IsSolid(c) || c.Look == "hidden" || _over[z * map.Width + x] != 0 || taken.Contains(z * map.Width + x)) continue;
                     var p = new StreetProp { Look = c.Look ?? "crate", X0 = x, Z0 = z, X1 = x, Z1 = z, Zone = map.RingOf(x, z), Level = c.Level };
                     todo.Push(new Vector2Int(x, z));
                     while (todo.Count > 0)
@@ -73,45 +86,95 @@ namespace CanapRena.MapArt
                 }
         }
 
-        static bool IsSolid(in CellType c) => c.Kind == CellKind.Wall || c.Kind == CellKind.Cover;
+        public static bool IsSolid(in CellType c) => c.Kind == CellKind.Wall || c.Kind == CellKind.Cover;
 
-        /// <summary>
-        /// Ground of a zone with its ramps. <paramref name="standing"/>[k] = zone k is still there: its ground joins this one without
-        /// a seam. All false = a closed block, ready to slide away.
-        /// </summary>
-        public MeshBuffer Ground(int zone, bool[] standing)
+        void Paints()
         {
-            int x0 = int.MaxValue, z0 = int.MaxValue, x1 = -1, z1 = -1;
+            Paint Of(string look) => look != null && _theme.Ground.TryGetValue(look, out var p) ? p : _theme.Default;
             for (int z = 0; z < _map.Depth; z++)
                 for (int x = 0; x < _map.Width; x++)
                 {
-                    if (_map.RingOf(x, z) != zone) continue;
-                    x0 = Mathf.Min(x0, x);
-                    x1 = Mathf.Max(x1, x);
-                    z0 = Mathf.Min(z0, z);
-                    z1 = Mathf.Max(z1, z);
+                    int i = z * _map.Width + x;
+                    var c = _map.GetCell(x, z);
+                    string look = c.Look;
+                    if (IsSolid(c))
+                    {
+                        if (look != null && _theme.Ground.TryGetValue(look, out var block))
+                        {
+                            _over[i] = (byte)block;
+                            look = c.Ground ?? (_theme.Under.TryGetValue(look, out var under) ? under : look);
+                        }
+                        else look = c.Ground;
+                    }
+                    _under[i] = (byte)(IsHouse(x, z) ? Paint.WoodFloor : Of(look));
                 }
+        }
+
+        // One piece per zone and per square of Chunk cells, trimmed to what it holds.
+        void Cut()
+        {
+            var found = new Dictionary<Vector3Int, GroundPiece>();
+            for (int z = 0; z < _map.Depth; z++)
+                for (int x = 0; x < _map.Width; x++)
+                {
+                    int zone = _map.RingOf(x, z);
+                    if (zone < 0 || _map.GetCell(x, z).Kind == CellKind.Void) continue;
+                    var key = new Vector3Int(zone, x / _theme.Chunk, z / _theme.Chunk);
+                    if (!found.TryGetValue(key, out var p))
+                    {
+                        found[key] = p = new GroundPiece { Zone = zone, X0 = x, X1 = x, Z0 = z, Z1 = z };
+                        Pieces.Add(p);
+                    }
+                    p.X0 = Mathf.Min(p.X0, x);
+                    p.X1 = Mathf.Max(p.X1, x);
+                    p.Z0 = Mathf.Min(p.Z0, z);
+                    p.Z1 = Mathf.Max(p.Z1, z);
+                }
+        }
+
+        /// <summary>This cell is drawn by the ground itself: breaking it redraws the piece.</summary>
+        public bool IsGroundBlock(int cell) => _over[cell] != 0;
+        public Paint GroundPaint(int cell) => (Paint)(_over[cell] != 0 ? _over[cell] : _under[cell]);
+
+        /// <summary>
+        /// A piece of ground with its ramps. <paramref name="standing"/>[k] = zone k is still there: its ground joins this one without
+        /// a seam. All false = a closed block, ready to slide away. <paramref name="solid"/>[cell] = the block of this cell is not broken.
+        /// </summary>
+        public MeshBuffer Ground(GroundPiece piece, bool[] standing, bool[] solid)
+        {
+            int zone = piece.Zone, x0 = piece.X0, z0 = piece.Z0, x1 = piece.X1, z1 = piece.Z1, bottom = _theme.Bottom, w = _map.Width;
             var buffer = new MeshBuffer();
-            if (x1 < 0) return buffer;
+            int Top(int x, int z)
+            {
+                var c = _map.GetCell(x, z);
+                if (c.Kind == CellKind.Void) return bottom;
+                if (c.Kind == CellKind.Ramp) return c.Level + Mathf.FloorToInt(c.From);
+                return c.Level + (_over[z * w + x] != 0 && solid[z * w + x] ? Mathf.RoundToInt(c.Height) : 0);
+            }
 
             int top = 0;
             for (int z = z0 - 2; z <= z1 + 2; z++)
-                for (int x = x0 - 2; x <= x1 + 2; x++) top = Mathf.Max(top, _map.GetCell(x, z).Level + 1);
-            var g = new CellGrid(x0 - 2, Bottom - 1, z0 - 2, x1 - x0 + 5, top - Bottom + 2, z1 - z0 + 5);
+                for (int x = x0 - 2; x <= x1 + 2; x++) top = Mathf.Max(top, Top(x, z) + 1);
+            var g = new CellGrid(x0 - 2, bottom - 1, z0 - 2, x1 - x0 + 5, top - bottom + 2, z1 - z0 + 5);
             for (int z = z0 - 2; z <= z1 + 2; z++)
                 for (int x = x0 - 2; x <= x1 + 2; x++)
                 {
                     var c = _map.GetCell(x, z);
                     int owner = _map.RingOf(x, z);
                     if (c.Kind == CellKind.Void || owner < 0 || (owner != zone && !standing[owner])) continue;
-                    int h = c.Level + (c.Kind == CellKind.Ramp ? Mathf.FloorToInt(c.From) : 0);
-                    byte t = owner != zone ? CellGrid.Ghost : (byte)(IsHouse(x, z) ? Paint.WoodFloor : Paint.Pave);
-                    for (int y = Bottom; y < h; y++) g.Set(x, y, z, t);
+                    int h = Top(x, z), i = z * w + x;
+                    bool mine = owner == zone && x >= x0 && x <= x1 && z >= z0 && z <= z1;
+                    for (int y = bottom; y < h; y++)
+                    {
+                        int t = y < c.Level || c.Kind == CellKind.Ramp ? _under[i] : _over[i];
+                        if (_theme.Seam != Paint.None && y < h - 1 && SurfaceNets.Noise(x * 0.37f, y * 0.8f, z * 0.37f) > _theme.SeamAbove) t = (int)_theme.Seam;
+                        g.Set(x, y, z, (byte)(mine ? t : t + CellGrid.Shared));
+                    }
                 }
-            SurfaceNets.Build(g, buffer);
+            SurfaceNets.Build(g, buffer, _theme.Soft, wander: _theme.Wander);
             for (int z = z0; z <= z1; z++)
                 for (int x = x0; x <= x1; x++)
-                    if (_map.RingOf(x, z) == zone && _map.GetCell(x, z).Kind == CellKind.Ramp) Ramp(buffer, x, z, _map.GetCell(x, z));
+                    if (_map.RingOf(x, z) == zone && _map.GetCell(x, z).Kind == CellKind.Ramp) Ramp(buffer, x, z, _map.GetCell(x, z), (Paint)_under[z * w + x]);
             return buffer;
         }
 
@@ -129,7 +192,7 @@ namespace CanapRena.MapArt
         }
 
         // Dark wedge and pale treads: four per metre, the same sign on every slope of the game.
-        void Ramp(MeshBuffer b, int x, int z, CellType c)
+        void Ramp(MeshBuffer b, int x, int z, CellType c, Paint paint)
         {
             bool alongX = c.Rises.x != 0;
             float sign = alongX ? c.Rises.x : c.Rises.y, lo = c.Level + c.From, hi = c.Level + c.To, under = c.Level + Mathf.FloorToInt(c.From) - 0.3f;
@@ -142,8 +205,8 @@ namespace CanapRena.MapArt
             }
             void Quad(Vector3 p, Vector3 q, Vector3 r, Vector3 s, Vector3 outward)
             {
-                if (Vector3.Dot(Vector3.Cross(q - p, r - p), outward) >= 0f) b.Face(Paint.Pave, p, q, r, s);
-                else b.Face(Paint.Pave, p, s, r, q);
+                if (Vector3.Dot(Vector3.Cross(q - p, r - p), outward) >= 0f) b.Face(paint, p, q, r, s);
+                else b.Face(paint, p, s, r, q);
             }
 
             Vector3 across = alongX ? Vector3.forward : Vector3.right, along = (alongX ? Vector3.right : Vector3.forward) * sign;
@@ -169,7 +232,7 @@ namespace CanapRena.MapArt
             var b = new ObjectMesh();
             if (p.Roof < 0)
             {
-                StreetObjects.Build(b, p, _map.Width, i => Stands(terrain, i % _map.Width, i / _map.Width));
+                StreetObjects.Build(b, p, _theme.Skin, _map.Width, i => Stands(terrain, i % _map.Width, i / _map.Width));
                 return b;
             }
             for (int x = p.X0 + 1; x < p.X1; x++) // on each side of the door
@@ -264,7 +327,7 @@ namespace CanapRena.MapArt
             Part(0.56f, 0.05f, 0.06f, Paint.Post);
         }
 
-        /// <summary>Lamp posts and garlands of a zone.</summary>
+        /// <summary>Lamp posts, garlands and other decor of a zone.</summary>
         public ObjectMesh Lanterns(int zone)
         {
             var b = new ObjectMesh();
@@ -274,38 +337,11 @@ namespace CanapRena.MapArt
                 if (p.Garland) StreetObjects.Garland(b, p);
                 else StreetObjects.LampPost(b, p.A);
             }
+            foreach (var t in _map.Things)
+                if (t.Zone == zone && t.Kind != "honey") StreetObjects.Thing(b, t, _theme.Skin);
             return b;
         }
 
         public static Vector3 GarlandPoint(in ArenaProp p, float t) => Vector3.Lerp(p.A, p.B, t) + Vector3.down * (0.5f * Mathf.Sin(t * Mathf.PI));
-
-        /// <summary>The sleeping city around the arena: out of reach, one mesh.</summary>
-        public MeshBuffer City()
-        {
-            var b = new MeshBuffer();
-            var rng = new System.Random(91);
-            float R(float a, float c) => a + (c - a) * (float)rng.NextDouble();
-            float mx = _map.Width * 0.5f, mz = _map.Depth * 0.5f;
-            for (int i = 0; i < 270; i++)
-            {
-                float x = R(-56f, 56f), z = R(-40f, 52f), w = R(2f, 3.6f), l = R(2.4f, 4f), k = R(2f, 4f), o = R(-0.5f, 0.5f);
-                if (z < 17f && z > -18f && Mathf.Abs(x) < 23f) continue;
-                float y = z > 0f ? Mathf.Lerp(-2f, 4f, z / 40f) - Mathf.Max(0f, Mathf.Abs(x) - 23f) * 0.12f : -7f + z * 0.28f;
-                var c = new Vector3(mx + x, y, mz + z);
-                b.Box(c + new Vector3(-w * 0.5f, -8f, -l * 0.5f), c + new Vector3(w * 0.5f, k, l * 0.5f), Paint.City);
-                float h = l * 0.5f + 0.4f, x0 = c.x - w * 0.5f - 0.25f, x1 = c.x + w * 0.5f + 0.25f, ey = y + k;
-                var tile = (Paint)((int)Paint.RoofBlue + i % 3);
-                Vector3 a0 = new Vector3(x0, ey, c.z - h), a1 = new Vector3(x1, ey, c.z - h), t0 = new Vector3(x0, ey + 1.5f, c.z);
-                Vector3 t1 = new Vector3(x1, ey + 1.5f, c.z), b0 = new Vector3(x0, ey, c.z + h), b1 = new Vector3(x1, ey, c.z + h);
-                b.Face(tile, a0, t0, t1, a1);
-                b.Face(tile, t0, b0, b1, t1);
-                b.Face(tile, a0, b0, t0);
-                b.Face(tile, a1, t1, b1);
-                if (i % 2 == 0) continue;
-                var q = new Vector3(c.x + o, ey - 0.8f, c.z - l * 0.5f - 0.03f);
-                b.Face(Paint.CityWindow, q + new Vector3(-0.25f, -0.3f, 0f), q + new Vector3(-0.25f, 0.3f, 0f), q + new Vector3(0.25f, 0.3f, 0f), q + new Vector3(0.25f, -0.3f, 0f));
-            }
-            return b;
-        }
     }
 }

@@ -15,6 +15,7 @@ namespace CanapRena.MapArt
     {
         public const float Margin = 0.15f;
         public const float ClosestFraction = 0.6f;
+        const float DefaultFov = 28f; // maps without their own, picked from the menus
         const float ArenaMargin = 0.03f;
         const float SmoothTime = 0.35f;
         const float PlayerHeight = 2f;
@@ -35,7 +36,7 @@ namespace CanapRena.MapArt
             var c = new GameObject("GroupCamera").AddComponent<GroupCamera>();
             c.transform.SetParent(parent, false);
             c._rotation = Quaternion.Euler(map.CameraPitchDegrees, map.CameraYawDegrees, 0f);
-            c._fov = map.CameraFov;
+            c._fov = map.CameraFov > 0f ? map.CameraFov : DefaultFov;
             for (int z = 0; z < map.Depth; z++)
                 for (int x = 0; x < map.Width; x++)
                 {
@@ -77,24 +78,26 @@ namespace CanapRena.MapArt
         public static Vector3 Frame(IReadOnlyList<Vector3> points, IReadOnlyList<Vector3> arena, Quaternion rotation, float fov, float aspect, out float distance)
         {
             float ty = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad), tx = ty * aspect;
-            var wide = Fit(arena, rotation, tx * (1f - 2f * ArenaMargin), ty * (1f - 2f * ArenaMargin), out float widest);
+            var wide = Fit(arena, rotation, tx * (1f - 2f * ArenaMargin), ty * (1f - 2f * ArenaMargin), null, out float widest);
             distance = widest;
             if (points == null || points.Count == 0) return rotation * wide;
-            var c = Fit(points, rotation, tx * (1f - 2f * Margin), ty * (1f - 2f * Margin), out float d);
+            var c = Fit(points, rotation, tx * (1f - 2f * Margin), ty * (1f - 2f * Margin), null, out float d);
             distance = Mathf.Clamp(d, widest * ClosestFraction, widest);
             c.z += d - distance;
-            if (d > widest) return rotation * wide; // spread over the whole arena: show it all
+            // spread over the whole arena: show it all, and the heads of those who stand at its edge
+            if (d > widest) return rotation * Fit(arena, rotation, tx * (1f - 2f * ArenaMargin), ty * (1f - 2f * ArenaMargin), points, out distance);
             return rotation * c;
         }
 
         // Camera-space position (x right, y up, z forward) of the closest camera that keeps every point in the frustum.
-        static Vector3 Fit(IReadOnlyList<Vector3> points, Quaternion rotation, float tx, float ty, out float distance)
+        static Vector3 Fit(IReadOnlyList<Vector3> points, Quaternion rotation, float tx, float ty, IReadOnlyList<Vector3> more, out float distance)
         {
             var inv = Quaternion.Inverse(rotation);
             float ax = float.MinValue, bx = float.MaxValue, ay = float.MinValue, by = float.MaxValue, near = float.MaxValue, far = float.MinValue;
-            for (int i = 0; i < points.Count; i++)
+            int count = points.Count, all = count + (more != null ? more.Count : 0);
+            for (int i = 0; i < all; i++)
             {
-                var p = inv * points[i];
+                var p = inv * (i < count ? points[i] : more[i - count]);
                 ax = Mathf.Max(ax, p.x - tx * p.z); bx = Mathf.Min(bx, p.x + tx * p.z);
                 ay = Mathf.Max(ay, p.y - ty * p.z); by = Mathf.Min(by, p.y + ty * p.z);
                 near = Mathf.Min(near, p.z); far = Mathf.Max(far, p.z);

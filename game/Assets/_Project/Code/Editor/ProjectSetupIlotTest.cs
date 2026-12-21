@@ -8,13 +8,13 @@ using UnityEngine;
 
 namespace CanapRena.EditorTools
 {
-    // Builds the L'Îlot test scene from Data/Maps/ILOT.json (lead dev, J1 pass 2, round host pass 3):
+    // Builds the L'Îlot test scene from Resources/Maps/ILOT.json (lead dev, J1 pass 2, round host pass 3):
     // 2 players (keyboard/mouse on spawn 0, first gamepad on spawn 2), MatchHost driving full rounds.
     // Run: Unity -batchmode -executeMethod CanapRena.EditorTools.ProjectSetupIlotTest.Run
     public static class ProjectSetupIlotTest
     {
         const string ScenePath = "Assets/_Project/Scenes/Dev/IlotTest.unity";
-        const string MapPath = "Assets/_Project/Data/Maps/ILOT.json";
+        const string MapPath = "Assets/_Project/Resources/Maps/ILOT.json";
         const string TuningPath = "Assets/_Project/Data/Gameplay/PLAYER_TUNING_DEFAULT.asset";
         const string RoundTuningPath = "Assets/_Project/Data/Gameplay/ROUND_TUNING_DEFAULT.asset";
         const string MaterialFolder = "Assets/_Project/Scenes/Dev/Materials";

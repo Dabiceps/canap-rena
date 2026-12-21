@@ -87,6 +87,7 @@ namespace CanapRena.Match
 
         void Awake()
         {
+            bool chosen = LoadChosenMap();
             if (mapJson == null)
             {
                 Debug.LogError("[MatchHost] no map JSON assigned.", this);
@@ -95,7 +96,7 @@ namespace CanapRena.Match
             }
             _map = ArenaMap.Parse(mapJson.text);
             _terrain = ArenaTerrain.Build(_map);
-            if (_map.View == "lanterns")
+            if (StreetView.Draws(_map.View))
             {
                 if (arenaRoot == null) arenaRoot = new GameObject("Arena_" + _map.Id).transform;
                 StreetView.Create(_map, _terrain, arenaRoot); // draws the map and its own sudden death, no unit blocks
@@ -103,7 +104,7 @@ namespace CanapRena.Match
             else if (arenaRoot == null) arenaRoot = ArenaBuilder.Build(_map, Vector3.zero).Root;
             _blocks = ArenaBuilder.CollectBlocks(arenaRoot);
             _temporaryBlocks = TemporaryBlockPool.Create(arenaRoot);
-            if (_map.CameraFov > 0f) GroupCamera.Create(arenaRoot, _map); // frames the living players; maps without it keep the scene camera
+            if (_map.CameraFov > 0f || chosen) GroupCamera.Create(arenaRoot, _map); // frames the living players; maps without it keep the scene camera
             if (roundTuning == null) roundTuning = ScriptableObject.CreateInstance<RoundTuning>();
             if (!float.IsNaN(LaunchOptions.SuddenDeathStart))
             {
@@ -127,6 +128,22 @@ namespace CanapRena.Match
             if (_demo) InstallDemo();
             else if (LaunchOptions.QuitAfter <= 0f) SetupLobby();
             ConfigureDraft();
+        }
+
+        /// <summary>
+        /// Swaps the scene's map for the one picked in the menus (Resources/Maps). Empty or unknown id: the scene keeps its own.
+        /// True when the map changed: whatever the scene had built or aimed for its own map is then left out.
+        /// </summary>
+        bool LoadChosenMap()
+        {
+            if (string.IsNullOrEmpty(MatchSettings.MapId)) return false;
+            var picked = Resources.Load<TextAsset>("Maps/" + MatchSettings.MapId);
+            if (picked == null) Debug.LogWarning($"[MatchHost] unknown map '{MatchSettings.MapId}', the scene keeps its own.", this);
+            if (picked == null || picked == mapJson) return false;
+            mapJson = picked;
+            if (arenaRoot != null) arenaRoot.gameObject.SetActive(false);
+            arenaRoot = null;
+            return true;
         }
 
         // ---- Lobby --------------------------------------------------------------------------------------------------

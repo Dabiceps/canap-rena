@@ -9,7 +9,7 @@ namespace CanapRena.Tests.Level
     /// <summary>Level -> Core adapter: L'Îlot read through ITerrain (heights, blocks, ramps, rings).</summary>
     public class ArenaTerrainTests
     {
-        static ArenaMap Ilot() => ArenaMap.Parse(File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Data/Maps/ILOT.json")));
+        static ArenaMap Ilot() => ArenaMap.Parse(File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Resources/Maps/ILOT.json")));
 
         [Test]
         public void Ilot_SpawnsStandOnLevelZeroGround_AndTheCentreIsAtOne()
