@@ -69,19 +69,15 @@ Demandés par le client via la conversation « DA : l'identité du jeu ». Dossi
 | `glace` | 0,90 s | craquement, éclats, trois notes fixes très bas | -18 |
 | `coupe_retour` | 3,90 s puis toutes les 3 s | le même air, 11 LUFS plus bas | -27 |
 | `feu` | 3,90 s | souffle de flamme, crépitement | -24 |
-| `foudre` | 6,90 s | crépitement électrique, étincelles | -25 |
+| `foudre` | 6,90 s | claquement, ciel qui se déchire, tonnerre qui roule, zap de synthèse | -21 |
+| `foudre_retour` | en boucle | la même, plus bas | -24 |
 | `glace_retour` | 9,90 s, retour du cycle | la glace sans les notes | -25 |
 
 La coupe et les éléments vont de gauche à droite comme à l'image. Aucune matière d'élément n'avait été choisie avant : c'est une première proposition, à ne pas prendre comme base des sorts sans son avis.
 
 **Retours du client (2026-12-21)** : la vidéo est « pas mal », mais l'éclair (`foudre.wav`) fait trop « vraie électricité », il le veut façon animé. Trois éclairs refusés (commit `76993bf`) : « pas vraiment des sons d'éclair », un son d'épée et un son féerique. **Il veut la foudre** : craquement et tonnerre d'abord.
 
-Trois foudres à choisir dans `foudres-comparaison.mp4` (l'ancien, puis 1, 2, 3 ; numéro à l'image). Même base : claquement, vrai ciel qui se déchire, tonnerre, plus un zap de synthèse. Code : `src/foudre.py`.
-- `foudre_1` : un coup net, tonnerre court.
-- `foudre_2` (avis DA) : la plus animé, elle frappe deux fois de suite, zap devant.
-- `foudre_3` : la plus grosse, tonnerre qui roule 1,5 s.
-
-La vidéo complète garde l'ancien son jusqu'à son choix. Ensuite : mettre le nom choisi dans `SUITE` et dans la boucle de `logo.py`.
+**Foudre choisie par le client : la 3**, la plus grosse, avec le tonnerre qui roule 1,5 s. Elle est maintenant dans `foudre.wav`, dans la vidéo complète et dans la boucle (`foudre_retour`, 3 LUFS plus bas). Code : `src/foudre.py`. Les deux autres sont dans git (commit `439bd36`). À reprendre comme base pour le sort de foudre du jeu.
 
 ## Décisions du client
 - Tour 1 : Lame nue est la préférée, mais trop brute, il lui manque la fantasy animée et la magie. La bête et Le ravalé sont refusés comme style du jeu : **la DA sonore doit être globale, pas un thème**. La bête irait pour un sort d'invocation (commit `e95a917`).
@@ -115,7 +111,7 @@ Points faibles connus : Souffle et Féerique partagent les mêmes sources, la di
 - **Armes choisies** : l'épée et le coup qui touche prennent le poids et la matière de chaque arme.
 
 ## Reste
-0. Oui du client pour fusionner `claude/sons-anim` dans main, puis son retour en jouant. Son retour sur les sons du logo.
+0. Oui du client pour fusionner `claude/sons-anim` dans main, puis son retour en jouant. Son retour sur la version finale du logo.
 1. Attendre les VFX pour les explosions et les éléments.
 2. Refaire les explosions, et revoir le lancement du sort, en explosions de magie calées sur l'image de chaque VFX : le feu ou l'élément devant, pas le souffle de bombe ni les gravats.
 3. Pousser les autres sons : 3 à 4 variantes par son, couches par élément et par arme, sons de map et d'interface.

@@ -27,11 +27,9 @@ def zap(d, seed, coups=(0,)):
     for q, c in enumerate(coups): g = np.maximum(g, (t >= c) * np.exp(-(t - c).clip(0) / (.10 if q < len(coups) - 1 else .15)) * .85 ** q)
     trous = np.convolve(r.uniform(.25, 1, 1000)[(t * 60).astype(int)], np.ones(96) / 96, "same"); x = np.tanh(x / np.abs(x).std() * .8) * g * trous
     k = int(.05 * SR); x[:, -k:] *= np.linspace(1, 0, k); return filtre(x, 7500, "lowpass", 1)
-# (couche, decalage apres le coup, volume relatif sur 200 ms)
+# choisie par le client le 2026-12-21 (la 3 du commit 439bd36, ou sont aussi les deux autres) ; (couche, decalage apres le coup, volume relatif sur 200 ms)
 F = {
- "foudre_1": ([(lambda: pris(PETARD, .172, .2, low=450), 0, 3), (lambda: pris(CIEL, .68, .42, low=500), .01, 1), (lambda: zap(.42, 3), 0, -3), (lambda: pris(CIEL, 1.67, .9, fi=.03, low=70), .05, -9)], .95),
- "foudre_2": ([(lambda: pris(PETARD, .172, .2, low=450), 0, 3), (lambda: zap(.6, 8, (0, .133, .2)), 0, -1), (lambda: pris(PETARD, .172, .15, low=700), .133, -2), (lambda: pris(CIEL, .68, .35, low=500), .133, -3), (lambda: pris(CIEL, 1.67, .8, fi=.02, low=70), .05, -10)], .90),
- "foudre_3": ([(lambda: pris(PETARD, .172, .2, low=250), 0, 4), (lambda: pris(CIEL, .68, .5, low=400), .01, 1), (lambda: zap(.35, 5), 0, -6), (lambda: pris(CIEL, 1.67, 1.5, fi=.04, low=55), .06, -4)], 1.50)}
+ "foudre": ([(lambda: pris(PETARD, .172, .2, low=250), 0, 4), (lambda: pris(CIEL, .68, .5, low=400), .01, 1), (lambda: zap(.35, 5), 0, -6), (lambda: pris(CIEL, 1.67, 1.5, fi=.04, low=55), .06, -4)], 1.50)}
 SOURCES = (CIEL, PETARD)
 def fais(nom, cible):
     lay, d = F[nom]; y = np.zeros((2, int((d + PIC) * SR)))

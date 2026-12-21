@@ -85,44 +85,21 @@
    "85pct_sous_hz": 2144
   },
   "foudre": {
-   "duree_s": 0.6,
-   "pic_apres_evenement_ms": 60,
-   "pic_prevu_ms": 60,
-   "volume_200ms_lufs": -25.0,
-   "crete_dbtp": -10.4,
-   "correlation_mono": 0.76,
-   "centre_hz": 1897,
-   "sous_150hz_pct": 9,
-   "au_dessus_4khz_pct": 13.8,
-   "85pct_sous_hz": 3743
-  },
-  "foudre_1": {
-   "duree_s": 0.97,
-   "pic_apres_evenement_ms": 45,
-   "volume_200ms_lufs": -21.0,
-   "crete_dbtp": -8.1,
-   "correlation_mono": 0.56,
-   "centre_hz": 853,
-   "sous_150hz_pct": 28,
-   "au_dessus_4khz_pct": 3.3,
-   "85pct_sous_hz": 1831
-  },
-  "foudre_2": {
-   "duree_s": 0.92,
-   "pic_apres_evenement_ms": 46,
-   "volume_200ms_lufs": -21.0,
-   "crete_dbtp": -8.5,
-   "correlation_mono": 0.74,
-   "centre_hz": 1527,
-   "sous_150hz_pct": 10,
-   "au_dessus_4khz_pct": 6.5,
-   "85pct_sous_hz": 2638
-  },
-  "foudre_3": {
    "duree_s": 1.52,
    "pic_apres_evenement_ms": 46,
    "volume_200ms_lufs": -21.0,
    "crete_dbtp": -8.5,
+   "correlation_mono": 0.58,
+   "centre_hz": 402,
+   "sous_150hz_pct": 51,
+   "au_dessus_4khz_pct": 0.7,
+   "85pct_sous_hz": 607
+  },
+  "foudre_retour": {
+   "duree_s": 1.52,
+   "pic_apres_evenement_ms": 46,
+   "volume_200ms_lufs": -24.0,
+   "crete_dbtp": -11.4,
    "correlation_mono": 0.58,
    "centre_hz": 402,
    "sous_150hz_pct": 51,
@@ -149,8 +126,8 @@
     "ecart_ms": 0
    },
    "foudre 6.90": {
-    "attendu_s": 6.96,
-    "ecart_ms": -22
+    "attendu_s": 6.946,
+    "ecart_ms": -5
    }
   },
   "crete_dbtp": -2.1,
@@ -158,7 +135,7 @@
    "arrivee": -18.0,
    "coupe": -14.4,
    "feu": -23.6,
-   "foudre": -22.9
+   "foudre": -20.2
   }
  }
 }
