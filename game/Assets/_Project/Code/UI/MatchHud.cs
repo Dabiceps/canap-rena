@@ -22,7 +22,7 @@ namespace CanapRena.UI
 
         sealed class CardView
         {
-            public Image Border, Background;
+            public Image Border, Background, Icon;
             public Text Label, Rarity, Desc, Number;
             public RarityDefinition FrameRarity; // animated frames are recoloured per frame
             public bool Dimmed, Lit;
@@ -118,16 +118,20 @@ namespace CanapRena.UI
             Apply((RectTransform)top.transform, Stretch(0f));
             _top = top;
             var root = (RectTransform)top.transform;
+            MakeImage(root, "HeaderBack", UiStyle.ScoreBack, TopLeft(UiStyle.ReferenceResolution.x * 0.5f - 230f, -6f, 460f, 42f));
             _header = MakeText(root, "Header", UiStyle.SizeHeader, TextAnchor.UpperCenter, UiStyle.TextDim, TopLeft(UiStyle.ReferenceResolution.x * 0.5f - 400f, -10f, 800f, 44f));
             for (int i = 0; i < n; i++)
             {
                 var v = _views[i];
                 float x = UiStyle.ReferenceResolution.x * 0.5f - n * UiStyle.ScoreSpacing * 0.5f + i * UiStyle.ScoreSpacing;
+                MakeImage(root, "ScoreBack" + i, UiStyle.ScoreBack, TopLeft(x + (UiStyle.ScoreSpacing - UiStyle.ScoreBackWidth) * 0.5f, UiStyle.ScoreTop + 2f, UiStyle.ScoreBackWidth, UiStyle.ScoreBackHeight));
                 v.Score = MakeText(root, "Score" + i, UiStyle.SizeScore, TextAnchor.UpperCenter, v.Color, TopLeft(x, UiStyle.ScoreTop, UiStyle.ScoreSpacing, 50f));
                 v.CrownText = MakeText(root, "Crown" + i, UiStyle.SizeSmall, TextAnchor.UpperCenter, UiStyle.CrownColor, TopLeft(x, UiStyle.ScoreTop - 46f, UiStyle.ScoreSpacing, 30f));
                 v.CrownText.text = UiStrings.CrownMarker;
+                v.CrownText.gameObject.AddComponent<Outline>().effectColor = UiStyle.ScoreBack;
                 v.CrownText.gameObject.SetActive(false);
                 v.MalusText = MakeText(root, "Malus" + i, UiStyle.SizeSmall, TextAnchor.UpperCenter, UiStyle.MalusColor, TopLeft(x, UiStyle.ScoreTop - 76f, UiStyle.ScoreSpacing, 60f));
+                v.MalusText.gameObject.AddComponent<Outline>().effectColor = UiStyle.ScoreBack;
             }
         }
 
@@ -168,13 +172,12 @@ namespace CanapRena.UI
                     cv.Border = MakeImage(panel, "Card" + c, UiStyle.Text, TopLeft(x, -UiStyle.QuadHeaderHeight, cw, ch));
                     cv.Background = MakeImage(cv.Border.transform, "Bg", UiStyle.Card, Stretch(bd));
                     cv.Number = MakeText(cv.Background.transform, "Number", UiStyle.SizeSmall, TextAnchor.UpperLeft, UiStyle.TextDim, TopLeft(10f, -6f, 60f, 30f));
-                    cv.Label = MakeText(cv.Background.transform, "Label", UiStyle.SizeCardName, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(8f, -42f, cw - 16f - 2f * bd, 84f));
-                    cv.Rarity = MakeText(cv.Background.transform, "Rarity", UiStyle.SizeCardRarity, TextAnchor.UpperCenter, UiStyle.TextDim, TopLeft(8f, -120f, cw - 16f - 2f * bd, 44f));
-                    cv.Desc = MakeText(cv.Background.transform, "Desc", UiStyle.SizeCardDesc, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(8f, -172f, cw - 16f - 2f * bd, ch - 184f));
-                    cv.Desc.verticalOverflow = VerticalWrapMode.Truncate;
-                    cv.Desc.resizeTextForBestFit = true;
-                    cv.Desc.resizeTextMinSize = UiStyle.SizeCardDescMin;
-                    cv.Desc.resizeTextMaxSize = UiStyle.SizeCardDesc;
+                    cv.Icon = MakeImage(cv.Background.transform, "Icon", UiStyle.Text, TopLeft((cw - 2f * bd - UiStyle.CardIcon) * 0.5f, -8f, UiStyle.CardIcon, UiStyle.CardIcon));
+                    cv.Label = MakeText(cv.Background.transform, "Label", UiStyle.SizeCardName, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(8f, -100f, cw - 16f - 2f * bd, 40f));
+                    BestFit(cv.Label, UiStyle.SizeCardNameMin, UiStyle.SizeCardName);
+                    cv.Rarity = MakeText(cv.Background.transform, "Rarity", UiStyle.SizeCardRarity, TextAnchor.UpperCenter, UiStyle.TextDim, TopLeft(8f, -140f, cw - 16f - 2f * bd, 32f));
+                    cv.Desc = MakeText(cv.Background.transform, "Desc", UiStyle.SizeCardDesc, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(8f, -174f, cw - 16f - 2f * bd, ch - 184f));
+                    BestFit(cv.Desc, UiStyle.SizeCardDescMin, UiStyle.SizeCardDesc);
                     v.Cards[c] = cv;
                 }
             }
@@ -197,9 +200,11 @@ namespace CanapRena.UI
                 var cv = new CardView();
                 cv.Border = MakeImage(panel, "VoteCard" + c, UiStyle.Text, TopLeft(x, -110f, VoteCardWidth, VoteCardHeight));
                 cv.Background = MakeImage(cv.Border.transform, "Bg", UiStyle.Card, Stretch(6f));
-                cv.Label = MakeText(cv.Background.transform, "Label", UiStyle.SizeCardName, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(50f, -10f, VoteCardWidth - 100f, 44f));
-                cv.Rarity = MakeText(cv.Background.transform, "Rarity", UiStyle.SizeCardRarity, TextAnchor.UpperCenter, UiStyle.TextDim, TopLeft(16f, -58f, VoteCardWidth - 44f, 28f));
-                cv.Desc = MakeText(cv.Background.transform, "Desc", UiStyle.SizeCardDesc, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(16f, -100f, VoteCardWidth - 44f, 170f));
+                cv.Label = MakeText(cv.Background.transform, "Label", UiStyle.SizeCardName, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(50f, -92f, VoteCardWidth - 100f, 40f));
+                cv.Icon = MakeImage(cv.Background.transform, "Icon", UiStyle.Text, TopLeft((VoteCardWidth - 2f * UiStyle.CardBorder - UiStyle.VoteIcon) * 0.5f, -8f, UiStyle.VoteIcon, UiStyle.VoteIcon));
+                cv.Rarity = MakeText(cv.Background.transform, "Rarity", UiStyle.SizeCardRarity, TextAnchor.UpperCenter, UiStyle.TextDim, TopLeft(16f, -134f, VoteCardWidth - 44f, 30f));
+                cv.Desc = MakeText(cv.Background.transform, "Desc", UiStyle.SizeCardDesc, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(16f, -168f, VoteCardWidth - 44f, VoteCardHeight - 184f));
+                BestFit(cv.Desc, UiStyle.SizeCardDescMin, UiStyle.SizeCardDesc);
                 cv.Number = MakeText(cv.Background.transform, "Number", UiStyle.SizeBody, TextAnchor.UpperLeft, UiStyle.TextDim, TopLeft(12f, -8f, 50f, 34f));
                 cv.Number.text = (c + 1).ToString();
                 _voteCards[c] = cv;
@@ -429,6 +434,8 @@ namespace CanapRena.UI
                     AugmentationTexts.AppendName(_sb, def.id);
                     cv.Label.text = _sb.ToString();
                     cv.Label.color = dimmed ? UiStyle.TextDim : v.Color;
+                    cv.Icon.sprite = AugmentationIcons.Get(def.id, def);
+                    cv.Icon.color = dimmed ? UiStyle.TextDim : v.Color;
                     _sb.Clear();
                     AugmentationTexts.AppendRarityName(_sb, def.rarity);
                     int owned = OwnedLevel(v.Sim, def);
@@ -555,6 +562,8 @@ namespace CanapRena.UI
                 AugmentationTexts.AppendName(_sb, id);
                 cv.Label.text = _sb.ToString();
                 cv.Label.color = malus ? UiStyle.MalusColor : UiStyle.Text;
+                cv.Icon.sprite = AugmentationIcons.Get(id, def);
+                cv.Icon.color = cv.Label.color;
                 _sb.Clear();
                 AugmentationTexts.AppendRarityName(_sb, rarity);
                 cv.Rarity.text = _sb.ToString();
@@ -634,6 +643,12 @@ namespace CanapRena.UI
             v.RerollText.color = count > 0 ? UiStyle.Text : UiStyle.TextDim;
         }
 
+        /// <summary>"A to replay" under the podium (hidden when the menu flow offers its own choices).</summary>
+        public void ShowReplayHint(bool visible)
+        {
+            if (_endHint != null) _endHint.gameObject.SetActive(visible);
+        }
+
         /// <summary>Banner of 1.5 s at the top of the screen ("Round prismatique !", "Prime !"); rainbow when <paramref name="prismatic"/>.</summary>
         public void ShowBanner(string text, bool prismatic)
         {
@@ -672,6 +687,15 @@ namespace CanapRena.UI
             _podium.gameObject.SetActive(false);
             _endScore.gameObject.SetActive(true);
             _endSig = int.MinValue;
+        }
+
+        // Shrinks a long text into its box instead of spilling out of the card.
+        static void BestFit(Text text, int min, int max)
+        {
+            text.verticalOverflow = VerticalWrapMode.Truncate;
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = min;
+            text.resizeTextMaxSize = max;
         }
 
         // ---- uGUI helpers --------------------------------------------------------------------------------------

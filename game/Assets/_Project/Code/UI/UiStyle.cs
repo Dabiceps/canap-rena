@@ -21,6 +21,7 @@ namespace CanapRena.UI
         public static readonly Color TextDim = new Color(0.68f, 0.68f, 0.7f, 1f);
         public static readonly Color Dimmed = new Color(1f, 1f, 1f, 0.35f);
         public static readonly Color LobbyDim = new Color(0f, 0f, 0f, 0.45f);
+        public static readonly Color ScoreBack = new Color(0.05f, 0.05f, 0.06f, 0.78f);
         public static readonly Color BarBack = new Color(0f, 0f, 0f, 0.65f);
         public static readonly Color RingBack = new Color(1f, 1f, 1f, 0.22f);
         public static readonly Color CrownColor = new Color(1f, 1f, 1f, 1f);
@@ -41,16 +42,16 @@ namespace CanapRena.UI
         public static Font Font => _font != null ? _font : (_font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
 
         // ---- font sizes (readable at 3 m on a 1080p screen: body text never below 24) -----------------------------
-        public const int SizeHeader = 34, SizeScore = 40, SizeSmall = 24, SizeBody = 26, SizeCardName = 32, SizeCardRarity = 24, SizeCardDesc = 26, SizeCardDescMin = 18;
+        public const int SizeHeader = 34, SizeScore = 40, SizeSmall = 24, SizeBody = 26, SizeCardName = 32, SizeCardRarity = 24, SizeCardDesc = 26, SizeCardDescMin = 18, SizeCardNameMin = 24;
         public const int SizeTitle = 40, SizeBanner = 64, SizeEndTitle = 72, SizeEndBody = 44, SizeSlotName = 44, SizeSlotDevice = 30, SizeLobbyTitle = 72, SizeLobbyHint = 42;
 
         // ---- match HUD (kept minimal: round/phase at the top, scores under it) --------------------------------------
-        public const float ScoreSpacing = 230f, ScoreTop = -50f;
+        public const float ScoreSpacing = 230f, ScoreTop = -50f, ScoreBackWidth = 200f, ScoreBackHeight = 52f;
 
         // ---- draft: one quarter of the screen per player ---------------------------------------------------------
         public const int DraftCards = 4;
         public const float QuadWidth = 944f, QuadHeight = 480f, DraftOffsetY = -52f, BannerY = 488f, QuadGap = 16f, QuadPad = 20f, CardGap = 12f;
-        public const float QuadHeaderHeight = 84f, CardBorder = 5f;
+        public const float QuadHeaderHeight = 84f, CardBorder = 5f, CardIcon = 88f, VoteIcon = 80f;
 
         // ---- vote: 4 cards at the centre -----------------------------------------------------------------------------
         public const int VoteSlots = 4;
@@ -58,6 +59,11 @@ namespace CanapRena.UI
 
         // ---- lobby: 4 slots at the bottom ----------------------------------------------------------------------------
         public const float SlotWidth = 420f, SlotHeight = 280f, SlotGap = 30f, SlotBottom = 90f;
+
+        // ---- menus (title, settings, pause, options, end of match) ---------------------------------------------------
+        public const float MenuRowWidth = 820f, MenuRowHeight = 72f, MenuRowGap = 12f, EndMenuBottom = 8f;
+        public static readonly Color MenuBack = new Color(0.11f, 0.11f, 0.12f, 1f);
+        public const int SizeMenuRow = 36;
 
         // ---- in-world markers (ring on the ground + bar above the head) -----------------------------------------------
         public const float RingRadius = 0.85f, RingWidth = 0.14f, RingLift = 0.04f;
