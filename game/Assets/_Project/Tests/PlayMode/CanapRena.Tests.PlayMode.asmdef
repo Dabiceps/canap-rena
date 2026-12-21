@@ -7,6 +7,7 @@
         "CanapRena.Level",
         "CanapRena.MapArt",
         "CanapRena.Match",
+        "CanapRena.Presentation",
         "CanapRena.UI",
         "Unity.InputSystem",
         "Unity.InputSystem.TestFramework",

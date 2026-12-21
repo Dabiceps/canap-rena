@@ -1,3 +1,4 @@
+using System;
 using CanapRena.Gameplay;
 using UnityEngine;
 
@@ -19,6 +20,10 @@ namespace CanapRena.MapArt
         const float StartTime = 0.08f, StopTime = 0.06f, StrikeIn = 0.03f, StrikeOut = 0.08f, HoldUntil = 0.24f;
         /// <summary>Clips made by mouvement.py: the dash fills DashPart, then gets up until DashClip; the others in seconds.</summary>
         const float DashPart = 0.15f, DashClip = 0.30f, DashIn = 0.02f, DashOut = 0.12f, SpellClip = 0.4f, FallClip = 0.5f, DeathClip = 1.0f, DownIn = 0.06f;
+        /// <summary>Phases of the run clip where a foot lands (left, right), checked by the PlayMode test on the toes.</summary>
+        const float FootA = 0.04f, FootB = 0.54f;
+        /// <summary>A running foot lands (player id). For the step sound: looks only, the simulation never knows it.</summary>
+        public static event Action<int> FootPlanted;
         static readonly int Run = Animator.StringToHash("Course"), Strike = Animator.StringToHash("Frappe"), DashState = Animator.StringToHash("Dash"),
             Spell = Animator.StringToHash("Sort"), FallState = Animator.StringToHash("Chute"), DeathState = Animator.StringToHash("Mort");
 
@@ -38,6 +43,7 @@ namespace CanapRena.MapArt
         /// <summary>How much of the run is shown (0 = guard, 1 = run), and of the strike.</summary>
         public float RunWeight { get; private set; }
         public float StrikeWeight { get; private set; }
+        public float RunPhase => _phase;
         public float DashWeight { get; private set; }
         public float SpellWeight { get; private set; }
         public float FallWeight { get; private set; }
@@ -104,7 +110,16 @@ namespace CanapRena.MapArt
             else if (RunWeight <= 0f) _phase = 0f;
             _legYaw = Mathf.MoveTowardsAngle(_legYaw, yaw, 900f * dt);
             transform.localRotation = Quaternion.Euler(0f, _legYaw, 0f);
-            _phase = Mathf.Repeat(_phase + direction * Mathf.Min(speed / RunSpeed, 1.7f) * dt / RunCycle, 1f);
+            float was = _phase, step = direction * Mathf.Min(speed / RunSpeed, 1.7f) * dt / RunCycle;
+            _phase = Mathf.Repeat(_phase + step, 1f);
+            if (runs && DashWeight <= 0f && (Crosses(was, step, FootA) || Crosses(was, step, FootB))) FootPlanted?.Invoke(sim.Id);
+        }
+
+        /// <summary>Does the phase pass the mark during this step (forward or backward, around 1 too)?</summary>
+        static bool Crosses(float from, float step, float mark)
+        {
+            float d = step >= 0f ? Mathf.Repeat(mark - from, 1f) : Mathf.Repeat(from - mark, 1f);
+            return d > 0f && d <= Mathf.Abs(step);
         }
 
         void StepDash(PlayerSimulation sim, float dt)

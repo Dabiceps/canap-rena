@@ -7,6 +7,7 @@ using CanapRena.Gameplay;
 using CanapRena.MapArt;
 using CanapRena.Level;
 using CanapRena.Match;
+using CanapRena.Presentation;
 using NUnit.Framework;
 #if UNITY_EDITOR
 using UnityEditor.SceneManagement;
@@ -290,6 +291,89 @@ namespace CanapRena.Tests.PlayMode
             Debug.Log($"[Hero] sword: {swordTris} triangles, blade to the head centre at least {headClear:0.00} m, cutting edge first {edgeLead.Average():0.00} (1 = straight ahead), along the bone {Vector3.Dot(steel.transform.up, blade.up):0.00}");
             Assert.Greater(headClear, 0.12f, "the blade does not go through the head");
             Assert.Greater(edgeLead.Average(), 0.5f, "the strike leads with the cutting edge");
+            yield return Unload();
+        }
+
+        /// <summary>
+        /// The sounds of the hero follow the simulation: a step each time a foot lands, one sound per event, and no body on the
+        /// stone when the player dies in the void. Silent: the listener is at zero.
+        /// </summary>
+        [UnityTest, Timeout(400000)]
+        public IEnumerator Hero_Sounds_FollowTheSimulation()
+        {
+            AudioListener.volume = 0f;
+            foreach (var old in Object.FindObjectsByType<SfxPlayer>(FindObjectsSortMode.None)) Object.Destroy(old.gameObject);
+            var pads = new Gamepad[3];
+            yield return StartMatch(ScenePath, pads);
+            var player = new GameObject("SfxPlayer (test)").AddComponent<SfxPlayer>();
+            var sources = player.GetComponents<AudioSource>();
+            var steps = new List<float>();
+            var world = GameplayWorldHost.Instance.World;
+            var sim = world.Players[1];
+            var agent = Object.FindObjectsByType<PlayerAgent>(FindObjectsSortMode.None).First(a => a.Simulation == sim);
+            var motion = agent.GetComponentInChildren<HeroMotion>();
+            var toes = new[] { "Toes.L", "Toes.R" }.Select(n => motion.GetComponentsInChildren<Transform>().First(t => t.name == n)).ToArray();
+            void OnStep(int id) { if (id == sim.Id) steps.Add(motion.RunPhase); }
+            bool Heard(string name) => sources.Any(s => s.clip != null && s.clip.name.StartsWith(name));
+            void Forget() { foreach (var s in sources) { s.Stop(); s.clip = null; } }
+            HeroMotion.FootPlanted += OnStep;
+            try
+            {
+                world.Players[0].Teleport(new Vector3(10.5f, 1f, 10f)); world.Players[2].Teleport(new Vector3(12f, 1f, 10f)); world.Players[3].Teleport(new Vector3(13.5f, 1f, 10f));
+                sim.Teleport(new Vector3(9.2f, 1f, 7.4f));
+                yield return new WaitForSeconds(2f);
+                Time.captureFramerate = 60;
+                Forget(); steps.Clear();
+                for (int i = 0; i < 20; i++) yield return null;
+                Assert.IsFalse(Heard("pas"), "no step when the player stands");
+                Vector3 camRight = Camera.main.transform.right, camUp = Vector3.Cross(camRight, Vector3.up);
+                Set(pads[0].leftStick, new Vector2(Vector3.Dot(Vector3.right, camRight), Vector3.Dot(Vector3.right, camUp)).normalized);
+                var table = new List<(float phase, float l, float r)>();
+                for (int i = 0; i < 62; i++)
+                {
+                    float shown = motion.RunPhase; // the bones read after the next yield are those of this phase
+                    yield return null;
+                    float ground = agent.transform.position.y;
+                    if (motion.RunWeight >= 1f) table.Add((shown, toes[0].position.y - ground, toes[1].position.y - ground));
+                }
+                Set(pads[0].leftStick, Vector2.zero);
+                Debug.Log("[HeroSfx] steps at " + string.Join(" ", steps.Select(p => p.ToString("0.00"))) + " | phase:left/right toe cm " + string.Join(" ", table.OrderBy(t => t.phase).Select(t => $"{t.phase:0.00}:{t.l * 100f:0}/{t.r * 100f:0}")));
+                Assert.That(steps.Count, Is.InRange(2, 3), "two steps per cycle of 0.93 s");
+                float Lowest(float phase) { var t = table.OrderBy(e => Mathf.Abs(Mathf.DeltaAngle(e.phase * 360f, phase * 360f))).First(); return Mathf.Min(t.l, t.r); }
+                foreach (float p in steps)
+                {
+                    Assert.Less(Lowest(p), 0.07f, $"a foot is on the ground at the step {p:0.00}");
+                    Assert.Greater(Lowest(p - 0.07f), 0.07f, $"both feet are in the air just before the step {p:0.00}");
+                }
+                Assert.IsTrue(Heard("pas"), "steps are heard");
+                for (int i = 0; i < 30; i++) yield return null;
+
+                IEnumerator Tap(UnityEngine.InputSystem.Controls.ButtonControl b) { Forget(); Press(b); yield return null; Release(b); for (int i = 0; i < 6; i++) yield return null; }
+                yield return Tap(pads[0].buttonWest); Assert.IsTrue(Heard("epee"), "strike");
+                for (int i = 0; i < 40; i++) yield return null;
+                yield return Tap(pads[0].buttonSouth); Assert.IsTrue(Heard("dash"), "dash");
+                for (int i = 0; i < 60; i++) yield return null;
+                yield return Tap(pads[0].rightShoulder); Assert.IsTrue(Heard("sort_geste"), "spell");
+                Forget();
+                world.DealDirectDamage(0, sim.Id, 10000f, CanapRena.Core.Augmentations.AugTag.None);
+                for (int i = 0; i < 10; i++) yield return null;
+                Assert.IsTrue(Heard("mort"), "death on the street");
+                Forget();
+                var other = world.Players[2];
+                other.Teleport(new Vector3(-30f, 1f, 8f));
+                bool fell = false, landed = false;
+                for (int i = 0; i < 130; i++) { yield return null; fell |= Heard("chute"); landed |= Heard("mort"); }
+                Assert.AreEqual(PlayerLifeState.Dead, other.State);
+                Assert.IsTrue(fell, "the fall is heard");
+                Assert.IsFalse(landed, "dead in the void: no body on the stone");
+            }
+            finally
+            {
+                HeroMotion.FootPlanted -= OnStep;
+                Time.captureFramerate = 0;
+                AudioListener.volume = 1f;
+                Object.Destroy(player.gameObject);
+            }
             yield return Unload();
         }
 

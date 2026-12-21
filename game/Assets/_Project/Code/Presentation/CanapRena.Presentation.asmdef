@@ -4,7 +4,8 @@
     "references": [
         "CanapRena.Core",
         "CanapRena.Gameplay",
-        "CanapRena.Level"
+        "CanapRena.Level",
+        "CanapRena.MapArt"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
