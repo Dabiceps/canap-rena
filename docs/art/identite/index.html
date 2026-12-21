@@ -1,67 +1,43 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Identité du jeu</title>
-<meta name="claude:search" content="Choix du logo de Respell, un party game de bagarre à quatre avec armes et magie. Trois logos, la lame, l'écho et la coupe, chacun avec écran titre, quatre fonds et icône. On garde ou on enlève, avec une note. Fond sombre.">
+<meta name="claude:search" content="Logo animé de Respell, un party game de bagarre à quatre avec armes et magie. Le mot arrive entier, un coup d'épée le tranche, et le bas prend la glace, le feu ou la foudre. Animation à rejouer, au ralenti, et logo sur quatre fonds avec icône. Fond sombre.">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#14131f;--ink:#f4efe6;--mut:#bdb6c9;--line:#3a364c;--ok:#2c8a54;--no:#b0392f}
+@font-face{font-family:Dela;src:url(src/polices/dela.ttf)}
+:root{color-scheme:dark;--bg:#14131f;--ink:#f4efe6;--mut:#bdb6c9;--line:#3a364c}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
 .w{max-width:1240px;margin:0 auto;padding:0 20px}
-header.w{padding-top:32px;padding-bottom:12px}h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px;font-weight:800}
+header.w{padding-top:32px;padding-bottom:20px}h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px;font-weight:800}h2{font-size:26px;line-height:1.15;margin:0 0 14px}
 p{margin:0 0 10px;max-width:68ch}.mut{color:var(--mut)}
-#etat{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0;font-size:15px}
-section{padding:40px 0 48px;border-bottom:1px solid var(--line)}
-.ecran{display:block;width:100%;aspect-ratio:16/9;cursor:zoom-in}
-h2{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0;font-weight:800}h3{font-size:20px;margin:40px 0 12px}
-.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-bottom:16px}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px;margin-top:24px}
+canvas{display:block;width:100%;aspect-ratio:16/9;background:#23272f}
+.b{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
 button{font:600 16px Archivo,Arial,sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--mut);background:none;color:var(--ink);border-radius:4px;cursor:pointer}
-button:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.act{display:flex;gap:8px}[aria-pressed=true].y{background:var(--ok);border-color:var(--ok)}[aria-pressed=true].n{background:var(--no);border-color:var(--no)}
-.no{opacity:.42}
-.fonds{display:grid;grid-template-columns:1fr 1fr;margin:0 0 12px}.fonds div{height:150px;display:flex;padding:16px}.fonds img{width:100%;height:100%;object-fit:contain}
-.ic{display:flex;gap:16px;align-items:flex-end;margin:0 0 14px}.ic img{border-radius:18%}
-textarea{display:block;width:100%;margin-top:24px;font:16px/1.4 Archivo,Arial,sans-serif;min-height:52px;padding:10px;border:1px solid var(--mut);border-radius:4px;background:#1d1b2b;color:var(--ink);resize:vertical}
-dialog{border:0;padding:0;background:#000;max-width:98vw}dialog img{display:block;max-width:98vw;max-height:94vh;cursor:zoom-out}dialog::backdrop{background:#000c}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+section{padding:44px 0 0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px}
+.fonds{display:grid;grid-template-columns:1fr 1fr}.fonds div{height:150px;display:flex;padding:16px}.fonds img{width:100%;height:100%;object-fit:contain}
+.ic{display:flex;gap:16px;align-items:flex-end}.ic img{border-radius:18%}
 @media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.fonds div{height:110px}}
 </style></head><body>
-<header class="w"><h1>Le logo de Respell</h1>
-<p>Le nom est choisi. Voilà trois logos, avec des lettres toutes à la même hauteur.</p>
-<p class="mut">La couleur peut changer sur chacun. Les maps viennent de la DA des maps, elles servent juste de décor. Clique une image pour l'agrandir.</p></header>
-<div id="etat"><div class="w" id="s" role="status"></div></div>
-<main id="m"></main>
-<div class="w" style="padding-top:28px;padding-bottom:64px"><p class="mut">J'ai cherché le nom Respell dans le magasin Steam, sur itch.io et sur le web le 20 décembre 2026. Ce n'est pas une vérification juridique : je n'ai regardé ni les marques déposées, ni les consoles, ni le mobile, ni les noms de domaine.</p><p class="mut">Polices de départ : Reggae One, Racing Sans One et Dela Gothic One, sous licence libre OFL.</p></div>
-<dialog id="d"><img id="b" alt=""></dialog>
+<header class="w"><h1>Le logo de Respell bouge</h1>
+<p>Le mot arrive entier, un coup d'épée le tranche, et le bas prend un élément. Toutes les trois secondes, la lame repasse et l'élément change.</p></header>
+<main class="w"><canvas id="c" width="1920" height="1080" role="img" aria-label="Logo Respell animé : tranché par une épée, le bas passe de la glace au feu puis à la foudre"></canvas>
+<div class="b"><button id="re">Rejouer</button><button id="le" aria-pressed="false">Au ralenti</button><button data-e="0">Glace</button><button data-e="1">Feu</button><button data-e="2">Foudre</button></div>
+<section><h2>Le logo fixe</h2><div class="two"><div class="fonds"><div style="background:#1b1528"><img src="logos/respell-coupe-couleur-sombre.svg" alt="Logo sur fond foncé"></div><div style="background:#fff"><img src="logos/respell-coupe-couleur-clair.svg" alt="Logo sur fond clair"></div><div style="background:#000"><img src="logos/respell-coupe-blanc.svg" alt="Logo blanc"></div><div style="background:#fff"><img src="logos/respell-coupe-noir.svg" alt="Logo noir"></div></div>
+<div class="ic"><img src="png/respell-coupe-icone.png" width="128" height="128" alt="Icône"><img src="png/respell-coupe-icone.png" width="64" height="64" alt=""><img src="png/respell-coupe-icone.png" width="32" height="32" alt=""><img src="png/respell-coupe-icone.png" width="16" height="16" alt=""></div></div></section>
+<p class="mut" style="padding:40px 0 64px;margin:0">La map derrière sert de décor. Pas encore de son. Police de départ : Dela Gothic One, sous licence libre OFL.</p></main>
+<script src="src/logo.js"></script><script src="src/anim.js"></script>
 <script>{
-const D=[
-{i:"l1",f:"respell-lame",t:"La lame",p:"Mon préféré. Des lettres taillées comme des lames, et la jambe du R qui part en coup d'épée enflammé sous tout le mot. Les armes et la magie d'un seul trait."},
-{i:"l2",f:"respell-echo",t:"L'écho",p:"Le mot file et laisse trois images derrière lui, comme un dash. C'est celui qui dit le mieux qu'on recommence."},
-{i:"l3",f:"respell-coupe",t:"La coupe",p:"Un seul coup en travers du mot, et le bas prend le sort. Le plus sobre, et le plus lisible en tout petit."}];
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const $=i=>document.getElementById(i),act=(id,n)=>`<div class="act" data-id="${id}"><button class="y" data-v="y" aria-label="Garder ${esc(n)}">Garder</button><button class="n" data-v="n" aria-label="Enlever ${esc(n)}">Enlever</button></div>`;
-const G=(f,v,bg)=>`<div style="background:${bg}"><img src="logos/${f}-${v}.svg" alt="Logo ${f}, ${v}"></div>`;
-let st={},db=null;try{st=JSON.parse(localStorage.getItem("identite6")||"{}")}catch(e){}
-$("m").innerHTML=D.map(d=>`<section data-box="${d.i}"><div class="w"><div class="top"><h2>${esc(d.t)}</h2>${act(d.i,d.t)}</div><p style="margin-bottom:16px">${esc(d.p)}</p>
-<img class="ecran" src="planches/${d.f}-titre.jpg" alt="Écran titre Respell, ${esc(d.t)}">
-<div class="two"><div class="fonds">${G(d.f,"couleur-sombre","#1b1528")+G(d.f,"couleur-clair","#fff")+G(d.f,"blanc","#000")+G(d.f,"noir","#fff")}</div><div class="ic">${[128,64,32,16].map(t=>`<img src="png/${d.f}-icone.png" width="${t}" height="${t}" alt="Icône à ${t} pixels">`).join("")}</div></div>
-<textarea data-n="${d.i}" id="note-${d.i}" aria-label="Ta note sur ${esc(d.t)}" placeholder="Ta note sur ${esc(d.t)}"></textarea></div></section>`).join("");
-const A=[...D.map(d=>d.i)];
-function say(m){$("s").textContent=m}
-function show(){document.querySelectorAll(".act").forEach(a=>a.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",(st[a.dataset.id]||{}).c===b.dataset.v)));
- document.querySelectorAll("[data-box]").forEach(e=>e.classList.toggle("no",(st[e.dataset.box]||{}).c==="n"));
- document.querySelectorAll("textarea").forEach(t=>{if(t!==document.activeElement)t.value=(st[t.dataset.n]||{}).note||""});
- const n=v=>A.filter(i=>(st[i]||{}).c===v).length;say(`${n("y")} gardés, ${n("n")} enlevés, ${A.length-n("y")-n("n")} à trier`)}
-const file={};
-function save(id){try{localStorage.setItem("identite6",JSON.stringify(st))}catch(e){}show();
- if(!db){say("Enregistré sur cet appareil seulement. Dis-moi aussi ton choix dans la conversation.");return}
- file[id]=(file[id]||Promise.resolve()).then(()=>{const s=st[id];return db.doc("choix/"+id).set({ref:id,choix:s.c||"",note:s.note||"",at:Date.now()})}).catch(()=>say("Pas enregistré en ligne. Dis-le-moi dans la conversation."))}
-const touche=new Set();
-document.addEventListener("click",e=>{const b=e.target.closest(".act button");if(b){const id=b.parentNode.dataset.id,s=st[id]||(st[id]={});s.c=s.c===b.dataset.v?"":b.dataset.v;touche.add(id);save(id);return}
- if(e.target.matches(".ecran")){$("b").src=e.target.src;$("b").alt=e.target.alt;$("d").showModal()}});
-$("d").addEventListener("click",()=>$("d").close());
-document.addEventListener("input",e=>{const id=e.target.dataset.n;if(id){touche.add(id);(st[id]||(st[id]={})).note=e.target.value;try{localStorage.setItem("identite6",JSON.stringify(st))}catch(x){}}});
-document.addEventListener("change",e=>{const id=e.target.dataset.n;if(id)save(id)});
-show();
-(async()=>{try{db=window.claude&&await window.claude.use("db")}catch(e){}if(!db)return;try{const q=await db.collection("choix").get();for(const d of q.docs){const v=d.data();if(v&&v.ref&&!touche.has(v.ref))st[v.ref]={c:v.choix||"",note:v.note||""}}show();touche.forEach(save)}catch(e){}})();
+const cv=document.getElementById("c"),x=cv.getContext("2d"),f=new Image();let t=0,v=1,der=0,marche=true;
+const calme=matchMedia("(prefers-reduced-motion: reduce)").matches;dessine.calme=calme;
+const im=()=>dessine(x,t,f.complete&&f.naturalWidth?f:null);
+function tour(n){if(marche){t+=Math.min(.05,(n-der)/1000)*v;im()}der=n;requestAnimationFrame(tour)}
+const va=n=>{t=n;marche=true;im()};
+document.getElementById("re").onclick=()=>va(0);
+document.getElementById("le").onclick=e=>{v=v===1?.2:1;e.currentTarget.setAttribute("aria-pressed",v!==1)};
+document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>va(COUPE+GEL+PAS*(3+ +b.dataset.e)-.05));
+f.onload=im;f.src="animation/fond.jpg";document.fonts.load("42px Dela").then(im);
+if(calme){t=2.6;marche=false}im();requestAnimationFrame(n=>{der=n;tour(n)});
 }</script></body></html>
