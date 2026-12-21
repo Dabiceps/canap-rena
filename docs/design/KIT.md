@@ -25,19 +25,20 @@ Les 4 sorts sont sur les gâchettes pour viser au stick droit sans lâcher les p
 4. Un sort pris quand les 4 emplacements sont pleins remplace celui qu'on désigne.
 
 ## 3. Les armes
-Une arme change la frappe : rythme, portée, zone, enchaînement. Elle ne touche pas aux sorts.
+**Validées par le client le 2026-12-21. `ARMES.md` fait foi** : gestes, chiffres, transformations par arme, variantes. Une arme change la frappe et ne touche pas aux sorts.
 
 | Arme | Frappe | Ce qui la rend différente |
 |---|---|---|
-| Épée légère | arc 120°, 1,6 m, 0,36 s | l'actuelle, l'équilibre |
-| Épée lourde | arc 160°, 2,2 m, lente, gros recul | casse les caisses, ne peut pas être interrompue pendant le coup |
-| Dague | courte, très rapide | dégâts ×2 dans le dos |
-| Lance | ligne étroite de 3 m | plus de dégâts à la pointe |
-| Arc | flèche ; maintenir pour charger | la charge augmente portée et dégâts |
-| Arbalète | 3 carreaux rapides puis recharge | pression à distance |
-| Grimoire | petite onde magique | toucher réduit de 0,5 s la recharge des sorts |
+| Épée légère | 3 appuis de suite | le 3e coup avance et envoie valser ; les 2 premiers repoussent peu |
+| Épée lourde | 1 coup lent | ne peut pas être repoussée pendant la préparation et le coup, casse les caisses |
+| Dague | rester appuyé | dégâts ×2 dans le dos |
+| Lance | coup droit et étroit | dégâts ×2 à la pointe |
+| Arc | maintenir, lâcher | lâcher au flash : la flèche traverse tout le monde |
+| Arbalète | 3 carreaux puis recharge | le dash recharge d'un coup |
+| Disque (remplace le grimoire) | lancer, puis rappeler | reste planté, frappe à l'aller et au retour |
 
-**Cartes d'arme** pendant la partie : changer d'arme (les transformations posées sur la frappe restent), et plus tard des variantes prismatiques.
+**Changer d'arme** est une carte argent : les transformations posées restent, et l'arme arrive avec une transformation argent en plus.
+**Aucun coup ne dépasse 60 dégâts**, toutes cartes comprises.
 
 ## 4. Les porteurs : la règle qui fait les combos
 Un **porteur** est une action qui reçoit des cartes : la frappe, le dash, la parade et chacun des 4 sorts.

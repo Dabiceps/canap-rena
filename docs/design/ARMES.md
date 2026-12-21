@@ -1,6 +1,6 @@
 # Les armes
 
-Proposition du 2026-12-21, à valider par le client. Elle précise `KIT.md` §3. Tous les chiffres sont des valeurs de départ, calculées mais pas encore jouées.
+Validé par le client le 2026-12-21, changement d’arme avec transformation argent et plafond de 60 dégâts par coup compris. Elle précise `KIT.md` §3. Tous les chiffres sont des valeurs de départ, calculées mais pas encore jouées.
 
 ## 1. Ce que l'arme décide
 **L'arme décide à quelle distance tu te bats et à quel rythme ; les sorts et les cartes décident du reste.**
