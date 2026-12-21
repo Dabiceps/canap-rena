@@ -96,41 +96,38 @@
    "au_dessus_4khz_pct": 13.8,
    "85pct_sous_hz": 3743
   },
-  "eclair_1": {
-   "duree_s": 0.8,
-   "pic_apres_evenement_ms": 20,
-   "pic_prevu_ms": 20,
-   "volume_200ms_lufs": -22.0,
-   "crete_dbtp": -6.3,
-   "correlation_mono": 0.78,
-   "centre_hz": 828,
-   "sous_150hz_pct": 17,
+  "foudre_1": {
+   "duree_s": 0.97,
+   "pic_apres_evenement_ms": 45,
+   "volume_200ms_lufs": -21.0,
+   "crete_dbtp": -8.1,
+   "correlation_mono": 0.56,
+   "centre_hz": 853,
+   "sous_150hz_pct": 28,
    "au_dessus_4khz_pct": 3.3,
-   "85pct_sous_hz": 1791
+   "85pct_sous_hz": 1831
   },
-  "eclair_2": {
-   "duree_s": 0.8,
-   "pic_apres_evenement_ms": 30,
-   "pic_prevu_ms": 30,
-   "volume_200ms_lufs": -22.0,
-   "crete_dbtp": -13.7,
-   "correlation_mono": 0.9,
-   "centre_hz": 2710,
-   "sous_150hz_pct": 0,
-   "au_dessus_4khz_pct": 0.9,
-   "85pct_sous_hz": 2647
+  "foudre_2": {
+   "duree_s": 0.92,
+   "pic_apres_evenement_ms": 46,
+   "volume_200ms_lufs": -21.0,
+   "crete_dbtp": -8.5,
+   "correlation_mono": 0.74,
+   "centre_hz": 1527,
+   "sous_150hz_pct": 10,
+   "au_dessus_4khz_pct": 6.5,
+   "85pct_sous_hz": 2638
   },
-  "eclair_3": {
-   "duree_s": 0.8,
-   "pic_apres_evenement_ms": 20,
-   "pic_prevu_ms": 20,
-   "volume_200ms_lufs": -22.0,
-   "crete_dbtp": -5.2,
-   "correlation_mono": 0.47,
-   "centre_hz": 1190,
-   "sous_150hz_pct": 0,
-   "au_dessus_4khz_pct": 7.0,
-   "85pct_sous_hz": 992
+  "foudre_3": {
+   "duree_s": 1.52,
+   "pic_apres_evenement_ms": 46,
+   "volume_200ms_lufs": -21.0,
+   "crete_dbtp": -8.5,
+   "correlation_mono": 0.58,
+   "centre_hz": 402,
+   "sous_150hz_pct": 51,
+   "au_dessus_4khz_pct": 0.7,
+   "85pct_sous_hz": 607
   }
  },
  "video": {
