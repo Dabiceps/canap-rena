@@ -307,6 +307,10 @@ def coupe():  # une seule coupe en travers du mot, le bas prend le sort
         n=math.dist((x0,y0),(x1,y1));t=((x1-x0)/n,(y1-y0)/n);haut=poly([[(x0-9*t[0],y0-9*t[1]),(x1+9*t[0],y1+9*t[1]),(x1+9*t[0],-9),(x0-9*t[0],-9)]])
         A=Sinter(u,haut);B=Sdiff(u,haut);o=.022;return[(maps(A,dep(dx*t[0]+o*t[1],dx*t[1]-o*t[0])),'e'),(maps(B,dep(-dx*t[0]-o*t[1],-dx*t[1]+o*t[0])),'glace')]
     m,w=ligne(f,'RESPELL',.05,0,.14);sort('respell-coupe',deux(Sun(m),0,-.20,w,-.66,.045),.12)
+    # les deux moitiés, remises à leur place d'avant la coupe, pour l'animation (logo.js)
+    import json
+    n=math.hypot(w,.46);t=(w/n,-.46/n);(A,_),(B,_)=deux(Sun(m),0,-.20,w,-.66,.045);dv=lambda k:dep(-k*(.045*t[0]+.022*t[1]),-k*(.045*t[1]-.022*t[0]))
+    b=box(Sun(m));open(os.path.join(H,'logo.js'),'w',encoding='utf-8').write('// écrit par logos.py : moitiés du logo avant la coupe, 100 unités = hauteur des lettres\nconst LOGO='+json.dumps(dict(haut=d(maps(A,dv(1))),bas=d(maps(B,dv(-1))),mot=d(Sun(m)),t=[round(v,4) for v in t],p0=[0,-20],w=round(w*100,1),box=[round(v*100,1) for v in b]))+';\n')
     r=ligne(f,'R',0,0,.14)[0][0];sort('respell-coupe-icone',deux(r,0,-.22,box(r)[2],-.60,.05),.1,True)
 import sys
 for f in((lame,echo,coupe) if '6' in sys.argv else (rs,om,wm) if '5' in sys.argv else (s1,s2,a1,a2,p1,p2,mf,sl,mb,cr,rs,om,wm,lame,echo,coupe)):f()

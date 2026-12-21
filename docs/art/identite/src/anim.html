@@ -1,0 +1,4 @@
+<!DOCTYPE html><meta charset=utf-8><style>@font-face{font-family:Dela;src:url(polices/dela.ttf)}body{margin:0;background:#000}canvas{display:block}</style><canvas id=c width=1920 height=1080></canvas><img id=f src="../../map/planches/v3/carriere-avant.jpg" hidden><script src=logo.js></script><script src=anim.js></script><script>
+const q=new URLSearchParams(location.search),x=c.getContext('2d');window.va=t=>dessine(x,t,f);
+Promise.all([document.fonts.load('42px Dela'),f.decode()]).then(()=>{if(q.get('p')){const T=q.get('p').split(',').map(Number),n=4,w=480,h=270;const k=document.createElement('canvas');k.width=n*w;k.height=Math.ceil(T.length/n)*h;const g=k.getContext('2d');T.forEach((t,i)=>{va(t);g.drawImage(c,i%n*w,(i/n|0)*h,w,h);g.fillStyle='#fff';g.font='16px Arial';g.fillText(t+' s',i%n*w+8,(i/n|0)*h+20)});c.replaceWith(k)}else va(+(q.get('t')||0));document.title='ok'})
+</script>

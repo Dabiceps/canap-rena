@@ -15,6 +15,20 @@ Responsable : conversation « DA : l'identité ». Dernière mise à jour : 2026
 ## État
 **Nom et logo choisis : Respell, logo « la coupe » (`docs/art/identite/logos/respell-coupe-*.svg`, icône `respell-coupe-icone-*.svg`, PNG dans `png/`).** Couleurs : haut `#F4EFE6` et bas `#86E6FF` sur fond sombre ; `#1B1528` et `#1583B5` sur fond clair. Police de départ : Dela Gothic One. Écartés : `l1` la lame, `l2` l'écho ; fichiers `respell-lame*`, `respell-echo*`, `respell-coupe*`, même page de choix. Refaire, dans `src/` : `uv run --no-project --with fonttools --with skia-pathops --with shapely python logos.py 6 && node png.mjs 6`, puis passer les écrans en jpg. Le titre de travail Canap'Rena n'a pas été remplacé dans le reste du dépôt. Enregistrement en ligne de la page pas testé.
 
+### Logo animé (2026-12-21, demandé par le client, en attente de son retour)
+Vidéo de référence : `docs/art/identite/animation/respell-titre.mp4` (1920x1080, 60 i/s, 9,9 s, sans son). Version vivante sur la page. Prototype navigateur, rien dans Unity.
+
+| Temps | Ce qui se passe |
+|---|---|
+| 0 à 0,26 s | le mot entier entre par la gauche, laisse trois images, freine |
+| 0,58 s | il tremble un peu |
+| 0,80 s | la lame traverse en 0,075 s, puis 0,10 s d'arrêt sur image |
+| 0,90 s | les moitiés s'écartent trop puis se calent, le bas se colore de gauche à droite en 0,42 s, secousse |
+| 1,75 s | « Appuie sur A pour te battre » |
+| toutes les 3 s | la lame repasse plus fine, l'élément change : glace, feu, foudre |
+
+Son à caler : arrivée à 0,26 s, lame à 0,80 s, élément à 0,90 s. Formes nettes à 15 i/s, sans texture ni flash plein écran. Code : `src/anim.js` (`dessine(ctx, t)`), moitiés séparées en tracés dans `src/logo.js` (écrit par `logos.py`). Refaire la vidéo : `cd docs/art/identite/src && node video.mjs` (15 s).
+
 ### Tour 5
 **Tour 5 livré : Respell (`rs`, avis DA), One More Spell (`om`, déconseillé : « Just One More Spell » arrive sur Steam), Wand More Time (`wm`). Même page de choix, en attente du client.** Fichiers `respell*`, `one-more-spell*`, `wand-more-time*`. Refaire : dans `src/`, `python logos.py 5` (avec la commande `uv` ci-dessous) puis `node png.mjs 5`, puis passer les écrans en jpg. Les écrans lisent `map/planches/v3/` et `persos/planches-v5/`. Contrôlé : page en local sur bureau et mobile, boutons compris ; enregistrement en ligne pas testé.
 
