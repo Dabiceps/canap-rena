@@ -22,7 +22,14 @@ SONS = {
  "feu": ([A("flamme", 267887, 0, .95, 0, 2, fi=.06, fo=.6), A("crepite", 714566, .2, .9, 8, 0, .1, fi=.1, fo=.5, low=400, anchor=None)], .20, .95, -24),
  "foudre": ([at("arc", 582631, .1, .55, 0, low=120, fo=.35), at("etincelles", 807671, 1.7, .4, -14, low=300, fo=.3)], .06, .60, -25),
 }
-BALAYE = {"coupe": .075, "coupe_retour": .075, "glace": .42, "glace_retour": .42, "feu": .42, "foudre": .15}   # duree du trajet gauche-droite a l'image
+# retour du client : "foudre" fait trop vraie electricite, il veut un eclair d'anime. Trois pistes, sans enregistrement electrique.
+snap = lambda t, db, st: at(f"claque-{int(t * 1000)}", 652660, .1, .06, db, t, st=st, low=300, role="attack" if t == 0 else "body", fo=.04)
+SONS.update({
+ "eclair_1": ([at("claque", 559842, .14, .22, 0, low=180, role="attack", fo=.18), A("tonnerre", 760212, 1.75, .8, -15, 3, .0, fi=.03, fo=.65, low=90, anchor=None), snap(0, -1, 0)], .02, .80, -22),
+ "eclair_2": ([at("tranche", 370204, 0, .4, 0, 2, low=250, role="attack", fo=.3), A("lame", 788532, .16, .7, -14, -2, .03, fi=.01, fo=.6, low=400, anchor="onset"), snap(0, -4, 0)], .03, .80, -22),
+ "eclair_3": ([snap(0, 0, 0), snap(.067, -1, 2), snap(.133, -3, -1), at("plasma", 440145, .58, .5, -20, 0, st=3, low=200, fo=.4), *halo(-31, [MI, SI], .7, .01)], .02, .80, -22),
+})
+BALAYE = {"coupe": .075, "coupe_retour": .075, "glace": .42, "glace_retour": .42, "feu": .42, "foudre": .15, "eclair_1": .15, "eclair_2": .15, "eclair_3": .15}   # duree du trajet gauche-droite a l'image
 SUITE = [("arrivee", 0), ("tension", .58), ("coupe", .80), ("glace", .90), ("coupe_retour", 3.90), ("feu", 3.90), ("coupe_retour", 6.90), ("foudre", 6.90)]
 
 def one(a):
@@ -53,6 +60,11 @@ if __name__ == "__main__":
         p = t + SONS[n][1]; a = int((p - .04) * SR); pics[f"{n} {t:.2f}"] = {"attendu_s": round(p, 3), "ecart_ms": round((a + int(np.argmax(e[a:int((p + .04) * SR)]))) / SR * 1000 - p * 1000)}
     lv = lambda a, b: round(moment(z[:, int(a * SR):int(b * SR)]), 1)
     mes["video"] = {"pics": pics, "crete_dbtp": round(loudness.true_peak_db(z), 1), "volume_200ms_lufs": {"arrivee": lv(0, .58), "coupe": lv(.75, 1.9), "feu": lv(3.85, 5), "foudre": lv(6.85, 8)}}; print(json.dumps(mes["video"]))
+    deb, dur = 6.4, 1.8; noms = [("foudre", "AVANT"), ("eclair_1", "1"), ("eclair_2", "2"), ("eclair_3", "3")]     # le meme passage quatre fois, numero a l'image
+    w = work / "eclairs.wav"; audio_io.save_wav(w, np.concatenate([pose([("coupe_retour", 6.9 - deb), (n, 6.9 - deb)], dur) for n, _ in noms], 1), SR, "PCM_16")
+    g = ";".join(f"[0:v]trim={deb}:{deb + dur},setpts=PTS-STARTPTS,scale=1280:-2,drawtext=fontfile=arialbd.ttf:text='{t}':fontsize=90:fontcolor=white:borderw=6:x=50:y=40[v{i}]" for i, (_, t) in enumerate(noms))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(VID), "-i", str(w), "-filter_complex", g + ";" + "".join(f"[v{i}]" for i in range(4)) + "concat=n=4[v]", "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", str(OUT / "eclairs-comparaison.mp4")], check=True, cwd="C:/Windows/Fonts")
     boucle = SUITE + [(n, 9.9 + 3 * k) for k in range(7) for n in ("coupe_retour", ("glace_retour", "feu", "foudre")[k % 3])]      # 30 s d'attente sur l'ecran titre
     w = work / "attente.wav"; audio_io.save_wav(w, pose(boucle, 30.9), SR, "PCM_16"); audio_io.save_mp3(w, OUT / "attente-30s.mp3", 192)
     (OUT / "mesures.json").write_text(json.dumps(mes, indent=1), encoding="utf8"); use = {}

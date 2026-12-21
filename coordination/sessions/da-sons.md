@@ -74,6 +74,13 @@ Demandés par le client via la conversation « DA : l'identité du jeu ». Dossi
 
 La coupe et les éléments vont de gauche à droite comme à l'image. Aucune matière d'élément n'avait été choisie avant : c'est une première proposition, à ne pas prendre comme base des sorts sans son avis.
 
+**Retour du client (2026-12-21)** : la vidéo est « pas mal », mais **l'éclair fait trop « vraie électricité », il veut une électricité d'animé**. Compris comme le son, pas l'image. Trois pistes à choisir dans `eclairs-comparaison.mp4` (l'ancien, puis 1, 2, 3 ; numéro à l'image), sans aucun enregistrement électrique :
+- `eclair_1` : claquement sec et tonnerre court.
+- `eclair_2` (avis DA) : lame qui tranche et résonne un peu.
+- `eclair_3` : trois claquements très rapides, au rythme du dessin (15 images/s), un peu de magie derrière.
+
+La vidéo complète garde l'ancien éclair jusqu'à son choix. Ensuite : mettre le nom choisi dans `SUITE` et dans la boucle de `logo.py`.
+
 ## Décisions du client
 - Tour 1 : Lame nue est la préférée, mais trop brute, il lui manque la fantasy animée et la magie. La bête et Le ravalé sont refusés comme style du jeu : **la DA sonore doit être globale, pas un thème**. La bête irait pour un sort d'invocation (commit `e95a917`).
 - Tour 2 : L'acier chante, Le grand trait et L'éther sont refusés (commit `03440a8`) : **pas agréables à l'oreille**, trop aigus ou trop graves par moments, trop modifiés.
