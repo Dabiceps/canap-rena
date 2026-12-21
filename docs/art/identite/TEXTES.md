@@ -6,7 +6,7 @@
 
 **Choisi par le client, 2026-12-20** (« c'est le meilleur des noms »). Le logo du tour 5, aux lettres de tailles différentes, est refusé : « pas esthétique », « trop bizarre ». Pas de vérification juridique faite.
 
-Tour 6, trois logos à lettres régulières, en attente du choix : `l1` la lame (préféré DA), `l2` l'écho, `l3` la coupe.
+**Logo choisi par le client, 2026-12-21 : la coupe** (`l3`, « vraiment, vraiment stylé »). Un coup en travers du mot, le haut clair, le bas à la couleur du sort. Fichiers : `logos/respell-coupe-*.svg` et `respell-coupe-icone-*.svg`, `png/respell-coupe-*`. Écartés : la lame, l'écho.
 
 ## Tour 5 : trois noms avec leur DA
 
