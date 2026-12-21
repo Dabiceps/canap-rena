@@ -11,11 +11,12 @@ Responsable : conversation « DA : l'identité ». Dernière mise à jour : 2026
 - 2026-12-20 : il aime bien **Respell** et **One More Spell**, demande leur DA et un troisième nom du même style. Choix final pas encore fait.
 - 2026-12-20 : **nom choisi : Respell.** Logo aux lettres de tailles différentes refusé (« trop bizarre »).
 - 2026-12-21 : **logo choisi : la coupe** (`l3`).
+- 2026-12-21 : **animation du logo validée** (coupe, puis glace, feu, foudre). Reste le son et l'intégration dans Unity.
 
 ## État
 **Nom et logo choisis : Respell, logo « la coupe » (`docs/art/identite/logos/respell-coupe-*.svg`, icône `respell-coupe-icone-*.svg`, PNG dans `png/`).** Couleurs : haut `#F4EFE6` et bas `#86E6FF` sur fond sombre ; `#1B1528` et `#1583B5` sur fond clair. Police de départ : Dela Gothic One. Écartés : `l1` la lame, `l2` l'écho ; fichiers `respell-lame*`, `respell-echo*`, `respell-coupe*`, même page de choix. Refaire, dans `src/` : `uv run --no-project --with fonttools --with skia-pathops --with shapely python logos.py 6 && node png.mjs 6`, puis passer les écrans en jpg. Le titre de travail Canap'Rena n'a pas été remplacé dans le reste du dépôt. Enregistrement en ligne de la page pas testé.
 
-### Logo animé (2026-12-21, demandé par le client, en attente de son retour)
+### Logo animé (VALIDÉ par le client, 2026-12-21)
 Vidéo de référence : `docs/art/identite/animation/respell-titre.mp4` (1920x1080, 60 i/s, 9,9 s, sans son). Version vivante sur la page. Prototype navigateur, rien dans Unity.
 
 | Temps | Ce qui se passe |
