@@ -2,12 +2,14 @@
 const PL=[{n:'Rouge',c:'#D8403A',h:'rouge'},{n:'Bleu',c:'#2F7FE0',h:'bleu'},{n:'Jaune',c:'#F2B91E',h:'jaune'},{n:'Vert',c:'#2FB58A',h:'vert'}];
 // tons de la DA magie : coeur, chaud, moyen, sombre, profond
 const EL={feu:['#FFF1B8','#FFB72E','#FF6A14','#CF2F1C','#4A1D2C'],glace:['#FFFFFF','#CDF5FF','#78D2F4','#3A8FDB','#274C9C'],foudre:['#FFFFFF','#E3C4FF','#A050FF','#5A2BD0','#26155C'],pure:['#FFFFFF','#D2FFDC','#5FE0AE','#1E9C88','#1B5D6C'],rien:['#FFFFFF','#E9E4F2','#B7AFCB','#6E6688','#332D49']};
-const LOGO={lame:['feu',711.4/186.1],echo:['foudre',732.7/136.7],coupe:['glace',814.8/135.2]};
+// menus de C : au titre, l'élément du logo ; ailleurs la foudre, le seul élément qui ne ressemble à la couleur d'aucun joueur
+const CALME='foudre';
 const MAPS=[['rue','Rue des lanternes','Deux rues à deux hauteurs. Les maisons se cassent.'],['main','La main géante','Cinq doigts, cinq ponts. Regarde où tu mets les pieds.'],['carriere','La carrière','Une seule route, en spirale, jusqu’au fond.'],['barrage','Le barrage','Tout le lac est derrière le mur.'],['dragon','Le dragon','Creuse la colline, tu tomberas sur des os.'],['epave','L’épave','Le pont s’effondre par morceaux.'],['ruche','La ruche','Ouvre tes propres portes dans la cire.']];
 const REG=[['Carte',MAPS.map(m=>m[1]),0],['Bots',['0','1','2','3'],0],['Événements',['Oui','Non'],0],['Rounds à gagner',['3','5','7'],1]];
 const OPT=[['Volume',['0 %','20 %','40 %','60 %','80 %','100 %'],4],['Tremblement de caméra',['Oui','Non'],0],['Rotation de caméra',['Oui','Non'],0],['Flashs réduits',['Oui','Non'],1],['Plein écran',['Oui','Non'],0]];
-const ARM=[['Épée légère','Équilibrée. Un arc large devant toi.'],['Épée lourde','Lente. Gros recul, casse les caisses.'],['Dague','Très rapide. Dégâts doublés dans le dos.'],['Lance','Une ligne de 3 m. La pointe fait plus mal.'],['Arc','Maintiens pour tirer plus loin et plus fort.'],['Arbalète','3 carreaux rapides, puis on recharge.'],['Grimoire','Toucher recharge tes sorts plus vite.']];
-const CHOIXA=[[0,3,6],[1,4,2],[5,0,2],[3,5,6]];
+// la 7e arme validée, le disque, n'est pas encore dessinée : elle n'apparaît pas ici
+const ARM=[['Épée légère','3 coups de suite. Le 3e envoie valser.'],['Épée lourde','Lente, mais rien ne t’arrête. Casse les caisses.'],['Dague','Très courte. Dégâts doublés dans le dos.'],['Lance','Une ligne de 3 m. Dégâts doublés à la pointe.'],['Arc','Maintiens, lâche au flash : ça traverse tout.'],['Arbalète','3 carreaux, puis recharge. Un dash recharge tout.']];
+const CHOIXA=[[0,3,5],[1,4,2],[5,0,2],[3,5,4]];
 const SORTS={bdf:['Boule de feu','feu'],souffle:['Souffle','feu'],pique:['Pique de glace','glace'],mur:['Mur de givre','glace'],eclair:['Éclair','foudre'],orbe:['Orbe d’orage','foudre'],onde:['Onde','pure'],puits:['Puits','pure']};
 // icône, nom, genre, texte, élément ; la rareté dépend de la place (règle du jeu : la même pour tous)
 const RAR=['Argent','Or','Prismatique'];

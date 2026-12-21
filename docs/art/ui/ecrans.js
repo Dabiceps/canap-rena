@@ -4,8 +4,8 @@ const img=(f,st='',c='')=>`<img src="img/${f}.webp" alt="" class="${c}" style="$
 const PIED={rouge:.69,bleu:.7,jaune:.58,vert:.4,gagne:.58,perd:.72},heros=(n,x,y,h)=>img('h-'+n,`left:${x}px;top:${y-h}px;height:${h}px;transform:translateX(${-PIED[n]*100}%)`,'heros');
 const T=(s,x,y,c='',st='')=>`<div class="t ${c}" style="${px(x,y)}${st}">${s}</div>`;
 const aide=(a,x=96,y=1000,st='')=>`<div class="aide" style="${px(x,y)}${st}">${a.map(([k,t])=>`<span>${k?key(k):''}${t}</span>`).join('')}</div>`;
-const logo=(x,y,w)=>`<div class="logo" style="${px(x,y,w)}">${img0(`logos/respell-${S.logo}-couleur-sombre.svg`)}</div>`;
-const img0=f=>`<img src="${f}" alt="Respell">`;
+// place du logo animé au menu : milieu, pied des lettres, largeur ; à l'ouverture il est en grand (mêmes mesures que l'animation validée)
+const LOGO={A:{x:496,y:212,w:775},B:{x:960,y:172,w:775},C:{x:490,y:194,w:736},grand:{x:960,y:870,w:1560}};
 const F=(o,inner,st='',c='')=>`<button class="f ${c} ${o.on?'on':''} ${o.ok?'ok':''} ${o.non?'non':''}" tabindex="-1" data-p="${o.p||0}" data-i="${o.i}" ${o.a?`data-a="${o.a}"`:''} ${o.v!=null?`data-v="${o.v}"`:''} style="--i:${o.i};--c:${PL[o.p||0].c};${st}" ${o.non?'aria-disabled="true"':''}>${inner}</button>`;
 const val=v=>v==null?'':`<span class="v"><u>‹</u><q>${v}</q><u>›</u></span>`;
 
@@ -22,10 +22,10 @@ const voile=(o=.55)=>`<div class="plein voile" style="opacity:${o}"></div>`;
 const encre=(y,s=3)=>svg(1920,1080,`<path transform="translate(0 ${y-70}) scale(3.2 1)" d="${langues(600,82,'feu',s,s,1,1080)}" fill="${INK}"/>`,'plein');
 
 const E={
-titre(d){const L=['Jouer','Options','Quitter'],A=['go1','go6',''],s=S.sel.titre||0,it=(i,...a)=>ligne(d,{i,on:i===s,a:A[i]},L[i],...a),pied=aide([['croix','Valider']],96,1000);
- if(d==='A')return img('titre','object-position:70% 50%','plein')+img('h-gagne','left:1300px;top:34px;height:1290px','heros')+FA()+logo(96,96,800)+L.map((_,i)=>it(i,196,452+i*122,[540,500,460][i],92)).join('')+pied;
- if(d==='B')return img('titre','','plein')+voile(.42)+`<div class="gr" style="${px(300,640)}">${anneau(1320,{vide:1,k:.3,sw:9})}</div>`+logo(560,56,800)+`<div class="tourne" data-n="3">${L.map((_,i)=>F({i,on:i===s,a:A[i]},`<span class="r0">${anneau(190,{vide:1})}</span><span class="r1">${anneau(300,{p:0,k:.4})}</span><b>${L[i]}</b>`,'','no pos'+((i-s+3)%3))).join('')}</div>`+heros('rouge',966,884,600)+pied;
- return img('titre','object-position:60% 40%','plein')+encre(830,5)+img('h-rouge','left:1080px;top:70px;height:1190px','heros')+logo(110,84,760)+`<div class="mots">${L.map((l,i)=>F({i,on:i===s,a:A[i]},`${fx([560,640,640][i],150,'menu',i+2,'left:-16px;bottom:50%')}<b>${l}</b>`,'','mot')).join('')}</div>`+pied},
+titre(d){const L=['Jouer','Options','Quitter'],A=['go1','go6',''],s=S.sel.titre||0;if(S.intro)return img('titre','','plein')+'<div class="plein bas"></div>'+`<div class="appuie">Appuie sur ${key('croix')} pour te battre</div>`;const it=(i,...a)=>ligne(d,{i,on:i===s,a:A[i]},L[i],...a),pied=aide([['croix','Valider']],96,1000);
+ if(d==='A')return img('titre','object-position:70% 50%','plein')+img('h-gagne','left:1300px;top:34px;height:1290px','heros')+FA()+L.map((_,i)=>it(i,196,452+i*122,[540,500,460][i],92)).join('')+pied;
+ if(d==='B')return img('titre','','plein')+voile(.42)+`<div class="gr" style="${px(300,640)}">${anneau(1320,{vide:1,k:.3,sw:9})}</div>`+`<div class="tourne" data-n="3">${L.map((_,i)=>F({i,on:i===s,a:A[i]},`<span class="r0">${anneau(190,{vide:1})}</span><span class="r1">${anneau(300,{p:0,k:.4})}</span><b>${L[i]}</b>`,'','no pos'+((i-s+3)%3))).join('')}</div>`+heros('rouge',966,884,600)+pied;
+ return img('titre','object-position:60% 40%','plein')+'<div class="plein haut"></div>'+encre(830,5)+img('h-rouge','left:1080px;top:70px;height:1190px','heros')+`<div class="mots">${L.map((l,i)=>F({i,on:i===s,a:A[i]},`${fx([560,640,640][i],150,'menu',i+2,'left:-16px;bottom:50%')}<b>${l}</b>`,'','mot')).join('')}</div>`+pied},
 
 lobby(d){const J=S.lobby,TY=['Manette PS5','Manette Xbox','Manette PS5','Libre'],et=i=>J[i]===2?'Prêt':J[i]===1?'Pas prêt':'Rejoins la partie',n=J.filter(x=>x).length,q=J.filter(x=>x===2).length;
  const tit=T('Qui se bat ?',96,64,'h1')+T(q===4?'Tout le monde est prêt.':`${q} ${q>1?'prêts':'prêt'} sur ${n}`,98,168,'h3');
@@ -68,7 +68,7 @@ podium(d){const L=['Rejouer','Changer de carte','Revenir au titre'],A=['go3','go
  if(d==='B'){const Q=[[1040,650,540,'gagne',800],[500,716,350,'bleu',410],[1430,716,330,'jaune',400],[1735,752,270,'perd',330]];return img('titre','','plein')+voile(.5)+Q.map(([x,y,w,f,h],i)=>`<div class="gr" style="${px(x-w/2,y-w*.21)}">${anneau(w,{p:i,fo:i?.2:.62})}</div>`+heros(f,x,y+22,h)+T(`${mark(i)}${PL[i].n} <b>${[5,3,2,1][i]}</b>`,x-150,y+w*.2,'pd'+(i?'':' g'),'width:300px')).join('')+T('Rouge est<br>le meilleur.',96,56,'h1')+`<div class="lg" style="${px(100,256,900)}">${phr}</div>`+btn(80,930)}
  return img('titre','object-position:50% 30%','plein')+encre(730,9)+img('h-gagne','left:1330px;top:20px;height:1240px','heros')+fx(900,210,'menu',4,'left:84px;top:156px')+T('Rouge',88,300,'geant')+T('est le meilleur.',100,590,'h1 om')+`<div class="rl">${R.slice(1).map(([p,n])=>`<span>${mark(p)}${PL[p].n}<b>${n}</b></span>`).join('')}</div><div class="lg" style="${px(100,806,900)}">${phr}</div>`+btn(96,900)},
 
-planche(d){const P={A:['Alegreya Sans','Black 900 pour les titres, ExtraBold 800 pour le reste',['#17152A','#EEF3F8','#CBD6E2','#93A4B8','#1B1528','#F4EFE6']],B:['Gabarito','ExtraBold 800 pour les titres, SemiBold 600 pour le reste',['#100D1C','#FFFFFF','#D5CEE4']],C:['Dela Gothic One et M PLUS 1','Dela pour les titres, M PLUS 1 ExtraBold pour lire',['#1B1528','#F4EFE6',...EL[LOGO[S.logo][0]].slice(1,4)]]}[d];
+planche(d){const P={A:['Alegreya Sans','Black 900 pour les titres, ExtraBold 800 pour le reste',['#17152A','#EEF3F8','#CBD6E2','#93A4B8','#1B1528','#F4EFE6']],B:['Gabarito','ExtraBold 800 pour les titres, SemiBold 600 pour le reste',['#100D1C','#FFFFFF','#D5CEE4']],C:['Dela Gothic One et M PLUS 1','Dela pour les titres, M PLUS 1 ExtraBold pour lire',['#1B1528','#F4EFE6',...EL[CALME].slice(1,4)]]}[d];
  const sec=(t,x,y,h)=>`<section style="${px(x,y)}"><h3>${t}</h3>${h}</section>`,by=(i,on,ok,t,y)=>`<div style="position:relative;height:104px;width:420px">${ligne(d,{i,on,ok},t,d==='A'?96:0,8,d==='A'?330:400,78)}</div>`;
  return `<div class="pl" style="${d==='C'?'background:#2A2338':d==='B'?'background:#23203A':''}">`+sec('',72,40,`<div class="h1">${P[0]}</div><div class="p" style="margin-top:12px">${P[1]}</div>`)
  +sec('Tailles sur une télé 1080p',72,236,`<div class="h1" style="line-height:1">Titre ${d==='A'?104:d==='B'?96:92}</div><div class="h2" style="text-align:left;margin-top:10px">Sous-titre ${d==='A'?56:d==='B'?54:44}</div><div style="font-size:38px;margin-top:12px">Bouton ${d==='A'?46:d==='B'?44:38}</div><div style="font-size:24px;margin-top:12px">Le plus petit texte : 24, jamais moins</div>`)

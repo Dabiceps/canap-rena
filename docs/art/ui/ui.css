@@ -105,3 +105,5 @@
 [data-d=B] .score b,[data-d=B] .score small{-webkit-text-stroke:9px #100D1C;paint-order:stroke fill;text-shadow:none}[data-d=B] .lg .cn{text-align:center}
 [data-d=C] .q header{top:18px}[data-d=C] .geant{color:#fff;-webkit-text-stroke:18px #1B1528;paint-order:stroke fill}
 .po small .pp{margin-left:0}.po.non small .pp{margin-left:9px!important}[data-d=B] .ics,[data-d=C] .ics{font-size:24px}
+/* ouverture : l'animation du logo */
+#st .toile{position:absolute;inset:0;z-index:5;pointer-events:none}#st .haut{background:linear-gradient(180deg,rgba(16,13,28,.86),rgba(16,13,28,.6) 20%,rgba(16,13,28,0) 42%)}#st .bas{background:linear-gradient(0deg,#100D1C 20%,rgba(16,13,28,.82) 42%,rgba(16,13,28,0) 72%)}#st .appuie{position:absolute;left:0;right:0;top:952px;display:flex;gap:16px;align-items:center;justify-content:center;font-size:42px;color:#F4EFE6;animation:appuie .35s 1.75s both}@keyframes appuie{from{opacity:0;transform:translateY(14px)}}@media(prefers-reduced-motion:reduce){#st .appuie{animation:none}}
