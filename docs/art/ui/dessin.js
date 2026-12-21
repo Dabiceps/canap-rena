@@ -9,10 +9,10 @@ const mark=p=>`<i class="mk" style="--c:${PL[p].c}">${p+1}</i>`;
 // touches : PlayStation, Xbox, clavier
 const KEY={ps:{croix:'<path d="M9 9L23 23M23 9L9 23"/>',rond:'<circle cx="16" cy="16" r="8.5"/>',carre:'<path d="M8.5 8.5H23.5V23.5H8.5Z"/>',tri:'<path d="M16 7L25 23H7Z"/>',l1:'L1',r1:'R1',l2:'L2',r2:'R2',start:'<path d="M9 11H23M9 16H23M9 21H23"/>'},xb:{croix:'A',rond:'B',carre:'X',tri:'Y',l1:'LB',r1:'RB',l2:'LT',r2:'RT',start:'<path d="M9 11H23M9 16H23M9 21H23"/>'},kb:{croix:'Entrée',rond:'Échap',carre:'Clic',tri:'R',l1:'C. droit',r1:'A',l2:'E',r2:'R',start:'Tab'}};
 let PAD='ps';
-const key=(k,t=PAD)=>{const v=KEY[t][k],g=v[0]==='<';return`<i class="key ${t} ${/^[lr]\d/.test(k)?'ga':''} ${g?'':'tx'}" data-k="${k}">${g?`<svg viewBox="0 0 32 32" aria-hidden="true">${v}</svg>`:v}</i>`};
+const key=(k,t=PAD)=>{const v=KEY[t][k],g=v[0]==='<';return`<i class="key ${t} ${/^[lr]\d/.test(k)?'ga':''} ${g?'':'tt'}" data-k="${k}">${g?`<svg viewBox="0 0 32 32" aria-hidden="true">${v}</svg>`:v}</i>`};
 
 // A. la lame : silhouette de la vraie épée légère (dos droit, encoche au tiers, pointe coupée)
-function lame(w,h,o={}){const n=w*.3,t=Math.min(h*1.5,w*.4),y=3,b=h-3,out=`M0 ${y}H${n}L${n+10} ${y+9}L${n+34} ${y}H${w-t}L${w-3} ${h*.74}Q${w-t*.45} ${b} ${w-t*1.1} ${b}H0Z`;
+function lame(w,h,o={}){const n=w*.3,t=Math.min(h*(o.t||1.5),w*.4),y=3,b=h-3,out=`M0 ${y}H${n}L${n+10} ${y+9}L${n+34} ${y}H${w-t}L${w-3} ${h*.74}Q${w-t*.45} ${b} ${w-t*1.1} ${b}H0Z`;
  return svg(w,h,`<path d="${out}" fill="${o.f||ST[0]}"/><path d="M0 ${h*.72}H${w-t*.72}L${w-3} ${h*.74}Q${w-t*.45} ${b} ${w-t*1.1} ${b}H0Z" fill="${o.g||ST[1]}"/><path d="${out}" fill="none" stroke="${INK}" stroke-width="5" stroke-linejoin="miter"/>`,'lm')}
 function garde(h,p,man=1){const H=h+36,c=PL[p].c,m=H/2,x=man?92:4,W=x+44;let s='';
  if(man){s+=`<circle cx="15" cy="${m}" r="10" fill="none" stroke="${INK}" stroke-width="12"/><circle cx="15" cy="${m}" r="10" fill="none" stroke="${ST[2]}" stroke-width="6"/><path d="M25 ${m-10}H96V${m+10}H25Z" fill="#4C2B31" stroke="${INK}" stroke-width="5"/>`;for(let i=0;i<4;i++)s+=`<path d="M${33+i*16} ${m+9}L${41+i*16} ${m-9}" stroke="${c}" stroke-width="6"/>`}

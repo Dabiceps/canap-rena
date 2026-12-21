@@ -13,9 +13,9 @@ const SORTS={bdf:['Boule de feu','feu'],souffle:['Souffle','feu'],pique:['Pique 
 const RAR=['Argent','Or','Prismatique'];
 const CARTES=[
  [['meche','Mèche','À poser','L’effet arrive 1 s plus tard. Dégâts +60 %.','rien'],['ricochet','Ricochet','À poser','L’action rebondit une fois de plus.','rien'],['toutourien','Tout ou rien','À poser','Dégâts ×2,5. Recharge doublée.','rien']],
- [['puits','Puits','Sort','Une zone qui attire joueurs et projectiles.','pure'],['sangsue','Sangsue','À poser','L’action te soigne quand elle touche.','rien'],['echo','Écho','À poser','L’action repart toute seule 0,35 s après.','rien']],
+ [['puits','Puits','Sort','Une zone qui attire joueurs et projectiles.','pure'],['sangsue','Sangsue','À poser','L’action te soigne quand elle touche.','rien'],['echo','Écho','À poser','L’action repart toute seule 0,35 s après.','rien']],
  [['mur','Mur de givre','Sort','Un mur qui bloque les tirs. Il fond au feu.','glace'],['grappin','Grappin','À poser','Attire la cible au lieu de la repousser.','rien'],['echange','Échange','À poser','Toucher échange vos deux places.','rien']],
- [['orbe','Orbe d’orage','Sort','Un orbe lent qui frappe autour de lui.','foudre'],['cac','Corps à corps','Pour toi','Toucher à l’arme retire 0,4 s à toutes tes recharges.','rien'],['relais','Relais','À poser','Quand l’action touche, un autre sort part de la cible.','rien']]];
+ [['orbe','Orbe d’orage','Sort','Un orbe lent qui frappe autour de lui.','foudre'],['cac','Corps à corps','Pour toi','Toucher à l’arme retire 0,4 s à toutes tes recharges.','rien'],['relais','Relais','À poser','Quand l’action touche, un autre sort part de la cible.','rien']]];
 // touche, icône, nom, places prises, places
 const PORT=[['l2','eclair','Éclair',0,3,'foudre'],['r2','','Vide',0,0,'rien'],['l1','bdf','Boule de feu',2,3,'feu'],['r1','mur','Mur de givre',3,3,'glace'],['carre','frappe','Frappe',1,3,'rien'],['croix','dash','Dash',1,2,'rien'],['rond','parade','Parade',0,1,'rien']];
 const MAINS=[['eclair','bdf','mur','puits'],['pique','onde','orbe','mur'],['souffle','puits','eclair','bdf'],['orbe','pique','onde','souffle']];
