@@ -58,6 +58,14 @@ namespace CanapRena.UI
             v.Device.text = joined ? label : "";
         }
 
+        /// <summary>Free hint line (menu flow: continue / back).</summary>
+        public void SetHint(string text, bool active)
+        {
+            _ready = -1;
+            _hint.text = text ?? "";
+            _hint.color = active ? UiStyle.Text : UiStyle.TextDim;
+        }
+
         public void SetReady(bool canStart)
         {
             int sig = canStart ? 1 : 0;

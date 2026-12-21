@@ -28,7 +28,7 @@ namespace CanapRena.Presentation
 
         public void Add(float damage)
         {
-            if (FeelArgs.NoShake) return;
+            if (FeelArgs.NoShake || !CanapRena.Core.GameOptions.CameraShake) return;
             float a = ShakeMath.Amplitude(damage, _tuning);
             if (a <= 0f) return;
             _amplitude = ShakeMath.Accumulate(_amplitude, a, _tuning);

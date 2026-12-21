@@ -64,7 +64,8 @@ namespace CanapRena.EditorTools
                 var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
                 EditorSceneManager.SaveScene(scene, BootScene);
             }
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(BootScene, true) };
+            // IlotTest hosts the matches started from the Boot menus (MenuSession.MatchScene)
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(BootScene, true), new EditorBuildSettingsScene("Assets/_Project/Scenes/Dev/IlotTest.unity", true) };
         }
     }
 }

@@ -7,6 +7,7 @@
         "CanapRena.Level",
         "CanapRena.MapArt",
         "CanapRena.Match",
+        "CanapRena.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

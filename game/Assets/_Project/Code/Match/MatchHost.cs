@@ -63,6 +63,9 @@ namespace CanapRena.Match
         bool[] _stickLatched = new bool[LobbyRoster.MaxPlayers];
         Gamepad[] _pads = new Gamepad[LobbyRoster.MaxPlayers]; // by index in players; null = keyboard
         MatchHud _hud;
+        PauseMenu _pause;
+        MatchEndMenu _endMenu;
+        float _endShownFor;
         RoundPhase _lastPhase = RoundPhase.Active;
 
         ArenaMap _map;
@@ -165,6 +168,7 @@ namespace CanapRena.Match
             _stage = Stage.Lobby;
             _lobbyScreen = LobbyScreen.Create(transform);
             RefreshLobbyScreen();
+            if (MenuSession.CopyTo(_roster, _slotLabels)) { BeginLaunch(); return; } // players already joined in the Boot menus
             _lobbyScreen.Show(true);
             Debug.Log("[MatchHost] lobby: press Enter (keyboard) or A/south (gamepad) to join, 2 to 4 players.", this);
         }
@@ -401,6 +405,8 @@ namespace CanapRena.Match
                 if (players[i] != null && players[i].Simulation != null) sims.Add(players[i].Simulation);
             _hud = MatchHud.Create(transform, _round, sims.ToArray(), _keyboardPlayerId);
             _hud.SetCrown(-1);
+            _hud.ShowReplayHint(!MenuSession.FromMenu);
+            _pause = PauseMenu.Create(transform);
             for (int i = 0; i < sims.Count; i++) _hud.SetRerolls(sims[i].Id, _round.RerollsLeft(sims[i].Id));
         }
 
@@ -408,8 +414,16 @@ namespace CanapRena.Match
         // Never with -quitAfter: a capture run must be able to finish.
         void ReadRestart()
         {
-            if (_round == null || _round.Phase != RoundPhase.MatchEnd || _round.PhaseTime < RestartDelay) return;
+            if (_round == null || _round.Phase != RoundPhase.MatchEnd) return;
+            // timed here: the round controller stops stepping (and PhaseTime stays 0) once the match is over
+            _endShownFor += Time.unscaledDeltaTime;
+            if (_endShownFor < RestartDelay) return;
             if (LaunchOptions.QuitAfter > 0f) return;
+            if (MenuSession.FromMenu)
+            {
+                if (_endMenu == null) _endMenu = MatchEndMenu.Create(transform);
+                return;
+            }
             bool pressed = false;
             var k = Keyboard.current;
             if (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) pressed = true;
@@ -433,6 +447,7 @@ namespace CanapRena.Match
             if (_stage == Stage.Lobby) { UpdateLobby(); return; }
             if (_stage == Stage.Launching) { UpdateLaunch(); return; }
             if (!_started) TryStartMatch();
+            if (_pause != null && _pause.Tick(_round.Phase != RoundPhase.MatchEnd)) return;
             if (_terrain != null && _terrain.Version != _drawnVersion)
             {
                 _drawnVersion = _terrain.Version;

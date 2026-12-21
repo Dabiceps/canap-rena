@@ -87,7 +87,7 @@ namespace CanapRena.Presentation
 
         void StartRotation()
         {
-            if (!EnsureCamera()) return;
+            if (!CanapRena.Core.GameOptions.CameraRotation || !EnsureCamera()) return;
             _fromOffset = _offset;
             _toOffset = _offset + CameraOrbitMath.ShortestStep(_tuning.cameraRotationStepDegrees);
             _elapsed = 0f;

@@ -1,0 +1,114 @@
+using System.Collections.Generic;
+using CanapRena.Core;
+using CanapRena.Core.Augmentations;
+using CanapRena.Match.Lobby;
+using CanapRena.UI;
+using NUnit.Framework;
+
+namespace CanapRena.Tests.Gameplay
+{
+    public sealed class MenuTests
+    {
+        [SetUp] public void Reset() => MenuSession.Clear();
+        [TearDown] public void Restore() => MenuSession.Clear();
+
+        static List<MatchSetup.Map> TwoMaps() => new List<MatchSetup.Map> { new MatchSetup.Map("A", "Alpha"), new MatchSetup.Map("B", "Beta") };
+
+        [Test]
+        public void Setup_OneHuman_NeedsABot()
+        {
+            var setup = new MatchSetup(1, TwoMaps());
+            Assert.AreEqual(1, setup.Bots, "one human starts with one bot");
+            setup.StepBots(-1);
+            Assert.IsFalse(setup.CanStart);
+            setup.StepBots(-1);
+            Assert.AreEqual(3, setup.Bots, "wraps to the cap of 4 players");
+            Assert.IsTrue(setup.CanStart);
+        }
+
+        [Test]
+        public void Setup_FourHumans_NoBot()
+        {
+            var setup = new MatchSetup(4, TwoMaps());
+            setup.StepBots(1);
+            Assert.AreEqual(0, setup.Bots);
+            Assert.IsTrue(setup.CanStart);
+        }
+
+        [Test]
+        public void Setup_WritesMatchSettings_AndComesBackWithThem()
+        {
+            var setup = new MatchSetup(2, TwoMaps());
+            setup.StepMap(1); // random -> first
+            setup.StepMap(1); // second
+            setup.ToggleEvents();
+            setup.StepScore(3);
+            setup.Apply();
+            Assert.AreEqual("B", MatchSettings.MapId);
+            Assert.IsTrue(MatchSettings.EventsEnabled);
+            Assert.AreEqual(3, MatchSettings.TargetScore);
+            var again = new MatchSetup(2, TwoMaps());
+            Assert.AreEqual("Beta", again.MapLabel);
+            Assert.IsTrue(again.Events);
+        }
+
+        [Test]
+        public void Setup_RandomDrawsAListedMap_EmptyListWritesNothing()
+        {
+            new MatchSetup(2, TwoMaps()).Apply();
+            CollectionAssert.Contains(new[] { "A", "B" }, MatchSettings.MapId);
+            var empty = new MatchSetup(2, new List<MatchSetup.Map>());
+            empty.StepMap(1);
+            empty.Apply();
+            Assert.AreEqual("", MatchSettings.MapId);
+            Assert.AreEqual(UiStrings.MapDefault, empty.MapLabel);
+        }
+
+        [Test]
+        public void Session_CopiesJoinedDevicesInOrder()
+        {
+            var menu = new LobbyRoster();
+            menu.TryJoin(12, out _);
+            menu.TryJoin(LobbyRoster.KeyboardDevice, out _);
+            MenuSession.Roster = menu;
+            MenuSession.Labels = new[] { "Manette 1", "Clavier", null, null };
+            var match = new LobbyRoster();
+            var labels = new string[LobbyRoster.MaxPlayers];
+            Assert.IsTrue(MenuSession.CopyTo(match, labels));
+            Assert.AreEqual(12, match.DeviceAt(0));
+            Assert.AreEqual("Clavier", labels[1]);
+        }
+
+        [Test]
+        public void Icons_EveryCardHasItsOwnBadge_AndADistinctPicture()
+        {
+            var registry = AugmentationRegistry.Discover();
+            var seen = new Dictionary<string, string>();
+            foreach (var def in registry.All)
+            {
+                var sprite = AugmentationIcons.Get(def.id, def);
+                Assert.IsNotNull(sprite, def.id);
+                string picture = Hash128Of(sprite.texture);
+                Assert.IsFalse(seen.ContainsKey(picture), def.id + " looks like " + (seen.ContainsKey(picture) ? seen[picture] : ""));
+                seen[picture] = def.id;
+            }
+        }
+
+        [Test]
+        public void Icons_UnknownCardFallsBackOnItsFamily()
+        {
+            Assert.IsFalse(AugmentationIcons.HasBadge("AUG_PROJ_NEW_ONE"));
+            Assert.AreEqual("PROJ", AugmentationIcons.FamilyOf("AUG_PROJ_NEW_ONE"));
+            Assert.AreEqual("MAL", AugmentationIcons.FamilyOf("MAL_NEW"));
+            Assert.AreEqual("STAT", AugmentationIcons.FamilyOf("SOMETHING"));
+            Assert.IsNotNull(AugmentationIcons.Get("AUG_PROJ_NEW_ONE"));
+        }
+
+        static string Hash128Of(UnityEngine.Texture2D texture)
+        {
+            var hash = new UnityEngine.Hash128();
+            hash.Append(texture.GetRawTextureData());
+            return hash.ToString();
+        }
+    }
+}
