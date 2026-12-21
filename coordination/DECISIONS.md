@@ -69,3 +69,4 @@
 | 2026-12-20 | Client | Course et frappe du perso (base Quaternius CC0, lame provisoire) fusionnées dans main ; règles et collisions inchangées. Restent : vraie épée légère, dash, sort, mort, traînée à refaire avec les VFX | « Oui, fusionne » |
 | 2026-12-20 | Client | Épée légère `E` (819 triangles, métal sans lueur, garde et lacets à la couleur du joueur) fusionnée dans main à la place de la lame provisoire ; portée et collisions inchangées. Couleur du bord allumé encore à choisir | « Oui, fusionne » |
 | 2026-12-20 | Client | Dash, sort, chute et mort du perso fusionnés (visuel seulement, règles inchangées). Suite : effets du feu dans Unity. | Lead |
+| 2026-12-21 | Client | **VFX repoussés à la fin, en « polish »**. On fait d'abord tout le reste du jeu, avec des placeholders (augmentations comprises). Le feu déjà fait reste sur la branche `claude/feu-unity`, non fusionné | « on fera les vfx après… fais tout le reste… pour les augment mets des placeholders » |
