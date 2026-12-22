@@ -112,14 +112,15 @@ namespace CanapRena.Tests.Gameplay
                 else if (withCard) Assert.IsTrue(hero.Kit.Place(card, context.Carrier), card.id + " on " + context.Name);
             }
 
+            bool ranged = context.Carrier == Carrier.Strike && hero.Kit.Weapon != null && hero.Kit.Weapon.kind != WeaponKind.Melee; // a bow, a crossbow or a disc is also aimed off the line
             for (int t = 0; t < Steps; t++)
             {
                 float time = t * Dt;
-                var c = new PlayerCommand { Aim = context.Carrier >= Carrier.Spell1 ? (at(1.8f) ? new Vector2(1f, 0f) : at(2.6f) ? new Vector2(-0.35f, 1f).normalized : at(6.1f) ? new Vector2(0f, -1f) : at(0.05f) && offAxis ? new Vector2(0.55f, 1f).normalized : new Vector2(0f, 1f)) : new Vector2(0f, 1f) };
+                var c = new PlayerCommand { Aim = context.Carrier >= Carrier.Spell1 || ranged ? (at(1.8f) ? new Vector2(1f, 0f) : at(2.6f) ? new Vector2(-0.35f, 1f).normalized : at(6.1f) ? new Vector2(0f, -1f) : at(0.05f) && offAxis ? new Vector2(0.55f, 1f).normalized : new Vector2(0f, 1f)) : new Vector2(0f, 1f) };
                 bool at(float s) => t == Mathf.RoundToInt(s / Dt);
                 switch (context.Carrier)
                 {
-                    case Carrier.Strike: c.Strike = at(0.05f) || at(0.45f) || at(0.85f) || at(1.25f); break;
+                    case Carrier.Strike: c.Strike = at(0.05f) || at(0.45f) || at(0.85f) || at(1.25f) || (ranged && (at(1.8f) || at(2.6f))); break;
                     case Carrier.Dash: c.Dash = at(0.05f) || at(0.25f) || at(2.0f) || at(2.2f) || at(4.1f) || at(4.3f) || at(6.1f);
                         c.Move = c.Dash ? new Vector2(0f, 1f) : Vector2.zero; break;
                     case Carrier.Parry: c.Parry = at(0.1f) || at(0.95f); break;

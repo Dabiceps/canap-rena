@@ -68,6 +68,11 @@ namespace CanapRena.Gameplay
                 if (weapon.kind == WeaponKind.Crossbow) { p.FarDamage = weapon.farDamage; p.NearRange = weapon.nearRange; }
                 if (perfect) { p.PierceLeft = 99; p.HitIds = p.HitIds ?? new List<int>(4); }
                 Emit(new GameplayEvent(GameplayEventKind.Cast, shooter.Id, -1, p.Id, AugTag.PROJ, origin, dir, -1f));
+                // The shot goes the way a spell does: the strike's OnCast cards (Salve, Traînée, Écho...) see it as a projectile.
+                if (k == 0) Trigger(shooter, TriggerKind.OnCast, Carrier.Strike, new TriggerArgs
+                {
+                    SubjectTags = AugTag.PROJ, SubjectId = p.Id, TargetId = -1, Generation = 0, Position = origin, Direction = dir, Amount = p.Damage,
+                });
             }
         }
 
@@ -82,6 +87,10 @@ namespace CanapRena.Gameplay
                 Position = owner.Position + owner.ActionDirection * (owner.Tuning.bodyRadius + 0.3f),
             });
             Emit(new GameplayEvent(GameplayEventKind.Cast, owner.Id, -1, _discs[_discs.Count - 1].Id, AugTag.PROJ | AugTag.MELEE, owner.Position, owner.ActionDirection, -1f));
+            Trigger(owner, TriggerKind.OnCast, Carrier.Strike, new TriggerArgs
+            {
+                SubjectTags = AugTag.PROJ, SubjectId = _discs[_discs.Count - 1].Id, TargetId = -1, Generation = 0, Position = owner.Position, Direction = owner.ActionDirection, Amount = weapon.damage,
+            });
         }
 
         /// <summary>The wielder calls the planted disc back. False while it still flies out or when there is none.</summary>
@@ -148,7 +157,9 @@ namespace CanapRena.Gameplay
 
         void HitWithDisc(DiscState disc, PlayerSimulation owner, WeaponDefinition weapon)
         {
-            float damage = disc.Phase == DiscPhase.Out ? weapon.damage : weapon.discReturnDamage;
+            var sheet = owner.Kit.Stats(Carrier.Strike);
+            float boost = sheet.Get(StatIds.StrikeDamage, AugTag.MELEE) / Mathf.Max(0.01f, sheet.GetBase(StatIds.StrikeDamage)); // the cards that raise the strike raise the disc
+            float damage = (disc.Phase == DiscPhase.Out ? weapon.damage : weapon.discReturnDamage) * boost;
             float knockback = disc.Phase == DiscPhase.Out ? weapon.knockback : weapon.knockback * 1.25f;
             for (int t = 0; t < _players.Count; t++)
             {
@@ -160,7 +171,12 @@ namespace CanapRena.Gameplay
                     AttackerId = owner.Id, Carrier = Carrier.Strike, SubjectId = disc.Id, Tags = AugTag.PROJ | AugTag.MELEE,
                     Damage = Mathf.Min(damage, owner.Tuning.maxHitDamage), Knockback = knockback, Direction = disc.Direction,
                 };
-                if (ApplyHit(owner, target, hit)) disc.HitIds.Add(target.Id);
+                if (ApplyHit(owner, target, hit))
+                {
+                    disc.HitIds.Add(target.Id);
+                    // like a blow: the strike's OnImpact cards (Charge creuse, Éclat, Fourche...) go off where the disc touches
+                    DispatchCarrierImpact(owner, Carrier.Strike, AugTag.MELEE, disc.Id, target.Id, target.Position, hit.Direction, hit.Damage);
+                }
             }
         }
     }
