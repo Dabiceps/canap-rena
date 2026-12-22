@@ -51,6 +51,7 @@ namespace CanapRena.UI
             public int PlayerId;
             public RectTransform Root;
             public Image Tab;
+            public int TimerSig = int.MinValue;
             public Text TabNumber, Name, Label, Timer, Waiting, Note, Banner, RecapLabel, RecapMain;
             public Image RecapIcon;
             public readonly QCard[] Cards = new QCard[QCards];
@@ -67,7 +68,6 @@ namespace CanapRena.UI
 
         GameObject _quarters;
         Quarter[] _quarterViews;
-        int _quarterTimerSig = int.MinValue;
         readonly StringBuilder _qsb = new StringBuilder(128);
 
         // ---- construction --------------------------------------------------------------------------------------------
@@ -206,18 +206,15 @@ namespace CanapRena.UI
         void UpdateQuarters()
         {
             UpdateQuarterBanner();
-            int seconds = Mathf.CeilToInt(_round.DraftTimeLeft);
-            bool newSecond = seconds != _quarterTimerSig;
-            _quarterTimerSig = seconds;
-            string timerText = null;
-            if (newSecond) timerText = seconds + UiStrings.DraftSecondsSuffix;
             for (int i = 0; i < _quarterViews.Length; i++)
             {
                 var q = _quarterViews[i];
                 bool visible = _draftViewer < 0 || _draftViewer == q.PlayerId;
                 if (q.Root.gameObject.activeSelf != visible) q.Root.gameObject.SetActive(visible);
                 if (!visible) continue;
-                if (timerText != null) q.Timer.text = timerText;
+                // each player has his own step clock ("Sur quoi ?" lasts longer than a card choice)
+                int seconds = Mathf.CeilToInt(_round.ChoiceTimeLeft(q.PlayerId));
+                if (seconds != q.TimerSig) { q.TimerSig = seconds; q.Timer.text = seconds + UiStrings.DraftSecondsSuffix; }
                 if (q.NoteText != null && Time.unscaledTime > q.NoteUntil) { q.NoteText = null; q.Sig = int.MinValue; }
                 var draft = _round.GetDraft(q.PlayerId);
                 int sig = Signature(q, draft);
