@@ -503,6 +503,7 @@ namespace CanapRena.Match
                 else if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) index = 1;
                 else if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) index = 2;
                 if (index >= 0 && _round.ChooseDraftCard(_keyboardPlayerId, index)) _hud?.SetDraftFocus(_keyboardPlayerId, -1);
+                ReadCarrierKeys(k);
             }
             if (!_lobbyMode) return;
             for (int i = 0; i < players.Length; i++)
@@ -512,13 +513,17 @@ namespace CanapRena.Match
                 if (pad == null || !pad.added || agent == null || agent.Simulation == null) continue;
                 int id = agent.Simulation.Id;
                 var draft = _round.GetDraft(id);
-                if (draft == null || draft.HasChosen || draft.Cards.Count == 0) continue;
+                if (draft == null) continue;
+                if (draft.Step == DraftStep.Carrier || draft.Step == DraftStep.SpellSlot) { ReadCarrierPad(pad, id); continue; }
+                bool kitOffers = draft.Step == DraftStep.Weapon || draft.Step == DraftStep.Spell;
+                int cardCount = kitOffers ? draft.Offers.Count : draft.Cards.Count;
+                if (draft.HasChosen || cardCount == 0) continue;
                 int dir = DraftFocusNav.StickStep(pad.leftStick.ReadValue().x, ref _stickLatched[i]);
                 if (pad.dpad.left.wasPressedThisFrame) dir = -1;
                 else if (pad.dpad.right.wasPressedThisFrame) dir = 1;
                 if (dir != 0)
                 {
-                    int next = DraftFocusNav.Move(_focus[i], dir, draft.Cards.Count);
+                    int next = DraftFocusNav.Move(_focus[i], dir, cardCount);
                     if (next != _focus[i])
                     {
                         _focus[i] = next;
@@ -529,6 +534,27 @@ namespace CanapRena.Match
                 if (pad.buttonSouth.wasPressedThisFrame && _round.ChooseDraftCard(id, Mathf.Max(0, _focus[i])))
                     _hud?.SetDraftFocus(id, -1);
             }
+        }
+
+        // "Sur quoi ?": the card (or the spell) goes on the action whose button is pressed; back returns to the offers.
+        static readonly Carrier[] CarrierOrder = { Carrier.Strike, Carrier.Dash, Carrier.Parry, Carrier.Spell1, Carrier.Spell2, Carrier.Spell3, Carrier.Spell4 };
+
+        void ReadCarrierKeys(Keyboard k)
+        {
+            var draft = _round.GetDraft(_keyboardPlayerId);
+            if (draft == null || (draft.Step != DraftStep.Carrier && draft.Step != DraftStep.SpellSlot)) return;
+            if (k.backspaceKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame) { _round.CancelCarrier(_keyboardPlayerId); return; }
+            bool[] down = { k.jKey.wasPressedThisFrame, k.spaceKey.wasPressedThisFrame, k.fKey.wasPressedThisFrame, k.kKey.wasPressedThisFrame,
+                k.qKey.wasPressedThisFrame, k.eKey.wasPressedThisFrame, k.rKey.wasPressedThisFrame };
+            for (int c = 0; c < down.Length; c++) if (down[c] && _round.ChooseCarrier(_keyboardPlayerId, CarrierOrder[c])) return;
+        }
+
+        void ReadCarrierPad(Gamepad pad, int id)
+        {
+            if (pad.buttonNorth.wasPressedThisFrame) { _round.CancelCarrier(id); return; }
+            bool[] down = { pad.buttonWest.wasPressedThisFrame, pad.buttonSouth.wasPressedThisFrame, pad.buttonEast.wasPressedThisFrame, pad.leftShoulder.wasPressedThisFrame,
+                pad.rightShoulder.wasPressedThisFrame, pad.leftTrigger.wasPressedThisFrame, pad.rightTrigger.wasPressedThisFrame };
+            for (int c = 0; c < down.Length; c++) if (down[c] && _round.ChooseCarrier(id, CarrierOrder[c])) return;
         }
 
         // Crown vote. Keyboard player: 1-4 = card 0-3 (votes at once). Gamepad players (lobby): left stick or d-pad left/right moves
