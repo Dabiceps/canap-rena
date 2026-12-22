@@ -15,8 +15,8 @@ PIV = {'Hips': (0, 0, 1.0), 'Spine': (0, .01, 1.12), 'Chest': (0, .01, 1.28), 'N
        'UpperArm': (.187, .008, 1.490), 'LowerArm': (.187, .012, 1.195), 'Hand': (.187, -.002, .935), 'UpperLeg': (.094, 0, .985), 'LowerLeg': (.098, -.008, .545), 'Foot': (.100, .012, .105)}
 PAR = {'Spine': 'Hips', 'Chest': 'Spine', 'Neck': 'Chest', 'Head': 'Neck', 'UpperArm': 'Chest', 'LowerArm': 'UpperArm', 'Hand': 'LowerArm', 'UpperLeg': 'Hips', 'LowerLeg': 'UpperLeg', 'Foot': 'LowerLeg'}
 # x : pencher vers l'avant ; y : pencher vers la gauche du perso ; z : tourner vers sa gauche
-POSE = {'Hips': (0, -4, 8), 'Spine': (-3, 5, -4), 'Chest': (-3, 5, -10), 'Neck': (4, -2, 6), 'Head': (0, -3, 10),
-        'UpperArm.L': (14, -20, 6), 'LowerArm.L': (-34, 0, 10), 'Hand.L': (0, 6, 0), 'UpperArm.R': (16, 15, 0), 'LowerArm.R': (-42, 0, 16), 'Hand.R': (0, -6, 0),
+POSE = {'Hips': (0, -6, 12), 'Spine': (-4, 6, -5), 'Chest': (-4, 7, -14), 'Neck': (5, -3, 6), 'Head': (3, -5, 9),
+        'UpperArm.L': (14, -20, 6), 'LowerArm.L': (-34, 0, 10), 'Hand.L': (0, 6, 0), 'UpperArm.R': (20, 17, 0), 'LowerArm.R': (-34, 0, 16), 'Hand.R': (0, -6, 0),
         'UpperLeg.L': (-8, -12, 16), 'LowerLeg.L': (7, 0, 0), 'Foot.L': (0, 0, 30), 'UpperLeg.R': (2, 6, -14), 'LowerLeg.R': (3, 0, 0), 'Foot.R': (0, 0, -14)}
 MAT = {}
 def matrice(n):
@@ -34,6 +34,15 @@ for k in range(60):
     MAT.clear(); a_, b_ = matrice('Foot.L') @ Vector(PIV['Foot']), matrice('Foot.R') @ Vector((-.1, .012, .105))
     if a_.z - b_.z < .001: break
     POSE['UpperLeg.R'] = (POSE['UpperLeg.R'][0] - .5, 6, -14); POSE['LowerLeg.R'] = (POSE['LowerLeg.R'][0] + 1, 0, 0)
+# main gauche posee sur la ceinture : poignet vise, coude ouvert vers l'arriere
+def base(d, av):
+    z_ = -Vector(d).normalized(); y_ = -Vector(av); y_ = (y_ - z_ * (y_ @ z_)).normalized(); return Matrix((y_.cross(z_), y_, z_)).transposed().to_4x4()
+def bras_vise(s, poignet, coude, doigts, pouce):
+    H = matrice('Hips'); h3 = H.to_3x3(); S_ = matrice('Chest') @ Vector((s * .187, .008, 1.490)); T_ = H @ Vector(poignet); a_, b_ = .295, .260; v = T_ - S_; L_ = min(v.length, a_ + b_ - .004); v.normalize()
+    c_ = (a_ * a_ + L_ * L_ - b_ * b_) / (2 * a_ * L_); e_ = h3 @ Vector(coude); e_ = (e_ - v * (e_ @ v)).normalized(); K_ = S_ + v * a_ * c_ + e_ * a_ * math.sqrt(1 - c_ * c_); W_ = S_ + v * L_; n_ = '.L' if s > 0 else '.R'
+    for n, A_, R_ in (('UpperArm', S_, base(K_ - S_, W_ - K_)), ('LowerArm', K_, base(W_ - K_, (W_ - K_).normalized() * .5 - (K_ - S_).normalized())), ('Hand', W_, base(h3 @ Vector(doigts), h3 @ Vector(pouce)))):
+        p = Vector(PIV[n]); p.x *= s; MAT[n + n_] = Matrix.Translation(A_) @ R_ @ Matrix.Translation(-p)
+bras_vise(1, (.232, .020, 1.092), (.75, .60, .10), (-.52, -.80, -.30), (-.10, -.15, 1))
 def inv(n, P): m = np.array(matrice(n).inverted(), F); return P @ m[:3, :3].T + m[:3, 3]
 def dire(n, P): m = np.array(matrice(n), F); return P @ m[:3, :3].T + m[:3, 3]
 def sst(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)

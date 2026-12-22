@@ -164,7 +164,9 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - **But** : comparer, rien d'autre. Même brief, mêmes caméras, même lumière. Le modèle du jeu et Unity n'ont pas bougé ; à lui de dire s'il remplace l'ancien.
 - **Fichiers** : `docs/art/persos/blender/sculpte*.py` ; images dans `docs/art/persos/planches-heros-v2/` (`comparaison-corps.png`, `comparaison-tete.png` : ancien d'abord, nouveau ensuite).
 - **Pas commité** : `heros-v2.blend` (91 Mo), il se refait en 3 min : `blender -b --factory-startup -P sculpte.py -- <dossier absolu> face blend`.
-- **Limites** : sculpture de 3,6 millions de triangles, sans squelette ni version jeu. Restent le haut du col, l'arrière de la jupe trop bombé et lisse, la frange un peu raide, les cheveux en brosse vus de haut.
+- **Choix du client (2026-12-22)** : « Le nouveau, peaufine-le ». Fait : main sur la ceinture et déhanché, visage plus animé (yeux agrandis, nez et mâchoire affinés), cheveux redessinés avec une raie, plis de jupe, col continu. Images : `avant-apres-corps.png`, `avant-apres-tete.png` (les `comparaison-*.png` montrent l'essai d'avant).
+- **Limites** : sculpture de 3,5 millions de triangles, sans squelette ni version jeu. Défauts restants : raccord en pointe au bas du V, bords un peu crénelés de près (pointes de cheveux, un pli de la jupe), petites taches d'ombre sur la joue et sous le cou.
+- **Suite, si le client valide** : version légère, squelette aux mêmes noms d'os, reprise des animations, essai dans Unity dans un worktree.
 
 ## Lien avec les autres DA (lues le 2026-12-20, aucune n'est encore choisie par le client)
 - Magie : leur règle est « contour sombre, jamais de halo ». Les planches v4 ont encore un halo sur la lame, la gemme et le sort : à enlever si cette règle est validée.

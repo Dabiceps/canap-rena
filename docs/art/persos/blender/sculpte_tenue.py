@@ -15,7 +15,7 @@ col_ = lambda x, z: np.where(z < 1.36, 9, 0)
 vd = np.where(y < .02, np.minimum((x + .018) * .90 + (z - 1.315) * -.42 , 9), 9)                      # cote gauche du perso (dessus)
 vg = np.where(y < .02, np.minimum((-x + .018) * .90 + (z - 1.315) * -.42, 9), 9)
 nuq = .098 - np.sqrt((x / 1.0) ** 2 + ((y - .030) / 1.0) ** 2 + ((z - 1.628) / 1.0) ** 2)
-trou = np.maximum(np.where((z > 1.30) & (y < .10), np.minimum(np.minimum((x + .018) * -.90 + (z - 1.315) * .42, (x - .018) * .90 + (z - 1.315) * .42), .2) - np.clip(y + .03, 0, 1) * 1.1, -1), nuq)                  # > 0 dans l'ouverture
+ve_ = np.where(z > 1.25, np.minimum((x * -1 + .018) * .90 + (z - 1.333) * .37, (x + .018) * .90 + (z - 1.333) * .37) - np.clip(y + .02, 0, 1) * .9 - np.clip(y - .02, 0, 1) * 1.6, -1); kk = np.clip(.5 + .5 * (ve_ - nuq) / .035, 0, 1); trou = nuq + (ve_ - nuq) * kk + .035 * kk * (1 - kk)                  # > 0 dans l'ouverture
 em = .072 - np.sqrt((y - .004) ** 2 + ((z - 1.452) * .74) ** 2); em = np.where(np.abs(x) > .10, em, -1) + np.clip((np.abs(x) - .20) * .25, -.05, .05)   # emmanchures
 bord = np.maximum(trou, em); D0 = c.D.copy()
 def coque(D, ep): return np.maximum(D, -(D + ep))
@@ -23,8 +23,8 @@ c.D = coque(D0, .010); c.coupe(bord, .003); c.coupe(1.05 - z)
 HA = c.maille('Haut', 'lin_', TORSE, lis=1)
 c.D = coque(D0 - .0045, .017); c.coupe(bord - .001, .003); c.coupe(-bord - .0155, .003); BI = c.maille('Biais', 'biais', TORSE, lis=1)
 # pan croise : ourlet en diagonale du V jusqu'a la hanche droite du perso
-li = (x + .018) * .90 + (z - 1.315) * -.42; dg = (x * .62 + (z - 1.300) * -.42)                       # > 0 : cote dessus
-c.D = coque(D0 - .0040, .012); c.coupe(np.abs(dg + .004) - .0075, .003); c.coupe(y - 0); c.coupe(z - 1.316, .003); c.coupe(1.06 - z); c.maille('Biais pan', 'biais', TORSE, lis=1)
+li = (x + .018) * .90 + (z - 1.315) * -.42; dg = (x * .62 + (z - 1.287) * -.42)                       # > 0 : cote dessus
+c.D = coque(D0 - .0040, .012); c.coupe(np.abs(dg + .004) - .0075, .003); c.coupe(y - 0); c.coupe(z - 1.290, .003); c.coupe(1.06 - z); c.maille('Biais pan', 'biais', TORSE, lis=1)
 # ------------------------------------------------------------------ echarpe nouee, ceinture de cuir, boucle
 def tour(z, a): return z - .010 * np.sin(a + .6)
 CI = [(.985, .172, -.124, .130), (1.03, .165, -.123, .124), (1.075, .160, -.121, .118), (1.115, .160, -.121, .116), (1.15, .164, -.124, .118)]
@@ -38,8 +38,8 @@ bz = 1.057 + .016 * sin(.5); q = c.P - np.array((.012, -.1425, bz - .001), F); b
 c.D = np.sqrt(np.maximum(np.abs(np.maximum(bx(.027, .0245, .008), -bx(.0185, .016, .005))), 0) ** 2 * (np.maximum(bx(.027, .0245, .008), -bx(.0185, .016, .005)) > 0) + (np.maximum(np.abs(q[..., 1]) - .002, 0)) ** 2) - .0032
 c.u(cap((-.006, -.1455, bz), (.018, -.1465, bz), .0030), .002); c.maille('Boucle', 'metal', TORSE)
 # ------------------------------------------------------------------ jupe a pans : devant, derriere, fendue sur les cotes ; ondulations qui s'ouvrent vers le bas
-def ond(a_, z_): b_ = sst(1.05 - z_, 0, .20); return b_ * (.0165 * np.sin(a_ * 7 + .6 + 1.2 * np.sin(a_ * 2)) + .0055 * np.sin(a_ * 13 + 1.7)) + .004 * b_
-JU = [(.745, .262, -.205, .212), (.80, .254, -.196, .206), (.88, .240, -.180, .194), (.95, .220, -.160, .172), (1.01, .188, -.134, .142), (1.06, .160, -.118, .120)]
+def ond(a_, z_): b_ = sst(1.05 - z_, 0, .20); return b_ * ((.0165 + .006 * (np.abs(a_) > 1.5)) * (np.abs(np.sin(a_ * 3.5 + .3 + .6 * np.sin(a_ * 2))) ** .7 * 2 - 1.2) + .0045 * np.sin(a_ * 13 + 1.7)) + .004 * b_
+JU = [(.745, .250, -.205, .186), (.80, .243, -.196, .181), (.88, .230, -.180, .172), (.95, .210, -.158, .158), (1.01, .184, -.134, .137), (1.06, .160, -.118, .120)]
 c = Champ((-.32, -.29, .70), (.32, .28, 1.09), .0024, lambda P: inv('Hips', P)); x, y, z = c.P[..., 0], c.P[..., 1], c.P[..., 2]; a = np.arctan2(x, -y)
 c.u(loft(JU, 2.2, dep=ond)); D0 = c.D.copy(); aa = np.abs(a); ec = sst(1.03 - z, 0, .26)
 fen = np.minimum(np.abs(aa - 1.42) * .19, 9) - .002 - .030 * ec                                      # fente laterale
