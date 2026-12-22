@@ -51,8 +51,6 @@ namespace CanapRena.UI
 
         void Build()
         {
-            _target = new RenderTexture(TextureW, TextureH, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = "SeatStage", hideFlags = HideFlags.HideAndDontSave };
-            _image.texture = _target;
             var world = new GameObject("SeatStageWorld");
             _world = world.transform;
             _world.position = Origin + new Vector3(80f * (_instances++ % 40), 0f, 0f);
@@ -68,7 +66,6 @@ namespace CanapRena.UI
             _camera.farClipPlane = 80f;
             _camera.allowHDR = false;
             _camera.allowMSAA = true;
-            _camera.targetTexture = _target;
             _camera.cullingMask = ~0;
             _camera.depth = -50f;
             var lightGo = new GameObject("SeatStageLight", typeof(Light));
@@ -96,8 +93,10 @@ namespace CanapRena.UI
             if (slot < 0 || slot >= Seats) return;
             _feet[slot] = feet;
             if (look == null) Remove(slot);
+            else if (_released) return;
             else if (_hero[slot] == null || !_look[slot].Same(look.Value))
             {
+                EnsureTarget();
                 Remove(slot);
                 var go = Spawn?.Invoke(look.Value);
                 if (go != null)
@@ -143,6 +142,29 @@ namespace CanapRena.UI
         public void Clear()
         {
             for (int i = 0; i < Seats; i++) Remove(i);
+            Refresh();
+        }
+
+        bool _released;
+        public bool HasTexture => _target != null;
+
+        // the 1920 x 1080 texture (about 33 MB) exists only once a hero is shown: a panel that never shows one costs nothing
+        void EnsureTarget()
+        {
+            if (_target != null) return;
+            _target = new RenderTexture(TextureW, TextureH, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = "SeatStage", hideFlags = HideFlags.HideAndDontSave };
+            _image.texture = _target;
+            _camera.targetTexture = _target;
+        }
+
+        /// <summary>Destroys the heroes and frees the 1920 x 1080 texture (about 33 MB). The stage shows nothing afterwards: for a screen that will not come back (the lobby of a match that starts).</summary>
+        public void Release()
+        {
+            Clear();
+            _released = true;
+            if (_camera != null) _camera.targetTexture = null;
+            if (_image != null) _image.texture = null;
+            if (_target != null) { _target.Release(); Destroy(_target); _target = null; }
             Refresh();
         }
 
