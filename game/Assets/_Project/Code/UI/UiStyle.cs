@@ -74,6 +74,9 @@ namespace CanapRena.UI
         public static readonly Color Bone = new Color32(0xF4, 0xEF, 0xE6, 255);
         public static readonly Color KeyPlate = new Color32(0xCB, 0xD6, 0xE2, 255);
         public static readonly Color Grip = new Color32(0x4C, 0x2B, 0x31, 255);
+        public static readonly Color CardOff = new Color32(0x2B, 0x2A, 0x3A, 255);
+        public static readonly Color CardOffShade = new Color32(0x23, 0x22, 0x32, 255);
+        public static readonly Color Cooling = new Color32(0x8E, 0x84, 0xA6, 255);
 
         // ---- durations (seconds, real time: menus also run while the game is paused) ---------------------------------
         public const float CutTime = 0.23f, HitTime = 0.14f, BladeRevealTime = 0.13f, LogoMoveTime = 0.42f;

@@ -125,6 +125,11 @@ namespace CanapRena.Gameplay
         /// <summary>Recharge of the first spell (slot 0).</summary>
         public float SpellCooldownRemaining => _spellCooldowns[0];
         public float SpellCooldown(int slot) => slot >= 0 && slot < Carriers.SpellSlots ? _spellCooldowns[slot] : 0f;
+        /// <summary>Length of the recharge the spell of this slot started with (0 before its first cast); read by the HUD to fill its notch.</summary>
+        public float SpellCooldownTotal(int slot) => slot >= 0 && slot < Carriers.SpellSlots ? _spellTotal[slot] : 0f;
+        /// <summary>Counts the presses refused for a recharge (HUD: the spell icon shows for 0.6 s). LastRefused: 0 = dash, 1 to 4 = spell slot + 1.</summary>
+        public int RefusedCount { get; private set; }
+        public int LastRefused { get; private set; }
         /// <summary>Weapon, spells and the cards of each carrier.</summary>
         public PlayerKit Kit { get; }
         public float ParryCooldownRemaining { get; private set; }
@@ -685,6 +690,8 @@ namespace CanapRena.Gameplay
             if (refused >= 0 && _world.Clock - _lastRefusedAt >= 0.5f - Epsilon)
             {
                 _lastRefusedAt = _world.Clock;
+                RefusedCount++;
+                LastRefused = refused;
                 _world.Emit(new GameplayEvent(GameplayEventKind.PressRefused, Id, -1, refused, AugTag.None, Position, Facing));
             }
         }

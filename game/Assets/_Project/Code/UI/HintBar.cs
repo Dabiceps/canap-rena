@@ -11,7 +11,10 @@ namespace CanapRena.UI
     {
         public readonly HintAction Action;
         public readonly string Label;
-        public HintItem(HintAction action, string label) { Action = action; Label = label; }
+        /// <summary>When set, the item shows this kit key (card screens) instead of a menu action.</summary>
+        public readonly PadKey? Pad;
+        public HintItem(HintAction action, string label) { Action = action; Label = label; Pad = null; }
+        public HintItem(PadKey pad, string label) { Action = HintAction.Confirm; Label = label; Pad = pad; }
     }
 
     /// <summary>
@@ -52,13 +55,13 @@ namespace CanapRena.UI
             float x = 0f;
             foreach (var item in items)
             {
-                x += Key(family, item.Action, x);
+                x += item.Pad.HasValue ? PadCap(family, item.Pad.Value, x) : Key(family, item.Action, x);
                 var t = MakeText("Label", item.Label, UiStyle.SizeHint, TextAnchor.MiddleLeft, UiStyle.Bone);
                 t.rectTransform.anchoredPosition = new Vector2(x + 12f, 0f);
                 float w = t.preferredWidth + 4f;
                 t.rectTransform.sizeDelta = new Vector2(w, KeySize);
                 x += 12f + w + Gap;
-                Plain += (Plain.Length > 0 ? "   " : "") + KeyName(family, item.Action) + " : " + item.Label;
+                Plain += (Plain.Length > 0 ? "   " : "") + (item.Pad.HasValue ? KeyCaps.Name(family, item.Pad.Value) : KeyName(family, item.Action)) + " : " + item.Label;
             }
             Width = Mathf.Max(0f, x - Gap);
         }
@@ -71,6 +74,14 @@ namespace CanapRena.UI
                 case InputFamily.Xbox: return a == HintAction.Confirm ? "A" : a == HintAction.Back ? "B" : "Menu";
                 default: return a == HintAction.Confirm || a == HintAction.Start ? "Entrée" : "Échap";
             }
+        }
+
+        float PadCap(InputFamily family, PadKey key, float x)
+        {
+            var rt = KeyCaps.Build(_rt, family, key, KeySize, out float w);
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
+            rt.anchoredPosition = new Vector2(x, 0f);
+            return w;
         }
 
         /// <summary>Builds one key cap at x and returns its width.</summary>

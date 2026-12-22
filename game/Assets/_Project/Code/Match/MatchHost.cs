@@ -430,6 +430,12 @@ namespace CanapRena.Match
             _hud.ShowReplayHint(!MenuSession.FromMenu);
             _pause = PauseMenu.Create(transform);
             for (int i = 0; i < sims.Count; i++) _hud.SetRerolls(sims[i].Id, _round.RerollsLeft(sims[i].Id));
+            // the keys of each quarter follow the device of its player
+            for (int i = 0; i < players.Length; i++)
+            {
+                if (players[i] == null || players[i].Simulation == null) continue;
+                _hud.SetPlayerFamily(players[i].Simulation.Id, i < _pads.Length && _pads[i] != null ? MenuInput.FamilyOf(_pads[i]) : InputFamily.Keyboard);
+            }
         }
 
         // End of match: Enter or the gamepad south button reloads the active scene (launch options stay, so -demo replays in demo).
@@ -532,7 +538,12 @@ namespace CanapRena.Match
                 }
                 if (pad.buttonNorth.wasPressedThisFrame) _round.TryReroll(id);
                 if (pad.buttonSouth.wasPressedThisFrame && _round.ChooseDraftCard(id, Mathf.Max(0, _focus[i])))
-                    _hud?.SetDraftFocus(id, -1);
+                {
+                    // the weapon leads to the spell at once: the aim restarts on the first offer; a card or a spell ends the choice
+                    bool more = draft.Step == DraftStep.Weapon || draft.Step == DraftStep.Spell;
+                    if (more) _focus[i] = 0;
+                    _hud?.SetDraftFocus(id, more ? 0 : -1);
+                }
             }
         }
 
@@ -546,7 +557,12 @@ namespace CanapRena.Match
             if (k.backspaceKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame) { _round.CancelCarrier(_keyboardPlayerId); return; }
             bool[] down = { k.jKey.wasPressedThisFrame, k.spaceKey.wasPressedThisFrame, k.fKey.wasPressedThisFrame, k.kKey.wasPressedThisFrame,
                 k.qKey.wasPressedThisFrame, k.eKey.wasPressedThisFrame, k.rKey.wasPressedThisFrame };
-            for (int c = 0; c < down.Length; c++) if (down[c] && _round.ChooseCarrier(_keyboardPlayerId, CarrierOrder[c])) return;
+            for (int c = 0; c < down.Length; c++)
+            {
+                if (!down[c]) continue;
+                if (_round.ChooseCarrier(_keyboardPlayerId, CarrierOrder[c])) return;
+                _hud?.ShowRefusal(_keyboardPlayerId, CarrierOrder[c]);
+            }
         }
 
         void ReadCarrierPad(Gamepad pad, int id)
@@ -554,7 +570,23 @@ namespace CanapRena.Match
             if (pad.buttonNorth.wasPressedThisFrame) { _round.CancelCarrier(id); return; }
             bool[] down = { pad.buttonWest.wasPressedThisFrame, pad.buttonSouth.wasPressedThisFrame, pad.buttonEast.wasPressedThisFrame, pad.leftShoulder.wasPressedThisFrame,
                 pad.rightShoulder.wasPressedThisFrame, pad.leftTrigger.wasPressedThisFrame, pad.rightTrigger.wasPressedThisFrame };
-            for (int c = 0; c < down.Length; c++) if (down[c] && _round.ChooseCarrier(id, CarrierOrder[c])) return;
+            for (int c = 0; c < down.Length; c++)
+            {
+                if (!down[c]) continue;
+                if (_round.ChooseCarrier(id, CarrierOrder[c])) return;
+                // Circle is the parry; on a card that has no parry (or a spell) it is the way back (KIT §9)
+                if (c == 2 && CircleIsBack(id)) { _round.CancelCarrier(id); return; }
+                _hud?.ShowRefusal(id, CarrierOrder[c]);
+            }
+        }
+
+        bool CircleIsBack(int playerId)
+        {
+            var draft = _round.GetDraft(playerId);
+            if (draft == null) return false;
+            if (draft.Step == DraftStep.SpellSlot) return true;
+            var offer = draft.ChosenIndex >= 0 && draft.ChosenIndex < draft.Offers.Count ? draft.Offers[draft.ChosenIndex] : default;
+            return offer.Card == null || (offer.Card.accepts & CarrierMask.Parry) == 0;
         }
 
         // Crown vote. Keyboard player: 1-4 = card 0-3 (votes at once). Gamepad players (lobby): left stick or d-pad left/right moves

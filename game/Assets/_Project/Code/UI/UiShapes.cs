@@ -151,7 +151,10 @@ namespace CanapRena.UI
         }
 
         /// <summary>The selection blade: light dos-droit sword with a notch at a third and a cut tip. Steel, shaded belly, ink outline.</summary>
-        public static Sprite Blade(int w, int h) => Cached("blade" + w + "x" + h, () =>
+        public static Sprite Blade(int w, int h) => Blade(w, h, UiStyle.Steel, UiStyle.SteelShade);
+
+        /// <summary>The same blade in other colours (health bar: dark when empty, player colour when full).</summary>
+        public static Sprite Blade(int w, int h, Color body, Color belly_) => Cached("blade" + w + "x" + h + ColorUtility.ToHtmlStringRGB(body) + ColorUtility.ToHtmlStringRGB(belly_), () =>
         {
             float n = w * 0.3f, t = Mathf.Min(h * 1.5f, w * 0.4f), y = 3f, b = h - 3f;
             var tip = new List<Vector2>();
@@ -171,8 +174,8 @@ namespace CanapRena.UI
             belly.AddRange(tip);
             belly.Add(new Vector2(0, b));
             var c = new SpriteCanvas(w, h);
-            c.Poly(outline, UiStyle.Steel, Color.clear, 0f);
-            c.Poly(belly, UiStyle.SteelShade, Color.clear, 0f);
+            c.Poly(outline, body, Color.clear, 0f);
+            c.Poly(belly, belly_, Color.clear, 0f);
             c.Poly(outline, Color.clear, UiStyle.Ink, 5f);
             return c.ToSprite();
         });
@@ -205,6 +208,157 @@ namespace CanapRena.UI
         {
             var c = new SpriteCanvas(w, h);
             c.Poly(new[] { new Vector2(3, 30), new Vector2(w * 0.6f, 3), new Vector2(w - 3, 22), new Vector2(w - 3, h - 3), new Vector2(3, h - 3) }, taken ? UiStyle.Steel : UiStyle.Night, UiStyle.Ink, 5f);
+            return c.ToSprite();
+        });
+
+
+        // ---- lot 3 and 4: cards, ports, guard bar, notches, pips, chrono, weapon glyphs --------------------------------
+
+        static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
+
+        /// <summary>The standing blade of a card (docs/art/ui dessin.js "debout"): cut top, notch on the right edge. Lit = steel, else night grey.</summary>
+        public static Sprite Card(int w, int h, bool lit) => Cached("card" + w + "x" + h + lit, () =>
+        {
+            float k = 58f;
+            var out_ = new[] { new Vector2(3, k), new Vector2(w * 0.62f, 3), new Vector2(w - 3, k * 0.8f), new Vector2(w - 3, h * 0.5f), new Vector2(w - 12, h * 0.5f + 9), new Vector2(w - 3, h * 0.5f + 30), new Vector2(w - 3, h - 3), new Vector2(3, h - 3) };
+            var shade = new[] { new Vector2(3, k), new Vector2(w * 0.62f, 3), new Vector2(w * 0.56f, k * 0.62f), new Vector2(17, k + 8), new Vector2(17, h - 3), new Vector2(3, h - 3) };
+            var c = new SpriteCanvas(w, h);
+            c.Poly(out_, lit ? UiStyle.Steel : UiStyle.CardOff, Color.clear, 0f);
+            c.Poly(shade, lit ? UiStyle.SteelShade : UiStyle.CardOffShade, Color.clear, 0f);
+            c.Poly(out_, Color.clear, UiStyle.Ink, 5f);
+            return c.ToSprite();
+        });
+
+        /// <summary>Plate of a port ("Sur quoi ?"): cut top edge, lit = steel, dim = night grey; stroke ink.</summary>
+        public static Sprite Port(int w, int h, bool lit) => Cached("port" + w + "x" + h + lit, () =>
+        {
+            var p = new[] { new Vector2(3, 26), new Vector2(w * 0.6f, 3), new Vector2(w - 3, 18), new Vector2(w - 3, h - 3), new Vector2(3, h - 3) };
+            var c = new SpriteCanvas(w, h);
+            c.Poly(p, lit ? UiStyle.Steel : UiStyle.CardOff, UiStyle.Ink, 4f);
+            return c.ToSprite();
+        });
+
+        /// <summary>Horizontal guard that slides under the aimed card, in the player colour.</summary>
+        public static Sprite GuardBar(int w, Color player) => Cached("gbar" + w + Hex(player), () =>
+        {
+            var c = new SpriteCanvas(w, 44);
+            c.Poly(new[] { new Vector2(4, 6), new Vector2(w - 4, 6), new Vector2(w - 4, 22), new Vector2(w - 18, 32), new Vector2(w - 34, 32), new Vector2(w - 28, 40), new Vector2(w - 54, 40), new Vector2(w - 62, 32), new Vector2(16, 32), new Vector2(4, 22) }, UiStyle.SteelShade, UiStyle.Ink, 5f);
+            c.Rect(22, 12, w - 46, 13, player, UiStyle.Ink, 4f);
+            return c.ToSprite();
+        });
+
+        /// <summary>Small slanted parallelogram, white (tinted by the caller): a rarity pip or a place; filled or only its outline.</summary>
+        public static Sprite Pip(bool filled) => Cached("pip" + filled, () =>
+        {
+            var c = new SpriteCanvas(24, 18);
+            var p = new[] { new Vector2(6, 2), new Vector2(22, 2), new Vector2(18, 16), new Vector2(2, 16) };
+            if (filled) c.Poly(p, Color.white, Color.white, 2f);
+            else c.Poly(p, Color.clear, Color.white, 3f);
+            return c.ToSprite();
+        });
+
+        /// <summary>A white slanted bar with an ink outline (cooldown notch); tinted by the caller.</summary>
+        public static Sprite Notch(int w, int h) => Cached("notch" + w + "x" + h, () =>
+        {
+            var c = new SpriteCanvas(w, h);
+            float s = h * 0.36f;
+            c.Poly(new[] { new Vector2(s + 2, 2), new Vector2(w - 2, 2), new Vector2(w - s - 2, h - 2), new Vector2(2, h - 2) }, Color.white, UiStyle.Ink, 3f);
+            return c.ToSprite();
+        });
+
+        /// <summary>The timer tab at the top centre: night, flat top, curved bottom.</summary>
+        public static Sprite Chrono(int w, int h) => Cached("chrono" + w + "x" + h, () =>
+        {
+            var pts = new List<Vector2> { new Vector2(0, 0), new Vector2(w, 0), new Vector2(w * 0.9f, h * 0.8f) };
+            for (int i = 1; i < 8; i++) { float u = i / 8f; pts.Add(new Vector2(w * 0.9f - u * w * 0.8f, h * 0.8f + Mathf.Sin(u * Mathf.PI) * h * 0.2f)); }
+            pts.Add(new Vector2(w * 0.1f, h * 0.8f));
+            var c = new SpriteCanvas(w, h);
+            c.Poly(pts, UiStyle.Night, Color.clear, 0f);
+            return c.ToSprite();
+        });
+
+        /// <summary>Cut-corner tab, white (tinted by the caller): the number square of a player.</summary>
+        public static Sprite Tab(int w, int h) => Cached("tab" + w + "x" + h, () =>
+        {
+            var c = new SpriteCanvas(w, h);
+            c.Poly(new[] { new Vector2(0, h * 0.2f), new Vector2(w * 0.62f, 0), new Vector2(w, h * 0.16f), new Vector2(w, h), new Vector2(0, h) }, Color.white, Color.clear, 0f);
+            return c.ToSprite();
+        });
+
+        /// <summary>Pictograms of the dash (double chevron) and the parry (shield), 64 x 64, white (tinted by the caller).</summary>
+        public static Sprite ActionIcon(bool parry) => Cached("action" + parry, () =>
+        {
+            var c = new SpriteCanvas(64, 64);
+            if (parry) c.Poly(new[] { new Vector2(10, 9), new Vector2(32, 4), new Vector2(54, 9), new Vector2(54, 30), new Vector2(32, 60), new Vector2(10, 30) }, Color.white, Color.clear, 0f);
+            else
+            {
+                c.Poly(new[] { new Vector2(8, 10), new Vector2(22, 10), new Vector2(38, 32), new Vector2(22, 54), new Vector2(8, 54), new Vector2(24, 32) }, Color.white, Color.clear, 0f);
+                c.Poly(new[] { new Vector2(30, 10), new Vector2(44, 10), new Vector2(60, 32), new Vector2(44, 54), new Vector2(30, 54), new Vector2(46, 32) }, Color.white, Color.clear, 0f);
+            }
+            return c.ToSprite();
+        });
+
+        public enum WeaponGlyph { Light, Heavy, Dagger, Spear, Bow, Crossbow, Disc }
+
+        /// <summary>Simple weapon pictograms, 128 x 128, steel with ink outline (placeholder shapes: the disc has no drawing yet).</summary>
+        public static Sprite Weapon(WeaponGlyph g) => Cached("weapon" + g, () =>
+        {
+            var c = new SpriteCanvas(128, 128);
+            var ink = UiStyle.Ink;
+            // drawn along +x from the hilt at (0,0), then turned 45 degrees to point up-right
+            float cx = 0f; // along-axis centre of the shape being drawn
+            Vector2 T(float x, float y) { const float a = -0.7854f, k = 1.12f; float ca = Mathf.Cos(a), sa = Mathf.Sin(a); x = (x - cx) * k; y *= k; return new Vector2(64 + (x * ca - y * sa), 64 + (x * sa + y * ca)); }
+            var wood = new Color32(0xB0, 0x7C, 0x4F, 255);
+            Vector2[] P(params float[] v) { var r = new Vector2[v.Length / 2]; for (int i = 0; i < r.Length; i++) r[i] = T(v[i * 2], v[i * 2 + 1]); return r; }
+            switch (g)
+            {
+                case WeaponGlyph.Light:
+                    cx = 20f;
+                    c.Poly(P(-6, -5, 62, -5, 82, 0, 62, 5, -6, 5), UiStyle.Steel, ink, 4f);
+                    c.Poly(P(-40, -4, -12, -4, -12, 4, -40, 4), wood, ink, 4f);
+                    c.Poly(P(-14, -14, -8, -14, -8, 14, -14, 14), UiStyle.SteelDeep, ink, 4f);
+                    break;
+                case WeaponGlyph.Heavy:
+                    cx = 20f;
+                    c.Poly(P(-6, -10, 58, -10, 84, 0, 58, 10, -6, 10), UiStyle.Steel, ink, 4f);
+                    c.Poly(P(-42, -5, -12, -5, -12, 5, -42, 5), wood, ink, 4f);
+                    c.Poly(P(-16, -19, -8, -19, -8, 19, -16, 19), UiStyle.SteelDeep, ink, 4f);
+                    break;
+                case WeaponGlyph.Dagger:
+                    cx = 10f;
+                    c.Poly(P(-4, -5, 34, -5, 52, 0, 34, 5, -4, 5), UiStyle.Steel, ink, 4f);
+                    c.Poly(P(-30, -4, -10, -4, -10, 4, -30, 4), wood, ink, 4f);
+                    c.Poly(P(-12, -11, -6, -11, -6, 11, -12, 11), UiStyle.SteelDeep, ink, 4f);
+                    break;
+                case WeaponGlyph.Spear:
+                    cx = -3f;
+                    c.Poly(P(-70, -3.5f, 40, -3.5f, 40, 3.5f, -70, 3.5f), wood, ink, 4f);
+                    c.Poly(P(34, -9, 64, 0, 34, 9, 40, 0), UiStyle.Steel, ink, 4f);
+                    break;
+                case WeaponGlyph.Bow:
+                    {
+                        var arc = new List<Vector2>();
+                        for (int i = 0; i <= 12; i++) { float u = i / 12f * Mathf.PI - Mathf.PI * 0.5f; arc.Add(T(Mathf.Cos(u) * 26f, Mathf.Sin(u) * 54f)); }
+                        for (int i = 0; i < arc.Count - 1; i++) c.Line(arc[i], arc[i + 1], 16f, ink);
+                        for (int i = 0; i < arc.Count - 1; i++) c.Line(arc[i], arc[i + 1], 9f, wood);
+                        c.Line(T(0, -54), T(0, 54), 4f, ink);
+                        c.Line(T(0, -54), T(0, 54), 2f, UiStyle.Bone);
+                        break;
+                    }
+                case WeaponGlyph.Crossbow:
+                    cx = 4f;
+                    c.Poly(P(-34, -6, 40, -6, 40, 6, -34, 6), wood, ink, 4f);
+                    c.Poly(P(2, -44, 12, -44, 12, 44, 2, 44), UiStyle.Steel, ink, 4f);
+                    c.Line(T(7, -44), T(-24, 0), 4f, ink); c.Line(T(7, 44), T(-24, 0), 4f, ink);
+                    c.Line(T(7, -44), T(-24, 0), 2f, UiStyle.Bone); c.Line(T(7, 44), T(-24, 0), 2f, UiStyle.Bone);
+                    c.Poly(P(22, -4, 60, 0, 22, 4), UiStyle.Steel, ink, 3f);
+                    break;
+                default: // disc: a thick ring with a hub
+                    c.Ring(new Vector2(64, 64), 40f, 20f, ink);
+                    c.Ring(new Vector2(64, 64), 40f, 12f, UiStyle.Steel);
+                    c.Ring(new Vector2(64, 64), 10f, 8f, ink);
+                    break;
+            }
             return c.ToSprite();
         });
 
