@@ -4,6 +4,7 @@
     "references": [
         "CanapRena.Core",
         "CanapRena.Gameplay",
+        "CanapRena.Input",
         "CanapRena.Level",
         "CanapRena.MapArt",
         "CanapRena.Match",
