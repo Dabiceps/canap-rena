@@ -39,6 +39,24 @@ namespace CanapRena.Gameplay
             });
         }
 
+        /// <summary>
+        /// An "impact" of something that is not a projectile (the arc of a strike, the arrival of a dash, a parry): the carrier's
+        /// OnImpact cards (Charge creuse, Fourche, Pilier...) fire there, which is what lets one card sit on any action (KIT §4).
+        /// </summary>
+        internal void DispatchCarrierImpact(PlayerSimulation owner, Carrier carrier, AugTag tags, int subjectId, int hitTargetId, Vector3 position, Vector3 direction, float amount)
+        {
+            if (owner == null || owner.IsRemoved) return;
+            _impactTargetId = hitTargetId;
+            int explosions = _pendingExplosions.Count;
+            Trigger(owner, TriggerKind.OnImpact, carrier, new TriggerArgs
+            {
+                SubjectTags = tags | AugTag.PROJ, SubjectId = subjectId, TargetId = hitTargetId, Generation = 0,
+                Position = position, Direction = direction, Amount = amount,
+            });
+            _impactTargetId = -1;
+            SurgeImpact(owner, 0, position, explosions);
+        }
+
         // ---- Melee shapes (ARMES §3) ----
 
         bool StrikeReaches(PlayerSimulation attacker, PlayerSimulation target, WeaponDefinition weapon, float range, float halfArc,

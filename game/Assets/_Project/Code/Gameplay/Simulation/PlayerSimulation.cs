@@ -429,6 +429,8 @@ namespace CanapRena.Gameplay
                 {
                     SubjectTags = AugTag.DASH, SubjectId = Id, TargetId = -1, Position = Position, Direction = ActionDirection,
                 });
+                if (State == PlayerLifeState.Alive && hasGround)
+                    _world.DispatchCarrierImpact(this, Carrier.Dash, AugTag.DASH, Id, -1, Position, ActionDirection, 0f);
             }
 
             if (hasGround) TimeOffGround = 0f;
@@ -778,6 +780,7 @@ namespace CanapRena.Gameplay
             {
                 SubjectTags = tags, SubjectId = subjectId, TargetId = other, Position = Position, Direction = ActionDirection,
             });
+            _world.DispatchCarrierImpact(this, Carrier.Parry, AugTag.DEF, subjectId, other, Position, ActionDirection, 0f);
         }
 
         internal void Push(Vector3 velocity) => KnockbackVelocity = velocity * Stats.Get(StatIds.KnockbackTaken);

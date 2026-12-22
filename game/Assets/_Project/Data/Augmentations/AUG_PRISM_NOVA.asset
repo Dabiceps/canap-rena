@@ -19,6 +19,8 @@ MonoBehaviour:
   family: {fileID: 11400000, guid: c3000000000000000000000000000001, type: 2}
   tags: 1
   maxLevel: 1
+  transformation: 1
+  accepts: 8
   values:
   - entries:
     - key: count

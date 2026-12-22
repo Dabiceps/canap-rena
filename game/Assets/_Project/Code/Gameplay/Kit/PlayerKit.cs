@@ -110,6 +110,8 @@ namespace CanapRena.Gameplay
         /// <summary>First carrier (strike, dash, parry, spells 1-4) that can take the card; None = no place.</summary>
         public Carrier FirstFree(AugmentationDefinition card)
         {
+            // A card already posed somewhere is levelled up there first; else the first free place that takes it.
+            for (int c = 1; c < Carriers.Count; c++) if (_loadouts[c]?.Find(card) != null && CanPlace(card, (Carrier)c)) return (Carrier)c;
             for (int c = 1; c < Carriers.Count; c++) if (CanPlace(card, (Carrier)c)) return (Carrier)c;
             return Carrier.None;
         }

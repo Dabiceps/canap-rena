@@ -1144,7 +1144,11 @@ namespace CanapRena.Gameplay
                             ? weapon.thirdKnockback : stats.Get(StatIds.StrikeKnockback, tags)) * stats.Get(StatIds.Knockback, tags),
                         Direction = pushDirection,
                     };
-                    if (ApplyHit(attacker, target, hit)) attacker.RegisterStrikeHit(target.Id);
+                    if (ApplyHit(attacker, target, hit))
+                    {
+                        attacker.RegisterStrikeHit(target.Id);
+                        DispatchCarrierImpact(attacker, Carrier.Strike, AugTag.MELEE, attacker.CurrentStrikeId, target.Id, target.Position, hit.Direction, hit.Damage);
+                    }
                 }
             }
         }
