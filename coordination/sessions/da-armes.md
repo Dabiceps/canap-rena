@@ -9,6 +9,14 @@ Responsable : conversation « DA : les armes ». Dernière mise à jour : 2026-1
 - **Style choisi : `E`, Large** (« elle est vraiment bien, pile comme je pensais »). `D` et `F` ne sont pas gardés.
 - Il se garde le droit d'ajuster après ses playtests.
 
+## 2026-12-22 : dague et arc plus lisibles (branche `claude/armes-v2`, pas fusionnée, pas vérifiée dans Unity)
+- **Dague** (834 triangles) : lame courte et très large en coin, dos fin, garde et anneau agrandis. Elle ne ressemble plus à une petite épée légère. Bout à 58 cm de la main (avant 62).
+- **Arc** (1 012 triangles) : branches en lames d'acier environ deux fois plus larges, bandes du joueur plus grandes, bouts en crochet, corde plus épaisse.
+- Les 5 autres armes se distinguaient déjà à la taille du jeu : inchangées.
+- Planches (62 pixels par mètre, couleur et aplat noir) : `planches-blender/v2-dague-arc-avant-apres.png` (épée légère, dague, arc : avant puis après), `v2-sept-armes-avant-apres.png`. Pour les refaire : `controle_armes.py -- <dossier> jeu`.
+- Mêmes noms, origine, axe, objets et matériaux. Contacts : dague, 1 image de dash comme avant ; arc, 4 images de course (torse) et 1 ou 2 de dash, à revoir avec les nouveaux gestes.
+- En course vue de face, la dague reste cachée contre le bras : c'est le geste, pas le modèle.
+
 ## 2026-12-22 : les 7 armes dans Unity (branche `claude/armes-unity`, pas fusionnée, à montrer au client)
 - Planches : `docs/art/armes/planches-unity/armes-de-pres.png` (garde, course, coup), `armes-en-jeu.png` (distance de jeu), `armes-en-vol.png`.
 - `MapArt/WeaponModels.cs` : modèles et matières. `MapArt/HeroWeapon.cs` : arme en main, toujours celle de `Kit.Weapon`. `Presentation/WeaponFlight.cs` : flèche, carreau, disque. Les formes provisoires en main ne servent plus que sans héros.
