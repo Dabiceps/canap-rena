@@ -182,6 +182,7 @@ namespace CanapRena.Match.Lobby
             _panel.Show(true);
             PagedPanel();
             _options.Open();
+            if (GameOptions.HasMusic) _panel.SetNote(UiStrings.MusicCredit);
             _panel.SetStandardHint(_input.Family);
         }
 

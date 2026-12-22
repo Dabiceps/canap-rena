@@ -153,8 +153,8 @@ namespace CanapRena.Tests.PlayMode
             SfxPlayer.Started += OnSound;
             var sfx = new GameObject("SfxPlayer (test)").AddComponent<SfxPlayer>();
             Object.DontDestroyOnLoad(sfx.gameObject);
-            Assert.IsNull(GameOptions.HasMusic ? null : Object.FindFirstObjectByType<MusicPlayer>(), "no file, no music player");
-            _music = MusicPlayer.Create(AudioClip.Create("menu (test)", 48000, 1, 48000, false), AudioClip.Create("combat (test)", 48000, 1, 48000, false));
+            var themes = new System.Collections.Generic.List<string>(); // the fight theme of each round
+            _music = MusicPlayer.Create(Resources.Load<AudioClip>(GameOptions.MenuMusic), Resources.LoadAll<AudioClip>(GameOptions.FightMusic)); // -mute: the game makes none
             MatchSettings.KitEnabled = true;
             BootMenu.ResetIntro();
             for (int i = 0; i < 4; i++) _pads[i] = InputSystem.AddDevice<Gamepad>();
@@ -197,6 +197,7 @@ namespace CanapRena.Tests.PlayMode
             yield return Until(round, RoundPhase.Active, true);
             yield return Wait(0.5f);
             Assert.IsTrue(_music.FightSource.volume > 0f && _music.MenuSource.volume == 0f, "the fight theme alone");
+            themes.Add(_music.FightSource.clip.name);
             yield return TapUntil(_pads[2].startButton, () => Time.timeScale == 0f);
             yield return Wait(0.7f);
             yield return TapUntil(_pads[2].buttonEast, () => Time.timeScale == 1f);
@@ -220,6 +221,7 @@ namespace CanapRena.Tests.PlayMode
                     if (round.Phase == RoundPhase.Draft) yield return Choose(round, false); else yield return null;
                 }
                 Time.timeScale = 1f;
+                themes.Add(_music.FightSource.clip.name);
                 KillAllBut(0);
                 yield return Until(round, RoundPhase.RoundEnd, false);
             }
@@ -235,10 +237,14 @@ namespace CanapRena.Tests.PlayMode
             if (round.Phase == RoundPhase.Draft) yield return Choose(round, true);
             yield return Until(round, RoundPhase.Active, false);
             yield return Wait(0.5f);
+            themes.Add(_music.FightSource.clip.name);
             KillAllBut(0);
             yield return Until(round, RoundPhase.MatchEnd, true);
             yield return Wait(3f);
             Assert.IsTrue(_music.MenuSource.volume > 0f && _music.FightSource.volume == 0f, "the calm theme comes back on the podium");
+            Debug.Log("[Music] rounds: " + string.Join(", ", themes));
+            Assert.AreEqual(4, themes.Count);
+            for (int i = 1; i < themes.Count; i++) Assert.AreNotEqual(themes[i - 1], themes[i], "never the same theme twice in a row");
             Task.WaitAll(_writes.ToArray());
             if (_video != null) File.WriteAllLines(Path.Combine(_video, "journal.txt"), _log);
             Debug.Log("[MenuSound] heard: " + string.Join(" ", _heard.OrderBy(n => n)));

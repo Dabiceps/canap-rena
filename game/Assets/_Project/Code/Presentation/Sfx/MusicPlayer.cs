@@ -11,7 +11,8 @@ namespace CanapRena.Presentation
     /// </summary>
     public sealed class MusicPlayer : MonoBehaviour
     {
-        const float MasterVolume = 0.5f;
+        // The files are all at -23.5 LUFS (docs/audio/da/musique): at the default options, about 15 dB under a hit, 8 under the countdown, above the steps.
+        const float MasterVolume = 0.38f;
         const float ScanInterval = 0.4f;
 
         readonly MusicMix _mix = new MusicMix();
@@ -71,7 +72,7 @@ namespace CanapRena.Presentation
             var round = _host != null ? _host.Round : null;
             var phase = round != null ? round.Phase : RoundPhase.Idle;
             bool fight = phase != RoundPhase.Idle && phase != RoundPhase.MatchEnd; // the podium comes back to the calm theme
-            bool quiet = fight && (phase == RoundPhase.Draft || phase == RoundPhase.Vote || Time.timeScale == 0f);
+            bool quiet = fight && (phase == RoundPhase.Draft || phase == RoundPhase.Vote || phase == RoundPhase.Countdown || Time.timeScale == 0f);
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             if (!fight) _round = -1;
             else if (round.RoundNumber != _round) { _round = round.RoundNumber; NextTheme(); }

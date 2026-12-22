@@ -95,6 +95,23 @@ namespace CanapRena.Tests.VFX
         }
 
         [Test]
+        public void TheSevenThemes_Load_Stream_AndAreCredited()
+        {
+            var fights = Resources.LoadAll<AudioClip>(CanapRena.Core.GameOptions.FightMusic);
+            Assert.AreEqual(6, fights.Length);
+            var menu = Resources.Load<AudioClip>(CanapRena.Core.GameOptions.MenuMusic);
+            Assert.IsNotNull(menu);
+            string credits = File.ReadAllText(Path.Combine(Application.dataPath, "../../CREDITS.md"));
+            foreach (var clip in fights.Append(menu))
+            {
+                Assert.AreEqual(AudioClipLoadType.Streaming, clip.loadType, clip.name);
+                Assert.Greater(clip.length, 60f, clip.name);
+                Debug.Log($"[Music] {clip.name} {clip.samples} samples at {clip.frequency}");
+                StringAssert.Contains(clip.name + ".ogg", credits);
+            }
+        }
+
+        [Test]
         public void ThemePicker_OnePerRound_NeverTheSameTwiceInARow()
         {
             for (int seed = 0; seed < 20; seed++)

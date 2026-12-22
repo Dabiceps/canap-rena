@@ -4,7 +4,7 @@ namespace CanapRena.Presentation
 {
     /// <summary>
     /// Volumes of the two themes, without any AudioSource: a crossfade between the menu and the fight, a softer fight theme on the
-    /// choice screens and in pause, and a short dip under a big blow. Pure, so it is tested without sound.
+    /// choice screens, in the countdown and in pause, and a short dip under a big blow. Pure, so it is tested without sound.
     /// </summary>
     public sealed class MusicMix
     {

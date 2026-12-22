@@ -97,6 +97,8 @@ namespace CanapRena.UI
         public const string OptionsTitle = "Options";
         public const string OptionVolume = "Volume";
         public const string OptionMusic = "Musique";
+        /// <summary>Asked by the licence (CC BY 4.0); the full credits are in CREDITS.md.</summary>
+        public const string MusicCredit = "Musique : Kevin MacLeod (incompetech.com), licence CC BY 4.0, morceaux coupés en boucle";
         public const string OptionShake = "Tremblement de caméra";
         public const string OptionRotation = "Rotation de caméra";
         public const string OptionFullscreen = "Plein écran";

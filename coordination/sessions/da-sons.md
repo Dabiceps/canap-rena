@@ -149,3 +149,6 @@ Demande du client : « il faut que tu fasses des bruits de pas pour chaque type 
 
 Nouvelle matière : l'ajouter dans `StepGround.TryOf` (un test échoue si une map a un sol non classé).
 **Musique** : client = « Cordes et peaux », avec plusieurs thèmes de combat. Déposer les fichiers dans `Resources/Music/combat/` (ou un seul `combat`) ; un thème par round, au hasard, jamais deux fois de suite (`ThemePicker`), fondu de 1,5 s entre deux.
+
+## Musiques branchées (2026-12-22)
+« on garde toutes les musiques » : 7 morceaux de Kevin MacLeod (CC BY 4.0, crédits dans `CREDITS.md` et sous les options du titre). Menu : Ishikari Lore ; combat : les 6 autres, un par round. Boucles coupées par `docs/audio/da/src/musiques.py`, points de coupe et mesures dans `docs/audio/da/musique/mesures.json`. Toutes à -23,5 LUFS, lecture en continu. Raccords vérifiés par la mesure, écoutés par personne ; Ibn Al-Noor est le moins sûr (il ne se répète pas à l'identique).
