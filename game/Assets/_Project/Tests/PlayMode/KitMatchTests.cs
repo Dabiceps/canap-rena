@@ -146,6 +146,8 @@ namespace CanapRena.Tests.PlayMode
             yield return Until(() => round.Phase == RoundPhase.Active, 20f);
             foreach (var seats in Object.FindObjectsByType<CanapRena.UI.SeatStage>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 Assert.AreEqual(0, seats.HeroCount, "the heroes of the lobby are destroyed when the match starts");
+            foreach (var seats in Object.FindObjectsByType<CanapRena.UI.SeatStage>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                Assert.IsFalse(seats.HasTexture, "the texture of the lobby heroes is freed when the match starts");
             var world = GameplayWorldHost.Instance.World;
             var weapons = KitCatalog.Weapons();
             Assert.GreaterOrEqual(weapons.Length, 7);
