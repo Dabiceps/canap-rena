@@ -5,7 +5,8 @@
         "CanapRena.Core",
         "CanapRena.Gameplay",
         "CanapRena.Level",
-        "CanapRena.MapArt"
+        "CanapRena.MapArt",
+        "CanapRena.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

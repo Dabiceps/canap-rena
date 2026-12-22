@@ -234,6 +234,7 @@ namespace CanapRena.Match
                 {
                     _slotLabels[s] = UiStrings.KeyboardLabel;
                     changed = true;
+                    UiCue.Raise(Cue.Join);
                 }
                 if (k.escapeKey.wasPressedThisFrame) changed |= LeaveLobby(LobbyRoster.KeyboardDevice);
             }
@@ -244,6 +245,7 @@ namespace CanapRena.Match
                 {
                     _slotLabels[s] = LabelOf(pad);
                     changed = true;
+                    UiCue.Raise(Cue.Join);
                 }
                 if (pad.buttonEast.wasPressedThisFrame) changed |= LeaveLobby(pad.deviceId);
             }
@@ -259,11 +261,13 @@ namespace CanapRena.Match
             for (int i = slot; i < count - 1; i++) _slotLabels[i] = _slotLabels[i + 1];
             _slotLabels[count - 1] = null;
             _roster.Leave(deviceId);
+            UiCue.Raise(Cue.Back);
             return true;
         }
 
         void BeginLaunch()
         {
+            if (!MenuSession.FromMenu) UiCue.Raise(Cue.Launch); // from the menus, it has already rung
             int n = _roster.Count;
             var joined = new PlayerAgent[n];
             for (int i = 0; i < n; i++)
@@ -504,12 +508,12 @@ namespace CanapRena.Match
             var k = Keyboard.current;
             if (_keyboardPlayerId >= 0 && k != null)
             {
-                if (k.rKey.wasPressedThisFrame) _round.TryReroll(_keyboardPlayerId);
+                if (k.rKey.wasPressedThisFrame && _round.TryReroll(_keyboardPlayerId)) UiCue.Raise(Cue.Aim);
                 int index = -1;
                 if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame) index = 0;
                 else if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) index = 1;
                 else if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) index = 2;
-                if (index >= 0 && _round.ChooseDraftCard(_keyboardPlayerId, index)) _hud?.SetDraftFocus(_keyboardPlayerId, -1);
+                if (index >= 0 && _round.ChooseDraftCard(_keyboardPlayerId, index)) { UiCue.Raise(Cue.Choose); _hud?.SetDraftFocus(_keyboardPlayerId, -1); }
                 ReadCarrierKeys(k);
             }
             if (!_lobbyMode) return;
@@ -535,11 +539,13 @@ namespace CanapRena.Match
                     {
                         _focus[i] = next;
                         _hud?.SetDraftFocus(id, next);
+                        UiCue.Raise(Cue.Aim);
                     }
                 }
-                if (pad.buttonNorth.wasPressedThisFrame) _round.TryReroll(id);
+                if (pad.buttonNorth.wasPressedThisFrame && _round.TryReroll(id)) UiCue.Raise(Cue.Aim);
                 if (pad.buttonSouth.wasPressedThisFrame && _round.ChooseDraftCard(id, Mathf.Max(0, _focus[i])))
                 {
+                    UiCue.Raise(Cue.Choose);
                     // the weapon leads to the spell at once: the aim restarts on the first offer; a card or a spell ends the choice
                     bool more = draft.Step == DraftStep.Weapon || draft.Step == DraftStep.Spell;
                     if (more) _focus[i] = 0;
@@ -555,29 +561,31 @@ namespace CanapRena.Match
         {
             var draft = _round.GetDraft(_keyboardPlayerId);
             if (draft == null || (draft.Step != DraftStep.Carrier && draft.Step != DraftStep.SpellSlot)) return;
-            if (k.backspaceKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame) { _round.CancelCarrier(_keyboardPlayerId); return; }
+            if (k.backspaceKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame) { if (_round.CancelCarrier(_keyboardPlayerId)) UiCue.Raise(Cue.Back); return; }
             bool[] down = { k.jKey.wasPressedThisFrame, k.spaceKey.wasPressedThisFrame, k.fKey.wasPressedThisFrame, k.kKey.wasPressedThisFrame,
                 k.qKey.wasPressedThisFrame, k.eKey.wasPressedThisFrame, k.rKey.wasPressedThisFrame };
             for (int c = 0; c < down.Length; c++)
             {
                 if (!down[c]) continue;
-                if (_round.ChooseCarrier(_keyboardPlayerId, CarrierOrder[c])) return;
+                if (_round.ChooseCarrier(_keyboardPlayerId, CarrierOrder[c])) { UiCue.Raise(Cue.Place); return; }
                 _hud?.ShowRefusal(_keyboardPlayerId, CarrierOrder[c]);
+                UiCue.Raise(Cue.Refused);
             }
         }
 
         void ReadCarrierPad(Gamepad pad, int id)
         {
-            if (pad.buttonNorth.wasPressedThisFrame) { _round.CancelCarrier(id); return; }
+            if (pad.buttonNorth.wasPressedThisFrame) { if (_round.CancelCarrier(id)) UiCue.Raise(Cue.Back); return; }
             bool[] down = { pad.buttonWest.wasPressedThisFrame, pad.buttonSouth.wasPressedThisFrame, pad.buttonEast.wasPressedThisFrame, pad.leftShoulder.wasPressedThisFrame,
                 pad.rightShoulder.wasPressedThisFrame, pad.leftTrigger.wasPressedThisFrame, pad.rightTrigger.wasPressedThisFrame };
             for (int c = 0; c < down.Length; c++)
             {
                 if (!down[c]) continue;
-                if (_round.ChooseCarrier(id, CarrierOrder[c])) return;
+                if (_round.ChooseCarrier(id, CarrierOrder[c])) { UiCue.Raise(Cue.Place); return; }
                 // Circle is the parry; on a card that has no parry (or a spell) it is the way back (KIT §9)
-                if (c == 2 && CircleIsBack(id)) { _round.CancelCarrier(id); return; }
+                if (c == 2 && CircleIsBack(id)) { if (_round.CancelCarrier(id)) UiCue.Raise(Cue.Back); return; }
                 _hud?.ShowRefusal(id, CarrierOrder[c]);
+                UiCue.Raise(Cue.Refused);
             }
         }
 
@@ -604,7 +612,7 @@ namespace CanapRena.Match
                 else if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) index = 1;
                 else if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) index = 2;
                 else if (k.digit4Key.wasPressedThisFrame || k.numpad4Key.wasPressedThisFrame) index = 3;
-                if (index >= 0) _round.CastVote(_keyboardPlayerId, index);
+                if (index >= 0) HumanVote(_keyboardPlayerId, index);
             }
             if (!_lobbyMode) return;
             for (int i = 0; i < players.Length; i++)
@@ -624,10 +632,19 @@ namespace CanapRena.Match
                     {
                         _focus[i] = next;
                         _hud?.SetVoteCursor(id, next);
+                        UiCue.Raise(Cue.Aim);
                     }
                 }
-                if (pad.buttonSouth.wasPressedThisFrame) _round.CastVote(id, Mathf.Max(0, _focus[i]));
+                if (pad.buttonSouth.wasPressedThisFrame) HumanVote(id, Mathf.Max(0, _focus[i]));
             }
+        }
+
+        // The cue only when the vote counts: a second press on the same card says nothing.
+        void HumanVote(int id, int index)
+        {
+            int before = _round.GetVoteOf(id);
+            _round.CastVote(id, index);
+            if (_round.GetVoteOf(id) != before) UiCue.Raise(Cue.Vote);
         }
 
         // Players the match does not read a device for (bots, -demo, scene players without keyboard): their votes are seeded.
@@ -764,6 +781,7 @@ namespace CanapRena.Match
                 case RoundEventKind.VoteResolved:
                     _lastEvent = $"Vote : {e.AugmentationId}{(e.Amount == 1 ? " (tirage)" : "")}";
                     _hud?.ShowVoteResult(e.CardIndex, e.Amount == 1);
+                    UiCue.Raise(Cue.VoteResult);
                     RefreshMalusTags();
                     break;
                 case RoundEventKind.MalusExpired: _lastEvent = $"Malus fini : joueur {e.PlayerId} {e.AugmentationId}"; RefreshMalusTags(); break;

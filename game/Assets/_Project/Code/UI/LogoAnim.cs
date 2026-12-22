@@ -85,7 +85,10 @@ namespace CanapRena.UI
 
         void Update()
         {
-            _time += UnityEngine.Time.unscaledDeltaTime;
+            float before = _time;
+            _time += Mathf.Min(UnityEngine.Time.unscaledDeltaTime, 0.05f); // the long image of the loading does not eat the arrival
+            if (before <= 0f) UiCue.Raise(Cue.LogoArrive);
+            if (before < Cut && _time >= Cut) UiCue.Raise(Cue.LogoCut);
             if (_move >= 0f)
             {
                 _move += UnityEngine.Time.unscaledDeltaTime;

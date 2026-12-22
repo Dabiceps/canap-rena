@@ -106,15 +106,23 @@ La coupe et les éléments vont de gauche à droite comme à l'image. Aucune mat
 
 Points faibles connus : Souffle et Féerique partagent les mêmes sources, la différence est le halo ; explosion et mort restent proches ; dans Plein, l'épée et le coup qui touche ont une forme proche ; le sort de Féerique perd un peu de volume en mono.
 
+## Sons des menus (branche `claude/sons-menus`, à écouter par le client)
+- **25 sons + 2 du logo** dans `Resources/Sfx`, faits par `src/menus.py` : bois, tissu, cartes, acier de couteau, vrais sons CC0 seulement. Sources et mesures : `docs/audio/da/menus/`. Vidéo du parcours : `docs/audio/da/menus/parcours.mp4`.
+- **L'UI ne joue rien** : elle lève `UiCue` (assembly UI), `SfxPlayer` répond. Seuls les appuis des joueurs sonnent, pas les bots ni les fins de temps.
+- **Pas d'empilement** : `CueMix`, un même son une fois par 60 ms, et chaque son de menu baisse si d'autres viennent de partir. 6 voix à part : un menu ne coupe jamais un coup.
+- **Le match était muet** : seule la scène Boot avait un `AudioListener`. `SfxPlayer` écoute lui-même quand la scène n'en a pas.
+- Provisoires remplacés : corps, dash prêt, sort prêt, refus, compte à rebours, départ. `countdown.wav` et `pick.wav` supprimés. Il reste `explosion.wav` (après les VFX).
+- Refaire la vidéo : test `MenuSoundTests` avec `MENU_VIDEO=dossier`, puis `src/menus_video.py dossier`.
+
 ## Ce qui changera
 - **Magie choisie** : une couche par élément (feu, glace, foudre) par-dessus le sort, l'explosion et le dash.
 - **Armes choisies** : l'épée et le coup qui touche prennent le poids et la matière de chaque arme.
 
 ## Reste
-0. Oui du client pour fusionner `claude/sons-anim` dans main, puis son retour en jouant. Son retour sur la version finale du logo.
+0. `claude/sons-anim` est fusionnée dans main. Attendre le retour du client sur les sons du perso en jouant, et sur les sons de menus (vidéo).
 1. Attendre les VFX pour les explosions et les éléments.
 2. Refaire les explosions, et revoir le lancement du sort, en explosions de magie calées sur l'image de chaque VFX : le feu ou l'élément devant, pas le souffle de bombe ni les gravats.
-3. Pousser les autres sons : 3 à 4 variantes par son, couches par élément et par arme, sons de map et d'interface.
+3. Pousser les autres sons : 3 à 4 variantes par son, couches par élément et par arme, sons de map.
 4. Brancher dans Unity à la place des sons provisoires de `docs/audio/SONS_J1.md`.
 
 Note licence : les dossiers `owner-*` du skill `sfx-designer` ne sont pas en CC0, donc pas utilisés.

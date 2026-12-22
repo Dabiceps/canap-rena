@@ -29,9 +29,10 @@ namespace CanapRena.Match.Lobby
         {
             _input.Read();
             if (_left) return;
-            if (_input.Vertical != 0) _panel.Focus += _input.Vertical;
+            if (_input.Vertical != 0) { _panel.Focus += _input.Vertical; UiCue.Raise(Cue.Move); }
             if (!_input.Confirm) return;
             _left = true;
+            UiCue.Raise(_panel.Focus == ReplayRow ? Cue.Launch : Cue.Confirm);
             _panel.Hit();
             if (_panel.Focus == ReplayRow)
             {

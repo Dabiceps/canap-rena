@@ -269,6 +269,7 @@ namespace CanapRena.Match.Lobby
             _introHint.Set(_input.Family, new HintItem(HintAction.Confirm, UiStrings.TitleIntro));
             _introHint.AlignCentre(960f);
             if (!_input.Confirm && !_input.Start) return;
+            UiCue.Raise(Cue.Confirm);
             // the logo climbs to its place while the menu rows slide in
             _logo.MoveTo(LogoMenu.x, LogoMenu.y, LogoMenu.z);
             OpenTitle(PlayRow, UiStyle.LogoMoveTime);
@@ -276,8 +277,9 @@ namespace CanapRena.Match.Lobby
 
         void TickTitle()
         {
-            if (_input.Vertical != 0) _panel.Focus += _input.Vertical;
+            if (_input.Vertical != 0) { _panel.Focus += _input.Vertical; UiCue.Raise(Cue.Move); }
             if (!_input.Confirm) return;
+            UiCue.Raise(Cue.Confirm);
             if (_panel.Focus == PlayRow) Go(() => OpenLobby(false));
             else if (_panel.Focus == OptionsRow) Go(OpenOptions);
             else if (_panel.Focus == QuitRow) Quit();
@@ -302,16 +304,16 @@ namespace CanapRena.Match.Lobby
             bool go = enter && _roster.IsJoined(LobbyRoster.KeyboardDevice);
             for (int i = 0; i < pads.Count && !go; i++)
                 if (pads[i].startButton.wasPressedThisFrame && _roster.IsJoined(pads[i].deviceId)) go = true;
-            if (go) { Go(OpenSetup); return; }
+            if (go) { UiCue.Raise(Cue.Ready); Go(OpenSetup); return; }
 
             bool changed = false;
             if (k != null)
             {
-                if (enter && _roster.TryJoin(LobbyRoster.KeyboardDevice, out int s)) { _labels[s] = UiStrings.KeyboardLabel; changed = true; }
+                if (enter && _roster.TryJoin(LobbyRoster.KeyboardDevice, out int s)) { _labels[s] = UiStrings.KeyboardLabel; changed = true; UiCue.Raise(Cue.Join); }
                 if (k.escapeKey.wasPressedThisFrame)
                 {
                     if (Leave(LobbyRoster.KeyboardDevice)) changed = true;
-                    else if (_roster.Count == 0) { Go(() => OpenTitle(PlayRow)); return; }
+                    else if (_roster.Count == 0) { UiCue.Raise(Cue.Back); Go(() => OpenTitle(PlayRow)); return; }
                 }
             }
             for (int i = 0; i < pads.Count; i++)
@@ -322,11 +324,12 @@ namespace CanapRena.Match.Lobby
                     _labels[s] = UiStrings.PadLabel + " " + (i + 1);
                     _slotFamilies[s] = MenuInput.FamilyOf(pad);
                     changed = true;
+                    UiCue.Raise(Cue.Join);
                 }
                 if (pad.buttonEast.wasPressedThisFrame)
                 {
                     if (Leave(pad.deviceId)) changed = true;
-                    else if (_roster.Count == 0) { Go(() => OpenTitle(PlayRow)); return; }
+                    else if (_roster.Count == 0) { UiCue.Raise(Cue.Back); Go(() => OpenTitle(PlayRow)); return; }
                 }
             }
             if (changed) RefreshLobby();
@@ -339,21 +342,23 @@ namespace CanapRena.Match.Lobby
             if (slot < 0) return false;
             for (int i = slot; i < _roster.Count - 1; i++) { _labels[i] = _labels[i + 1]; _slotFamilies[i] = _slotFamilies[i + 1]; }
             _roster.Leave(device);
+            UiCue.Raise(Cue.Back);
             return true;
         }
 
         void TickSetup()
         {
-            if (_input.Vertical != 0) _panel.Focus += _input.Vertical;
+            if (_input.Vertical != 0) { _panel.Focus += _input.Vertical; UiCue.Raise(Cue.Move); }
             if (_input.Back || (_input.Confirm && _panel.Focus == BackRow))
             {
                 _setup.Apply();
+                UiCue.Raise(Cue.Back);
                 Go(() => OpenLobby(true));
                 return;
             }
             if (_input.Start || (_input.Confirm && _panel.Focus == StartRow))
             {
-                if (_setup.CanStart) Launch();
+                if (_setup.CanStart) Launch(); else UiCue.Raise(Cue.Refused);
                 return;
             }
             int step = _input.Horizontal != 0 ? _input.Horizontal : _input.Confirm ? 1 : 0;
@@ -363,12 +368,14 @@ namespace CanapRena.Match.Lobby
             else if (_panel.Focus == EventsRow) _setup.ToggleEvents();
             else if (_panel.Focus == ScoreRow) _setup.StepScore(step);
             _panel.Hit();
+            UiCue.Raise(Cue.Move);
             RefreshSetup();
         }
 
         void Launch()
         {
             Current = Page.Loading;
+            UiCue.Raise(Cue.Launch);
             _setup.Apply();
             MenuSession.Roster = _roster;
             MenuSession.Labels = _labels;
