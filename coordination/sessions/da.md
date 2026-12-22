@@ -198,3 +198,14 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - **Fichiers** : `docs/art/persos/blender/heros_v3.py` et `blender/v3/`, planches dans `docs/art/persos/planches-heros-v3/`. Options : `torsenu`, `couleurs`, `couleur=#hex`, `argile`, `vite`, `blend`.
 - **Limites** : sculpture d'environ 3,7 millions de triangles, sans squelette, pas dans Unity. Petites marques d'ombre de chaque côté du nez, bas du cou un peu raide, liserés légèrement ondulés de très près. Contrôle fait à l'œil seulement.
 - **Suite si validé** : version légère, squelette aux mêmes noms d'os, reprise des animations, test dans Unity. Les pans devront bouger avec la course et le dash.
+
+## Héros v4, sur une base anatomique (2026-12-22)
+
+- **Retour du client sur la v3** : corps pas réaliste, trapèzes et proportions bizarres. Demande : s'informer sur les méthodes de pros, puis refaire de zéro.
+- **Ce que disent les sources** : chez Supergiant, presque tous les personnages de Hades partent d'un de leurs deux corps de base, remodelé ensuite (artiste 3D Paige Carter, article Game Developer, octobre 2020).
+- **Décision du client** : exception à la règle « pas d'import de modèles » pour un corps de base CC0. Choix : Quaternius, « Superhero Male » (`docs/art/persos/base-corps/`).
+- **Corps** : base remodelée (avant-bras affinés, trapèzes abaissés, épaules, jambes et tête ajustées), environ 7 têtes. Le squelette porte les noms d'os Quaternius, comme les animations sources. **Visage** : yeux agrandis, nez raccourci, menton et mâchoire renforcés, cils et cheveux créés pour nous ; les sourcils viennent du pack.
+- **Tenue** : tunique croisée en biais (une épaule nue), ceinture d'étoffe nouée, pan coupé en diagonale, pantalon ample, bottes, un brassard et un avant-bras bandé, broche fendue comme le logo. Pan, pantalon et bouts de ceinture tombés par simulation de tissu. La couleur du joueur est sur la tunique et le pan.
+- **Fichiers** : `docs/art/persos/blender/heros_v4.py` et `blender/v4/`, planches dans `docs/art/persos/planches-heros-v4/`. Options : `nu` (corps en argile), `torsenu`, `couleur=#hex`, `vite`, `blend`.
+- **Limites** : rendu Blender, contrôle à l'œil, pas dans Unity. Maillage d'affichage trop lourd pour le jeu, mais le corps d'origine ne fait qu'environ 6 300 faces. Pan, pantalon et bouts de ceinture n'ont pas encore de poids d'os. Col un peu irrégulier de très près.
+- **Suite si validé** : version légère, tenue liée au squelette, animations, test dans Unity.
