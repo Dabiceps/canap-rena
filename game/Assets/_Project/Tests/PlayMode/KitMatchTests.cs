@@ -244,6 +244,116 @@ namespace CanapRena.Tests.PlayMode
             yield return Unload();
         }
 
+        /// <summary>
+        /// The own gesture of each weapon, image by image at 60 per second: both hands on the spear and on the heavy sword during the blow,
+        /// the free hand on the bow string and under the crossbow, the reload, the disc thrown and caught. KIT_CAPTURE: one picture out of two.
+        /// </summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator Kit_WeaponGestures_ImageByImage()
+        {
+            var pads = new Gamepad[3];
+            yield return Join(pads);
+            var round = Object.FindFirstObjectByType<MatchHost>();
+            yield return Until(() => round.Round != null && round.Round.Phase == RoundPhase.Draft, 40f);
+            for (int step = 0; step < 2; step++)
+            {
+                for (int id = 0; id < 4; id++) Assert.IsTrue(round.Round.ChooseDraftCard(id, 0));
+                yield return null;
+            }
+            yield return Until(() => round.Round.Phase == RoundPhase.Active, 20f);
+            var world = GameplayWorldHost.Instance.World;
+            var hero = world.GetPlayer(1);
+            HeroWeapon carried = null;
+            foreach (var w in Object.FindObjectsByType<HeroWeapon>(FindObjectsSortMode.None)) if (w.GetComponentInParent<PlayerAgent>().Simulation.Id == hero.Id) carried = w;
+            Assert.IsNotNull(carried);
+            var motion = carried.GetComponent<HeroMotion>();
+            Transform left = null;
+            foreach (var t in carried.GetComponentsInChildren<Transform>()) if (t.name == "Hand.L") left = t;
+            Transform Weapon() { foreach (var t in carried.GetComponentsInChildren<Transform>()) if (t.name == carried.Model) return t; return null; }
+            Vector3 Fist() => left.TransformPoint(new Vector3(0.028f, 0.0935f, -0.0226f));
+            var shaft = new Vector3(-0.15f, 0.853f, -0.5f).normalized; // the axis of the spear and of the heavy sword in their model (penche.txt)
+            float ToShaft() { var w = Weapon(); return Vector3.Cross(w.TransformDirection(shaft), Fist() - w.position).magnitude; }
+            var button = pads[0].buttonWest;
+            try
+            {
+                Time.captureFramerate = 60;
+                foreach (bool running in new[] { false, true })
+                    foreach (string id in new[] { "WEAPON_SPEAR", "WEAPON_HEAVY", "WEAPON_BOW", "WEAPON_CROSSBOW", "WEAPON_DISC" })
+                    {
+                        WeaponDefinition weapon = null;
+                        foreach (var w in KitCatalog.Weapons()) if (w.id == id) weapon = w;
+                        string name = "geste-" + id.Substring(7).ToLowerInvariant() + (running ? "-course" : "");
+                        Set(pads[0].leftStick, Vector2.zero);
+                        hero.Kit.SetWeapon(weapon);
+                        hero.Teleport(new Vector3(9.2f, 1f, 7.4f));
+                        for (int i = 0; i < 3; i++) world.GetPlayer(i == 1 ? 3 : i).Teleport(new Vector3(9f + i * 2f, 1f, 11.5f));
+                        Vector3 camRight = Camera.main.transform.right, camUp = Vector3.Cross(camRight, Vector3.up);
+                        var stick = new Vector2(Vector3.Dot(Vector3.right, camRight), Vector3.Dot(Vector3.right, camUp)).normalized;
+                        Set(pads[0].leftStick, stick);
+                        for (int i = 0; i < 4; i++) yield return null;
+                        if (!running) Set(pads[0].leftStick, Vector2.zero);
+                        for (int i = 0; i < 20; i++) yield return null;
+                        float hold = weapon.kind == WeaponKind.Bow ? weapon.startup + weapon.chargeSeconds + 0.1f : 0.05f;
+                        int shots = 0;
+                        float peak = 0f, away = 0f, string_ = 0f;
+                        IEnumerator Images(int count, bool charging)
+                        {
+                            for (int i = 0; i < count; i++)
+                            {
+                                yield return null;
+                                peak = Mathf.Max(peak, motion.StrikeWeight);
+                                bool blow = hero.Action == PlayerAction.StrikeActive;
+                                if (blow && (carried.Model == WeaponModels.Spear || carried.Model == WeaponModels.Heavy)) away = Mathf.Max(away, ToShaft());
+                                if (charging && i > 12) string_ = Mathf.Max(string_, Vector3.Distance(Fist(), Weapon().TransformPoint(new Vector3(0.225f + 0.35f * Mathf.Lerp(0.02f, 1f, hero.BowCharge / weapon.chargeSeconds), -0.02f, 0f))));
+                                if (i % (charging ? 6 : 3) == 0) yield return Near(hero, $"{name}-{shots++:00}");
+                            }
+                        }
+                        Press(button);
+                        yield return Images(Mathf.CeilToInt(hold * 60f), weapon.kind == WeaponKind.Bow);
+                        Release(button);
+                        float rest = weapon.kind == WeaponKind.Bow ? weapon.active + weapon.recovery : weapon.startup + weapon.active + weapon.recovery - hold;
+                        yield return Images(Mathf.CeilToInt(Mathf.Max(rest, weapon.kind == WeaponKind.Disc ? 0.4f : 0f) * 60f) + 3, false);
+                        Debug.Log($"[HeroGesture] {name}: weight {peak:0.00}, left hand to the shaft at most {away * 100f:0.0} cm, to the string {string_ * 100f:0.0} cm");
+                        Assert.Greater(peak, 0.95f, name + ": the gesture is shown");
+                        Assert.Less(away, 0.07f, name + ": both hands hold the weapon during the blow");
+                        Assert.Less(string_, 0.05f, name + ": the free hand draws the string");
+                        if (weapon.kind == WeaponKind.Crossbow)
+                        {
+                            for (int shot = 0; shot < 4 && hero.ReloadRemaining <= 0f; shot++)
+                            {
+                                Press(button); yield return null; yield return null; Release(button);
+                                for (int i = 0; i < 20 && hero.ReloadRemaining <= 0f; i++) yield return null;
+                            }
+                            Assert.Greater(hero.ReloadRemaining, 0f, "the crossbow is empty");
+                            for (int i = 0; i < 12; i++) yield return null;
+                            Assert.IsTrue(motion.Reloading, "the reload is shown");
+                            name += "-recharge"; shots = 0;
+                            for (int i = 0; i < 9; i++) { yield return Near(hero, $"{name}-{shots++:00}"); for (int k = 0; k < 7; k++) yield return null; }
+                            Assert.Greater(hero.Ammo, 0, "loaded again");
+                            for (int i = 0; i < 12; i++) yield return null;
+                            Assert.IsFalse(motion.Reloading, "the reload is over");
+                        }
+                        if (weapon.kind == WeaponKind.Disc)
+                        {
+                            Set(pads[0].leftStick, Vector2.zero);
+                            yield return Until(() => world.DiscOf(hero.Id) != null && world.DiscOf(hero.Id).Phase == DiscPhase.Planted, 4f);
+                            for (int i = 0; i < 20; i++) yield return null;
+                            Press(button); yield return null; yield return null; Release(button);
+                            float reach = 0f;
+                            for (int i = 0; i < 120 && world.DiscOf(hero.Id) != null; i++) { reach = Mathf.Max(reach, motion.StrikeWeight); if (reach > 0f) yield return Near(hero, $"{name}-retour-{shots++:00}"); yield return null; }
+                            for (int i = 0; i < 6; i++) { yield return Near(hero, $"{name}-retour-{shots++:00}"); yield return null; yield return null; }
+                            Debug.Log($"[HeroGesture] {name}: arm out before the catch {reach:0.00}");
+                            Assert.Greater(reach, 0.9f, "the arm goes to the disc before it is there");
+                        }
+                        Set(pads[0].leftStick, Vector2.zero);
+                        for (int i = 0; i < 40; i++) yield return null;
+                        Assert.AreEqual(0f, motion.StrikeWeight, name + ": back to the guard");
+                    }
+            }
+            finally { Time.captureFramerate = 0; }
+            yield return Unload();
+        }
+
         /// <summary>The hero alone, from the front and a little above.</summary>
         IEnumerator Near(PlayerSimulation hero, string name)
         {

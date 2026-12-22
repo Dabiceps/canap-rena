@@ -7,6 +7,7 @@ namespace CanapRena.MapArt
     /// <summary>
     /// Plays the guard, the run and the strike of the hero from the state of the simulation. Looks only, and never ahead or
     /// behind: the strike pose is read from PlayerSimulation.ActionTime, the step from the speed of the player.
+    /// The spear, the heavy sword, the bow, the crossbow and the disc have their own gestures (gestes.py), stretched on the same data.
     /// Layers (ProjectSetupHero): 0 guard, 1 run, 2 strike (whole body, standing), 3 strike (upper body, running), 4 dash,
     /// 5 fall, 6 death, 7 spell (free hand only). The spell is read from PlayerSimulation.SpellsCast, after the shot.
     /// </summary>
@@ -15,34 +16,63 @@ namespace CanapRena.MapArt
     {
         /// <summary>Speed of the planted foot in the run clip (m/s) and length of its cycle (s), measured by mouvement.py.</summary>
         public const float RunSpeed = 6.36f, RunCycle = 22.4f / 24f;
-        /// <summary>Timing of the strike clip: startup, active, recovery (s).</summary>
-        const float ClipStartup = 0.06f, ClipActive = 0.10f, ClipRecovery = 0.20f, ClipLength = ClipStartup + ClipActive + ClipRecovery;
-        const float StartTime = 0.08f, StopTime = 0.06f, StrikeIn = 0.03f, StrikeOut = 0.08f, HoldUntil = 0.24f;
+        const float StartTime = 0.08f, StopTime = 0.06f, StrikeIn = 0.03f, StrikeOut = 0.08f;
         /// <summary>Clips made by mouvement.py: the dash fills DashPart, then gets up until DashClip; the others in seconds.</summary>
         const float DashPart = 0.15f, DashClip = 0.30f, DashIn = 0.02f, DashOut = 0.12f, SpellClip = 0.4f, FallClip = 0.5f, DeathClip = 1.0f, DownIn = 0.06f;
         /// <summary>Phases of the run clip where a foot lands (left, right), checked by the PlayMode test on the toes.</summary>
         const float FootA = 0.04f, FootB = 0.54f;
         /// <summary>A running foot lands (player id). For the step sound: looks only, the simulation never knows it.</summary>
         public static event Action<int> FootPlanted;
-        static readonly int Run = Animator.StringToHash("Course"), Strike = Animator.StringToHash("Frappe"), DashState = Animator.StringToHash("Dash"),
+        static readonly int Run = Animator.StringToHash("Course"), DashState = Animator.StringToHash("Dash"),
             Spell = Animator.StringToHash("Sort"), FallState = Animator.StringToHash("Chute"), DeathState = Animator.StringToHash("Mort");
 
-        // Strike on the run: the hips belong to the run, so the back adds the turn that the hips give in the whole body strike
-        // (clip time, degrees). Set so that the blade covers the arc of the game, from right to left.
-        static readonly AnimationCurve Twist = new AnimationCurve(
-            new Keyframe(0f, 0f), new Keyframe(0.06f, -10f), new Keyframe(0.08f, -32f), new Keyframe(0.10f, -52f),
-            new Keyframe(0.13f, -70f), new Keyframe(0.16f, -78f), new Keyframe(0.24f, -80f), new Keyframe(ClipLength, -60f));
+        /// <summary>
+        /// One strike clip: the ends of its startup and of its blow, its length and when it starts to hand over to the guard (s).
+        /// Twist: on the run the hips belong to the run, so the back adds the turn that the hips give in the whole body clip (time, degrees).
+        /// Eyes: how much the head turns back against that twist (0 when the clip already looks at the target).
+        /// </summary>
+        sealed class Gesture
+        {
+            public readonly int State;
+            public readonly float Startup, Blow, Length, Hold, Eyes;
+            public readonly AnimationCurve Twist = new AnimationCurve();
+            public Gesture(string state, float startup, float blow, float length, float hold, float eyes, params float[] twist)
+            {
+                State = Animator.StringToHash(state); Startup = startup; Blow = blow; Length = length; Hold = hold; Eyes = eyes;
+                for (int i = 0; i < twist.Length; i += 2) Twist.AddKey(new Keyframe(twist[i], twist[i + 1]));
+            }
+        }
+
+        static readonly Gesture
+            Swing = new Gesture("Frappe", 0.06f, 0.16f, 0.36f, 0.24f, 0.6f, 0f, 0f, 0.06f, -10f, 0.08f, -32f, 0.10f, -52f, 0.13f, -70f, 0.16f, -78f, 0.24f, -80f, 0.36f, -60f),
+            Thrust = new Gesture("Lance", 0.15f, 0.25f, 0.55f, 0.42f, 0f, 0f, -14f, 0.09f, 6f, 0.14f, 12f, 0.18f, -26f, 0.21f, -36f, 0.27f, -37f, 0.38f, -26f, 0.55f, -22f),
+            Heavy = new Gesture("Lourde", 0.30f, 0.45f, 0.90f, 0.76f, 0f, 0f, -16f, 0.12f, 4f, 0.24f, 20f, 0.30f, 24f, 0.335f, 10f, 0.375f, -12f, 0.415f, -32f, 0.45f, -46f, 0.58f, -48f, 0.74f, -34f, 0.90f, -24f),
+            Bow = new Gesture("Arc", 0.10f, 0.8667f, 1.15f, 1.0f, 0f, 0f, -20f, 0.10f, -24f, 0.40f, -40f, 0.80f, -54f, 0.8667f, -56f, 0.95f, -54f, 1.15f, -30f),
+            Crossbow = new Gesture("Arbalete", 0.0833f, 0.15f, 0.2667f, 0.22f, 0f, 0f, -8f, 0.0833f, -4f, 0.1167f, 2f, 0.2667f, -8f),
+            Reload = new Gesture("Recharge", 0f, 0f, 1.25f, 1.12f, 0f, 0f, -8f, 1.04f, -8f, 1.25f, -24f),
+            Throw = new Gesture("Disque", 0.1167f, 0.1367f, 0.45f, 0.30f, 0f, 0f, -34f, 0.075f, -50f, 0.1167f, -26f, 0.15f, -4f, 0.20f, 8f, 0.28f, 10f, 0.45f, -24f),
+            Catch = new Gesture("Rattrape", 0.15f, 0.15f, 0.40f, 0.26f, 0f, 0f, -24f, 0.12f, -8f, 0.23f, -2f, 0.40f, -24f);
+        /// <summary>The bow: the clip is fully drawn at this time, from the end of the startup (the charge of the simulation drives it).</summary>
+        const float FullDraw = 0.80f;
 
         PlayerAgent _agent;
         Animator _animator;
         Transform _spine, _chest, _head, _armL, _handL;
         float _phase, _legYaw, _strikeTime, _dashTime = DashClip, _dashYaw, _spellTime = SpellClip, _fallTime, _deathTime;
         int _spells = -1;
-        bool _fell, _down, _throwing;
+        bool _fell, _down, _throwing, _discOut, _catching;
+        Gesture _gesture = Swing;
+        float _loosed;
 
         /// <summary>How much of the run is shown (0 = guard, 1 = run), and of the strike.</summary>
         public float RunWeight { get; private set; }
         public float StrikeWeight { get; private set; }
+        /// <summary>The crossbow is being reloaded: it follows the hands, it does not aim.</summary>
+        public bool Reloading => _gesture == Reload && StrikeWeight > 0f;
+        /// <summary>The free hand belongs on the bow string or under the crossbow (0-1); it lets go of the string with the arrow.</summary>
+        public float FreeHandOnWeapon => (_gesture == Crossbow || _gesture == Bow && _strikeTime <= FullDraw ? StrikeWeight : 0f) * (1f - SpellWeight);
+        /// <summary>How far the shot lifts the nose of the crossbow (degrees).</summary>
+        public float Recoil => _gesture != Crossbow ? 0f : StrikeWeight * 13f * Mathf.SmoothStep(0f, 1f, (_strikeTime - Crossbow.Startup) / 0.033f) * (1f - Mathf.SmoothStep(0f, 1f, (_strikeTime - 0.1167f) / 0.15f));
         public float RunPhase => _phase;
         public float DashWeight { get; private set; }
         public float SpellWeight { get; private set; }
@@ -142,8 +172,8 @@ namespace CanapRena.MapArt
             _animator.SetLayerWeight(2, StrikeWeight * (1f - RunWeight));
             _animator.SetLayerWeight(3, StrikeWeight * RunWeight);
             _animator.Play(Run, 1, _phase);
-            _animator.Play(Strike, 2, _strikeTime / ClipLength);
-            _animator.Play(Strike, 3, _strikeTime / ClipLength);
+            _animator.Play(_gesture.State, 2, _strikeTime / _gesture.Length);
+            _animator.Play(_gesture.State, 3, _strikeTime / _gesture.Length);
         }
 
         void StepRun(PlayerSimulation sim, float dt)
@@ -228,50 +258,109 @@ namespace CanapRena.MapArt
             }
         }
 
+        static Gesture Of(WeaponDefinition weapon)
+        {
+            switch (WeaponModels.NameOf(weapon))
+            {
+                case WeaponModels.Spear: return Thrust;
+                case WeaponModels.Heavy: return Heavy;
+                case WeaponModels.Bow: return Bow;
+                case WeaponModels.Crossbow: return Crossbow;
+                case WeaponModels.Disc: return Throw;
+                default: return Swing;
+            }
+        }
+
         void StepStrike(PlayerSimulation sim, float dt)
         {
             var weapon = sim.Kit != null ? sim.Kit.Weapon : null;
-            // a bow or a crossbow is aimed, not swung: the guard stays, HeroWeapon points the weapon
-            bool shoots = weapon != null && (weapon.kind == WeaponKind.Bow || weapon.kind == WeaponKind.Crossbow);
-            // the disc is gone long before the arm has finished: the throw goes on by itself
             bool throws = weapon != null && weapon.kind == WeaponKind.Disc;
-            if (throws && !sim.IsStriking && _throwing && sim.State == PlayerLifeState.Alive && sim.Action != PlayerAction.Dash && _strikeTime < ClipLength * 0.99f)
+            bool free = sim.State == PlayerLifeState.Alive && sim.Action != PlayerAction.Dash;
+            float ahead = Mathf.Clamp(Time.time - Time.fixedTime, 0f, Time.fixedDeltaTime);
+            if (!sim.IsStriking)
             {
-                _strikeTime = Mathf.Min(_strikeTime + dt, ClipLength * 0.999f);
-                StrikeWeight = Mathf.Min(StrikeWeight, Shown(_strikeTime));
-                return;
-            }
-            _throwing = throws && sim.IsStriking;
-            if (!sim.IsStriking || shoots)
-            {
+                bool caught = StepDisc(sim, throws, ahead);
+                if (free && throws && caught) return;
+                // the disc is gone long before the arm has finished: the throw goes on by itself, and so does the catch
+                if (free && throws && (_throwing || _catching) && _strikeTime < _gesture.Length * 0.99f)
+                {
+                    Show(_strikeTime + dt, dt);
+                    return;
+                }
+                _throwing = _catching = false;
+                if (free && weapon != null && weapon.kind == WeaponKind.Crossbow && sim.ReloadRemaining > 0f && weapon.reloadSeconds > 0f)
+                {
+                    _gesture = Reload;
+                    Show(Reload.Length * (1f - Mathf.Max(0f, sim.ReloadRemaining - ahead) / weapon.reloadSeconds), dt * 0.4f);
+                    return;
+                }
                 StrikeWeight = Mathf.MoveTowards(StrikeWeight, 0f, dt / StrikeOut);
                 return;
             }
+            _throwing = throws;
+            _catching = false;
+            _discOut = false;
+            var g = _gesture = Of(weapon);
             // The three phases of the clip are stretched on those of the simulation, whatever the tuning.
             float startup = weapon != null ? weapon.startup : sim.Tuning.strikeStartup, active = weapon != null ? weapon.active : sim.Tuning.strikeActive,
                 recovery = weapon != null ? weapon.recovery : sim.Tuning.strikeRecovery;
-            float t = sim.ActionTime + Mathf.Clamp(Time.time - Time.fixedTime, 0f, Time.fixedDeltaTime);
-            if (t < startup) _strikeTime = ClipStartup * t / startup;
-            else if (throws) _strikeTime = ClipStartup + t - startup;
-            else if (t < startup + active) _strikeTime = ClipStartup + ClipActive * (t - startup) / Mathf.Max(active, 1e-4f);
-            else _strikeTime = ClipStartup + ClipActive + ClipRecovery * Mathf.Clamp01((t - startup - active) / Mathf.Max(recovery, 1e-4f));
-            _strikeTime = Mathf.Min(_strikeTime, ClipLength * 0.999f);
-            StrikeWeight = Mathf.Min(Mathf.MoveTowards(StrikeWeight, 1f, dt / StrikeIn), Shown(_strikeTime));
+            float t = sim.ActionTime + ahead, from = g.Startup, time;
+            if (g == Bow)
+            {
+                bool drawing = sim.Action == PlayerAction.StrikeStartup;
+                if (drawing) _loosed = sim.BowCharge > 0f ? Mathf.Lerp(g.Startup, FullDraw, Mathf.Clamp01(sim.BowCharge / Mathf.Max(0.01f, weapon.chargeSeconds))) : g.Startup * Mathf.Clamp01(t / Mathf.Max(startup, 1e-4f));
+                if (drawing) { Show(_loosed, dt); return; }
+                from = _loosed; // let go from where the string was
+                t = Mathf.Max(t, startup);
+            }
+            if (t < startup) time = g.Startup * t / startup;
+            else if (throws) time = g.Startup + t - startup;
+            else if (t < startup + active) time = Mathf.Lerp(from, g.Blow, (t - startup) / Mathf.Max(active, 1e-4f));
+            else time = Mathf.Lerp(g.Blow, g.Length, (t - startup - active) / Mathf.Max(recovery, 1e-4f));
+            Show(time, dt);
         }
 
-        /// <summary>How much of the strike is shown at this time of its clip: it hands over to the guard at the end.</summary>
-        static float Shown(float clipTime) => 1f - Mathf.SmoothStep(0f, 1f, (clipTime - HoldUntil) / (ClipLength - HoldUntil));
+        void Show(float clipTime, float dt)
+        {
+            _strikeTime = Mathf.Min(clipTime, _gesture.Length * 0.999f);
+            // it hands over to the guard at the end
+            StrikeWeight = Mathf.Min(Mathf.MoveTowards(StrikeWeight, 1f, dt / StrikeIn), 1f - Mathf.SmoothStep(0f, 1f, (_strikeTime - _gesture.Hold) / (_gesture.Length - _gesture.Hold)));
+        }
+
+        /// <summary>The arm goes to the disc that comes back, so that the hand closes on it when it is there. True while it waits for it.</summary>
+        bool StepDisc(PlayerSimulation sim, bool throws, float ahead)
+        {
+            var host = GameplayWorldHost.Instance;
+            var disc = throws && host != null && host.World != null ? host.World.DiscOf(sim.Id) : null;
+            if (disc == null)
+            {
+                if (_discOut && _catching) _strikeTime = Mathf.Max(_strikeTime, Catch.Startup); // in the hand
+                _discOut = false;
+                return false;
+            }
+            _discOut = true;
+            if (disc.Phase != DiscPhase.Returning) return false;
+            var way = disc.Position - sim.Position;
+            way.y = 0f;
+            float left = Mathf.Max(0f, way.magnitude - sim.HitRadius - 0.4f) / Mathf.Max(1f, sim.Kit.Weapon.discReturnSpeed) - ahead;
+            if (left >= Catch.Startup) return false;
+            _throwing = false;
+            _catching = true;
+            _gesture = Catch;
+            Show(Mathf.Min(Catch.Startup - left, Catch.Startup), Time.deltaTime);
+            return true;
+        }
 
         void LateUpdate()
         {
             if (_spine == null || _chest == null || _head == null) return; // also during a hit-stop: the animator writes the frozen pose again every frame
             // the legs are turned toward the movement: the back turns the chest and the head toward the aim again
-            float twist = Twist.Evaluate(_strikeTime) * StrikeWeight * RunWeight, yaw = (twist - _legYaw) * (1f - DashWeight) * (1f - Mathf.Max(FallWeight, DeathWeight));
+            float twist = _gesture.Twist.Evaluate(_strikeTime) * StrikeWeight * RunWeight, yaw = (twist - _legYaw) * (1f - DashWeight) * (1f - Mathf.Max(FallWeight, DeathWeight));
             if (Mathf.Abs(yaw) + Mathf.Abs(twist) >= 0.1f)
             {
                 _spine.rotation = Quaternion.AngleAxis(yaw * 0.45f, Vector3.up) * _spine.rotation;
                 _chest.rotation = Quaternion.AngleAxis(yaw * 0.55f, Vector3.up) * _chest.rotation;
-                _head.rotation = Quaternion.AngleAxis(-twist * 0.6f, Vector3.up) * _head.rotation; // eyes on the target
+                _head.rotation = Quaternion.AngleAxis(-twist * _gesture.Eyes, Vector3.up) * _head.rotation; // eyes on the target
             }
             if (SpellWeight > 0f && _armL != null && _handL != null)
             {
