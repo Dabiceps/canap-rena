@@ -8,6 +8,7 @@
 
 | Carte | Frappe | Dash | Parade | Boule de feu | Souffle | Braises | Pique | Mur | Cercle | Éclair | Orbe | Poteau | Onde | Puits | Doublure |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ALL_OR_NOTHING | ✔ HPE | ✖ | ✖ | ✔ HPE | ✔ HPE | ✔ HEP | ✔ HPE | ✔ E | ✔ HPSE | ✔ H | ✔ HPSEO | ✔ HE | ✔ HPE | ✖ | ✔ E |
 | DASH_BLINK | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | DASH_DECOY | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | DASH_DOUBLE | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
@@ -19,6 +20,8 @@
 | ELEM_FIRE | ✔ HE | ✔ HPE | ✔ HPE | ✔ HE | ✔ HE | ✔ HSEP | ✔ HE | ✖ | ✔ HPSE | ✔ HE | ✔ HSEP | ✔ HSE | ✔ HSE | ✔ HEP | ✖ |
 | ELEM_FROST | ✔ E | ✔ HPE | ✔ HPE | ✔ E | ✔ E | ✔ HPE | ✔ E | ✖ | ✔ SE | ✔ E | ✔ SE | ✔ HPSE | ✔ SE | ✔ HEP | ✖ |
 | ELEM_SHOCK | ✔ HE | ✔ HPE | ✔ HPE | ✔ HEP | ✔ HE | ✔ HSEP | ✔ HPE | ✖ | ✔ HPSE | ✔ HE | ✔ HEP | ✔ HSE | ✔ HPSE | ✔ HEP | ✖ |
+| FLAMEBACK | ✔ E | ✔ HE | ✔ E | ✔ HEP | ✔ HE | ✔ HEP | ✔ HE | ✔ HEP | ✔ HEP | ✔ HE | ✔ HEP | ✔ EH | ✔ EH | ✔ EHP | ✔ HEP |
+| GRAPPLE | ✔ HPE | ✖ | ✖ | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✖ | ✔ PHSE | ✔ P | ✔ PHSE | ✖ | ✔ HPE | ✖ | ✖ |
 | KILL_FIREWORK | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ O | ✖ | ✔ HPE | ✖ | ✔ HPSE | ✔ HE | ✔ HPSE | ✖ | ✔ O | ✔ HEP | ✖ |
 | MELEE_ARC | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | MELEE_BAT | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
@@ -35,17 +38,20 @@
 | PROJ_MULTI | ✔ HPE | ✔ E | ✔ E | ✔ HPE | ✔ O | ✔ HEO | ✔ HPE | ✔ EO | ✔ HPSE | ✔ OHE | ✔ HPEO | ✔ HEO | ✔ HPEO | ✔ PEH | ✔ HE |
 | PROJ_PIERCE | ✔ HPE | ✔ E | ✔ HE | ✔ HPE | ✔ HPE | ✔ HEP | ✖ | ✔ HE | ✔ HPE | ✔ HE | ✖ | ✔ HE | ✔ HPE | ✔ HE | ✔ HE |
 | PROJ_SEEK | ✔ P | ✔ P | ✖ | ✔ HPE | ✔ HPSE | ✔ HE | ✖ | ✔ E | ✖ | ✔ HSE | ✖ | ✔ HE | ✔ PHE | ✔ HPE | ✔ HE |
-| PROJ_SPLIT | ✔ HPE | ✔ E | ✔ PE | ✔ HPEO | ✔ O | ✔ EO | ✔ HPEO | ✔ EO | ✔ HPSE | ✔ OHE | ✔ EHP | ✔ EO | ✔ HPEO | ✔ PE | ✔ E |
+| PROJ_SPLIT | ✔ HPE | ✔ E | ✔ PE | ✔ HPEO | ✔ O | ✔ HEO | ✔ HPEO | ✔ EO | ✔ HPSE | ✔ OHE | ✔ EHP | ✔ EO | ✔ HPEO | ✔ PE | ✔ E |
 | PROJ_TRAIL | ✔ HPE | ✔ HE | ✔ E | ✔ HEP | ✔ HPE | ✔ HEP | ✔ HE | ✔ EH | ✔ HPE | ✔ HE | ✔ HE | ✔ HE | ✔ HE | ✔ HEP | ✔ HEP |
+| RELAY | ✔ HPE | ✖ | ✖ | ✔ HPE | ✔ HPE | ✔ HPESO | ✔ HPE | ✖ | ✔ HPES | ✔ HPE | ✔ HPSEO | ✔ HPSE | ✔ HPE | ✖ | ✔ HPE |
+| SWAP | ✔ HPE | ✖ | ✖ | ✔ HPSE | ✔ HPSE | ✔ HPE | ✔ HPSE | ✖ | ✔ HPSE | ✔ HPSE | ✔ HPSE | ✔ HPE | ✔ HPE | ✖ | ✔ HPE |
 | TERRAIN_ICEBRIDGE | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | TERRAIN_PILLAR | ✖ | ✖ | ✖ | ✔ EP | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 
-31 transformations, 15 contextes : 245 combinaisons lisibles, 220 refusées par la carte, 0 sans effet.
+36 transformations, 15 contextes : 302 combinaisons lisibles, 238 refusées par la carte, 0 sans effet.
 
-Cartes générales (hors cartes d'arme et de dash, qui restent propres à leur porteur) : 232 lisibles sur 270 cases, soit 85 %.
+Cartes générales (hors cartes d'arme et de dash, qui restent propres à leur porteur) : 289 lisibles sur 345 cases, soit 83 %.
 
 ## Pourquoi un ✖
 
+- **ALL_OR_NOTHING** : Ne vaut que sur la frappe et les sorts qui font des dégâts : le dash et la parade n'en ont pas à multiplier, et le puits n'en fait pas.
 - **DASH_BLINK** : Carte de dash : elle change le dash, elle ne vaut que sur le dash.
 - **DASH_DECOY** : Carte de dash : elle change le dash, elle ne vaut que sur le dash.
 - **DASH_DOUBLE** : Carte de dash : elle change le dash, elle ne vaut que sur le dash.
@@ -57,6 +63,7 @@ Cartes générales (hors cartes d'arme et de dash, qui restent propres à leur p
 - **ELEM_FIRE** : Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là).
 - **ELEM_FROST** : Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là).
 - **ELEM_SHOCK** : Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là).
+- **GRAPPLE** : Ne vaut que sur la frappe et les sorts qui repoussent (tir, éclair, souffle, cercle) : le dash, la parade, le mur, les zones, le puits et la doublure ne repoussent personne.
 - **KILL_FIREWORK** : Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là). Refuse aussi les sorts de zone : une zone ne transmet pas l'élimination à la carte (à reprendre).
 - **MELEE_ARC** : Carte d'arme : elle change la frappe, elle ne vaut que sur la frappe.
 - **MELEE_BAT** : Carte d'arme : elle change la frappe, elle ne vaut que sur la frappe.
@@ -69,6 +76,8 @@ Cartes générales (hors cartes d'arme et de dash, qui restent propres à leur p
 - **PROJ_BOUNCE** : Refuse la Pique et l'Orbe : ils perforent déjà, le rebond ou le retour d'un tir qui traverse ne se lit pas.
 - **PROJ_PIERCE** : Refuse la Pique et l'Orbe : ils perforent déjà.
 - **PROJ_SEEK** : Refuse la parade (elle renvoie déjà vers le tireur), le cercle (autour de toi, sans direction), la Pique et l'Orbe (perforants : le virage ne se lit pas).
+- **RELAY** : Ne vaut que sur la frappe et les sorts qui touchent quelqu'un : le dash et la parade ne touchent personne, le mur et le puits non plus.
+- **SWAP** : Ne vaut que sur la frappe et les sorts qui touchent quelqu'un : le dash et la parade ne touchent personne, le mur et le puits non plus.
 - **TERRAIN_ICEBRIDGE** : Le pont de glace se pose sur le trajet d'un dash : il ne vaut que sur le dash.
 - **TERRAIN_PILLAR** : Le pilier se pose là où un tir s'arrête, jamais sur un joueur : sur une frappe, un dash, une parade ou un sort sans projectile, l'impact est sur un joueur et rien ne pousserait. Ne vaut que sur les sorts à projectile simple.
 

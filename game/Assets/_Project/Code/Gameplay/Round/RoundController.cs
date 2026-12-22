@@ -332,6 +332,7 @@ namespace CanapRena.Gameplay
                 if (Terrain != null && Terrain.TryGetGroundHeight(spawn.x, spawn.z, out float y)) spawn.y = y;
                 if (_hasYaws) player.ResetForRound(spawn, _spawnFacings[s]);
                 else player.ResetForRound(spawn);
+                ShuffleIfChaos(player);
             }
             _roundTime = 0;
             _firstEliminated = -1;
@@ -659,6 +660,17 @@ namespace CanapRena.Gameplay
             else if (player.Kit.FirstFree(card) != Carrier.None) draft.Step = DraftStep.Carrier;
             // A manual player answers the second question; the others at once.
             if (!draft.Manual && draft.Step != DraftStep.Done) AutoAnswer(draft, player);
+        }
+
+        // Chaos (KIT §7): each round the posed transformations change carrier at random.
+        void ShuffleIfChaos(PlayerSimulation player)
+        {
+            foreach (var i in player.Loadout.Instances)
+                if (i.Definition != null && i.Definition.id == "AUG_GLOBAL_CHAOS")
+                {
+                    player.Kit.Reshuffle(DraftRandom.Derive(_draftSeed, RoundNumber, player.Id));
+                    return;
+                }
         }
 
         // A weapon card: the weapon changes at once, the card is not kept (ARMES §7).

@@ -117,7 +117,7 @@ namespace CanapRena.Tests.Gameplay
             world.Terrain = new GridTerrain(9, 9, kinds, new int[kinds.Length], new float[kinds.Length]);
             var a = world.AddPlayer(GameplayTestFactory.Tuning(), new Vector3(4.5f, 0f, 1f));
             a.Kit.SetSpell(0, Spell("SPELL_FROST_WALL"));
-            a.Kit.SetSpell(1, Spell("SPELL_FIREBALL"));
+            a.Kit.SetSpell(1, Spell("SPELL_ICE_SPIKE")); // not a fireball: fire melts a frost wall (ElementMixTests)
             var tuning = GameplayTestFactory.Tuning();
             tuning.maxHealth = 1000f;
             var b = world.AddPlayer(tuning, new Vector3(4.5f, 0f, 7f));

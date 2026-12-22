@@ -73,6 +73,117 @@ namespace CanapRena.Gameplay
             }
         }
 
+        public void CutCooldowns(int ownerId, float seconds) => GetPlayer(ownerId)?.CutCooldowns(seconds);
+
+        public float HealthFraction(int ownerId)
+        {
+            var p = GetPlayer(ownerId);
+            return p == null ? 1f : p.Health / Mathf.Max(1f, p.MaxHealth);
+        }
+
+        public void PullToward(int ownerId, int targetId, float speed)
+        {
+            var owner = GetPlayer(ownerId);
+            var target = GetPlayer(targetId);
+            if (owner == null || target == null || owner == target || target.State != PlayerLifeState.Alive) return;
+            var toward = PlayerSimulation.Planar(owner.Position - target.Position);
+            if (toward.sqrMagnitude < Epsilon) return;
+            target.Push(toward.normalized * speed);
+        }
+
+        public void SwapPlaces(int ownerId, int targetId)
+        {
+            var a = GetPlayer(ownerId);
+            var b = GetPlayer(targetId);
+            if (a == null || b == null || a == b || a.State != PlayerLifeState.Alive || b.State != PlayerLifeState.Alive) return;
+            Vector3 pa = a.Position, pb = b.Position;
+            a.Teleport(pb);
+            b.Teleport(pa);
+        }
+
+        public void RelayShot(int ownerId, int fromTargetId, float damage, AugTag tags)
+        {
+            var owner = GetPlayer(ownerId);
+            var from = GetPlayer(fromTargetId);
+            if (owner == null || from == null || damage <= 0f || _inDouble) return;
+            PlayerSimulation best = null;
+            float bestSqr = float.MaxValue;
+            for (int t = 0; t < _players.Count; t++)
+            {
+                var p = _players[t];
+                if (p == owner || p == from || p.State != PlayerLifeState.Alive) continue;
+                float sqr = PlayerSimulation.Planar(p.Position - from.Position).sqrMagnitude;
+                if (sqr < bestSqr) { best = p; bestSqr = sqr; }
+            }
+            if (best == null) return;
+            var dir = PlayerSimulation.Planar(best.Position - from.Position).normalized;
+            if (dir.sqrMagnitude < Epsilon) return;
+            var previous = _carrier;
+            _carrier = Carrier.Spell1;
+            var shot = CreateProjectile(ownerId, from.Position, dir, tags, 1, damage, owner.Tuning.spellSpeed, 0.25f, 4f, 10f);
+            _carrier = previous;
+            shot.IgnoreTargetId = from.Id;
+            shot.CastPending = true;
+        }
+
+        // ---- Doublé ----
+
+        struct DoubleCastState
+        {
+            public bool Active;
+            public int OwnerId, Slot;
+            public float TimeLeft, Factor;
+            public Vector3 Aim;
+        }
+
+        const int MaxDoubles = 8;
+        readonly DoubleCastState[] _doubles = new DoubleCastState[MaxDoubles];
+        readonly int[] _lastCastSlot = { -1, -1, -1, -1, -1, -1, -1, -1 };
+        bool _inDouble;
+        float _castFactor = 1f;
+
+        public void DoublePrevious(int ownerId, Carrier cast, float delay, float factor)
+        {
+            var owner = GetPlayer(ownerId);
+            if (owner == null || _inDouble || ownerId < 0 || ownerId >= _lastCastSlot.Length) return;
+            int slot = Carriers.SpellSlot(cast);
+            int previous = _lastCastSlot[ownerId];
+            _lastCastSlot[ownerId] = slot;
+            if (previous < 0 || previous == slot || !owner.Kit.HasSpell(previous)) return;
+            for (int i = 0; i < MaxDoubles; i++)
+            {
+                if (_doubles[i].Active) continue;
+                _doubles[i] = new DoubleCastState { Active = true, OwnerId = ownerId, Slot = previous, TimeLeft = Mathf.Max(0.01f, delay), Factor = factor, Aim = owner.Aim };
+                return;
+            }
+        }
+
+        internal void ClearDoubles(int ownerId)
+        {
+            for (int i = 0; i < MaxDoubles; i++) if (ownerId < 0 || _doubles[i].OwnerId == ownerId) _doubles[i].Active = false;
+            if (ownerId < 0) for (int i = 0; i < _lastCastSlot.Length; i++) _lastCastSlot[i] = -1;
+            else if (ownerId < _lastCastSlot.Length) _lastCastSlot[ownerId] = -1;
+        }
+
+        void StepDoubles(float dt)
+        {
+            for (int i = 0; i < MaxDoubles; i++)
+            {
+                if (!_doubles[i].Active) continue;
+                _doubles[i].TimeLeft -= dt;
+                if (_doubles[i].TimeLeft > Epsilon) continue;
+                var d = _doubles[i];
+                _doubles[i].Active = false;
+                var owner = GetPlayer(d.OwnerId);
+                if (owner == null || owner.IsRemoved || owner.State != PlayerLifeState.Alive) continue;
+                _inDouble = true;
+                _castFactor = d.Factor;
+                owner.CastFree(d.Slot, d.Aim);
+                _castFactor = 1f;
+                _inDouble = false;
+            }
+        }
+
         public void Propel(int ownerId, Vector3 direction, float distance)
             => GetPlayer(ownerId)?.Propel(direction, distance);
 

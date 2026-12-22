@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1c0de00000000000000000000000001, type: 3}
+  m_Name: AUG_SWAP
+  m_EditorClassIdentifier: 
+  id: AUG_SWAP
+  nameKey: AUG_SWAP.name
+  descKey: AUG_SWAP.desc
+  rarity: {fileID: 11400000, guid: b2000000000000000000000000000003, type: 2}
+  family: {fileID: 11400000, guid: c3b00000000000000000000000000001, type: 2}
+  tags: 1
+  maxLevel: 1
+  transformation: 1
+  accepts: 9
+  spellForms: 231
+  refusalNote: 'Ne vaut que sur la frappe et les sorts qui touchent quelqu''un : le dash et la parade ne touchent personne, le mur et le puits non plus.'
+  values:
+  - entries: []
+  vfxId: vfx_aug_swap
+  sfxId: sfx_aug_swap
+  iconId: icon_aug_swap
+  fusionParents: []
+  effects:
+  - trigger: 1
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1000
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: SwapPlacesEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data: {}

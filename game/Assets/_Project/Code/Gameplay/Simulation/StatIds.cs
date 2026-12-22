@@ -85,5 +85,7 @@ namespace CanapRena.Gameplay
         /// <summary>Ice shards a pillar bursts into when it ends, and their damage (FUS_GLACIER).</summary>
         public const string PillarShards = "PillarShards";
         public const string PillarShardDamage = "PillarShardDamage";
+        /// <summary>Sursis: above 0, one killing blow per round leaves 1 HP.</summary>
+        public const string Reprieve = "Reprieve";
     }
 }

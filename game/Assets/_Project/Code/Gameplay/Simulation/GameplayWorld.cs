@@ -169,6 +169,7 @@ namespace CanapRena.Gameplay
             ClearRecasts(-1);
             ClearPulses(-1);
             ClearDelayedHits(-1);
+            ClearDoubles(-1);
             ClearDeployed();
             _zoneTimer = 0f;
         }
@@ -195,6 +196,7 @@ namespace CanapRena.Gameplay
             StepRecasts(dt);
             StepPulses(dt);
             StepDelayedHits(dt);
+            StepDoubles(dt);
             for (int i = 0; i < _players.Count; i++)
             {
                 _players[i].Step(_commands[i], dt);
@@ -242,6 +244,12 @@ namespace CanapRena.Gameplay
 
         /// <summary>Applies a hit and its consequences: Hit event, OnHit trigger, death and OnKill/OnDeath at 0 HP.</summary>
         public bool ApplyHit(PlayerSimulation attacker, PlayerSimulation target, in HitInfo hit)
+        {
+            if (_castFactor != 1f) { var scaled = hit; scaled.Damage *= _castFactor; return ApplyHitScaled(attacker, target, in scaled); }
+            return ApplyHitScaled(attacker, target, in hit);
+        }
+
+        bool ApplyHitScaled(PlayerSimulation attacker, PlayerSimulation target, in HitInfo hit)
         {
             if (target == null || !target.ReceiveHit(hit)) return false;
             int attackerId = attacker != null ? attacker.Id : -1;
@@ -556,7 +564,7 @@ namespace CanapRena.Gameplay
             var p = new ProjectileState
             {
                 Id = NextObjectId(), Carrier = _carrier, OwnerId = ownerId, Tags = tags, Generation = generation, Position = position,
-                Direction = direction, Speed = speed, Radius = radius, Damage = damage, Knockback = knockback,
+                Direction = direction, Speed = speed, Radius = radius, Damage = damage * _castFactor, Knockback = knockback,
                 RemainingDistance = range,
                 BouncesLeft = stats != null ? Mathf.Max(0, Mathf.RoundToInt(stats.Get(StatIds.Bounces, tags))) : 0,
                 BounceDamageFalloff = stats != null ? Mathf.Clamp01(stats.Get(StatIds.BounceDamageFalloff, tags)) : 0f,

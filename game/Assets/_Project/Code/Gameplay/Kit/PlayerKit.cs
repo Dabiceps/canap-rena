@@ -92,6 +92,39 @@ namespace CanapRena.Gameplay
                 if (!strike.Instances[i].IsMaxLevel) { strike.Acquire(strike.Instances[i].Definition); return; }
         }
 
+        /// <summary>
+        /// Chaos: every posed transformation changes carrier at random (a place that takes it, none = it stays where it was). Levels are kept.
+        /// Deterministic: the order only depends on the seed.
+        /// </summary>
+        public void Reshuffle(ulong seed)
+        {
+            var cards = new List<AugmentationInstance>();
+            var origin = new List<Carrier>();
+            for (int c = 1; c < Carriers.Count; c++)
+            {
+                var l = _loadouts[c];
+                if (l == null) continue;
+                foreach (var i in l.Instances) { cards.Add(i); origin.Add((Carrier)c); }
+            }
+            var levels = new List<int>();
+            foreach (var i in cards) levels.Add(i.Level);
+            for (int n = 0; n < cards.Count; n++) _loadouts[(int)origin[n]].Remove(cards[n].Definition);
+            ulong state = seed | 1UL;
+            int Next(int max) { state ^= state << 13; state ^= state >> 7; state ^= state << 17; return (int)(state % (ulong)max); }
+            var order = new List<int>();
+            for (int n = 0; n < cards.Count; n++) order.Add(n);
+            for (int n = order.Count - 1; n > 0; n--) { int k = Next(n + 1); (order[n], order[k]) = (order[k], order[n]); }
+            var carriers = new List<Carrier>();
+            foreach (int n in order)
+            {
+                var card = cards[n].Definition;
+                carriers.Clear();
+                for (int c = 1; c < Carriers.Count; c++) if (CanPlace(card, (Carrier)c)) carriers.Add((Carrier)c);
+                var target = carriers.Count > 0 ? carriers[Next(carriers.Count)] : origin[n];
+                for (int lv = 0; lv < levels[n]; lv++) Place(card, target);
+            }
+        }
+
         /// <summary>True when a draft may offer this card now: a weapon card never for the weapon in hand, a weapon variant only for it.</summary>
         public bool IsOfferable(AugmentationDefinition card, int round)
         {

@@ -158,6 +158,7 @@ namespace CanapRena.Gameplay
         [Min(0)] public int maxOffensiveGeneration = 2;
         [Tooltip("Offensive objects a player can have flying at once; the oldest disappears first (GDD 4.3).")]
         [Min(1)] public int maxObjectsPerPlayer = 60;
+        [Min(0f)] public float reprieveSeconds = 1.2f;
         [Tooltip("Zones alive at the same time in the world (fixed pool, read when the first player is added).")]
         [Min(1)] public int zonePoolSize = 128;
 
@@ -195,6 +196,7 @@ namespace CanapRena.Gameplay
             stats.SetBase(StatIds.StrikeReflect, 0f);
             stats.SetBase(StatIds.ParryWindow, parryWindow);
             stats.SetBase(StatIds.AimAssist, 0f);
+            stats.SetBase(StatIds.Reprieve, 0f);
             stats.SetBase(StatIds.PillarFreeze, 0f);
             stats.SetBase(StatIds.PillarShards, 0f);
             stats.SetBase(StatIds.PillarShardDamage, 0f);

@@ -226,6 +226,7 @@ namespace CanapRena.Gameplay
             if (IsRemoved) return false;
             State = PlayerLifeState.Alive;
             Health = MaxHealth;
+            _reprieveUsed = false;
             Action = PlayerAction.None;
             ActionTime = 0f;
             ActionDirection = Vector3.zero;
@@ -493,6 +494,7 @@ namespace CanapRena.Gameplay
         {
             if (State != PlayerLifeState.Alive || IsInvulnerable) return false;
             Health = Mathf.Max(0f, Health - Absorb(hit.Damage));
+            TryReprieve();
             if (hit.AttackerId != Id) LastAttackerId = hit.AttackerId;
             _lastHitCarrier = hit.Carrier;
             Vector3 dir = Planar(hit.Direction);
@@ -502,6 +504,17 @@ namespace CanapRena.Gameplay
             bool braced = Kit.Weapon != null && Kit.Weapon.uninterruptible && (Action == PlayerAction.StrikeStartup || Action == PlayerAction.StrikeActive);
             if (hit.Knockback > 0f && !braced) KnockbackVelocity = dir * (hit.Knockback * KnockbackMultiplier * Stats.Get(StatIds.KnockbackTaken));
             return true;
+        }
+
+        bool _reprieveUsed;
+
+        // Sursis: once per round, a killing blow leaves 1 HP and a short invulnerability.
+        void TryReprieve()
+        {
+            if (Health > 0f || _reprieveUsed || Stats.Get(StatIds.Reprieve) <= 0f) return;
+            _reprieveUsed = true;
+            Health = 1f;
+            InvulnerableRemaining = Mathf.Max(InvulnerableRemaining, Tuning.reprieveSeconds);
         }
 
         /// <summary>Applies or refreshes a status on this player (INTEGRATION.md: statuses are data). Ignored when not alive.</summary>
@@ -613,6 +626,7 @@ namespace CanapRena.Gameplay
             _world.ClearRecasts(Id);
             _world.ClearPulses(Id);
             _world.ClearDelayedHits(Id);
+            _world.ClearDoubles(Id);
             _dashEnded = false;
             _forcedDashPending = false;
             Statuses.Clear();
@@ -897,6 +911,26 @@ namespace CanapRena.Gameplay
             _strikeHits.Clear();
             _charge = 0f;
             _world.Emit(new GameplayEvent(GameplayEventKind.Strike, Id, -1, CurrentStrikeId, AugTag.MELEE, Position, ActionDirection));
+        }
+
+        /// <summary>Doublé: the spell of this slot goes off again, free (no cooldown, not counted).</summary>
+        internal void CastFree(int slot, Vector3 aim)
+        {
+            var carrier = Carriers.Spell(slot);
+            var spell = Kit.Spell(slot);
+            if (spell == null) return;
+            AugTag tags = AugTag.PROJ | spell.element;
+            if (spell.shape == null) _world.LaunchSpell(this, carrier, tags, aim);
+            else spell.shape.Cast(_world, this, carrier, tags, spell.form == SpellForm.Projectile || spell.form == SpellForm.Orb ? aim : _world.AssistedAim(this, aim, carrier));
+        }
+
+        /// <summary>Shortens every cooldown by this many seconds (spells, dash recharge, parry).</summary>
+        internal void CutCooldowns(float seconds)
+        {
+            if (seconds <= 0f) return;
+            for (int i = 0; i < _spellCooldowns.Length; i++) _spellCooldowns[i] = Mathf.Max(0f, _spellCooldowns[i] - seconds);
+            DashCooldownRemaining = Mathf.Max(0f, DashCooldownRemaining - seconds);
+            ParryCooldownRemaining = Mathf.Max(0f, ParryCooldownRemaining - seconds);
         }
 
         void CastSpell(int slot)
