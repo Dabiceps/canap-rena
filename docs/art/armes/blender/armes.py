@@ -153,14 +153,14 @@ a.plaque(dep([(-.045, -.42), (.045, -.42), (.058, -.40), (.058, -.345), (.045, -
 a.lame(droit(.33, 1.12), profil(1.12, (.085, .1, .15), .026, .87, True, [(.1, .17), (.21, .28)]), [0, .1, .112, .121, .17, .21, .222, .231, .28, .5, .7, .87, .93, .97, 1], COL)
 LOT['epee-lourde'] = a.fini('EpeeLourde', tourne('epee-lourde'))
 
-# ---- dague : anneau d'index devant le poing (les 4 doigts du perso sont d'un bloc), talon en coin
-z = .045; a = Arme(); a.poignee(-.075, .1, .02, .016)
-a.plaque(dep([(-.04, .045), (.088, .045), (.1, .06), (.072, .105), (-.034, .105), (-.05, .09)], z), .05, .008)
-a.plaque(dep([(-.034, .056), (.052, .056), (.044, .096), (-.03, .096)], z), .06, .004, PL)
+# ---- dague : tout l'inverse de l'epee legere, courte et tres large. Lame en coin, gros anneau devant le poing, talon en coin
+z = .045; a = Arme(); a.poignee(-.075, .1, .023, .018)
+a.plaque(dep([(-.092, .042), (.1, .042), (.135, .066), (.122, .118), (-.088, .118), (-.112, .09)], z), .062, .01)
+a.plaque(dep([(-.082, .054), (.084, .054), (.1, .106), (-.08, .106), (-.094, .09)], z), .076, .005, PL)
 cer = lambda x, zz, r, n: [(x + r * math.cos(2 * PI * i / n), zz + r * math.sin(2 * PI * i / n)) for i in range(n)]
-a.plaque(cer(.084, .052, .052, 14), .03, .006, ST, [cer(.084, .052, .03, 14)])
-a.plaque([(-.026, -.07), (.026, -.07), (.02, -.11), (-.012, -.15), (-.026, -.11)], .036, .006, SD)
-a.lame(droit(.1 + z, .47), profil(.47, (.032, .05, .066), .014, .42), [0, .2, .42, .5, .6, .7, .8, .9, 1], COL)
+a.plaque(cer(.112, .04, .078, 14), .038, .007, ST, [cer(.112, .04, .046, 14)])
+a.plaque([(-.036, -.07), (.036, -.07), (.028, -.115), (-.016, -.17), (-.036, -.115)], .048, .008, SD)
+a.lame(droit(.112 + z, .43), profil(.43, (.035, .15, .185), .024, .3, False, [(.08, .26)]), [0, .08, .1, .13, .19, .26, .3, .45, .6, .75, .88, 1], COL)
 LOT['dague'] = a.fini('Dague', tourne('dague'))
 
 # ---- lance : deux crochets inegaux, manchons du joueur, talon lourd
@@ -185,17 +185,19 @@ def fleche(a, X0, X1, y, zz, larg=.034):
         a.face(r[0], PL); a.face(r[1], PL)
         for i in range(4): a.face([r[0][i], r[0][(i + 1) % 4], r[1][(i + 1) % 4], r[1][i]], PL)
 
-# ---- arc : branches le long de Z, tir vers +X ; corde et fleche a part
+# ---- arc : branches le long de Z, tir vers +X ; corde et fleche a part. Branches en lames d'acier larges, bouts en crochet
 def arc():
     a = Arme(); c = Arme(); bouts = []
     for S in (1, -1):
-        P = bez(*[(y, 0, S * x) for x, y in ((.06, .01), (.3, .11), (.52, .04), (.66, -.1), (.74, -.3))]); w = lambda t: mix(.04, .024, t); h = lambda t: mix(.028, .016, t)
-        a.barre(P, w, h, BOIS, 12, 8)
-        for t0, t1, w0, h0, cc in ((.22, .36, .047, .035, ST), (.36, .62, .039, .032, PL), (.62, .74, .041, .031, ST), (.88, 1, .033, .026, ST)): a.barre(P, w0, h0, cc, 3 if cc == PL else 2, 8, t0, t1)
+        P = bez(*[(y, 0, S * x) for x, y in ((.06, .01), (.3, .13), (.52, .07), (.66, -.1), (.74, -.3))]); g = lambda t: math.sin(PI * min(1, max(0, (t - .1) / .9))) ** .8
+        a.barre(P, lambda t: .038 + .05 * g(t), lambda t: mix(.05, .042, t), LT, 12, 8, .14, 1)
+        a.barre(P, .036, .036, BOIS, 2, 8, 0, .16)
+        for t0, t1, k, cc in ((.14, .24, .05, DK), (.36, .66, 0, PL), (.8, .87, 0, DK)): a.barre(P, (lambda t, k=k: k or .046 + .05 * g(t)), .058, cc, 4 if cc == PL else 1, 8, t0, t1)
+        a.plaque([(x, S * zz) for x, zz in ((-.215, .69), (-.17, .60), (-.07, .655), (-.105, .74), (-.2, .82), (-.30, .845), (-.255, .76))], .088, .012, ST)
         bouts.append(P(.955))
-    a.barre(bez((.012, 0, -.1), (.03, 0, 0), (.012, 0, .1)), .03, .026, LEA, 4, 8)
-    for zz in (-.088, -.07, .092, .11): a.bague(zz, .034, .012, PL, 10, x=.018)
-    c.barre(lambda t: bouts[1].lerp(bouts[0], t), .0042, .0042, CREME, 2, 4)
+    a.barre(bez((.012, 0, -.1), (.03, 0, 0), (.012, 0, .1)), .036, .032, LEA, 4, 8)
+    for zz in (-.088, .1): a.bague(zz, .043, .022, PL, 10, x=.018)
+    c.barre(lambda t: bouts[1].lerp(bouts[0], t), .008, .008, CREME, 2, 4)
     f = Arme(); fleche(f, -.2, .72, .03, .0); return a, c, f
 a, c, f = arc(); M = tourne('arc') @ Matrix.Scale(.85, 4); LOT['arc'] = a.fini('Arc', M) + c.fini('Arc_Corde', M, False) + f.fini('Arc_Fleche', M)          # 1,25 m : plus grand, il traverse les jambes
 
