@@ -32,9 +32,13 @@ namespace CanapRena.UI
         public const string ActionDash = "Dash";
         public const string ActionParry = "Parade";
         public const string PortEmpty = "Vide";
-        public const string PortNoSpell = "pas de sort";
         public const string PortFull = "plein";
         public const string NoteFull = "Cette action est pleine : il n’y a plus de place pour la carte.";
+        public const string NoteFormFormat = "{0} ne prend pas cette carte : elle ne vaut que sur {1}.";
+        public const string NoteMaxLevel = "Cette carte est déjà au niveau maximum ici.";
+        public const string RecapOn = "Posée sur";
+        public const string RecapSpell = "Sort sur";
+        public const string RecapSelf = "Effet immédiat";
         public const string NoteRefused = "Cette action ne prend pas cette carte.";
         public const string DraftSecondsSuffix = " s";
         public const string KeyboardHint = "touches 1 à 4";

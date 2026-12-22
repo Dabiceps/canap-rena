@@ -123,15 +123,16 @@ namespace CanapRena.UI
         }
 
         /// <summary>Banner of 1.5 s ("Round prismatique !", "Prime !"); rainbow when <paramref name="prismatic"/>. At the top in a fight, at the centre over the quarters.</summary>
-        public void ShowBanner(string text, bool prismatic)
+        public void ShowBanner(string text, bool prismatic, int playerId = -1)
         {
             if (_banner == null) return;
+            if (_round != null && _round.Phase == RoundPhase.Draft && _quarterViews != null) { ShowQuarterBanner(text, prismatic, playerId); return; }
             _banner.text = text ?? "";
             _banner.color = UiStyle.Bone;
             _bannerPrismatic = prismatic;
             _bannerTimeLeft = BannerDuration;
-            bool over = _round != null && (_round.Phase == RoundPhase.Draft || _round.Phase == RoundPhase.Vote);
-            _bannerPlate.rectTransform.anchoredPosition = new Vector2(0f, over ? 0f : 360f);
+            bool over = _round != null && _round.Phase == RoundPhase.Vote;
+            _bannerPlate.rectTransform.anchoredPosition = new Vector2(0f, over ? -420f : 300f);
             _bannerPlate.gameObject.SetActive(true);
         }
 

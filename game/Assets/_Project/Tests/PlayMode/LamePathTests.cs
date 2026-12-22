@@ -219,7 +219,6 @@ namespace CanapRena.Tests.PlayMode
             Assert.AreEqual(DraftStep.Card, draft.Step, "before the press, pick " + pick + ", card " + draft.Cards[pick].id);
             yield return Tap(pads[0].buttonSouth);
             Assert.AreEqual(DraftStep.Carrier, draft.Step, "the question comes up; pick " + pick + " chosen " + draft.ChosenIndex + " card " + draft.Cards[pick].id + " manual " + draft.Manual + " hasChosen " + draft.HasChosen + " cards " + draft.Cards.Count);
-            for (int id = 1; id < 4; id++) FinishDraft(round, world, id);
             yield return null; yield return null;
             yield return Shot("sur-quoi");
             var card = draft.Offers[draft.ChosenIndex].Card;
@@ -241,6 +240,9 @@ namespace CanapRena.Tests.PlayMode
             var fits = kit.FirstFree(card);
             yield return Tap(ButtonOf(pads[0], fits));
             Assert.IsTrue(draft.Step == DraftStep.Done || draft.HasChosen, "the card is placed");
+            yield return null; yield return null;
+            yield return Shot("choisi"); // this quarter keeps the card and its action while the others still choose
+            for (int id = 1; id < 4; id++) FinishDraft(round, world, id);
             yield return Until(() => round.Phase == RoundPhase.Active, 20f);
             Assert.AreEqual(RoundPhase.Active, round.Phase);
         }

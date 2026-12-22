@@ -247,7 +247,8 @@ namespace CanapRena.UI
                 var spell = slot >= 0 && m.Sim.Kit != null ? m.Sim.Kit.Spell(slot) : null;
                 if (spell != null)
                 {
-                    m.PopIcon.sprite = AugmentationIcons.Get(spell.id);
+                    var logo = SpellIcons.Get(spell.id, false);
+                    m.PopIcon.sprite = logo != null ? logo : AugmentationIcons.Get(spell.id);
                     m.PopUntil = Time.unscaledTime + PopTime;
                     m.Pop.gameObject.SetActive(true);
                     m.PopSlot = slot;

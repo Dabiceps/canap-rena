@@ -768,13 +768,13 @@ namespace CanapRena.Match
                 case RoundEventKind.MalusExpired: _lastEvent = $"Malus fini : joueur {e.PlayerId} {e.AugmentationId}"; RefreshMalusTags(); break;
                 case RoundEventKind.PrimeAwarded:
                     _lastEvent = $"Prime : joueur {e.PlayerId}";
-                    _hud?.ShowBanner(MatchTexts.Prime, false);
+                    _hud?.ShowBanner(MatchTexts.Prime, false, e.PlayerId);
                     RefreshAllRerolls();
                     break;
                 case RoundEventKind.Rerolled: RefreshAllRerolls(); break;
                 case RoundEventKind.DraftBonus:
                     _lastEvent = $"Bonus tirage : joueur {e.PlayerId} type {e.Amount}";
-                    _hud?.ShowBanner(MatchTexts.ForBonus((DraftBonusKind)e.Amount), e.Amount == (int)DraftBonusKind.RarityUp);
+                    _hud?.ShowBanner(MatchTexts.ForBonus((DraftBonusKind)e.Amount), e.Amount == (int)DraftBonusKind.RarityUp, e.PlayerId);
                     RefreshAllRerolls();
                     break;
                 case RoundEventKind.PrismaticRound: _lastEvent = "Round prismatique"; _hud?.ShowBanner(MatchTexts.PrismaticRound, true); break;

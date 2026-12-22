@@ -159,7 +159,10 @@ namespace CanapRena.UI
         // ---- the podium ------------------------------------------------------------------------------------------------
 
         GameObject _endPanel;
-        Text _endTitle, _endHint;
+        Text _endTitle;
+        HintBar _endHint;
+        bool _endHintVisible = true;
+        InputFamily _endHintFamily = (InputFamily)(-1);
         ScoreRow[] _endRows;
         RectTransform _trophy;
         Image _trophyGuard;
@@ -185,25 +188,35 @@ namespace CanapRena.UI
             _trophyGuard = MakeImage(_trophy, "Guard", Color.white, TopLeft(0f, 0f, 136f, 176f));
             var blade = MakeImage(_trophy, "Blade", Color.white, TopLeft(130f, -18f, 870f, 140f));
             blade.sprite = UiShapes.Blade(870, 140);
-            _endHint = MakeText(panel, "Hint", 30, TextAnchor.MiddleLeft, UiStyle.Bone, TopLeft(96f, -980f, 1200f, 50f));
-            _endHint.text = UiStrings.Replay;
+            _endHint = HintBar.Create(panel, new Vector2(96f, 1004f));
             _endPanel.SetActive(false);
         }
 
         /// <summary>"Entrée ou A : rejouer" under the podium (hidden when the menu flow offers its own choices).</summary>
         public void ShowReplayHint(bool visible)
         {
+            _endHintVisible = visible;
             if (_endHint != null) _endHint.gameObject.SetActive(visible);
         }
 
         /// <summary>Called by the host when the match is won; the ranking is also rebuilt here from the scores, so this only makes sure the podium is fresh.</summary>
         public void ShowPodium(int[] playerIdsRanked, int[] scores) => _endSig = int.MinValue;
 
+        // The keys of whoever plays with a pad (the keyboard when nobody does): the line says "Croix", "A" or "Entrée" as the other menus do.
+        InputFamily ReplayFamily()
+        {
+            if (_quarterViews != null)
+                for (int i = 0; i < _quarterViews.Length; i++)
+                    if (_quarterViews[i].Family != InputFamily.Keyboard) return _quarterViews[i].Family;
+            return InputFamily.Keyboard;
+        }
+
         void UpdateEnd(RoundPhase phase)
         {
             bool end = phase == RoundPhase.MatchEnd;
             if (_endPanel.activeSelf != end) { _endPanel.SetActive(end); _endSig = int.MinValue; }
             if (!end) return;
+            if (_endHintVisible && ReplayFamily() != _endHintFamily) { _endHintFamily = ReplayFamily(); _endHint.Set(_endHintFamily, new HintItem(HintAction.Confirm, UiStrings.EndReplay)); }
             int winner = _round.MatchWinnerId;
             int sig = winner + 1;
             for (int i = 0; i < _views.Length; i++) sig = sig * 31 + _round.GetScore(_views[i].Sim.Id);

@@ -50,11 +50,9 @@ namespace CanapRena.UI
                 cv.Label = MakeText(cv.Card.transform, "Label", 38, TextAnchor.MiddleLeft, UiStyle.Ink, TopLeft(22f, -170f, VoteCardW - 44f, 46f));
                 cv.Label.font = UiStyle.TitleFont;
                 cv.Label.fontStyle = UiStyle.TitleStyle;
-                BestFit(cv.Label, 24, 38);
-                cv.Kind = MakeText(cv.Card.transform, "Kind", 24, TextAnchor.MiddleLeft, UiStyle.Ink, TopLeft(22f, -218f, VoteCardW - 44f, 32f));
+                                cv.Kind = MakeText(cv.Card.transform, "Kind", 24, TextAnchor.MiddleLeft, UiStyle.Ink, TopLeft(22f, -218f, VoteCardW - 44f, 32f));
                 cv.Desc = MakeText(cv.Card.transform, "Desc", 25, TextAnchor.UpperLeft, UiStyle.Ink, TopLeft(22f, -256f, VoteCardW - 44f, VoteCardH - 256f - 30f));
-                BestFit(cv.Desc, 22, 25);
-                _voteCards[c] = cv;
+                                _voteCards[c] = cv;
             }
             for (int i = 0; i < n; i++)
             {
@@ -102,10 +100,10 @@ namespace CanapRena.UI
                 cv.Lit = lit;
                 cv.Card.sprite = UiShapes.Card((int)VoteCardW, (int)VoteCardH, lit);
                 var ink = lit ? UiStyle.Ink : UiStyle.Bone;
-                cv.Label.color = _voteIsMalus[c] ? (lit ? UiStyle.MalusColor : new Color(1f, 0.55f, 0.5f)) : ink;
+                cv.Label.color = ink; // the word "Malus" says it, no colour
                 cv.Kind.color = ink;
                 cv.Desc.color = ink;
-                cv.Icon.color = lit ? Color.white : new Color(1f, 1f, 1f, 0.55f);
+                cv.Icon.color = ink;
             }
         }
 
@@ -138,15 +136,15 @@ namespace CanapRena.UI
                 if (_registry.TryGet(id, out var d)) def = d;
                 _sb.Clear();
                 AugmentationTexts.AppendName(_sb, id);
-                cv.Label.text = _sb.ToString();
+                CardText.Apply(cv.Label, _sb.ToString(), VoteCardW - 44f, 46f, 38, 22);
                 cv.Icon.sprite = AugmentationIcons.Get(id, def);
                 _sb.Clear();
                 if (malus) _sb.Append(UiStrings.VoteKindMalus);
                 else AugmentationTexts.AppendRarityName(_sb, def != null ? def.rarity : null);
                 cv.Kind.text = _sb.ToString();
                 _sb.Clear();
-                AugmentationTexts.AppendDescription(_sb, id);
-                cv.Desc.text = _sb.ToString();
+                AugmentationTexts.AppendCardDescription(_sb, id);
+                CardText.Apply(cv.Desc, _sb.ToString(), VoteCardW - 44f, VoteCardH - 256f - 24f, CardText.Max, CardText.Min);
             }
             RefreshVoteCards();
             _votePanel.SetActive(true);

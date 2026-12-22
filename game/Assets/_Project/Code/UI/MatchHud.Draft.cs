@@ -51,7 +51,8 @@ namespace CanapRena.UI
             public int PlayerId;
             public RectTransform Root;
             public Image Tab;
-            public Text TabNumber, Name, Label, Timer, Waiting, Note;
+            public Text TabNumber, Name, Label, Timer, Waiting, Note, Banner, RecapLabel, RecapMain;
+            public Image RecapIcon;
             public readonly QCard[] Cards = new QCard[QCards];
             public RectTransform Ghost;
             public Image GhostPlate, GhostGuard, GhostIcon;
@@ -119,6 +120,13 @@ namespace CanapRena.UI
                 q.Waiting.text = UiStrings.DraftWaiting;
                 q.Note = QText(q.Root, "Note", 25, TextAnchor.UpperLeft, UiStyle.Bone, 38f, 478f, 884f, 58f);
                 q.Hint = HintBar.Create(q.Root, new Vector2(38f, 500f));
+                q.Banner = QText(q.Root, "Banner", 30, TextAnchor.MiddleRight, UiStyle.Bone, QW - 38f - 500f, 478f, 500f, 44f, true);
+                q.Banner.gameObject.SetActive(false);
+                q.RecapLabel = QText(q.Root, "RecapLabel", 30, TextAnchor.MiddleLeft, UiStyle.TextDim, 356f, 150f, 540f, 40f);
+                q.RecapIcon = QImage(q.Root, "RecapIcon", null, Color.white, 356f, 200f, 72f, 72f);
+                q.RecapIcon.preserveAspect = true;
+                q.RecapMain = QText(q.Root, "RecapMain", 52, TextAnchor.MiddleLeft, UiStyle.Bone, 440f, 196f, 480f, 80f, true);
+                q.RecapMain.horizontalOverflow = HorizontalWrapMode.Wrap;
             }
             _quarters.SetActive(false);
         }
@@ -148,12 +156,10 @@ namespace CanapRena.UI
             c.Guard = QImage(c.Root, "Guard", null, Color.white, 0f, 0f, 10f, 44f);
             c.Icon = QImage(c.Root, "Icon", null, Color.white, 0f, 0f, 10f, 10f);
             c.Icon.preserveAspect = true;
-            for (int p = 0; p < 3; p++) c.Pips[p] = QImage(c.Root, "Pip" + p, UiShapes.Pip(true), Color.white, 20f + p * 28f, 187f, 24f, 18f);
-            c.Name = QText(c.Root, "Name", 36, TextAnchor.MiddleLeft, UiStyle.Ink, 20f, 130f, 250f, 46f, true);
-            BestFit(c.Name, 26, 36);
-            c.Kind = QText(c.Root, "Kind", 24, TextAnchor.MiddleLeft, UiStyle.Ink, 20f, 180f, 240f, 32f);
-            c.Desc = QText(c.Root, "Desc", 25, TextAnchor.UpperLeft, UiStyle.Ink, 20f, 218f, 250f, 128f);
-            BestFit(c.Desc, 24, 25);
+            for (int p = 0; p < 3; p++) c.Pips[p] = QImage(c.Root, "Pip" + p, UiShapes.Pip(true), Color.white, 20f + p * 28f, 165f, 24f, 18f);
+            c.Name = QText(c.Root, "Name", 36, TextAnchor.MiddleLeft, UiStyle.Ink, 20f, 110f, 250f, 46f, true);
+            c.Kind = QText(c.Root, "Kind", 24, TextAnchor.MiddleLeft, UiStyle.Ink, 20f, 158f, 240f, 32f);
+            c.Desc = QText(c.Root, "Desc", 25, TextAnchor.UpperLeft, UiStyle.Ink, 20f, 204f, 250f, 160f);
             c.Root.gameObject.SetActive(false);
             return c;
         }
@@ -199,6 +205,7 @@ namespace CanapRena.UI
 
         void UpdateQuarters()
         {
+            UpdateQuarterBanner();
             int seconds = Mathf.CeilToInt(_round.DraftTimeLeft);
             bool newSecond = seconds != _quarterTimerSig;
             _quarterTimerSig = seconds;
@@ -264,8 +271,12 @@ namespace CanapRena.UI
             for (int c = 0; c < QPorts; c++) q.Ports[c].Root.gameObject.SetActive(false);
 
             bool offers = draft != null && !question && !draft.Finished;
+            q.RecapLabel.gameObject.SetActive(false);
+            q.RecapMain.gameObject.SetActive(false);
+            q.RecapIcon.gameObject.SetActive(false);
             if (question) BuildQuestion(q, draft);
-            else if (offers) BuildOffers(q, draft, step);
+            else if (offers && !chosen) BuildOffers(q, draft, step);
+            else if (draft != null) BuildRecap(q, draft);
 
             // bottom line: note, hints or the wait
             bool note = q.NoteText != null && question;
@@ -291,71 +302,144 @@ namespace CanapRena.UI
         {
             int n = draft.Offers.Count > 0 ? draft.Offers.Count : draft.Cards.Count;
             n = Mathf.Min(n, QCards);
-            float cw = n <= 3 ? 296f : 224f, gap = n <= 3 ? 10f : 8f;
+            float cw = n <= 3 ? 296f : 228f, gap = n <= 3 ? 10f : 8f;
             float startX = (QW - (n * cw + (n - 1) * gap)) * 0.5f;
             bool noFocus = q.Focus < 0; // the keyboard picks with the number keys: every card is lit
             for (int c = 0; c < n; c++)
             {
-                var card = q.Cards[c];
                 var offer = c < draft.Offers.Count ? draft.Offers[c] : default;
                 var def = offer.Card ?? (c < draft.Cards.Count ? draft.Cards[c] : null);
-                string id = offer.Id ?? (def != null ? def.id : null);
                 bool isChosen = draft.ChosenIndex == c;
                 bool focused = !draft.HasChosen && q.Focus == c;
                 bool dim = draft.HasChosen && !isChosen;
                 bool lit = isChosen || focused || (noFocus && !draft.HasChosen);
-                var ink = lit ? UiStyle.Ink : UiStyle.Bone;
-                card.Root.gameObject.SetActive(true);
-                card.Root.anchoredPosition = new Vector2(startX + c * (cw + gap), -CardY);
-                card.Root.sizeDelta = new Vector2(cw, CardH);
-                card.Group.alpha = dim ? 0.28f : 1f;
-                card.Plate.sprite = UiShapes.Card(Mathf.RoundToInt(cw), Mathf.RoundToInt(CardH), lit);
-                bool guard = isChosen || focused;
-                card.Guard.gameObject.SetActive(guard);
-                if (guard)
-                {
-                    card.Guard.sprite = UiShapes.GuardBar(Mathf.RoundToInt(cw + 24f), q.View.Color);
-                    card.Guard.rectTransform.anchoredPosition = new Vector2(-12f, -(CardH - 26f));
-                    card.Guard.rectTransform.sizeDelta = new Vector2(cw + 24f, 44f);
-                }
-                // picture
-                bool weapon = offer.Weapon != null;
-                card.Icon.sprite = weapon ? UiShapes.Weapon(GlyphOf(offer.Weapon)) : AugmentationIcons.Get(id, def);
-                card.Icon.color = weapon ? Color.white : ink;
-                card.Icon.rectTransform.sizeDelta = new Vector2(100f, 100f);
-                card.Icon.rectTransform.anchoredPosition = new Vector2((cw - 100f) * 0.5f, -26f);
-                // texts
-                _qsb.Clear();
-                AugmentationTexts.AppendName(_qsb, id);
-                card.Name.text = _qsb.ToString();
-                card.Name.rectTransform.sizeDelta = new Vector2(cw - 32f, 46f);
-                card.Name.color = ink;
-                _qsb.Clear();
-                AugmentationTexts.AppendDescription(_qsb, id);
-                card.Desc.text = _qsb.ToString();
-                card.Desc.rectTransform.sizeDelta = new Vector2(cw - 34f, CardH - 218f - 46f);
-                card.Desc.color = ink;
-                int pips = weapon || offer.Spell != null ? 0 : PipsOf(def != null ? def.rarity : null);
-                for (int p = 0; p < 3; p++)
-                {
-                    card.Pips[p].gameObject.SetActive(pips > 0);
-                    if (pips == 0) continue;
-                    card.Pips[p].sprite = UiShapes.Pip(p < pips);
-                    card.Pips[p].color = ink;
-                }
-                _qsb.Clear();
-                if (weapon) _qsb.Append(UiStrings.KindWeapon);
-                else if (offer.Spell != null) _qsb.Append(UiStrings.KindSpell);
-                else if (def != null) _qsb.Append(def.transformation ? UiStrings.KindPlace : UiStrings.KindSelf);
-                if (def != null && offer.Spell == null && !weapon)
-                {
-                    int owned = OwnedLevel(q.View.Sim, def);
-                    if (owned > 0) _qsb.Append(UiStrings.RarityLevelSeparator).AppendFormat(UiStrings.LevelFormat, owned + 1);
-                }
-                card.Kind.text = _qsb.ToString();
-                card.Kind.color = ink;
-                card.Kind.rectTransform.anchoredPosition = new Vector2(pips > 0 ? 20f + 3 * 28f + 4f : 20f, -180f);
+                FillCard(q, q.Cards[c], startX + c * (cw + gap), cw, offer, def, lit, isChosen || focused, dim);
             }
+        }
+
+        // One card: picture, name, kind line and description, fitted to its box.
+        void FillCard(Quarter q, QCard card, float x, float cw, DraftOffer offer, AugmentationDefinition def, bool lit, bool guard, bool dim)
+        {
+            string id = offer.Id ?? (def != null ? def.id : null);
+            var ink = lit ? UiStyle.Ink : UiStyle.Bone;
+            card.Root.gameObject.SetActive(true);
+            card.Root.anchoredPosition = new Vector2(x, -CardY);
+            card.Root.sizeDelta = new Vector2(cw, CardH);
+            card.Group.alpha = dim ? 0.28f : 1f;
+            card.Plate.sprite = UiShapes.Card(Mathf.RoundToInt(cw), Mathf.RoundToInt(CardH), lit);
+            card.Guard.gameObject.SetActive(guard);
+            if (guard)
+            {
+                card.Guard.sprite = UiShapes.GuardBar(Mathf.RoundToInt(cw + 24f), q.View.Color);
+                card.Guard.rectTransform.anchoredPosition = new Vector2(-12f, -(CardH - 26f));
+                card.Guard.rectTransform.sizeDelta = new Vector2(cw + 24f, 44f);
+            }
+            // picture: weapons and spells have their own logos, the other cards a family sign tinted with the ink
+            bool weapon = offer.Weapon != null;
+            var spellIcon = offer.Spell != null ? SpellIcons.Get(offer.Spell.id, lit) : null;
+            card.Icon.sprite = weapon ? UiShapes.Weapon(GlyphOf(offer.Weapon)) : spellIcon != null ? spellIcon : AugmentationIcons.Get(id, def);
+            card.Icon.color = weapon || spellIcon != null ? Color.white : ink;
+            card.Icon.rectTransform.sizeDelta = new Vector2(92f, 92f);
+            card.Icon.rectTransform.anchoredPosition = new Vector2((cw - 92f) * 0.5f, -16f);
+            // texts
+            _qsb.Clear();
+            AugmentationTexts.AppendName(_qsb, id);
+            CardText.Apply(card.Name, _qsb.ToString(), cw - 32f, 46f, 36, 22);
+            card.Name.rectTransform.sizeDelta = new Vector2(cw - 32f, 46f);
+            card.Name.color = ink;
+            _qsb.Clear();
+            AugmentationTexts.AppendCardDescription(_qsb, id);
+            card.Desc.rectTransform.sizeDelta = new Vector2(CardText.DescWidth(cw), CardText.DescHeight(CardH));
+            card.Desc.rectTransform.anchoredPosition = new Vector2(20f, -CardText.DescTop);
+            CardText.Apply(card.Desc, _qsb.ToString(), CardText.DescWidth(cw), CardText.DescHeight(CardH), CardText.Max, CardText.Min);
+            card.Desc.color = ink;
+            int pips = weapon || offer.Spell != null ? 0 : PipsOf(def != null ? def.rarity : null);
+            for (int p = 0; p < 3; p++)
+            {
+                card.Pips[p].gameObject.SetActive(pips > 0);
+                if (pips == 0) continue;
+                card.Pips[p].sprite = UiShapes.Pip(p < pips);
+                card.Pips[p].color = ink;
+            }
+            _qsb.Clear();
+            if (weapon) _qsb.Append(UiStrings.KindWeapon);
+            else if (offer.Spell != null) _qsb.Append(UiStrings.KindSpell);
+            else if (def != null) _qsb.Append(def.transformation ? UiStrings.KindPlace : UiStrings.KindSelf);
+            if (def != null && offer.Spell == null && !weapon)
+            {
+                int owned = OwnedLevel(q.View.Sim, def);
+                if (owned > 0) _qsb.Append(UiStrings.RarityLevelSeparator).AppendFormat(UiStrings.LevelFormat, owned + 1);
+            }
+            card.Kind.text = _qsb.ToString();
+            card.Kind.color = ink;
+            card.Kind.rectTransform.anchoredPosition = new Vector2(pips > 0 ? 20f + 3 * 28f + 4f : 20f, -158f);
+        }
+
+        // A player who has validated keeps what he chose in his quarter: the card and the action it sits on (round cards), or the weapon and
+        // the spell (the opening choice).
+        void BuildRecap(Quarter q, PlayerDraft draft)
+        {
+            var kit = q.View.Sim.Kit;
+            const float x0 = 26f, w = 296f;
+            if (draft.HasChosen)
+            {
+                var offer = draft.ChosenIndex < draft.Offers.Count ? draft.Offers[draft.ChosenIndex] : default;
+                var def = offer.Card ?? (draft.ChosenIndex < draft.Cards.Count ? draft.Cards[draft.ChosenIndex] : null);
+                FillCard(q, q.Cards[0], x0, w, offer, def, true, true, false);
+                q.RecapLabel.gameObject.SetActive(true);
+                q.RecapMain.gameObject.SetActive(true);
+                q.RecapIcon.gameObject.SetActive(true);
+                string on, main = null;
+                Sprite icon = null;
+                var colour = Color.white;
+                if (offer.Spell != null)
+                {
+                    on = UiStrings.RecapSpell;
+                    for (int slot = 0; slot < Carriers.SpellSlots; slot++)
+                        if (kit.Spell(slot) == offer.Spell) { main = KeyCaps.Name(q.Family, SpellKey(slot)); icon = SpellIcons.Get(offer.Spell.id, false); }
+                }
+                else if (def != null && def.transformation)
+                {
+                    on = UiStrings.RecapOn;
+                    for (int c = 1; c < Carriers.Count && main == null; c++)
+                    {
+                        var carrier = (Carrier)c;
+                        if (kit.Loadout(carrier)?.Find(def) == null) continue;
+                        main = CarrierName(kit, carrier, q.Family, out icon, out colour);
+                    }
+                }
+                else { on = UiStrings.RecapSelf; main = def != null ? UiStrings.KindSelf : null; }
+                q.RecapLabel.text = on;
+                q.RecapMain.text = main ?? "";
+                q.RecapIcon.gameObject.SetActive(icon != null);
+                q.RecapIcon.sprite = icon;
+                q.RecapIcon.color = colour;
+                return;
+            }
+            if (kit.Weapon == null) return;
+            FillCard(q, q.Cards[0], x0, w, new DraftOffer(kit.Weapon), null, true, true, false);
+            for (int slot = 0; slot < Carriers.SpellSlots; slot++)
+            {
+                if (kit.Spell(slot) == null) continue;
+                FillCard(q, q.Cards[1], x0 + w + 10f, w, new DraftOffer(kit.Spell(slot)), null, true, true, false);
+                break;
+            }
+        }
+
+        static PadKey SpellKey(int slot) => slot == 0 ? PadKey.L1 : slot == 1 ? PadKey.R1 : slot == 2 ? PadKey.L2 : PadKey.R2;
+
+        // The name of an action ("Frappe", "Dash", "Parade", or the spell it holds) with its picture.
+        static string CarrierName(PlayerKit kit, Carrier carrier, InputFamily family, out Sprite icon, out Color colour)
+        {
+            colour = Color.white;
+            if (carrier == Carrier.Strike) { icon = UiShapes.Weapon(kit.Weapon != null ? GlyphOf(kit.Weapon) : UiShapes.WeaponGlyph.Light); return UiStrings.ActionStrike; }
+            if (carrier == Carrier.Dash) { icon = UiShapes.ActionIcon(false); colour = UiStyle.Bone; return UiStrings.ActionDash; }
+            if (carrier == Carrier.Parry) { icon = UiShapes.ActionIcon(true); colour = UiStyle.Bone; return UiStrings.ActionParry; }
+            var spell = kit.Spell(Carriers.SpellSlot(carrier));
+            icon = spell != null ? SpellIcons.Get(spell.id, false) : null;
+            var sb = new StringBuilder();
+            if (spell != null) AugmentationTexts.AppendName(sb, spell.id);
+            return sb.Length > 0 ? sb.ToString() : KeyCaps.Name(family, SpellKey(Carriers.SpellSlot(carrier)));
         }
 
         static UiShapes.WeaponGlyph GlyphOf(WeaponDefinition w)
@@ -388,7 +472,9 @@ namespace CanapRena.UI
             bool spellStep = draft.Step == DraftStep.SpellSlot;
             string id = offer.Id;
             q.Ghost.gameObject.SetActive(true);
-            q.GhostIcon.sprite = AugmentationIcons.Get(id, offer.Card);
+            var ghostSpell = offer.Spell != null ? SpellIcons.Get(offer.Spell.id, true) : null;
+            q.GhostIcon.sprite = ghostSpell != null ? ghostSpell : AugmentationIcons.Get(id, offer.Card);
+            q.GhostIcon.color = ghostSpell != null ? Color.white : UiStyle.Ink;
             _qsb.Clear();
             AugmentationTexts.AppendName(_qsb, id);
             q.GhostName.text = _qsb.ToString();
@@ -419,7 +505,11 @@ namespace CanapRena.UI
                 if (carrier == Carrier.Strike) { icon = UiShapes.Weapon(kit.Weapon != null ? GlyphOf(kit.Weapon) : UiShapes.WeaponGlyph.Light); iconColor = Color.white; }
                 else if (carrier == Carrier.Dash) icon = UiShapes.ActionIcon(false);
                 else if (carrier == Carrier.Parry) icon = UiShapes.ActionIcon(true);
-                else if (held != null) icon = AugmentationIcons.Get(held.id);
+                else if (held != null)
+                {
+                    icon = SpellIcons.Get(held.id, ok);
+                    if (icon != null) iconColor = Color.white; else icon = AugmentationIcons.Get(held.id);
+                }
                 port.Icon.gameObject.SetActive(icon != null);
                 port.Icon.sprite = icon;
                 port.Icon.color = iconColor;
@@ -435,7 +525,7 @@ namespace CanapRena.UI
                 int places = Carriers.Places(carrier), used = kit.PlacesUsed(carrier);
                 bool noSpell = spell && held == null;
                 bool full = !spellStep && !noSpell && used >= places;
-                port.Small.text = spellStep ? "" : noSpell ? UiStrings.PortNoSpell : full ? UiStrings.PortFull : "";
+                port.Small.text = spellStep || noSpell ? "" : full ? UiStrings.PortFull : "";
                 port.Small.color = ink;
                 float pipX = big ? (PortRect[i][2] - 3 * 28f - 6f) : 132f + (port.Small.text.Length > 0 ? port.Small.preferredWidth + 12f : 0f);
                 float pipY = big ? 118f : 48f;
@@ -502,21 +592,86 @@ namespace CanapRena.UI
             q.Rerolls = count;
         }
 
-        /// <summary>A press that "Sur quoi ?" refused: the place is full, or the card says why this action does not take it (refusalNote).</summary>
+        /// <summary>A press that "Sur quoi ?" refused: only the reason for the action that was pressed (empty place, wrong kind of spell, full, or the card's own note).</summary>
         public void ShowRefusal(int playerId, Carrier carrier)
         {
             var q = FindQuarter(playerId);
             var draft = _round?.GetDraft(playerId);
             if (q == null || draft == null || !IsQuestion(draft.Step)) return;
             var offer = draft.ChosenIndex >= 0 && draft.ChosenIndex < draft.Offers.Count ? draft.Offers[draft.ChosenIndex] : default;
-            var kit = q.View.Sim.Kit;
-            string text;
-            if (offer.Card != null && (offer.Card.accepts & Carriers.MaskOf(carrier)) != 0 && kit.PlacesUsed(carrier) >= Carriers.Places(carrier)) text = UiStrings.NoteFull;
-            else if (offer.Card != null && !string.IsNullOrEmpty(offer.Card.refusalNote)) text = offer.Card.refusalNote;
-            else text = UiStrings.NoteRefused;
-            q.NoteText = text;
+            q.NoteText = RefusalText(q.View.Sim.Kit, offer.Card, carrier);
             q.NoteUntil = Time.unscaledTime + 3.5f;
             q.Sig = int.MinValue;
+        }
+
+        static string RefusalText(PlayerKit kit, AugmentationDefinition card, Carrier carrier)
+        {
+            if (card == null) return UiStrings.NoteRefused;
+            if ((card.accepts & Carriers.MaskOf(carrier)) == 0)
+                return !string.IsNullOrEmpty(card.refusalNote) ? card.refusalNote : UiStrings.NoteRefused;
+            if (Carriers.IsSpell(carrier))
+            {
+                var spell = kit.Spell(Carriers.SpellSlot(carrier));
+                if (spell == null) return UiStrings.PortEmpty;
+                if (((int)spell.form & card.spellForms) == 0)
+                {
+                    var sb = new StringBuilder();
+                    AugmentationTexts.AppendName(sb, spell.id);
+                    return string.Format(UiStrings.NoteFormFormat, sb.ToString(), FormNames(card.spellForms));
+                }
+            }
+            var owned = kit.Loadout(carrier)?.Find(card);
+            if (owned != null && owned.IsMaxLevel) return UiStrings.NoteMaxLevel;
+            return UiStrings.NoteFull;
+        }
+
+        // "projectile, zone": the kinds of spell a card accepts.
+        static string FormNames(int forms)
+        {
+            var sb = new StringBuilder();
+            void Add(SpellForm f, string name)
+            {
+                if ((forms & (int)f) == 0) return;
+                if (sb.Length > 0) sb.Append(", ");
+                sb.Append(name);
+            }
+            Add(SpellForm.Projectile, "projectile"); Add(SpellForm.Orb, "orbe"); Add(SpellForm.Burst, "explosion"); Add(SpellForm.Area, "cône ou cercle");
+            Add(SpellForm.Zone, "zone"); Add(SpellForm.Wall, "mur"); Add(SpellForm.Well, "puits"); Add(SpellForm.Double, "doublure");
+            return sb.ToString();
+        }
+
+        // ---- the banner of a draft ("Bonus : relance offerte !"): in the quarter of the player it is for, never over a header ----------------
+
+        float _quarterBannerUntil;
+        bool _quarterBannerPrismatic;
+
+        void ShowQuarterBanner(string text, bool prismatic, int playerId)
+        {
+            _quarterBannerUntil = Time.unscaledTime + BannerDuration;
+            _quarterBannerPrismatic = prismatic;
+            for (int i = 0; i < _quarterViews.Length; i++)
+            {
+                var q = _quarterViews[i];
+                bool mine = playerId < 0 || q.PlayerId == playerId;
+                q.Banner.gameObject.SetActive(mine);
+                if (!mine) continue;
+                q.Banner.text = text ?? "";
+                q.Banner.color = UiStyle.Bone;
+            }
+        }
+
+        void UpdateQuarterBanner()
+        {
+            if (_quarterBannerUntil <= 0f) return;
+            bool over = Time.unscaledTime > _quarterBannerUntil;
+            for (int i = 0; i < _quarterViews.Length; i++)
+            {
+                var banner = _quarterViews[i].Banner;
+                if (!banner.gameObject.activeSelf) continue;
+                if (over) banner.gameObject.SetActive(false);
+                else if (_quarterBannerPrismatic) banner.color = Color.HSVToRGB(Mathf.Repeat(Time.unscaledTime * 0.5f, 1f), 0.5f, 1f);
+            }
+            if (over) _quarterBannerUntil = 0f;
         }
 
         /// <summary>Text of the refusal a player sees now (tests); null when none.</summary>
