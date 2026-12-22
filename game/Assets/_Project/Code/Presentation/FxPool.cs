@@ -110,7 +110,7 @@ namespace CanapRena.Presentation
             dir.y = 0f;
             if (dir.sqrMagnitude < 1e-6f) dir = Vector3.forward;
             float k = Mathf.Max(0.3f, reach / 1.6f); // the real reach of the weapon (the light sword = 1)
-            Activate(ref _arcs[i], pos, color, 0.15f, new Vector3(0.6f, 1f, 0.6f) * k, new Vector3(1.4f, 1f, 1.4f) * k);
+            Activate(ref _arcs[i], pos, color, 0.10f, new Vector3(0.8f, 1f, 0.8f) * k, new Vector3(1.4f, 1f, 1.4f) * k);
             _arcs[i].T.rotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
             _arcs[i].Vel = Vector3.zero;
         }
@@ -170,7 +170,7 @@ namespace CanapRena.Presentation
         }
 
         // Quad primitive is replaced by an arc mesh: 130 degrees, radius 0.5..1 in local space, centred on +Z.
-        static Mesh BuildArcMesh() => SectorMesh(0.5f, 1f, -65f, 65f, 12, "SwordArc");
+        static Mesh BuildArcMesh() => SectorMesh(0.9f, 1f, -65f, 65f, 12, "SwordArc"); // a thin line at the end of the reach: the weapon and the legs stay visible;
 
         static Mesh SectorMesh(float r0, float r1, float a0, float a1, int segs, string name)
         {

@@ -457,13 +457,13 @@ namespace CanapRena.Presentation
                         // spear: a straight line of the real length and width
                         float length = p.Stats.Get(StatIds.StrikeRange, AugTag.MELEE);
                         Add(Shape.Cube, Ground(e.Position + Planar(e.Direction) * (length * 0.5f)), Quaternion.LookRotation(Planar(e.Direction), Vector3.up),
-                            new Vector3(held.lineWidth, 0.03f, length), Dim(Magic), 0.18f);
+                            new Vector3(Mathf.Min(held.lineWidth, 0.12f), 0.03f, length), Dim(Magic), 0.10f);
                         return;
                     }
                     // The real sector: range from the body, half angle of the strike arc.
                     float range = p.Stats.Get(StatIds.StrikeRange, AugTag.MELEE);
                     float arc = p.Stats.Get(StatIds.StrikeArc, AugTag.MELEE);
-                    Add(Shape.Sector, Ground(e.Position), Quaternion.LookRotation(Planar(e.Direction), Vector3.up), Flat(range), Dim(Magic), 0.18f, arc);
+                    Add(Shape.Sector, Ground(e.Position), Quaternion.LookRotation(Planar(e.Direction), Vector3.up), Flat(range), Dim(Magic), 0.10f, arc); // a thin line at the end of the reach, not a slab over the weapon and the legs
                     break;
                 }
                 case GameplayEventKind.Explosion:
@@ -582,7 +582,7 @@ namespace CanapRena.Presentation
         Mesh SectorOf(float angle)
         {
             int key = Mathf.Clamp(Mathf.RoundToInt(angle), 1, 360);
-            if (!_sectors.TryGetValue(key, out var mesh) || mesh == null) _sectors[key] = mesh = SectorMesh(0.3f, 1f, key, 24);
+            if (!_sectors.TryGetValue(key, out var mesh) || mesh == null) _sectors[key] = mesh = SectorMesh(0.9f, 1f, key, 24);
             return mesh;
         }
 

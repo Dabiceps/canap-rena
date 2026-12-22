@@ -22,6 +22,7 @@ namespace CanapRena.Presentation
             _orbit = gameObject.AddComponent<CameraOrbit>(); // before the shaker (order 0 vs 10000); fed by RoundEventBus
             _shaker = gameObject.AddComponent<CameraShaker>();
             _fader = gameObject.AddComponent<OcclusionFader>();
+            gameObject.AddComponent<RoundEndSlowMo>();
         }
 
         /// <summary>An elimination: the strongest shake there is (0.12 m), once.</summary>
@@ -34,6 +35,13 @@ namespace CanapRena.Presentation
             float d = HitStopMath.Duration(damage, _tuning);
             if (d > 0f && attacker != null && attacker != target) attacker.FreezeVisual(d, _tuning.hitStopMax, _tuning.hitStopCatchUp);
             _shaker.Add(damage);
+            if (attacker != null && target != null && attacker != target) _shaker.Push(target.transform.position - attacker.transform.position, 0.10f);
+        }
+
+        /// <summary>A parry: the camera leans 0.04 m toward the attacker.</summary>
+        public void OnParry(PlayerAgent parrier, PlayerAgent attacker)
+        {
+            if (parrier != null && attacker != null) _shaker.Push(attacker.transform.position - parrier.transform.position, 0.04f);
         }
     }
 }

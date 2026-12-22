@@ -63,8 +63,38 @@ namespace CanapRena.MapArt
             }
         }
 
+        // The body goes white for 50 ms when this player is hit (FEEL §1); the victim only, never the attacker.
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        SkinnedMeshRenderer[] _skins;
+        MaterialPropertyBlock _flash;
+        float _whiteUntil;
+        bool _white;
+
+        void OnEnable() => CanapRena.Core.HitReact.Hurt += OnHurt;
+        void OnDisable() => CanapRena.Core.HitReact.Hurt -= OnHurt;
+
+        void OnHurt(int id)
+        {
+            if (_agent == null || _agent.Simulation == null || _agent.Simulation.Id != id) return;
+            _whiteUntil = Time.unscaledTime + CanapRena.Core.HitReact.WhiteSeconds;
+        }
+
+        void UpdateWhite()
+        {
+            bool on = Time.unscaledTime < _whiteUntil;
+            if (on == _white) return;
+            _white = on;
+            if (_skins == null) { _skins = GetComponentsInChildren<SkinnedMeshRenderer>(); _flash = new MaterialPropertyBlock(); }
+            foreach (var s in _skins)
+            {
+                if (on) { s.GetPropertyBlock(_flash); _flash.SetColor(BaseColorId, Color.white); s.SetPropertyBlock(_flash); }
+                else s.SetPropertyBlock(null);
+            }
+        }
+
         void Update()
         {
+            UpdateWhite();
             var sim = _agent != null ? _agent.Simulation : null;
             if (sim == null || _animator.speed == 0f) return; // speed 0: hit-stop, the pose is frozen
             float dt = Time.deltaTime;
