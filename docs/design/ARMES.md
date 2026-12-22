@@ -34,23 +34,23 @@ Temps en secondes. Le recul est la distance de glissade d'une cible à 100 PV ; 
 
 | Arme | Préparation / coup / retour | Portée | Forme | Dégâts | Recul (vitesse) | Vitesse du joueur pendant le coup |
 |---|---|---|---|---|---|---|
-| Épée légère, coups 1 et 2 | 0,06 / 0,10 / 0,20 | 1,6 m | arc 120° | 12 | 0,6 m (4 m/s) | 50 % |
-| Épée légère, coup 3 | 0,06 / 0,10 / 0,20 | 1,6 m | arc 120° | 12 | 2,9 m (9 m/s) | 50 %, plus l'avancée |
+| Épée légère, coups 1 et 2 | 0,04 / 0,10 / 0,22 | 1,6 m | arc 120° | 12 | 0,6 m (4 m/s) | 50 % |
+| Épée légère, coup 3 | 0,04 / 0,10 / 0,22 | 1,6 m | arc 120° | 12 | 2,9 m (9 m/s) | 50 %, plus l'avancée |
 | Épée lourde | 0,32 / 0,14 / 0,44 | 2,2 m | arc 160° | 26 | 3,6 m (10 m/s) | 30 % |
 | Dague | 0,04 / 0,06 / 0,10 | 1,1 m | arc 70° | 5, dos 10 | 0,1 m (1,5 m/s) | 85 % |
 | Lance | 0,14 / 0,08 / 0,30 | 3 m | ligne de 0,5 m | pointe 18, manche 9 | pointe 0,6 m (4 m/s), manche 1,3 m (6 m/s) | 40 % |
-| Arc, tir rapide | 0,10 / 0,05 / 0,35 | 5 m | flèche, 16 m/s | 7 | 0,1 m (2 m/s) | 60 % |
-| Arc, pleine charge | 0,80 / 0,05 / 0,35 | 11 m | flèche, 24 m/s | 25 | 0,9 m (5 m/s) | 40 % |
-| Arbalète, 1 carreau | 0,08 / 0,05 / 0,12 | 7 m | carreau, 18 m/s | 10 à moins de 4 m, sinon 6 | 0,1 m (2 m/s) | 70 % |
-| Disque, aller | 0,12, puis 0,43 de vol | 6 m | disque de 1 m de large, 14 m/s | 12 | 0,6 m (4 m/s) | 80 % au lancer, puis 100 % |
-| Disque, retour | 0,05, puis 0,33 de vol, 0,12 pour le rattraper | jusqu'à toi | le même, 18 m/s | 18 | 0,9 m vers toi (5 m/s) | 100 % |
+| Arc, tir rapide | 0,10 / 0,06 / 0,34 | 5 m | flèche, 16 m/s | 7 | 0,1 m (2 m/s) | 60 % |
+| Arc, pleine charge | 0,80 / 0,06 / 0,34 | 11 m | flèche, 24 m/s | 25 | 0,9 m (5 m/s) | 40 % |
+| Arbalète, 1 carreau | 0,08 / 0,06 / 0,12 | 7 m | carreau, 18 m/s | 10 à moins de 4 m, sinon 6 | 0,1 m (2 m/s) | 70 % |
+| Disque, aller | 0,12, puis 0,44 de vol | 6 m | disque de 1 m de large, 14 m/s | 12 | 0,6 m (4 m/s) | 80 % au lancer, puis 100 % |
+| Disque, retour | 0,06, puis 0,34 de vol, 0,12 pour le rattraper | jusqu'à toi | le même, 18 m/s | 18 | 0,9 m vers toi (5 m/s) | 100 % |
 
 Détails utiles :
 - **Épée légère** : dégâts et vitesse d'aujourd'hui. Seul le recul change. Aujourd'hui, chaque coup repousse de 1,75 m : la cible sort de portée et l'enchaînement casse. La chaîne repart à zéro après 0,8 s sans frapper.
 - **Lance** : la pointe, c'est le dernier 0,8 m. Elle brille plus fort que le manche.
 - **Dague** : le dos, c'est le tiers arrière de la cible (120°).
 - **Arc** : portée et dégâts montent avec la charge. Le flash dure 0,2 s à pleine charge. Après, on peut garder la flèche, mais elle ne traverse plus.
-- **Arbalète** : recharge seule en 1,25 s. Dasher la termine tout de suite, même au milieu.
+- **Arbalète** : recharge seule en 1,24 s. Dasher la termine tout de suite, même au milieu.
 - **Disque** : rappel possible une fois l'aller terminé. Il revient seul au bout de 4 s. Marcher dessus le ramasse aussi. S'il part dans le vide, il revient.
 
 ### Dégâts par seconde et coups pour tuer
@@ -66,12 +66,12 @@ Contre 100 PV, si tout touche, sans carte ni sort. Le temps compte la préparati
 | Lance, manche | 9 / 0,52 s | **17** | 12 | 5,9 s |
 | Arc, pleine charge | 25 / 1,20 s | **21** | 4 | 4,4 s |
 | Arc, tir rapide | 7 / 0,50 s | **14** | 15 | 7,1 s |
-| Arbalète de près, sans dash | 30 / 2,00 s | **15** | 10 | 6,1 s |
+| Arbalète de près, sans dash | 30 / 2,02 s | **15** | 10 | 6,1 s |
 | Arbalète de près, dash à chaque fois | 30 / 1,20 s | **25** | 10 | 3,4 s |
-| Arbalète de loin, sans dash | 18 / 2,00 s | **9** | 17 | 10,3 s |
-| Arbalète de loin, dash à chaque fois | 18 / 1,20 s | **15** | 17 | 6,0 s |
-| Disque, aller et retour touchent | 30 / 1,05 s | **29** | 7 touches | 3,3 s |
-| Disque, aller seulement | 12 / 1,05 s | **11** | 9 | 8,5 s |
+| Arbalète de loin, sans dash | 18 / 2,02 s | **9** | 17 | 10,4 s |
+| Arbalète de loin, dash à chaque fois | 18 / 1,20 s | **15** | 17 | 6,1 s |
+| Disque, aller et retour touchent | 30 / 1,08 s | **28** | 7 touches | 3,4 s |
+| Disque, aller seulement | 12 / 1,08 s | **11** | 9 | 8,8 s |
 
 Repère : la boule de feu de base fait 21 par seconde, 7 coups, 4,2 s.
 

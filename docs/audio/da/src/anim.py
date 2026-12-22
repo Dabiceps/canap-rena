@@ -46,7 +46,7 @@ def env(x, w=.01):                              # volume lisse sur 10 ms : c'est
 
 def one(a):
     n, work = a; lay, pic, dur, cible = SONS[n]; d = Path(work) / n; d.mkdir(parents=True, exist_ok=True); pre = max(T, pic + .15)
-    for l in lay: l["at"] = round(l["at"] - T + pre, 4); assert "owner-" not in l["source"]["path"]
+    for l in lay: l["at"] = round(l["at"] - T + pre, 4); assert "owner-" not in l["source"].get("path", "")
     r = {"name": n, "duration": pre + dur + .3, "seed": 7, "style": "realistic", "tags": ["organic"], "fade_out": .002, "layers": lay,
          "buses": {"main": {"chain": [hp(40), {"op": "reverb", "decay": .35, "predelay_ms": 6, "damp_hz": 8000, "wet": .1, "early": .4}]}},
          "master": {"ceiling_db": -1, "mono_lows_hz": 150, "clip": False}, "beats": [{"t": pre, "name": "pic", "hit": True}]}
