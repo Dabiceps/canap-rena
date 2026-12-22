@@ -612,6 +612,7 @@ namespace CanapRena.Gameplay
             DeathStamp = _world.NextDeathStamp();
             _world.ClearRecasts(Id);
             _world.ClearPulses(Id);
+            _world.ClearDelayedHits(Id);
             _dashEnded = false;
             _forcedDashPending = false;
             Statuses.Clear();
@@ -796,6 +797,14 @@ namespace CanapRena.Gameplay
             else Position += new Vector3(displacement.x, 0f, displacement.z);
         }
 
+        /// <summary>Carried <paramref name="distance"/> metres along <paramref name="direction"/> (the knockback slide: it stops by itself).</summary>
+        internal void Propel(Vector3 direction, float distance)
+        {
+            direction = Planar(direction);
+            if (direction.sqrMagnitude < Epsilon || distance <= 0f) return;
+            KnockbackVelocity = direction.normalized * Mathf.Sqrt(2f * Tuning.knockbackDeceleration * distance);
+        }
+
         internal void Push(Vector3 velocity) => KnockbackVelocity = velocity * Stats.Get(StatIds.KnockbackTaken);
 
         // Client decision 2026-12-14: a freeze stops a dash dead. The dash is cleared with its pending forced dash and its invulnerability
@@ -943,7 +952,7 @@ namespace CanapRena.Gameplay
                 }
                 _world.Trigger(this, TriggerKind.OnStrike, Carrier.Strike, new TriggerArgs
                 {
-                    SubjectTags = AugTag.MELEE, SubjectId = CurrentStrikeId, TargetId = -1, Position = Position, Direction = ActionDirection,
+                    SubjectTags = AugTag.MELEE, SubjectId = CurrentStrikeId, TargetId = -1, Position = Position, Direction = ActionDirection, Chain = StrikeChain,
                     Amount = Kit.Stats(Carrier.Strike).Get(StatIds.StrikeDamage, AugTag.MELEE),
                 });
             }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CanapRena.Core.Augmentations;
 
 namespace CanapRena.Gameplay
@@ -70,6 +71,34 @@ namespace CanapRena.Gameplay
             s.SetBase(StatIds.StrikeArc, weapon.arc);
             s.SetBase(StatIds.StrikeRange, weapon.range);
             s.SetBase(StatIds.StrikeKnockback, weapon.knockback);
+        }
+
+        /// <summary>
+        /// A weapon card (ARMES §7): the weapon changes, the posed transformations stay, the weapon variant is lost, and the new weapon
+        /// brings a silver transformation (or levels up a posed one when the 3 places are taken).
+        /// </summary>
+        public void SwapWeapon(WeaponDefinition weapon, AugmentationDefinition bonus, IReadOnlyList<AugmentationDefinition> all)
+        {
+            if (weapon == null) return;
+            SetWeapon(weapon);
+            if (all != null)
+                for (int i = 0; i < all.Count; i++)
+                    if (all[i] != null && !string.IsNullOrEmpty(all[i].weaponId)) _player.Loadout.Remove(all[i]);
+            if (bonus == null) return;
+            if (Place(bonus, Carrier.Strike)) return;
+            var strike = _loadouts[(int)Carrier.Strike];
+            if (strike == null) return;
+            for (int i = 0; i < strike.Instances.Count; i++)
+                if (!strike.Instances[i].IsMaxLevel) { strike.Acquire(strike.Instances[i].Definition); return; }
+        }
+
+        /// <summary>True when a draft may offer this card now: a weapon card never for the weapon in hand, a weapon variant only for it.</summary>
+        public bool IsOfferable(AugmentationDefinition card, int round)
+        {
+            if (card == null) return false;
+            if (!string.IsNullOrEmpty(card.grantsWeaponId)) return round >= 2 && (Weapon == null || Weapon.id != card.grantsWeaponId);
+            if (!string.IsNullOrEmpty(card.weaponId)) return round >= 4 && Weapon != null && Weapon.id == card.weaponId;
+            return true;
         }
 
         /// <summary>Puts a spell in a slot. The cards already posed on that slot stay (replacing keeps the build).</summary>

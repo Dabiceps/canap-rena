@@ -21,6 +21,12 @@ namespace CanapRena.Core.Augmentations
         public int spellForms = 255;
         [UnityEngine.Tooltip("The card acts through a hit (element, lifesteal, kill). On a dash, a parry or a well, which hit no one by themselves, it makes them touch: the dash path, the parried attacker and its neighbours, the bodies inside the well take a light hit that carries the card.")]
         public bool contact;
+        [UnityEngine.Tooltip("Weapon card (ARMES §7): taking it swaps the wielded weapon for this one (id of a WeaponDefinition). The card is not kept.")]
+        public string grantsWeaponId;
+        [UnityEngine.Tooltip("Weapon card: id of the silver transformation that comes with the new weapon.")]
+        public string bonusCardId;
+        [UnityEngine.Tooltip("Prismatic weapon variant: only offered while this weapon (id) is in hand; lost when the weapon changes. Takes no place.")]
+        public string weaponId;
         [UnityEngine.TextArea]
         [UnityEngine.Tooltip("Why the card refuses the carriers or spell forms it does not accept (shown in docs/qa/COMBOS.md).")]
         public string refusalNote = "";

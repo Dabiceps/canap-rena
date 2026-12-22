@@ -73,6 +73,62 @@ namespace CanapRena.Gameplay
             }
         }
 
+        public void Propel(int ownerId, Vector3 direction, float distance)
+            => GetPlayer(ownerId)?.Propel(direction, distance);
+
+        struct DelayedHitState
+        {
+            public bool Active;
+            public int OwnerId, TargetId, Generation;
+            public Carrier Carrier;
+            public AugTag Tags;
+            public float Damage, TimeLeft, Throw;
+            public Vector3 Direction;
+        }
+
+        const int MaxDelayedHits = 16;
+        readonly DelayedHitState[] _delayedHits = new DelayedHitState[MaxDelayedHits];
+
+        public void DelayedHit(int ownerId, Carrier carrier, AugTag tags, int targetId, float damage, float delay, float throwDistance, Vector3 direction, int generation)
+        {
+            if (damage <= 0f || GetPlayer(targetId) == null) return;
+            for (int i = 0; i < MaxDelayedHits; i++)
+            {
+                if (_delayedHits[i].Active) continue;
+                _delayedHits[i] = new DelayedHitState
+                {
+                    Active = true, OwnerId = ownerId, TargetId = targetId, Carrier = carrier, Tags = tags, Damage = damage,
+                    TimeLeft = Mathf.Max(0.01f, delay), Throw = throwDistance, Direction = direction, Generation = generation,
+                };
+                return;
+            }
+        }
+
+        internal void ClearDelayedHits(int ownerId)
+        {
+            for (int i = 0; i < MaxDelayedHits; i++) if (ownerId < 0 || _delayedHits[i].OwnerId == ownerId) _delayedHits[i].Active = false;
+        }
+
+        void StepDelayedHits(float dt)
+        {
+            for (int i = 0; i < MaxDelayedHits; i++)
+            {
+                if (!_delayedHits[i].Active) continue;
+                _delayedHits[i].TimeLeft -= dt;
+                if (_delayedHits[i].TimeLeft > Epsilon) continue;
+                var h = _delayedHits[i];
+                _delayedHits[i].Active = false;
+                var owner = GetPlayer(h.OwnerId);
+                var target = GetPlayer(h.TargetId);
+                if (owner == null || owner.IsRemoved || owner.State != PlayerLifeState.Alive || target == null || target.State != PlayerLifeState.Alive) continue;
+                var previous = _carrier;
+                _carrier = h.Carrier;
+                ApplyHit(owner, target, new HitInfo { AttackerId = owner.Id, Carrier = h.Carrier, Tags = h.Tags, Generation = h.Generation, Damage = h.Damage, Direction = h.Direction, Knockback = 0f });
+                if (h.Throw > 0f && target.State == PlayerLifeState.Alive) target.Propel(h.Direction, h.Throw);
+                _carrier = previous;
+            }
+        }
+
         /// <summary>The aim, turned toward the nearest living enemy inside the carrier's AimAssist cone (0 = no assist).</summary>
         internal Vector3 AssistedAim(PlayerSimulation player, Vector3 aim, Carrier carrier)
         {

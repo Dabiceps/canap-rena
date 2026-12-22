@@ -167,6 +167,7 @@ namespace CanapRena.Gameplay
             _zoneDamage.Clear();
             ClearRecasts(-1);
             ClearPulses(-1);
+            ClearDelayedHits(-1);
             ClearDeployed();
             _zoneTimer = 0f;
         }
@@ -192,6 +193,7 @@ namespace CanapRena.Gameplay
             _unhandledSpawns.Clear();
             StepRecasts(dt);
             StepPulses(dt);
+            StepDelayedHits(dt);
             for (int i = 0; i < _players.Count; i++)
             {
                 _players[i].Step(_commands[i], dt);

@@ -40,5 +40,7 @@ namespace CanapRena.Core.Augmentations
         public float Radius;
         public Vector3 Position;
         public Vector3 Direction;
+        /// <summary>OnStrike: rank of the blow in the chain (1, 2, 3...). 0 elsewhere.</summary>
+        public int Chain;
     }
 }

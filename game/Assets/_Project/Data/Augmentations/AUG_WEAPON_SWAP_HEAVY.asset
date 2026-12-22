@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1c0de00000000000000000000000001, type: 3}
+  m_Name: AUG_WEAPON_SWAP_HEAVY
+  m_EditorClassIdentifier: 
+  id: AUG_WEAPON_SWAP_HEAVY
+  nameKey: AUG_WEAPON_SWAP_HEAVY.name
+  descKey: AUG_WEAPON_SWAP_HEAVY.desc
+  rarity: {fileID: 11400000, guid: b2000000000000000000000000000001, type: 2}
+  family: {fileID: 11400000, guid: c3000000000000000000000000000002, type: 2}
+  tags: 1048576
+  maxLevel: 1
+  transformation: 0
+  accepts: 15
+  spellForms: 255
+  grantsWeaponId: WEAPON_HEAVY
+  bonusCardId: AUG_MELEE_BAT
+  values:
+  - entries: []
+  vfxId: vfx_aug_weapon_swap_heavy
+  sfxId: sfx_aug_weapon_swap_heavy
+  iconId: icon_aug_weapon_swap_heavy
+  fusionParents: []
+  effects:
+  references:
+    version: 2
+    RefIds:

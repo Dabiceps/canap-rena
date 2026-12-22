@@ -209,6 +209,7 @@ namespace CanapRena.Gameplay
             var slots = _slotRarities[playerId];
             if (slots == null || slots.Count == 0) return false;
             ulong seed = DraftRandom.Derive(_draftSeed ^ (0x2545F491 * (_rerollsUsed[playerId] + 1)), RoundNumber, playerId);
+            _draftService.Eligibility = c => p.Kit.IsOfferable(c, RoundNumber);
             _draftService.DrawInSlots(_draftCandidates, p.Loadout, seed, _tuning.draftExcludedRarityIds, _draftRules, draft.CardList,
                 slots, _tuning.rarityTiers, _scratch); // same rarities per slot as the offer being replaced
             if (draft.CardList.Count == 0)
@@ -488,6 +489,7 @@ namespace CanapRena.Gameplay
                 int draws = _bonusDraws[id] + (id == _firstEliminated ? _tuning.firstEliminatedBonuses : 0);
                 _bonusDraws[id] = 0;
                 DrawBonuses(id, draws, slots);
+                _draftService.Eligibility = c => p.Kit.IsOfferable(c, RoundNumber);
                 _draftService.DrawInSlots(_draftCandidates, p.Loadout, DraftRandom.Derive(_draftSeed, RoundNumber, id),
                     _tuning.draftExcludedRarityIds, _draftRules, draft.CardList, slots, _tuning.rarityTiers);
                 draft.Step = DraftStep.Card;
@@ -652,10 +654,22 @@ namespace CanapRena.Gameplay
                 if (slot >= 0) player.Kit.SetSpell(slot, spell);
                 else draft.Step = DraftStep.SpellSlot;
             }
+            else if (!string.IsNullOrEmpty(card.grantsWeaponId)) SwapWeaponCard(player, card);
             else if (!card.transformation) player.Loadout.Acquire(card);
             else if (player.Kit.FirstFree(card) != Carrier.None) draft.Step = DraftStep.Carrier;
             // A manual player answers the second question; the others at once.
             if (!draft.Manual && draft.Step != DraftStep.Done) AutoAnswer(draft, player);
+        }
+
+        // A weapon card: the weapon changes at once, the card is not kept (ARMES §7).
+        void SwapWeaponCard(PlayerSimulation player, AugmentationDefinition card)
+        {
+            WeaponDefinition weapon = null;
+            foreach (var w in KitCatalog.Weapons()) if (w.id == card.grantsWeaponId) weapon = w;
+            AugmentationDefinition bonus = null;
+            if (_draftCandidates != null && !string.IsNullOrEmpty(card.bonusCardId))
+                for (int i = 0; i < _draftCandidates.Count; i++) if (_draftCandidates[i] != null && _draftCandidates[i].id == card.bonusCardId) bonus = _draftCandidates[i];
+            player.Kit.SwapWeapon(weapon, bonus, _draftCandidates);
         }
 
         // ---- Crown, malus, prime (GDD 5) -----------------------------------------------------------------------------------
