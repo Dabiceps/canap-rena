@@ -1,0 +1,89 @@
+using CanapRena.UI;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+namespace CanapRena.Match.Lobby
+{
+    /// <summary>
+    /// In-match pause (Start / Escape): resume, options, quit to the title. Ticked by the match host, which reads no game
+    /// input while <see cref="Tick"/> returns true. Time stops through Time.timeScale (the simulation runs in FixedUpdate).
+    /// </summary>
+    public sealed class PauseMenu : MonoBehaviour
+    {
+        const int ResumeRow = 0, OptionsRow = 1, QuitRow = 2;
+
+        readonly MenuInput _input = new MenuInput();
+        MenuPanel _panel;
+        bool _options;
+
+        public bool Paused { get; private set; }
+        public MenuPanel Panel => _panel;
+
+        public static PauseMenu Create(Transform parent)
+        {
+            var go = new GameObject("PauseMenu");
+            go.transform.SetParent(parent, false);
+            var menu = go.AddComponent<PauseMenu>();
+            menu._panel = MenuPanel.Create(go.transform, "Panel", true, float.NaN, 140);
+            menu._panel.Show(false);
+            return menu;
+        }
+
+        /// <param name="allowed">False outside a running match (end screen).</param>
+        /// <returns>True while paused, and on the frame it closes (that press must not reach the game).</returns>
+        public bool Tick(bool allowed)
+        {
+            _input.Read();
+            var k = Keyboard.current;
+            bool toggle = _input.Start || (k != null && k.escapeKey.wasPressedThisFrame);
+            if (!Paused)
+            {
+                if (!allowed || !toggle) return false;
+                Paused = true;
+                Time.timeScale = 0f;
+                _panel.Show(true);
+                OpenRoot(ResumeRow);
+                return true;
+            }
+            if (_options)
+            {
+                if (OptionsMenu.Tick(_panel, _input)) OpenRoot(OptionsRow);
+                return true;
+            }
+            if (toggle || _input.Back) { Resume(); return true; }
+            if (_input.Vertical != 0) _panel.Focus += _input.Vertical;
+            if (!_input.Confirm) return true;
+            if (_panel.Focus == ResumeRow) Resume();
+            else if (_panel.Focus == OptionsRow) { _options = true; OptionsMenu.Open(_panel); }
+            else if (_panel.Focus == QuitRow)
+            {
+                Resume();
+                MenuSession.ReturnTo = MenuSession.Entry.Title;
+                SceneManager.LoadScene(MenuSession.BootScene);
+            }
+            return true;
+        }
+
+        void OpenRoot(int focus)
+        {
+            _options = false;
+            _panel.SetTitle(UiStrings.PauseTitle);
+            _panel.SetRows(UiStrings.PauseResume, UiStrings.MenuOptions, UiStrings.PauseQuit);
+            _panel.SetHint(UiStrings.MenuHint);
+            _panel.Focus = focus;
+        }
+
+        void Resume()
+        {
+            Paused = false;
+            Time.timeScale = 1f;
+            _panel.Show(false);
+        }
+
+        void OnDestroy()
+        {
+            if (Paused) Time.timeScale = 1f;
+        }
+    }
+}

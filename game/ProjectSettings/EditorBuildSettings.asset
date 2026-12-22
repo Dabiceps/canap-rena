@@ -8,5 +8,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Boot.unity
     guid: 9a442573aed062d439bb5e9f995619c7
+  - enabled: 1
+    path: Assets/_Project/Scenes/Dev/IlotTest.unity
+    guid: d48c1d9e37698164da577e38b9b307ad
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

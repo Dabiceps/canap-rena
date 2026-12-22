@@ -108,7 +108,7 @@ namespace CanapRena.Tests.PlayMode
 
         // WaitForEndOfFrame never fires in -batchmode: the camera is rendered by hand into a texture, and the overlay canvases
         // are switched to the camera for the shot.
-        static IEnumerator Shot(string name)
+        internal static IEnumerator Shot(string name)
         {
             string folder = CaptureFolder;
             yield return null;

@@ -2,14 +2,23 @@
 
 1. Ouvre Unity Hub, puis le projet `arene-canape/game` (Unity 6000.3.11f1).
    Si Unity est déjà ouvert : reviens dessus, il recompile tout seul les derniers changements (attends la fin de la barre de chargement ; les 8 sons s'importent à ce moment).
-2. Dans la fenêtre Project, ouvre la scène `Assets/_Project/Scenes/Dev/IlotTest.unity`.
-3. Branche 1 à 3 manettes si tu veux jouer à plusieurs (4 joueurs max, clavier compris).
+2. Dans la fenêtre Project, ouvre la scène `Assets/_Project/Scenes/Boot.unity` (le point de départ du jeu).
+3. Branche 1 à 4 manettes si tu veux jouer à plusieurs (4 joueurs max, clavier compris).
 4. Appuie sur **Play** (▶ en haut). Clique une fois dans la vue Game pour qu'elle reçoive le clavier.
 
-## Lobby (avant le match)
-- **Rejoindre** : Entrée au clavier, bouton Sud (A / ✕) à la manette. Chacun prend une couleur.
-- **Lancer** : Entrée ou Start d'un joueur déjà rejoint (2 joueurs minimum).
-- **Quitter** : Échap au clavier, bouton Est (B / ○) à la manette.
+## Menus
+Tout se fait à la manette ou au clavier, sans souris : haut/bas pour choisir, gauche/droite pour changer une valeur, A / Entrée pour valider, B / Échap pour revenir.
+
+1. **Titre** : Jouer, Options, Quitter.
+2. **Lobby** : A / Entrée pour rejoindre (chacun prend une couleur), B / Échap pour quitter, puis Start / Entrée pour continuer (1 joueur suffit).
+3. **Réglages** : carte (ou « au hasard »), nombre de bots, événements, rounds à gagner, puis « Lancer ». Seul, il faut au moins 1 bot.
+4. **Match**, puis **podium** : Rejouer, Changer de carte, Revenir au titre.
+- **Pause** (Start / Échap en match) : Reprendre, Options, Quitter vers le titre.
+- **Options** : volume, tremblement de caméra, rotation de caméra, plein écran (gardées d'un lancement à l'autre).
+
+**Pas encore branché** : la carte, les bots, les événements et les rounds à gagner choisis sont enregistrés mais le match ne les lit pas encore (chantiers carte et gameplay). En attendant, joue à 2 ou plus.
+
+**Scènes de dev** (`Assets/_Project/Scenes/Dev/`, par exemple `IlotTest`) : elles démarrent directement comme avant, avec leur lobby (Entrée / A pour rejoindre, puis Entrée / Start pour lancer, 2 joueurs minimum).
 
 ## Touches en match
 
