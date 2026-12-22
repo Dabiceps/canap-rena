@@ -128,3 +128,8 @@ Pas encore branché au menu (`MatchHost.useKit` éteint) : on essaie par les tes
 1. Ouvre `docs/qa/COMBOS.md` : une ligne par carte transformation, une colonne par porteur (frappe, dash, parade, les 12 sorts). ✔ = la carte change ce qui se passe ; ✖ = la carte dit qu'elle n'accepte pas ce porteur.
 2. Test Runner, EditMode : `CombosMatrixTests` (réécrit la matrice, échoue si une combinaison acceptée ne change rien), `TransformationTests` (poser une carte, refus, niveau supérieur), `SpellTests` (un test par sort).
 3. Les sorts : Boule de feu, Souffle (cône), Braises (zone), Pique de glace (perforant), Mur de givre, Cercle froid, Éclair (ligne), Orbe orageux, Poteau électrique, Onde, Puits (aspire), Doublure.
+
+## Cartes d'arme, mélange des éléments, cartes en plus (2026-12-22)
+- Cartes d'arme : au tirage de la phase de cartes, à partir du round 2 tu peux voir « Prendre : <arme> » (jamais l'arme que tu tiens) ; la prendre change l'arme, garde tes cartes posées et te donne une carte argent en plus. À partir du round 4, la variante prismatique de ton arme peut apparaître (ex. « Traversée » pour l'épée légère).
+- Éléments : lance une zone de feu (Braises) puis un cercle de froid dessus : de la vapeur ralentit ceux qui sont dedans. Un éclair (Poteau électrique) dans la vapeur ou sur la glace électrise toute la zone. Une boule de feu sur un mur de givre le fait fondre en flaque.
+- Cartes en plus : Peau de verre, Miniature, Corps à corps, Dos au mur, Sursis, Doublé, Chaos, Tout ou rien, Retour de flamme, Grappin, Échange, Relais sortent dans les tirages comme les autres cartes (pas d'interface de choix de porteur : placement automatique).

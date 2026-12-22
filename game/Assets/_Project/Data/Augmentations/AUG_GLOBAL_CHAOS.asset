@@ -17,7 +17,7 @@ MonoBehaviour:
   descKey: AUG_GLOBAL_CHAOS.desc
   rarity: {fileID: 11400000, guid: b2000000000000000000000000000003, type: 2}
   family: {fileID: 11400000, guid: c3b00000000000000000000000000001, type: 2}
-  tags: 0
+  tags: 65536
   maxLevel: 1
   transformation: 0
   accepts: 15
