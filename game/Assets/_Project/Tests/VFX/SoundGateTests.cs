@@ -1,3 +1,4 @@
+using CanapRena.Gameplay;
 using CanapRena.Presentation;
 using NUnit.Framework;
 
@@ -40,6 +41,57 @@ namespace CanapRena.Tests.VFX
             Assert.Less(second, 1f);
             Assert.Less(third, second, "each one makes room for the others");
             Assert.AreEqual(1f, mix.Volume(0, 2f), 1e-4f, "alone again: full volume");
+        }
+
+        // 20 ms steps seen at 60 images per second: when the sound starts, from the press.
+        static float WhooshAt(string weapon, out bool lifted)
+        {
+            float startup = Weapon(weapon).startup;
+            var cue = new StrikeCue();
+            lifted = false;
+            for (float now = 0f; now < 1f; now += 1f / 60f)
+            {
+                float time = (int)(now / 0.02f + 0.001f) * 0.02f;
+                var order = cue.Step(7, time < startup - 1e-4f ? PlayerAction.StrikeStartup : PlayerAction.StrikeActive, time, startup, false, out float delay);
+                if (order == StrikeCue.Order.Lift) { lifted = true; Assert.AreEqual(0f, now, "the lift starts with the press"); }
+                if (order == StrikeCue.Order.Whoosh) return now + delay;
+            }
+            return -1f;
+        }
+
+        static WeaponDefinition Weapon(string id) => UnityEngine.Resources.Load<WeaponDefinition>("Kit/Weapons/" + id);
+
+        [Test]
+        public void HeavySword_LiftsAtThePress_AndItsWhooshPeaksWithTheDamage()
+        {
+            float start = WhooshAt("WEAPON_HEAVY", out bool lifted);
+            Assert.IsTrue(lifted);
+            Assert.AreEqual(Weapon("WEAPON_HEAVY").startup, start + StrikeCue.SlowPeak, 0.02f);
+        }
+
+        [Test]
+        public void Dagger_SoundsAtOnce()
+        {
+            float start = WhooshAt("WEAPON_DAGGER", out bool lifted);
+            Assert.IsFalse(lifted);
+            Assert.AreEqual(0f, start, 1e-3f);
+            Assert.AreEqual(Weapon("WEAPON_DAGGER").startup, start + StrikeCue.FastPeak, 1e-3f);
+        }
+
+        [Test]
+        public void ADashInThePreparation_SilencesIt_AndABowRingsWhenTheArrowLeaves()
+        {
+            var cue = new StrikeCue();
+            Assert.AreEqual(StrikeCue.Order.None, cue.Step(1, PlayerAction.StrikeStartup, 0f, 0.14f, false, out _), "spear: not yet");
+            Assert.AreEqual(StrikeCue.Order.Whoosh, cue.Step(1, PlayerAction.StrikeStartup, 0.04f, 0.14f, false, out _));
+            Assert.AreEqual(StrikeCue.Order.Cancel, cue.Step(1, PlayerAction.Dash, 0f, 0.14f, false, out _));
+            Assert.AreEqual(StrikeCue.Order.None, cue.Step(1, PlayerAction.None, 0f, 0.14f, false, out _), "once");
+
+            for (int i = 0; i < 50; i++) Assert.AreEqual(StrikeCue.Order.None, cue.Step(2, PlayerAction.StrikeStartup, 0.08f, 0.1f, true, out _), "drawing the bow is silent");
+            Assert.AreEqual(StrikeCue.Order.Shot, cue.Step(2, PlayerAction.StrikeActive, 0.1f, 0.1f, true, out _));
+            Assert.AreEqual(StrikeCue.Order.None, cue.Step(2, PlayerAction.StrikeRecovery, 0.16f, 0.1f, true, out _));
+            Assert.AreEqual(StrikeCue.Order.None, cue.Step(3, PlayerAction.StrikeStartup, 0.08f, 0.1f, true, out _));
+            Assert.AreEqual(StrikeCue.Order.None, cue.Step(3, PlayerAction.Dash, 0f, 0.1f, true, out _), "no arrow, no sound");
         }
 
         [Test]

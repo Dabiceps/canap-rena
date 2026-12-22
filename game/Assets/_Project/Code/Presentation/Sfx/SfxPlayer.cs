@@ -25,7 +25,7 @@ namespace CanapRena.Presentation
         const float MinRepeat = 0.04f; // same clip, same moment: one play only (no stacking on multi-hits)
         const int MaxPlayers = 4;
 
-        enum Id { Strike, Hit, Dash, Spell, Death, Explosion, Countdown, Body, Fall, Ready, Refused, Step, Go, ReadySpell,
+        enum Id { Strike, Hit, Dash, Spell, Death, Explosion, Countdown, Body, Fall, Ready, Refused, Step, Go, ReadySpell, StrikeFast, Lift, Shot,
             MenuMove, MenuConfirm, MenuBack, MenuRefused, Join, PlayerReady, Launch, LogoArrive, LogoCut, Pause, Aim, Choose, Place, Vote, VoteResult, Score, Podium, Count }
 
         /// <summary>One line per Id. Several names = variants, never the same one twice in a row. Body is another matter than the weapon's hit: "it is him".</summary>
@@ -34,6 +34,7 @@ namespace CanapRena.Presentation
             new[] { "epee_1", "epee_2", "epee_3" }, new[] { "touche_1", "touche_2", "touche_3" }, new[] { "dash_1", "dash_2", "dash_3" },
             new[] { "sort_geste" }, new[] { "mort" }, new[] { "explosion" }, new[] { "compte" },
             new[] { "corps_1", "corps_2", "corps_3" }, new[] { "chute" }, new[] { "pret_dash" }, new[] { "refus_combat" }, new[] { "pas_1", "pas_2", "pas_3", "pas_4", "pas_5" }, new[] { "depart" }, new[] { "pret_sort" },
+            new[] { "epee_vite_1", "epee_vite_2", "epee_vite_3" }, new[] { "levee" }, new[] { "tir_1", "tir_2", "tir_3" },
             new[] { "ui_lame_1", "ui_lame_2", "ui_lame_3" }, new[] { "ui_valider" }, new[] { "ui_retour" }, new[] { "ui_refus" }, new[] { "ui_entree" }, new[] { "ui_pret" }, new[] { "ui_lancement" },
             new[] { "logo_arrivee" }, new[] { "logo_coupe" }, new[] { "ui_pause" }, new[] { "ui_carte_1", "ui_carte_2", "ui_carte_3" }, new[] { "ui_choisie" }, new[] { "ui_pose" },
             new[] { "ui_vote" }, new[] { "ui_resultat" }, new[] { "ui_score" }, new[] { "ui_podium" },
@@ -46,7 +47,7 @@ namespace CanapRena.Presentation
             switch (id)
             {
                 case Id.Explosion: return 1f;
-                case Id.Step: case Id.Strike: case Id.Dash: case Id.MenuMove: case Id.Aim: return Hero * 0.7f;
+                case Id.Step: case Id.Strike: case Id.StrikeFast: case Id.Lift: case Id.Shot: case Id.Dash: case Id.MenuMove: case Id.Aim: return Hero * 0.7f;
                 default: return Hero;
             }
         }
@@ -149,6 +150,46 @@ namespace CanapRena.Presentation
                 }
             }
             WatchRound();
+            WatchStrikes();
+        }
+
+        readonly StrikeCue[] _strikes = { new StrikeCue(), new StrikeCue(), new StrikeCue(), new StrikeCue() };
+        readonly AudioSource[] _lifts = new AudioSource[MaxPlayers], _whooshes = new AudioSource[MaxPlayers];
+        readonly System.Collections.Generic.List<AudioSource> _leaving = new System.Collections.Generic.List<AudioSource>();
+        const float CutTime = 0.03f;
+
+        // The strike is followed on the simulation and not on the press: each weapon has its own startup, and a dash may cancel it.
+        void WatchStrikes()
+        {
+            for (int i = _leaving.Count - 1; i >= 0; i--) // cut short, without a click
+            {
+                _leaving[i].volume -= Time.unscaledDeltaTime * MasterVolume / CutTime;
+                if (_leaving[i].volume > 0f) continue;
+                _leaving[i].Stop();
+                _leaving.RemoveAt(i);
+            }
+            var world = _host != null ? _host.World : null;
+            if (world == null) return;
+            foreach (var p in world.Players)
+            {
+                if (p.Id < 0 || p.Id >= MaxPlayers) continue;
+                var weapon = p.Kit.Weapon;
+                float startup = weapon != null ? weapon.startup : p.Tuning.strikeStartup;
+                var order = _strikes[p.Id].Step(p.CurrentStrikeId, p.Action, p.ActionTime, startup, weapon != null && weapon.kind != WeaponKind.Melee, out float delay);
+                switch (order)
+                {
+                    case StrikeCue.Order.Lift: _lifts[p.Id] = Play(Id.Lift); break;
+                    case StrikeCue.Order.Whoosh: _whooshes[p.Id] = Play(StrikeCue.IsFast(startup) ? Id.StrikeFast : Id.Strike, delay / Mathf.Max(Time.timeScale, 0.1f)); break;
+                    case StrikeCue.Order.Shot: Play(Id.Shot); break;
+                    case StrikeCue.Order.Cancel: Leave(_lifts[p.Id]); Leave(_whooshes[p.Id]); break;
+                }
+                if (order == StrikeCue.Order.Cancel) _lifts[p.Id] = _whooshes[p.Id] = null;
+            }
+        }
+
+        void Leave(AudioSource s)
+        {
+            if (s != null && !_leaving.Contains(s)) _leaving.Add(s);
         }
 
         void OnStep(int player) => Play(Id.Step);
@@ -157,7 +198,6 @@ namespace CanapRena.Presentation
         {
             switch (e.Kind)
             {
-                case GameplayEventKind.Strike: Play(Id.Strike); break;
                 case GameplayEventKind.Hit: OnHit(in e); break;
                 case GameplayEventKind.Dash: Play(Id.Dash); break;
                 case GameplayEventKind.Cast: Play(Id.Spell); break;
@@ -227,27 +267,29 @@ namespace CanapRena.Presentation
             PlayPitched(Id.Body, 1.06f - 0.05f * Mathf.Clamp(e.OtherId, 0, MaxPlayers - 1), gated: true);
         }
 
-        void Play(Id id)
+        AudioSource Play(Id id, float delay = 0f)
         {
             float pitch = 1f + ((float)_rng.NextDouble() * 2f - 1f) * PitchSpread;
-            PlayPitched(id, pitch);
+            return PlayPitched(id, pitch, false, delay);
         }
 
-        void PlayPitched(Id id, float pitch, bool gated = false)
+        AudioSource PlayPitched(Id id, float pitch, bool gated = false, float delay = 0f)
         {
-            if (_sources == null) return;
+            if (_sources == null) return null;
             float now = Time.unscaledTime;
-            if (!gated && now - _lastPlayed[(int)id] < MinRepeat) return;
+            if (!gated && now - _lastPlayed[(int)id] < MinRepeat) return null;
             _lastPlayed[(int)id] = now;
 
             var clip = NextClip(id);
-            if (clip == null) return;
+            if (clip == null) return null;
 
             // round robin: the oldest sound is stolen when all are busy
             AudioSource s;
             if (id == Id.Step) { s = _sources[PoolSize + _nextStep]; _nextStep = (_nextStep + 1) % StepPool; }
             else { s = _sources[_next]; _next = (_next + 1) % PoolSize; }
-            PlayOn(s, clip, pitch, VolumeOf(id), 0f);
+            _leaving.Remove(s);
+            PlayOn(s, clip, pitch, VolumeOf(id), delay);
+            return s;
         }
 
         // A variant, never the same one twice in a row.
