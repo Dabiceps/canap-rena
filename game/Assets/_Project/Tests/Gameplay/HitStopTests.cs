@@ -25,22 +25,110 @@ namespace CanapRena.Tests.Gameplay
             return p;
         }
 
+        static void StrikeSteps(GameplayWorld world, int steps)
+        {
+            for (int i = 0; i < steps; i++)
+            {
+                world.SetCommand(0, new PlayerCommand { Strike = i == 0, Aim = North });
+                world.Step(Dt);
+            }
+        }
+
         [Test]
-        public void ABlow_FreezesTheTwo_NotTheThird()
+        public void ABlow_StopsTheTarget_NotTheAttackerNorTheThird()
         {
             var world = GameplayTestFactory.World();
             var a = Add(world, Vector3.zero, "WEAPON_LIGHT");
             var b = Add(world, new Vector3(0f, 0f, 1.2f));
             var c = Add(world, new Vector3(8f, 0f, 0f));
-            for (int i = 0; i < 4; i++)
-            {
-                world.SetCommand(0, new PlayerCommand { Strike = i == 0, Aim = North });
-                world.Step(Dt);
-            }
-            Assert.Greater(a.FreezeRemaining, 0f);
+            StrikeSteps(world, 4);
             Assert.Greater(b.FreezeRemaining, 0f);
+            Assert.AreEqual(0f, a.FreezeRemaining);
             Assert.AreEqual(0f, c.FreezeRemaining);
-            Assert.LessOrEqual(a.FreezeRemaining, 0.08f + 1e-4f);
+        }
+
+        [Test]
+        public void Durations_Dagger20_Light40_Heavy80()
+        {
+            foreach (var (weapon, expected) in new[] { ("WEAPON_DAGGER", 0.02f), ("WEAPON_LIGHT", 0.04f), ("WEAPON_HEAVY", 0.08f) })
+            {
+                var world = GameplayTestFactory.World();
+                Add(world, Vector3.zero, weapon);
+                var b = Add(world, new Vector3(0f, 0f, 0.9f));
+                b.ResetForRound(b.Position, Vector3.back); // facing the attacker: no back bonus
+                float peak = 0f;
+                for (int i = 0; i < 40; i++)
+                {
+                    world.SetCommand(0, new PlayerCommand { Strike = i == 0, Aim = North });
+                    world.Step(Dt);
+                    peak = Mathf.Max(peak, b.FreezeRemaining);
+                }
+                Assert.AreEqual(expected, peak, 0.011f, weapon);
+            }
+        }
+
+        [Test]
+        public void TheTargetStaysPut_ThenTheKnockbackCoversTheSameDistance()
+        {
+            float Final(bool stop)
+            {
+                var tuning = GameplayTestFactory.Tuning();
+                if (!stop) tuning.hitStopMin = tuning.hitStopMax = 0f;
+                var world = GameplayTestFactory.World();
+                Add(world, Vector3.zero, "WEAPON_LIGHT");
+                var b = world.AddPlayer(tuning, new Vector3(0f, 0f, 1.2f));
+                float held = -1f, first = b.Position.z;
+                for (int i = 0; i < 60; i++)
+                {
+                    world.SetCommand(0, new PlayerCommand { Strike = i == 0, Aim = North });
+                    world.Step(Dt);
+                    if (b.FreezeRemaining > 0f) held = b.Position.z;
+                }
+                if (stop) Assert.Greater(held, 0f, "it froze");
+                return b.Position.z;
+            }
+            Assert.AreEqual(Final(false), Final(true), 0.001f);
+        }
+
+        [Test]
+        public void ProtectedOrDashingTargets_AreNotStopped()
+        {
+            var world = GameplayTestFactory.World();
+            Add(world, Vector3.zero, "WEAPON_LIGHT");
+            var b = Add(world, new Vector3(0f, 0f, 1.2f));
+            world.SetCommand(1, new PlayerCommand { Dash = true, Move = new Vector2(0f, -1f) });
+            world.Step(Dt);
+            Assert.AreEqual(PlayerAction.Dash, b.Action);
+            Assert.AreEqual(0f, b.Freeze(0.08f, world.Clock), "no stop in the middle of a dash");
+        }
+
+        [Test]
+        public void HeavySword_IsNeverStoppedWhileSwinging()
+        {
+            var world = GameplayTestFactory.World();
+            var heavy = Add(world, Vector3.zero, "WEAPON_HEAVY");
+            var b = Add(world, new Vector3(0f, 0f, 1.5f));
+            world.SetCommand(0, new PlayerCommand { Strike = true, Aim = North });
+            world.Step(Dt);
+            Assert.AreEqual(0f, heavy.Freeze(0.08f, world.Clock));
+        }
+
+        [Test]
+        public void ATimerKeepsRunningDuringTheStop()
+        {
+            var world = GameplayTestFactory.World();
+            var a = Add(world, Vector3.zero, "WEAPON_LIGHT");
+            var b = Add(world, new Vector3(0f, 0f, 1.2f));
+            world.SetCommand(1, new PlayerCommand { Dash = true, Move = new Vector2(1f, 0f) });
+            world.Step(Dt);
+            for (int i = 0; i < 12; i++) world.Step(Dt);
+            Assert.AreNotEqual(PlayerAction.Dash, b.Action);
+            float cooldown = b.DashCooldownRemaining;
+            Assert.Greater(cooldown, 0f);
+            Assert.Greater(b.Freeze(0.08f, world.Clock), 0f);
+            world.Step(Dt);
+            Assert.Greater(b.FreezeRemaining, 0f, "still stopped");
+            Assert.Less(b.DashCooldownRemaining, cooldown, "recharge goes on");
         }
 
         [Test]
@@ -86,21 +174,16 @@ namespace CanapRena.Tests.Gameplay
         }
 
         [Test]
-        public void ABufferedDash_SurvivesTheFreeze()
+        public void ADashThatIsReady_FreesTheTargetAtTheSameStep()
         {
             var world = GameplayTestFactory.World();
-            var a = Add(world, Vector3.zero, "WEAPON_LIGHT");
+            Add(world, Vector3.zero, "WEAPON_LIGHT");
             var b = Add(world, new Vector3(0f, 0f, 1.2f));
-            for (int i = 0; i < 4; i++)
-            {
-                world.SetCommand(0, new PlayerCommand { Strike = i == 0, Aim = North });
-                world.Step(Dt);
-            }
-            Assert.Greater(a.FreezeRemaining, 0f);
-            world.SetCommand(0, new PlayerCommand { Dash = true, Move = new Vector2(1f, 0f) });
+            b.Freeze(0.08f, world.Clock);
+            world.SetCommand(1, new PlayerCommand { Dash = true, Move = new Vector2(1f, 0f) });
             world.Step(Dt);
-            for (int i = 0; i < 10; i++) world.Step(Dt);
-            Assert.Greater(Mathf.Abs(a.Position.x) + Mathf.Abs(a.Position.z), 1.5f, "the dash pressed during the stop went off afterwards");
+            Assert.AreEqual(PlayerAction.Dash, b.Action);
+            Assert.AreEqual(0f, b.FreezeRemaining);
         }
     }
 }

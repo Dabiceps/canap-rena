@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1b8ccf31f90793f42ba0be3639f300f9, type: 3}
   m_Name: FeelTuning
   m_EditorClassIdentifier: CanapRena.Presentation::CanapRena.Presentation.FeelTuning
-  hitStopMin: 0.03
+  hitStopMin: 0.02
   hitStopMax: 0.08
-  hitStopCapDamage: 30
+  hitStopCapDamage: 26
   hitStopCatchUp: 0.06
   shakeEnabled: 1
   shakeMinDamage: 6

@@ -113,13 +113,13 @@ namespace CanapRena.Tests.Gameplay
             var world = GameplayTestFactory.World();
             Add(world, 0f, Weapon("WEAPON_DAGGER"));
             var b = Add(world, 0.9f);
-            b.ResetForRound(b.Position, North); // looks away from the attacker: back turned
+            b.ResetForRound(b.Position, Vector3.forward); // looks away from the attacker: back turned
             Strike(world, 3);
             Assert.AreEqual(90f, b.Health, 0.01f);
             world = GameplayTestFactory.World();
             Add(world, 0f, Weapon("WEAPON_DAGGER"));
             var c = Add(world, 0.9f);
-            c.ResetForRound(c.Position, -North);
+            c.ResetForRound(c.Position, Vector3.back);
             Strike(world, 40, held: true);
             Assert.Less(c.Health, 100f - 5f * 3f);
         }

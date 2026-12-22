@@ -27,7 +27,9 @@ namespace CanapRena.Presentation
         /// <summary>Hit: <paramref name="damage"/> dealt by <paramref name="attacker"/> to <paramref name="target"/> (either may be null).</summary>
         public void OnHit(float damage, PlayerAgent attacker, PlayerAgent target)
         {
-            // The freeze itself is in the simulation now (PlayerTuning.hitStop*): both players really wait, the visual follows.
+            // The target really waits in the simulation (PlayerTuning.hitStop*); the attacker only freezes on screen.
+            float d = HitStopMath.Duration(damage, _tuning);
+            if (d > 0f && attacker != null && attacker != target) attacker.FreezeVisual(d, _tuning.hitStopMax, _tuning.hitStopCatchUp);
             _shaker.Add(damage);
         }
     }

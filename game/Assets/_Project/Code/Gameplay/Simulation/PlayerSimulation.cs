@@ -124,14 +124,14 @@ namespace CanapRena.Gameplay
         public float ParryCooldownRemaining { get; private set; }
         public bool IsParrying => State == PlayerLifeState.Alive && Action == PlayerAction.Parry;
         /// <summary>Bolts left (crossbow); -1 when the weapon has no ammunition.</summary>
-        /// <summary>Seconds of hit-stop left: the whole simulation of this player waits (inputs stay buffered).</summary>
+        /// <summary>Seconds of hit-stop left: this player does not move (timers and inputs go on).</summary>
         public float FreezeRemaining { get; private set; }
         readonly List<Vector2> _freezes = new List<Vector2>(4); // x = world clock when granted, y = amount
 
         /// <summary>Grants hit-stop within the sliding budget. Returns what was really granted.</summary>
-        internal float Freeze(float seconds, float clock)
+        public float Freeze(float seconds, float clock)
         {
-            if (seconds <= 0f || State != PlayerLifeState.Alive) return 0f;
+            if (seconds <= 0f || !CanBeFrozen()) return 0f;
             float used = 0f;
             for (int i = _freezes.Count - 1; i >= 0; i--)
             {
@@ -143,6 +143,15 @@ namespace CanapRena.Gameplay
             _freezes.Add(new Vector2(clock, granted));
             FreezeRemaining += granted;
             return granted;
+        }
+
+        /// <summary>No stop while dashing, protected, frozen, falling, dead, nor for a heavy sword swinging (it must not be pushed).</summary>
+        bool CanBeFrozen()
+        {
+            if (State != PlayerLifeState.Alive || Action == PlayerAction.Dash) return false;
+            if (ShieldRemaining > 0f || InvulnerableRemaining > 0f || Statuses.IsLocked) return false;
+            bool braced = Kit.Weapon != null && Kit.Weapon.uninterruptible && (Action == PlayerAction.StrikeStartup || Action == PlayerAction.StrikeActive);
+            return !braced;
         }
 
         public int Ammo { get; private set; } = -1;
@@ -298,20 +307,6 @@ namespace CanapRena.Gameplay
                 return;
             }
 
-            if (FreezeRemaining > Epsilon)
-            {
-                FreezeRemaining = Mathf.Max(0f, FreezeRemaining - dt);
-                if (_world.HazardsEnabled) StepStatuses(dt); // burns go on ticking: only the actions wait
-                if (State != PlayerLifeState.Alive) return;
-                float hold = Mathf.Max(Tuning.inputBuffer, Epsilon);
-                if (rawCommand.Strike) _strikeBuffer = hold;
-                if (rawCommand.Dash) _dashBuffer = hold;
-                if (rawCommand.Parry) _parryBuffer = hold;
-                for (int i = 0; i < Carriers.SpellSlots; i++) if (rawCommand.SpellPressed(i)) _spellBuffers[i] = hold;
-                return;
-            }
-            FreezeRemaining = 0f;
-
             // Statuses first: damage over time may kill, a lock (freeze) takes the commands away.
             if (_world.HazardsEnabled) StepStatuses(dt);
             if (State != PlayerLifeState.Alive) return;
@@ -353,6 +348,15 @@ namespace CanapRena.Gameplay
             AimActive = command.Aim.magnitude > Tuning.stickDeadZone;
             Aim = ComputeAim(command.Aim);
 
+            // Hit-stop (FEEL §3): only the movement of the target waits, every timer goes on. A dash that is ready ends it at once.
+            bool frozen = FreezeRemaining > Epsilon;
+            if (frozen)
+            {
+                if (!CanBeFrozen() || (_dashBuffer > 0f && DashChargesLeft > 0)) { FreezeRemaining = 0f; frozen = false; }
+                else FreezeRemaining = Mathf.Max(0f, FreezeRemaining - dt);
+            }
+            else FreezeRemaining = 0f;
+
             _stepDt = dt;
             StepForcedDash(move, dt);
             TryStartBufferedAction(move);
@@ -390,9 +394,13 @@ namespace CanapRena.Gameplay
                 displacement = MoveVelocity * dt;
             }
 
-            displacement += KnockbackVelocity * dt;
-            KnockbackVelocity = Vector3.MoveTowards(KnockbackVelocity, Vector3.zero, Tuning.knockbackDeceleration * dt);
-            displacement += _world.Wind * dt;
+            if (frozen) displacement = Vector3.zero; // the knockback keeps its speed: it starts after the stop, same distance
+            else
+            {
+                displacement += KnockbackVelocity * dt;
+                KnockbackVelocity = Vector3.MoveTowards(KnockbackVelocity, Vector3.zero, Tuning.knockbackDeceleration * dt);
+                displacement += _world.Wind * dt;
+            }
             bool hasGround;
             Vector3 before = Position;
             var terrain = _world.Terrain;

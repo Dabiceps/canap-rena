@@ -241,11 +241,9 @@ namespace CanapRena.Gameplay
             if (attacker != null && attacker != target)
             {
                 var t = target.Tuning;
-                float k = Mathf.Clamp01(hit.Damage / Mathf.Max(0.01f, t.hitStopCapDamage));
+                float k = Mathf.Clamp01((hit.Damage - t.hitStopLowDamage) / Mathf.Max(0.01f, t.hitStopCapDamage - t.hitStopLowDamage));
                 float wanted = hit.Damage > 0f ? Mathf.Lerp(t.hitStopMin, t.hitStopMax, k) : 0f;
-                float clock = Clock;
-                attacker.Freeze(wanted, clock);
-                target.Freeze(wanted, clock);
+                target.Freeze(wanted, Clock); // the attacker only freezes on screen (presentation)
             }
             Emit(new GameplayEvent(GameplayEventKind.Hit, attackerId, target.Id, hit.SubjectId, hit.Tags, target.Position, hit.Direction, hit.Damage));
             if (attacker != null) Trigger(attacker, TriggerKind.OnHit, hit.Carrier, new TriggerArgs
