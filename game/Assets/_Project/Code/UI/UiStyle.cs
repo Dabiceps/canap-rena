@@ -78,11 +78,33 @@ namespace CanapRena.UI
         // ---- durations (seconds, real time: menus also run while the game is paused) ---------------------------------
         public const float CutTime = 0.23f, HitTime = 0.14f, BladeRevealTime = 0.13f, LogoMoveTime = 0.42f;
 
-        // The two weights of the font: heavy for titles, a little lighter for the rest (same placeholder font for now).
-        public static Font TitleFont => Font;
-        public static FontStyle TitleStyle => FontStyle.Bold;
-        public static Font BodyFont => Font;
-        public static FontStyle BodyStyle => FontStyle.Bold;
+        // The two weights: Alegreya Sans Black (titles) and ExtraBold (the rest), SIL OFL, in Resources/Fonts. If a font is missing or
+        // lacks a character the card texts use, the old font (bold) is used instead.
+        const string Needed = "àâäéèêëîïôöùûüçÀÉÈÊŒœ«»×’…–°";
+        static Font _title, _body;
+        static bool _fontsChecked, _custom;
+
+        static void CheckFonts()
+        {
+            if (_fontsChecked) return;
+            _fontsChecked = true;
+            _title = Resources.Load<Font>("Fonts/AlegreyaSans-Black");
+            _body = Resources.Load<Font>("Fonts/AlegreyaSans-ExtraBold");
+            _custom = _title != null && _body != null && Covers(_title) && Covers(_body);
+        }
+
+        static bool Covers(Font f)
+        {
+            f.RequestCharactersInTexture(Needed, 24, FontStyle.Normal);
+            foreach (char c in Needed) if (!f.HasCharacter(c)) return false;
+            return true;
+        }
+
+        public static bool UsesCustomFont { get { CheckFonts(); return _custom; } }
+        public static Font TitleFont { get { CheckFonts(); return _custom ? _title : Font; } }
+        public static FontStyle TitleStyle => UsesCustomFont ? FontStyle.Normal : FontStyle.Bold;
+        public static Font BodyFont { get { CheckFonts(); return _custom ? _body : Font; } }
+        public static FontStyle BodyStyle => UsesCustomFont ? FontStyle.Normal : FontStyle.Bold;
 
         // ---- in-world markers (ring on the ground + bar above the head) -----------------------------------------------
         public const float RingRadius = 0.85f, RingWidth = 0.14f, RingLift = 0.04f;

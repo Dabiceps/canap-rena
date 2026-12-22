@@ -835,8 +835,8 @@ namespace CanapRena.UI
             go.transform.SetParent(parent, false);
             Apply((RectTransform)go.transform, rect);
             var t = go.GetComponent<Text>();
-            t.font = UiStyle.Font;
-            t.fontStyle = UiStyle.TextStyle;
+            t.font = UiStyle.BodyFont;
+            t.fontStyle = UiStyle.BodyStyle;
             t.fontSize = size;
             t.alignment = anchor;
             t.color = color;

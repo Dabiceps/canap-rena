@@ -45,6 +45,35 @@ namespace CanapRena.Tests.PlayMode
             Assert.AreEqual(1, runs);
         }
 
+        [UnityTest, Timeout(60000)]
+        public IEnumerator Font_CoversTheCardCharacters()
+        {
+            Assert.IsTrue(UiStyle.UsesCustomFont, "Alegreya Sans must cover accents, Œ, « », × (else the old font is used)");
+            var cam = new GameObject("FontCam", typeof(Camera), typeof(AudioListener));
+            cam.tag = "MainCamera";
+            cam.GetComponent<Camera>().backgroundColor = UiStyle.Night;
+            cam.GetComponent<Camera>().clearFlags = CameraClearFlags.SolidColor;
+            var go = new GameObject("FontSample", typeof(Canvas));
+            go.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            string[] lines = { "Œil du cyclone — « Éclair » ×2,5", "àâäéèêëîïôöùûüç ÀÉÈÊ ’ … 0123456789 %" };
+            for (int i = 0; i < lines.Length; i++)
+            {
+                var t = new GameObject("T" + i, typeof(RectTransform), typeof(UnityEngine.UI.Text)).GetComponent<UnityEngine.UI.Text>();
+                t.transform.SetParent(go.transform, false);
+                t.font = i == 0 ? UiStyle.TitleFont : UiStyle.BodyFont;
+                t.fontStyle = i == 0 ? UiStyle.TitleStyle : UiStyle.BodyStyle;
+                t.fontSize = 64;
+                t.horizontalOverflow = HorizontalWrapMode.Overflow;
+                t.rectTransform.anchoredPosition = new Vector2(0f, 120f - i * 140f);
+                t.rectTransform.sizeDelta = new Vector2(1800f, 120f);
+                t.text = lines[i];
+            }
+            yield return Frames(3);
+            yield return UiPlaceholderCaptureTests.Shot("police");
+            Object.Destroy(go);
+            Object.Destroy(cam);
+        }
+
         [UnityTest, Timeout(600000)]
         public IEnumerator Title_Match_Podium_Title_WithGamepads()
         {
