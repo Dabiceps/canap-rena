@@ -97,6 +97,15 @@ Même outil que ci-dessus : champ **Debug Give** de `MatchHost` dans `IlotTest`,
 ## Sons
 Placeholders (frappe, touche, dash, sort, mort, explosion, décompte, carte choisie), volume modéré. Ils ne sont là que pour juger le ressenti des coups, pas la musique ni le mixage final.
 
+## Ressenti : dash, armes, arrêt sur image, vibrations (FEEL 1 à 8)
+- **Dash** : 8 pas, 4 m, rapide au départ puis qui ralentit. Appuie dessus pendant une frappe légère : il part tout de suite (jamais pendant le coup lui-même ; l'épée lourde seulement après 0,22 s de retour). Au-dessus d'un trou de 3,9 m tu passes, à 4,1 m tu tombes. Contre un mur de face il s'arrête net.
+- **Armes** (`MatchHost.useKit`, case à cocher, désactivée) : légère, lourde, dague, lance, arbalète, arc, disque. Sans écran de choix, les touches du tirage de debug marchent. Rien n'est dessiné pour l'arc, les carreaux et le disque : ce sont des formes de base.
+- **Arrêt sur image** : celui qui reçoit le coup reste vraiment sur place 20 à 80 ms, puis son recul part ; celui qui frappe ne s'arrête qu'à l'image. Pas d'arrêt pendant un dash, sous protection, ni pour l'épée lourde qui frappe. Un dash prêt libère. 80 ms par 300 ms au plus, par joueur.
+- **Vibrations** : seulement la manette concernée (touchée, qui touche, parade, mort, chute). Tout s'arrête à la pause, en fin de manche et en quittant. Réglage : `FeelOptions` (pas encore dans un menu).
+- **Sons** : deux sons par coup reçu (l'arme, puis le corps, plus grave, une hauteur par joueur). Un « clic » quand le dash revient, un « toc » sourd si tu appuies trop tôt (2 par seconde au plus).
+- **Chute** : le son part à la première image sans sol ; la mort compte à 0,30 s, l'image continue de tomber. L'éclat de mort est un anneau au sol, il ne cache plus le corps.
+- **Options** : secousse de caméra 0 / 50 / 100 % et flashs réduits dans `FeelOptions` (à brancher dans le menu).
+
 ## Ce qui est utile à me remonter
 - Le feel : vitesse, poids des coups, dash, lisibilité des effets et des cartes.
 - Les augmentations qui te paraissent nulles ou trop fortes.
