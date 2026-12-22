@@ -148,3 +148,16 @@ Moyennes entre 2,8 et 4,6 ms, soit plus de 210 images par seconde partout. Quelq
 
 ### En attente du client
 Contour des objets : quelqu'un a fait remarquer au client que seuls les objets en ont un. Proposé : l'adoucir sur ce qui se casse ou renvoie, l'enlever sur la déco. Rien changé sans sa réponse.
+
+### Dash au-dessus du vide (FEEL.md §3, 2026-12-22)
+Trous de vide en ligne droite entre deux sols, comptés par `python docs/level/src/trous.py` (en blocs : 3 se passe, 4 demande d'être parfait, 5 non) :
+
+| Map | 1 à 2 | 3 | 4 | Où sont les 4 |
+|---|---|---|---|---|
+| Barrage, dragon | 3 | 0 | 0 | |
+| Épave, carrière, îlot | 0 | 0 | 0 | |
+| Main | 27 | 13 | 4 | entre le pouce et l'index, entre l'annulaire et l'auriculaire |
+| Ruche | 6 | 9 | 10 | les trois trous de miel, 4 cases de large |
+| Rue | 0 | 0 | 1 | la ruelle vide entre deux maisons du haut |
+
+Rien changé. Sauter d'un doigt à l'autre ou par-dessus le miel devient un raccourci risqué, ce qui colle à ces deux maps. Aucun départ n'en dépend : les tests relient tout à pied. Si le playtest trouve ces trous de 4 frustrants, il suffit de les passer à 3 ou à 5 : rayon du miel dans `maps.mjs` (1,45 pour 3 cases), écart des doigts. Les zones tombées de la mort subite ne laissent rien où atterrir, donc rien à corriger là.
