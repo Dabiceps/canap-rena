@@ -8,13 +8,13 @@ using UnityEngine;
 
 namespace CanapRena.EditorTools
 {
-    // Builds the test scene of the lantern street (Data/Maps/RUE.json): 2 scene players (the lobby clones up to 4), MatchHost.
+    // Builds the test scene of the lantern street (Resources/Maps/RUE.json): 2 scene players (the lobby clones up to 4), MatchHost.
     // The map itself is built at runtime, so the scene never has to be rebuilt when the JSON changes.
     // Run: Unity -batchmode -executeMethod CanapRena.EditorTools.ProjectSetupRueTest.Run
     public static class ProjectSetupRueTest
     {
         const string ScenePath = "Assets/_Project/Scenes/Dev/RueTest.unity";
-        const string MapPath = "Assets/_Project/Data/Maps/RUE.json";
+        const string MapPath = "Assets/_Project/Resources/Maps/RUE.json";
         const string TuningPath = "Assets/_Project/Data/Gameplay/PLAYER_TUNING_DEFAULT.asset";
         static readonly int[] SpawnSlots = { 0, 1, 2, 3 };
         // 2 m for 1 m blocks (validated plate). The simulation already uses a 0.4 m radius and a 1.8 m tall body.

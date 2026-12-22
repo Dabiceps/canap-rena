@@ -10,7 +10,7 @@ namespace CanapRena.MapArt
         public readonly Vector3 Linear;
         public readonly float Lit;
 
-        ObjectPaint(uint rgb, float lit = 0f)
+        public ObjectPaint(uint rgb, float lit = 0f)
         {
             Linear = new Vector3(Channel(rgb >> 16), Channel(rgb >> 8), Channel(rgb));
             Lit = lit;
@@ -158,6 +158,45 @@ namespace CanapRena.MapArt
 
         public void Turned(ObjectPaint paint, Vector3[] profile, int sides = 32, float phase = 0f, Vector3 at = default, bool outline = true)
             => Turned(paint, profile, sides, phase, at, Quaternion.identity, outline);
+
+        /// <summary>Curved bar with flat facets along a line, closed at both ends; one radius per point.</summary>
+        public void Tube(ObjectPaint paint, Vector3[] line, float[] radius, int sides, bool outline = true)
+        {
+            var rings = new Vector3[line.Length][];
+            var u = Vector3.zero;
+            for (int k = 0; k < line.Length; k++)
+            {
+                var d = (line[Mathf.Min(k + 1, line.Length - 1)] - line[Mathf.Max(k - 1, 0)]).normalized;
+                if (k == 0) u = Vector3.Cross(d, Mathf.Abs(d.y) > 0.9f ? Vector3.right : Vector3.up).normalized;
+                u = (u - d * Vector3.Dot(u, d)).normalized;
+                var v = Vector3.Cross(d, u);
+                rings[k] = new Vector3[sides];
+                for (int i = 0; i < sides; i++)
+                {
+                    float a = i * Mathf.PI * 2f / sides;
+                    rings[k][i] = line[k] + (u * Mathf.Cos(a) + v * Mathf.Sin(a)) * radius[k];
+                }
+            }
+            void Facing(Vector3 a, Vector3 b, Vector3 c, Vector3 inside)
+            {
+                if (Vector3.Dot(Vector3.Cross(b - a, c - a), (a + b + c) / 3f - inside) < 0f) Triangle(a, c, b, 1f); else Triangle(a, b, c, 1f);
+            }
+            for (int k = 0; k + 1 < line.Length; k++)
+                for (int i = 0; i < sides; i++)
+                {
+                    int j = (i + 1) % sides;
+                    var mid = (line[k] + line[k + 1]) * 0.5f;
+                    if (radius[k] > 1e-4f) Facing(rings[k][i], rings[k][j], rings[k + 1][j], mid);
+                    if (radius[k + 1] > 1e-4f) Facing(rings[k][i], rings[k + 1][j], rings[k + 1][i], mid);
+                }
+            int last = line.Length - 1;
+            for (int i = 1; i + 1 < sides; i++)
+            {
+                if (radius[0] > 1e-4f) Facing(rings[0][0], rings[0][i], rings[0][i + 1], line[1]);
+                if (radius[last] > 1e-4f) Facing(rings[last][0], rings[last][i], rings[last][i + 1], line[last - 1]);
+            }
+            Place(paint, Vector3.zero, Quaternion.identity, outline);
+        }
 
         /// <summary>Thin square rope between two points, no outline.</summary>
         public void Rope(ObjectPaint paint, Vector3 from, Vector3 to, float half)

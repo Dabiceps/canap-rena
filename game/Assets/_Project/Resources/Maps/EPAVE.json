@@ -1,0 +1,387 @@
+{
+ "formatVersion": 2,
+ "id": "epave",
+ "name": "L'épave",
+ "view": "wreck",
+ "width": 49,
+ "depth": 18,
+ "cameraYawDegrees": -24,
+ "cameraPitchDegrees": 50,
+ "cameraFov": 28,
+ "originX": 24,
+ "originZ": 9,
+ "legend": {
+  "0": {
+   "kind": "wall",
+   "level": 5,
+   "height": 1,
+   "bounces": false,
+   "destructible": false,
+   "look": "hull"
+  },
+  "1": {
+   "kind": "wall",
+   "level": 3,
+   "height": 1,
+   "bounces": false,
+   "destructible": false,
+   "look": "hull"
+  },
+  "2": {
+   "kind": "floor",
+   "level": 3,
+   "look": "hull"
+  },
+  "3": {
+   "kind": "floor",
+   "level": 5,
+   "look": "deck"
+  },
+  "4": {
+   "kind": "floor",
+   "level": 3,
+   "look": "deck"
+  },
+  "5": {
+   "kind": "ramp",
+   "level": 3,
+   "rises": "-x",
+   "from": 1.5,
+   "to": 2,
+   "look": "deck"
+  },
+  "6": {
+   "kind": "ramp",
+   "level": 3,
+   "rises": "-x",
+   "from": 1,
+   "to": 1.5,
+   "look": "deck"
+  },
+  "7": {
+   "kind": "ramp",
+   "level": 3,
+   "rises": "-x",
+   "from": 0.5,
+   "to": 1,
+   "look": "deck"
+  },
+  "8": {
+   "kind": "ramp",
+   "level": 3,
+   "rises": "-x",
+   "from": 0,
+   "to": 0.5,
+   "look": "deck"
+  },
+  "9": {
+   "kind": "wall",
+   "level": 3,
+   "height": 1.3,
+   "bounces": true,
+   "destructible": false,
+   "look": "capstan",
+   "ground": "deck"
+  },
+  ".": {
+   "kind": "void"
+  },
+  "a": {
+   "kind": "cover",
+   "level": 3,
+   "height": 1,
+   "bounces": false,
+   "destructible": true,
+   "look": "crate",
+   "ground": "deck"
+  },
+  "b": {
+   "kind": "wall",
+   "level": 4,
+   "height": 1,
+   "bounces": false,
+   "destructible": false,
+   "look": "hull"
+  },
+  "c": {
+   "kind": "floor",
+   "level": 4,
+   "look": "deck"
+  },
+  "d": {
+   "kind": "wall",
+   "level": 5,
+   "height": 1.3,
+   "bounces": true,
+   "destructible": false,
+   "look": "capstan",
+   "ground": "deck"
+  },
+  "e": {
+   "kind": "cover",
+   "level": 0,
+   "height": 3,
+   "bounces": false,
+   "destructible": true,
+   "look": "deck"
+  },
+  "f": {
+   "kind": "floor",
+   "level": 0,
+   "look": "hold"
+  },
+  "g": {
+   "kind": "cover",
+   "level": 0,
+   "height": 1,
+   "bounces": false,
+   "destructible": true,
+   "look": "crate",
+   "ground": "hold"
+  },
+  "h": {
+   "kind": "ramp",
+   "level": 0,
+   "rises": "-x",
+   "from": 2.5,
+   "to": 3,
+   "look": "deck"
+  },
+  "i": {
+   "kind": "ramp",
+   "level": 0,
+   "rises": "-x",
+   "from": 2,
+   "to": 2.5,
+   "look": "deck"
+  },
+  "j": {
+   "kind": "ramp",
+   "level": 0,
+   "rises": "-x",
+   "from": 1.5,
+   "to": 2,
+   "look": "deck"
+  },
+  "k": {
+   "kind": "ramp",
+   "level": 0,
+   "rises": "-x",
+   "from": 1,
+   "to": 1.5,
+   "look": "deck"
+  },
+  "l": {
+   "kind": "ramp",
+   "level": 0,
+   "rises": "-x",
+   "from": 0.5,
+   "to": 1,
+   "look": "deck"
+  },
+  "m": {
+   "kind": "ramp",
+   "level": 0,
+   "rises": "-x",
+   "from": 0,
+   "to": 0.5,
+   "look": "deck"
+  },
+  "n": {
+   "kind": "floor",
+   "level": 0,
+   "look": "deck"
+  },
+  "o": {
+   "kind": "ramp",
+   "level": 3,
+   "rises": "+x",
+   "from": 0.5,
+   "to": 1,
+   "look": "deck"
+  },
+  "p": {
+   "kind": "cover",
+   "level": 4,
+   "height": 1,
+   "bounces": false,
+   "destructible": true,
+   "look": "crate",
+   "ground": "deck"
+  },
+  "q": {
+   "kind": "cover",
+   "level": 5,
+   "height": 1,
+   "bounces": false,
+   "destructible": true,
+   "look": "crate",
+   "ground": "deck"
+  },
+  "r": {
+   "kind": "ramp",
+   "level": 3,
+   "rises": "+x",
+   "from": 0,
+   "to": 0.5,
+   "look": "deck"
+  },
+  "s": {
+   "kind": "wall",
+   "level": 4,
+   "height": 1.3,
+   "bounces": true,
+   "destructible": false,
+   "look": "capstan",
+   "ground": "deck"
+  },
+  "t": {
+   "kind": "ramp",
+   "level": 0,
+   "rises": "+x",
+   "from": 0,
+   "to": 0.5,
+   "look": "deck"
+  },
+  "u": {
+   "kind": "ramp",
+   "level": 0,
+   "rises": "+x",
+   "from": 0.5,
+   "to": 1,
+   "look": "deck"
+  },
+  "v": {
+   "kind": "ramp",
+   "level": 0,
+   "rises": "+x",
+   "from": 1,
+   "to": 1.5,
+   "look": "deck"
+  },
+  "w": {
+   "kind": "ramp",
+   "level": 0,
+   "rises": "+x",
+   "from": 1.5,
+   "to": 2,
+   "look": "deck"
+  },
+  "x": {
+   "kind": "ramp",
+   "level": 0,
+   "rises": "+x",
+   "from": 2,
+   "to": 2.5,
+   "look": "deck"
+  },
+  "y": {
+   "kind": "ramp",
+   "level": 0,
+   "rises": "+x",
+   "from": 2.5,
+   "to": 3,
+   "look": "deck"
+  }
+ },
+ "grid": [
+  ".......00111221111221111221111221................",
+  "...0000334444444444444444444444441112............",
+  ".0033333356784444494444aa44944444444421b.........",
+  "033333333567844444444444444444a44444444cbb.......",
+  "03333d33356784eeeeeeee444aa44444444444acccbb.....",
+  "033333333444efffffffffe44444444444eeee4cccccbb...",
+  "033333333444effffffggfe44444hijklmfnnnecccccccb..",
+  "033333333444efffffffffe44444hijklmfnnnocccpccccbb",
+  "03333qq33444efffffffffe4444efffffffe4rocccccccccb",
+  "033333333444efffffffffe4444efffffffe4rocccccccccb",
+  "033333333444efffgfffffe4444efffgfffe4rocccsccccbb",
+  "033333333444effftuvwxy44444efffffffe444cccccccb..",
+  "033333333444effftuvwxy444444eeeeeee4444cccccbb...",
+  "0333q333356784ee444444444a4444444444a44cccbb.....",
+  "03333333356784444444444444444aa44444444cbb.......",
+  ".00333333567849444444494444444444444421b.........",
+  "...0000334444444444444444444444441112............",
+  ".......00111221111221111221111221................"
+ ],
+ "spawns": [
+  {
+   "slot": 0,
+   "x": 33,
+   "z": 3,
+   "yawDegrees": 301
+  },
+  {
+   "slot": 1,
+   "x": 16,
+   "z": 15,
+   "yawDegrees": 129
+  },
+  {
+   "slot": 2,
+   "x": 33,
+   "z": 14,
+   "yawDegrees": 239
+  },
+  {
+   "slot": 3,
+   "x": 16,
+   "z": 2,
+   "yawDegrees": 51
+  }
+ ],
+ "allowedEvents": [],
+ "decor": {
+  "things": [
+   {
+    "kind": "sail",
+    "x": 32.6,
+    "y": 3.9,
+    "z": 18.4,
+    "yawDegrees": 180,
+    "size": 1,
+    "zone": 5
+   },
+   {
+    "kind": "bowsprit",
+    "x": 50,
+    "y": 4.6,
+    "z": 9,
+    "yawDegrees": 90,
+    "size": 1,
+    "zone": 1
+   }
+  ]
+ },
+ "suddenDeath": {
+  "zones": [
+   ".......00222222444444455555555555................",
+   "...0000002222224444444555555555555533............",
+   ".000000002222224444444555555555555533331.........",
+   "000000000222222444444455555555555553333111.......",
+   "00000000022222244444445555555555555333311111.....",
+   "0000000002222224444444555555555555533311111111...",
+   "00000000022222244444445555555555555333311111111..",
+   "0000000002222224444444555555555555533331111111111",
+   "0000000002222224444444555555555555533331111111111",
+   "0000000002222224444444555555555555533331111111111",
+   "0000000002222224444444555555555555533331111111111",
+   "00000000022222244444445555555555555333311111111..",
+   "0000000002222224444444555555555555533331111111...",
+   "00000000022222244444445555555555555333311111.....",
+   "000000000222222444444455555555555553333111.......",
+   ".000000002222224444444555555555555533331.........",
+   "...0000002222224444444555555555555533............",
+   ".......00222222444444455555555555................"
+  ],
+  "collapseRings": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "intervalSeconds": 5,
+  "announceSeconds": 3.5
+ }
+}

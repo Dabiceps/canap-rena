@@ -10,6 +10,8 @@ namespace CanapRena.MapArt
     {
         None = 0, Pave = 1, WoodFloor = 2, Plaster = 3, PlasterDark = 4, Tread = 6,
         RoofBlue = 7, RoofPurple = 8, RoofGreen = 9, Window = 10, Post = 12, City = 13, CityWindow = 14,
+        // the same slots on the other maps: 1 to 5 = terrain (height rule), then scenery
+        GroundA = 1, GroundB = 2, GroundC = 3, GroundD = 4, GroundE = 5, SceneryA = 7, SceneryB = 8, SceneryC = 9, SceneryD = 12,
     }
 
     /// <summary>Growing triangle list, usable on a worker thread; <see cref="ToMesh"/> on the main thread only.</summary>
@@ -48,6 +50,28 @@ namespace CanapRena.MapArt
             Face(paint, new Vector3(b.x, a.y, a.z), new Vector3(b.x, b.y, a.z), new Vector3(b.x, b.y, b.z), new Vector3(b.x, a.y, b.z));
         }
 
+        /// <summary>Round lump, squashed at will: stones, bushes, dunes. Scenery only.</summary>
+        public void Blob(Vector3 centre, Vector3 radii, Paint paint, float rough = 0.25f, int around = 9)
+        {
+            int up = around / 2 + 1;
+            int first = Positions.Count;
+            for (int j = 0; j <= up; j++)
+                for (int i = 0; i <= around; i++)
+                {
+                    float a = (i % around) * Mathf.PI * 2f / around, e = (j / (float)up - 0.5f) * Mathf.PI;
+                    var d = new Vector3(Mathf.Cos(a) * Mathf.Cos(e), Mathf.Sin(e), Mathf.Sin(a) * Mathf.Cos(e));
+                    float k = 1f + rough * (SurfaceNets.Noise(centre.x + d.x * 1.6f, centre.y + d.y * 1.6f, centre.z + d.z * 1.6f) * 2f - 1f);
+                    Add(centre + Vector3.Scale(d, radii) * k, new Vector3(d.x / radii.x, d.y / radii.y, d.z / radii.z).normalized, paint);
+                }
+            for (int j = 0; j < up; j++)
+                for (int i = 0; i < around; i++)
+                {
+                    int a = first + j * (around + 1) + i, b = a + around + 1;
+                    Triangles.Add(a); Triangles.Add(b); Triangles.Add(a + 1);
+                    Triangles.Add(a + 1); Triangles.Add(b); Triangles.Add(b + 1);
+                }
+        }
+
         public Mesh ToMesh(string name, Mesh reuse = null)
         {
             var m = reuse != null ? reuse : new Mesh { name = name, hideFlags = HideFlags.DontSave };
@@ -61,10 +85,10 @@ namespace CanapRena.MapArt
         }
     }
 
-    /// <summary>1 m cells of paint around a piece of the map. <see cref="Ghost"/> = solid of somebody else: shapes the surface, draws nothing.</summary>
+    /// <summary>1 m cells of paint around a piece of the map. From <see cref="Shared"/> up = solid of somebody else (Shared + its paint): shapes the surface, draws nothing.</summary>
     public sealed class CellGrid
     {
-        public const byte Ghost = 255;
+        public const byte Shared = 128, Ghost = 255;
         public readonly int X0, Y0, Z0, NX, NY, NZ;
         public readonly byte[] Cells;
 
@@ -86,9 +110,9 @@ namespace CanapRena.MapArt
     /// </summary>
     public static class SurfaceNets
     {
-        const int N = 4;               // samples per metre
-        const float Sharp = 3.2f;      // how square the built edges stay
-        const float Wobble = 0.16f;    // unevenness of the surface
+        const float BuiltSharp = 3.2f;  // how square the built edges stay
+        const float BuiltWobble = 0.16f; // unevenness of the surface
+        const float SoftSharp = 1.7f, SoftWobble = 0.24f; // earth and clay
 
         public static float Noise(float x, float y, float z)
         {
@@ -107,20 +131,23 @@ namespace CanapRena.MapArt
             return ((h ^ (h >> 16)) & 0xFFFFFF) / 16777216f;
         }
 
-        static float Edge(float t) => Mathf.Clamp01((t - 0.5f) * Sharp + 0.5f);
+        static float Edge(float t, float sharp) => Mathf.Clamp01((t - 0.5f) * sharp + 0.5f);
 
-        public static void Build(CellGrid g, MeshBuffer into)
+        /// <param name="soft">Earth and clay: rounder, and the borders between two paints wander.</param>
+        /// <param name="wander">Only the borders between two paints.</param>
+        /// <param name="N">Samples per metre.</param>
+        public static void Build(CellGrid g, MeshBuffer into, bool soft = false, int N = 4, bool wander = false)
         {
-            const float s = 1f / N;
+            float s = 1f / N, Sharp = soft ? SoftSharp : BuiltSharp, Wobble = soft ? SoftWobble : BuiltWobble;
             int nx = g.NX * N + 1, ny = g.NY * N + 1, nz = g.NZ * N + 1, row = nx, slab = nx * ny;
             var f = new float[nx * ny * nz];
             int p = 0;
             for (int z = 0; z < nz; z++)
             {
-                float c = z * s - 0.5f; int k = Mathf.FloorToInt(c); float h = Edge(c - k);
+                float c = z * s - 0.5f; int k = Mathf.FloorToInt(c); float h = Edge(c - k, Sharp);
                 for (int y = 0; y < ny; y++)
                 {
-                    float b = y * s - 0.5f; int j = Mathf.FloorToInt(b); float v = Edge(b - j);
+                    float b = y * s - 0.5f; int j = Mathf.FloorToInt(b); float v = Edge(b - j, Sharp);
                     for (int x = 0; x < nx; x++, p++)
                     {
                         float a = x * s - 0.5f; int i = Mathf.FloorToInt(a);
@@ -129,7 +156,7 @@ namespace CanapRena.MapArt
                         int sum = v0 + v1 + v2 + v3 + v4 + v5 + v6 + v7;
                         if (sum == 0) { f[p] = 0.5f; continue; }
                         if (sum == 8) { f[p] = -0.5f; continue; }
-                        float u = Edge(a - i);
+                        float u = Edge(a - i, Sharp);
                         float r0 = v0 + (v1 - v0) * u, r1 = v2 + (v3 - v2) * u, r2 = v4 + (v5 - v4) * u, r3 = v6 + (v7 - v6) * u;
                         float q0 = r0 + (r1 - r0) * v, q1 = r2 + (r3 - r2) * v;
                         float X = g.X0 + x * s, Y = g.Y0 + y * s, Z = g.Z0 + z * s;
@@ -193,7 +220,13 @@ namespace CanapRena.MapArt
                             normals[q0] += n; normals[q1] += n; normals[q2] += n; normals[q3] += n;
                             float cx = (inside || ax != 0 ? x : x + 1) * s, cy = (inside || ax != 1 ? y : y + 1) * s, cz = (inside || ax != 2 ? z : z + 1) * s;
                             byte best = Nearest(g, cx, cy, cz);
-                            if (best == CellGrid.Ghost || best == 0) continue;
+                            if (best >= CellGrid.Shared || best == 0) continue;
+                            if (soft || wander)
+                            {
+                                float X = g.X0 + cx, Y = g.Y0 + cy, Z = g.Z0 + cz;
+                                byte near = Nearest(g, cx + (Noise(X * 1.7f, Y * 1.7f, Z * 1.7f) - 0.5f) * 0.9f, cy, cz + (Noise(X * 1.7f + 40f, Y * 1.7f, Z * 1.7f) - 0.5f) * 0.9f);
+                                if (near != 0) best = (byte)(near & 127);
+                            }
                             quads.Add(q0); quads.Add(q1); quads.Add(q2); quads.Add(q3);
                             owner.Add(best);
                         }

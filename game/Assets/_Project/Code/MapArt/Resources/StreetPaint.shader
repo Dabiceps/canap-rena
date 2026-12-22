@@ -1,4 +1,4 @@
-// Decor of the lantern street (look C: painted in world coordinates, no texture). Port of mat() and relief() of docs/art/map/src/monde.js.
+// Ground, walls and scenery of the drawn maps (look C: painted in world coordinates, no texture). Port of mat() and relief() of docs/art/map/src/monde.js.
 // Height rule: higher = lighter, light rim along a drop, shade at the foot of a wall, all read from the height map of the grid (_StreetHeight).
 // The paint follows the OBJECT position (= grid coordinates): a zone that slides away keeps its paint.
 // _Window = 1: opened in front of a hidden player (_StreetHeads: torso position, w = how open). _Alarm: the zone is about to fall.
@@ -38,8 +38,7 @@ Shader "CanapRena/Street Paint"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             float4 _StreetSide[16], _StreetTop[16], _StreetEdge[16], _StreetParam[16];
-            float4 _StreetSky, _StreetBounce, _StreetSize, _StreetLevels;
-            TEXTURE3D(_StreetNoise); SAMPLER(sampler_StreetNoise);
+            float4 _StreetSky, _StreetBounce, _StreetSize, _StreetLevels, _StreetFar;
             TEXTURE2D(_StreetHeight);
 
             struct Varyings
@@ -63,15 +62,6 @@ Shader "CanapRena/Street Paint"
                 o.paint = v.uv.x;
                 return o;
             }
-
-            float n3(float3 p)
-            {
-                float3 i = floor(p), f = p - i;
-                f = f * f * (3 - 2 * f);
-                return SAMPLE_TEXTURE3D_LOD(_StreetNoise, sampler_StreetNoise, (i + f + 0.5) / 32, 0).r;
-            }
-            float h1(float2 p) { float3 q = frac(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return frac((q.x + q.y) * q.z); }
-            float2 h2(float2 p) { return float2(h1(p + 3.7), h1(p + 71.3)); }
 
             float Height(float2 p)
             {
@@ -111,6 +101,25 @@ Shader "CanapRena/Street Paint"
                     float r = floor(u.y / 0.3), f = frac(u.y / 0.3);
                     return (0.84 + 0.28 * h1(float2(r, floor(u.x / 1.7 + h1(float2(r, 2)))))) * lerp(0.66, 1, smoothstep(0.03, 0.1, min(f, 1 - f)));
                 }
+                if (kind == 4) // strata
+                {
+                    float y = p.y * 3.2 + n3(p * 0.8) * 1.6, b = n3(float3(p.x * 0.35, y, p.z * 0.35));
+                    return (0.8 + 0.42 * smoothstep(0.3, 0.7, b)) * (0.94 + 0.12 * step(0.5, frac(y * 0.5)));
+                }
+                if (kind == 5) // grass
+                {
+                    float a = n3(p * float3(1.1, 0.2, 1.1)), b = n3(float3(p.x * 7 + n3(p * 2) * 3, p.y * 2, p.z * 3));
+                    return (0.84 + 0.3 * smoothstep(0.3, 0.7, a)) * (0.9 + 0.22 * step(0.58, b));
+                }
+                if (kind == 6) // honeycomb
+                {
+                    u /= 0.62;
+                    const float2 R = float2(1, 1.732);
+                    float2 A = u - R * floor(u / R) - R * 0.5, B = (u - R * 0.5) - R * floor((u - R * 0.5) / R) - R * 0.5;
+                    float2 g = dot(A, A) < dot(B, B) ? A : B, id = u - g, q = abs(g);
+                    float e = 0.5 - max(dot(q, normalize(R)), q.x);
+                    return (0.88 + 0.22 * h1(floor(id * 3 + 0.5))) * lerp(0.72, 1, smoothstep(0.03, 0.1, e));
+                }
                 return 1;
             }
 
@@ -132,8 +141,8 @@ Shader "CanapRena/Street Paint"
                 float worn = smoothstep(0.1, 0.28, 1 - max(an.x, max(an.y, an.z))) * step(0.35, n3(p * 4) * 0.6 + 0.35) * step(-0.2, n.y);
                 c = lerp(c, edge.rgb, worn * edge.w);
 
-                // height rule (street and walls only: ids 1 to 4)
-                if (_Far < 0.5 && id <= 4)
+                // height rule (ground and walls only: ids 1 to 5)
+                if (_Far < 0.5 && id <= 5)
                 {
                     float level = saturate((p.y - _StreetLevels.x) / (_StreetLevels.y - _StreetLevels.x));
                     if (up)
@@ -181,7 +190,7 @@ Shader "CanapRena/Street Paint"
                 light += warm / (1 + dot(warm, 0.22)); // soft shoulder: no burnt disc under a lantern
                 float3 color = param.y > 0.5 ? c * param.y : c * light + c * param.y; // windows: their own light only
                 // deep walls and the far city sink into the night
-                float sink = _Far > 0.5 ? 0.3 + 0.45 * saturate(length(p.xz - _StreetSize.xy * 0.5) / 70) : Sunk(p.y, i.positionWS.y);
+                float sink = _Far > 0.5 ? saturate(_StreetFar.x + _StreetFar.y * saturate(length(p.xz - _StreetSize.xy * 0.5) * _StreetFar.z)) : Sunk(p.y, i.positionWS.y);
                 color = lerp(color, _StreetNight.rgb, sink);
                 return half4(AlarmGlow(color, p, up), 1);
             }

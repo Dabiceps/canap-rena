@@ -1,4 +1,4 @@
-// La rue des lanternes : reprend la grille validée (docs/art/map/src/lieux.js, d='rue') et écrit game/Assets/_Project/Data/Maps/RUE.json.
+// La rue des lanternes : reprend la grille validée (docs/art/map/src/lieux.js, d='rue') et écrit game/Assets/_Project/Resources/Maps/RUE.json.
 // Usage : node docs/level/src/rue.mjs        (écrit le JSON, puis affiche le plan et les contrôles : accès, équité, fuite avant chute)
 // Repère : la planche a z vers la caméra ; Unity a z vers le fond. gz = 12 - z, gx = x + 20, niveau = y + 2 (rue du bas 0 à 3, rue du haut 2 à 5).
 import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
@@ -53,7 +53,7 @@ const P=spawns.map(a=>{const d=dist(a.x,a.z);return spawns.map(b=>d[I(b.x,b.z)])
 P.forEach((r,i)=>out.push(`départ ${i} (${spawns[i].x},${spawns[i].z}) : trajets ${r.map(v=>v.toFixed(0)).join(' ')} m, moyenne ${(r.reduce((a,b)=>a+b)/3).toFixed(1)}, plus proche ${Math.min(...r.filter((_,j)=>j!==i)).toFixed(0)}`));
 // fuite : de chaque case d'une zone annoncée, distance jusqu'à une case qui reste debout
 const dead=new Set();for(const z of order){dead.add(z);let worst=0,wx='';for(const i of walk){if(C[i].zone!==z)continue;const d=dist(i%W,i/W|0);let b=Infinity;for(const j of walk)if(!dead.has(C[j].zone))b=Math.min(b,d[j]);if(b>worst){worst=b;wx=`(${i%W},${i/W|0})`}}out.push(`zone ${z} : fuite la plus longue ${worst.toFixed(1)} m, ${(worst/6).toFixed(1)} s à 6 m/s ${wx}`);if(worst/6>LEAD)out.push("  TROP LONG");gone.add(z)}
-const here=path.dirname(fileURLToPath(import.meta.url)),file=path.join(here,'../../../game/Assets/_Project/Data/Maps/RUE.json');
+const here=path.dirname(fileURLToPath(import.meta.url)),file=path.join(here,'../../../game/Assets/_Project/Resources/Maps/RUE.json');
 fs.writeFileSync(file,JSON.stringify(map,null,1)+'\n');
 const pic=c=>c.k==='.'?'.':c.k==='floor'?(c.look?'_':c.l):c.k==='ramp'?(c.r==='+x'?'>':'^'):c.look==='bell'?'B':c.look==='crate'?'c':'#';
 const plan=rows(pic).map(r=>r.split(''));for(const s of spawns)plan[s.z][s.x]='JKLM'[s.slot];

@@ -16,9 +16,9 @@ namespace CanapRena.Tests.Gameplay
     {
         const float Body = 1.8f, Step = 0.4f;
 
-        static ArenaMap Map() => ArenaMap.Parse(File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Data/Maps/RUE.json")));
+        static ArenaMap Map() => ArenaMap.Parse(File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Resources/Maps/RUE.json")));
 
-        static bool Stand(GridTerrain t, int x, int z, out float y)
+        internal static bool Stand(GridTerrain t, int x, int z, out float y)
             => t.TryGetGroundHeight(x + 0.5f, z + 0.5f, out y) && t.KindAt(x, z) != TerrainCellKind.Block && !t.IsBlocked(x, z, y + Step, y + Body, out _);
 
         // Cells next to each other are linked when the ground is (nearly) continuous across their edge.
@@ -31,7 +31,7 @@ namespace CanapRena.Tests.Gameplay
             return Mathf.Abs(ya - yb) < Step;
         }
 
-        static Dictionary<Vector2Int, Vector2Int> Flood(GridTerrain t, Vector2Int from)
+        internal static Dictionary<Vector2Int, Vector2Int> Flood(GridTerrain t, Vector2Int from)
         {
             var parent = new Dictionary<Vector2Int, Vector2Int> { { from, from } };
             var queue = new Queue<Vector2Int>();
@@ -49,7 +49,7 @@ namespace CanapRena.Tests.Gameplay
             return parent;
         }
 
-        static void AssertWalks(GridTerrain t, PlayerTuning tuning, Vector2Int from, Vector2Int to)
+        internal static void AssertWalks(GridTerrain t, PlayerTuning tuning, Vector2Int from, Vector2Int to)
         {
             var parent = Flood(t, from);
             Assert.IsTrue(parent.ContainsKey(to), $"no way from {from} to {to}");
@@ -146,7 +146,7 @@ namespace CanapRena.Tests.Gameplay
         {
             var map = Map();
             var t = ArenaTerrain.Build(map);
-            var meshes = new StreetMeshes(map);
+            var meshes = new StreetMeshes(map, MapTheme.Get("lanterns"));
             const float over = 0.07f; // the lip of a bell
             int crates = 0;
             foreach (var p in meshes.Props.Where(p => p.Roof < 0))

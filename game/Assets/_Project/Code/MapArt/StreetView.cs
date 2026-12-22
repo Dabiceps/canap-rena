@@ -10,8 +10,8 @@ using UnityEngine.Rendering.Universal;
 namespace CanapRena.MapArt
 {
     /// <summary>
-    /// Draws the lantern street: one object per sudden-death zone (ground, houses, lanterns, lights), kept in step with the terrain
-    /// (broken walls, fallen roofs). An announced zone trembles and glows red, then slides downhill when the terrain drops it.
+    /// Draws a map of <see cref="MapTheme"/>: one object per sudden-death zone (ground, houses, objects, lights), kept in step with the
+    /// terrain (broken walls, fallen roofs). An announced zone trembles and glows red, then slides away when the terrain drops it.
     /// Presentation only: reads the terrain, the world and the round events, never writes to them.
     /// </summary>
     [DefaultExecutionOrder(60)] // after the GroupCamera: the windows open along the real line of sight
@@ -22,8 +22,6 @@ namespace CanapRena.MapArt
         sealed class Zone
         {
             public Transform Root;
-            public MeshFilter Ground;
-            public Mesh Whole, Live;            // Whole = as at the start of a round; Live = rebuilt when a neighbour goes
             public Material GroundPaint, HousePaint, ObjectPaint;
             public Light[] Lights;
             public float[] Intensities;
@@ -31,7 +29,16 @@ namespace CanapRena.MapArt
             public Vector2Int Cell;             // any cell of the zone
             public bool Announced, Fallen;
             public float Alarm, SlideTime;
+        }
+
+        sealed class Piece
+        {
+            public GroundPiece Def;
+            public MeshFilter View;
+            public Mesh Whole, Live;            // Whole = as at the start of a round; Live = rebuilt when a block or a neighbour goes
             public Task<MeshBuffer> Next;       // ground to show when the announced zone goes
+            public Task<MeshBuffer> Redraw;     // a block broke: ready within a frame or two
+            public bool Dirty;
         }
 
         sealed class PropView
@@ -46,7 +53,12 @@ namespace CanapRena.MapArt
         ArenaMap _map;
         GridTerrain _terrain;
         StreetMeshes _meshes;
+        MapTheme _theme;
         Zone[] _zones;
+        Piece[] _pieces;
+        bool[] _start;                          // cells with a block at the start of a round
+        int _announced = -1;
+        readonly List<Vector4> _covers = new List<Vector4>();
         readonly List<PropView> _props = new List<PropView>();
         readonly Vector4[] _heads = new Vector4[4];
         Texture2D _heights;
@@ -55,12 +67,15 @@ namespace CanapRena.MapArt
         int _version = int.MinValue;
         Chunk[] _chunks;
         int _nextChunk;
-        const int Plaster = 0, Tile = 1, Slat = 2, Iron = 3;
+        const int Slat = 16, Iron = 17;         // below: a Paint
         Mesh[] _chunkMeshes;
         Material _chunkPaint, _chunkObjectPaint;
         VolumeProfile _profile;
         Camera _cam;
         readonly System.Random _random = new System.Random(7);
+
+        /// <summary>True for the maps drawn here; the others are plain blocks (ArenaBuilder).</summary>
+        public static bool Draws(string view) => MapTheme.Get(view) != null;
 
         public static StreetView Create(ArenaMap map, GridTerrain terrain, Transform parent)
         {
@@ -74,16 +89,28 @@ namespace CanapRena.MapArt
         {
             _map = map;
             _terrain = terrain;
-            _meshes = new StreetMeshes(map);
-            StreetPalette.Push();
+            _theme = MapTheme.Get(map.View);
+            _meshes = new StreetMeshes(map, _theme);
+            StreetPalette.Push(_theme);
+            Shader.SetGlobalVector("_StreetOrigin", map.Origin);
+            _start = new bool[map.Width * map.Depth];
+            for (int i = 0; i < _start.Length; i++) _start[i] = Solid(i);
 
             int n = _meshes.ZoneCount;
             var all = new bool[n];
             for (int i = 0; i < n; i++) all[i] = true;
-            var grounds = new Task<MeshBuffer>[n];
-            for (int i = 0; i < n; i++) { int k = i; grounds[i] = Task.Run(() => _meshes.Ground(k, all)); }
+            var grounds = new Task<MeshBuffer>[_meshes.Pieces.Count];
+            for (int i = 0; i < grounds.Length; i++) { var def = _meshes.Pieces[i]; grounds[i] = Task.Run(() => _meshes.Ground(def, all, _start)); }
             _zones = new Zone[n];
-            for (int i = 0; i < n; i++) _zones[i] = BuildZone(i, grounds[i].Result);
+            for (int i = 0; i < n; i++) _zones[i] = BuildZone(i);
+            _pieces = new Piece[grounds.Length];
+            for (int i = 0; i < _pieces.Length; i++)
+            {
+                var def = _meshes.Pieces[i];
+                var zone = _zones[def.Zone];
+                var whole = grounds[i].Result.ToMesh("Ground" + i);
+                _pieces[i] = new Piece { Def = def, Whole = whole, View = Part("Ground", zone.Root, whole, zone.GroundPaint) };
+            }
             foreach (var def in _meshes.Props)
             {
                 var p = new PropView { Def = def, Signature = Signature(def) };
@@ -92,37 +119,57 @@ namespace CanapRena.MapArt
                 p.Objects = Part(def.Look + "Objects", zone.Root, _meshes.Objects(def, terrain).ToMesh(def.Look + "Objects"), zone.ObjectPaint);
                 _props.Add(p);
             }
-            var far = StreetPalette.Create("Street_Far");
-            far.SetFloat("_Far", 1f);
-            var city = Part("City", transform, _meshes.City().ToMesh("City"), far).GetComponent<MeshRenderer>();
-            city.shadowCastingMode = ShadowCastingMode.Off;
+            BuildScenery();
 
             _heightData = new float[map.Width * map.Depth];
             _heights = new Texture2D(map.Width, map.Depth, TextureFormat.RFloat, false, true)
                 { name = "StreetHeight", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
             Shader.SetGlobalTexture("_StreetHeight", _heights);
             Shader.SetGlobalVector("_StreetSize", new Vector4(map.Width, map.Depth, 0f, 0f));
-            Shader.SetGlobalVector("_StreetLevels", new Vector4(0f, 5.5f, 0.55f, 0f));
-            _solid = new bool[_heightData.Length];
+            _solid = (bool[])_start.Clone();
             _roofed = new bool[_heightData.Length];
-            for (int i = 0; i < _solid.Length; i++) { _solid[i] = Solid(i); _roofed[i] = terrain.HasRoof(i % map.Width, i / map.Width); }
+            for (int i = 0; i < _roofed.Length; i++) _roofed[i] = terrain.HasRoof(i % map.Width, i / map.Width);
             BuildChunks();
             SetLight();
             Sync();
         }
 
-        Zone BuildZone(int k, MeshBuffer ground)
+        // What nobody reaches: painted picture far below, hills and trees, still waters.
+        void BuildScenery()
+        {
+            var far = StreetPalette.Create("Street_Far");
+            far.SetFloat("_Far", 1f);
+            var scenery = Part("Scenery", transform, MapScenery.Build(_map, _theme).ToMesh("Scenery"), far);
+            scenery.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            if (_theme.Backdrop != Backdrop.City) Picture("Backdrop", transform, MapScenery.Plane(_map, _theme.BackdropY), _theme.Backdrop);
+            if (_theme.Backdrop == Backdrop.Valley) Picture("Lake", transform, MapScenery.Lake(_map), Backdrop.Lake);
+            foreach (var t in _map.Things)
+            {
+                StreetObjects.Shape(t, _covers);
+                if (t.Kind == "honey") Picture("Honey", _zones[t.Zone].Root, MapScenery.Pool(t), Backdrop.Honey);
+            }
+        }
+
+        static void Picture(string name, Transform parent, MeshBuffer shape, Backdrop kind)
+        {
+            var paint = StreetPalette.Create("Street_" + kind, StreetPalette.BackdropShaderName);
+            paint.SetFloat("_Kind", (int)kind);
+            var r = Part(name, parent, shape.ToMesh(name), paint).GetComponent<MeshRenderer>();
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+        }
+
+        Zone BuildZone(int k)
         {
             var z = new Zone { Root = new GameObject("Zone" + k).transform };
             z.Root.SetParent(transform, false);
             z.GroundPaint = StreetPalette.Create("Street_Ground" + k);
+            if (_theme.OpenGround) z.GroundPaint.SetFloat("_Window", 2f);
             z.HousePaint = StreetPalette.Create("Street_Houses" + k);
             z.HousePaint.SetFloat("_Window", 1f);
             z.ObjectPaint = StreetPalette.Create("Street_Objects" + k, StreetPalette.ObjectShaderName);
             z.ObjectPaint.SetFloat("_Window", 1f);
-            z.Whole = ground.ToMesh("Ground" + k);
-            z.Ground = Part("Ground", z.Root, z.Whole, z.GroundPaint);
-            Part("Lanterns", z.Root, _meshes.Lanterns(k).ToMesh("Lanterns" + k), z.ObjectPaint);
+            Part("Decor", z.Root, _meshes.Lanterns(k).ToMesh("Decor" + k), z.ObjectPaint);
 
             int count = 0;
             for (int cz = 0; cz < _map.Depth; cz++)
@@ -164,7 +211,9 @@ namespace CanapRena.MapArt
             return f;
         }
 
-        // ---- moon, night, glow ----
+        // ---- light, glow ----
+
+        bool Night => _theme.Backdrop == Backdrop.City; // the street: its own light and its own slope
 
         void SetLight()
         {
@@ -180,21 +229,21 @@ namespace CanapRena.MapArt
                 moon.transform.SetParent(transform, false);
                 moon.type = LightType.Directional;
             }
-            moon.transform.rotation = Quaternion.LookRotation(new Vector3(0.396f, -0.788f, 0.472f));
-            moon.color = StreetPalette.Moon;
-            moon.intensity = StreetPalette.MoonIntensity;
+            moon.transform.rotation = Quaternion.LookRotation(Night ? _theme.KeyDirection : Quaternion.Euler(0f, _map.CameraYawDegrees, 0f) * _theme.KeyDirection);
+            moon.color = _theme.Key;
+            moon.intensity = _theme.KeyIntensity;
             moon.shadows = LightShadows.Soft;
             moon.shadowStrength = 0.85f;
             RenderSettings.ambientMode = AmbientMode.Flat; // the characters (toon shader) read it
-            RenderSettings.ambientLight = StreetPalette.Sky * 0.9f;
+            RenderSettings.ambientLight = _theme.Sky * (_theme.Ambient * 1.8f);
 
             _profile = ScriptableObject.CreateInstance<VolumeProfile>();
             _profile.hideFlags = HideFlags.DontSave;
             var bloom = _profile.Add<Bloom>(true);
             bloom.threshold.value = 1f;
-            bloom.intensity.value = 0.55f;
+            bloom.intensity.value = _theme.Bloom;
             bloom.scatter.value = 0.6f;
-            var volume = new GameObject("NightVolume").AddComponent<Volume>();
+            var volume = new GameObject("MapVolume").AddComponent<Volume>();
             volume.transform.SetParent(transform, false);
             volume.isGlobal = true;
             volume.sharedProfile = _profile;
@@ -209,7 +258,8 @@ namespace CanapRena.MapArt
             if (_profile != null) Destroy(_profile);
             if (_heights != null) Destroy(_heights);
             if (_zones == null) return;
-            foreach (var z in _zones) { Destroy(z.GroundPaint); Destroy(z.HousePaint); Destroy(z.ObjectPaint); Destroy(z.Whole); if (z.Live != null) Destroy(z.Live); }
+            foreach (var z in _zones) { Destroy(z.GroundPaint); Destroy(z.HousePaint); Destroy(z.ObjectPaint); }
+            foreach (var p in _pieces) { Destroy(p.Whole); if (p.Live != null) Destroy(p.Live); }
             foreach (var p in _props)
             {
                 if (p.House != null) Destroy(p.House.sharedMesh);
@@ -226,32 +276,44 @@ namespace CanapRena.MapArt
         {
             if (_zones == null) return;
             if (e.Kind == RoundEventKind.RoundStarted || e.Kind == RoundEventKind.RoundWon || e.Kind == RoundEventKind.RoundDrawn)
+            {
                 foreach (var z in _zones) z.Announced = false;
+                _announced = -1;
+            }
             if (e.Kind != RoundEventKind.RingAnnounced || e.Ring < 0 || e.Ring >= _zones.Length) return;
             _zones[e.Ring].Announced = true;
+            _announced = e.Ring;
             // The grounds after the fall are built on worker threads during the announcement: no hitch when it goes.
-            var standing = new bool[_zones.Length];
-            for (int i = 0; i < _zones.Length; i++) standing[i] = !_zones[i].Fallen && i != e.Ring;
-            for (int i = 0; i < _zones.Length; i++)
-            {
-                if (_zones[i].Fallen || !Touches(i, e.Ring)) continue;
-                int k = i;
-                var around = k == e.Ring ? new bool[_zones.Length] : standing;
-                _zones[i].Next = Task.Run(() => _meshes.Ground(k, around));
-            }
+            foreach (var p in _pieces) if (!_zones[p.Def.Zone].Fallen && Touches(p.Def, e.Ring)) p.Next = AfterTheFall(p.Def);
         }
 
-        // Same zone, or zones less than two cells apart: their grounds share the smoothed joint.
-        bool Touches(int a, int b)
+        bool[] Standing(int except = -1)
         {
-            if (a == b) return true;
-            for (int z = 0; z < _map.Depth; z++)
-                for (int x = 0; x < _map.Width; x++)
-                {
-                    if (_map.RingOf(x, z) != a) continue;
-                    for (int dz = -2; dz <= 2; dz++)
-                        for (int dx = -2; dx <= 2; dx++) if (_map.RingOf(x + dx, z + dz) == b) return true;
-                }
+            var standing = new bool[_zones.Length];
+            for (int i = 0; i < standing.Length; i++) standing[i] = !_zones[i].Fallen && i != except;
+            return standing;
+        }
+
+        Task<MeshBuffer> AfterTheFall(GroundPiece p)
+        {
+            bool goes = p.Zone == _announced;
+            var around = goes ? new bool[_zones.Length] : Standing(_announced); // what goes is closed on all its sides
+            return Draw(p, around);
+        }
+
+        Task<MeshBuffer> Draw(GroundPiece p, bool[] standing)
+        {
+            var solid = (bool[])_solid.Clone();
+            return Task.Run(() => _meshes.Ground(p, standing, solid));
+        }
+
+        // Less than two cells apart: their grounds share the smoothed joint.
+        bool Touches(GroundPiece p, int zone)
+        {
+            if (p.Zone == zone) return true;
+            for (int z = p.Z0 - 2; z <= p.Z1 + 2; z++)
+                for (int x = p.X0 - 2; x <= p.X1 + 2; x++)
+                    if (_map.RingOf(x, z) == zone) return true;
             return false;
         }
 
@@ -260,22 +322,61 @@ namespace CanapRena.MapArt
             _zones[k].Fallen = true;
             _zones[k].Announced = false;
             _zones[k].SlideTime = 0f;
-            for (int i = 0; i < _zones.Length; i++)
+            if (_announced == k) _announced = -1;
+            foreach (var p in _pieces)
             {
-                var z = _zones[i];
-                if (z.Next == null || (z.Fallen && i != k)) continue;
-                z.Live = z.Next.Result.ToMesh("GroundLive" + i, z.Live);
-                z.Ground.sharedMesh = z.Live;
-                z.Next = null;
+                if (p.Next == null) continue;
+                if (p.Def.Zone == k || !_zones[p.Def.Zone].Fallen) Show(p, p.Next.Result);
+                p.Next = p.Redraw = null;
             }
+        }
+
+        static void Show(Piece p, MeshBuffer ground)
+        {
+            p.Live = ground.ToMesh("GroundLive", p.Live);
+            p.View.sharedMesh = p.Live;
+        }
+
+        // Blocks of the ground broke, or came back with a new round.
+        void RedrawGround()
+        {
+            foreach (var p in _pieces)
+            {
+                if (p.Redraw != null && p.Redraw.IsCompleted)
+                {
+                    Show(p, p.Redraw.Result);
+                    p.Redraw = null;
+                }
+                if (!p.Dirty || p.Redraw != null) continue;
+                p.Dirty = false;
+                if (_zones[p.Def.Zone].Fallen) continue;
+                if (p.Next != null) p.Next = AfterTheFall(p.Def);
+                if (Untouched(p.Def)) p.View.sharedMesh = p.Whole;
+                else p.Redraw = Draw(p.Def, Standing());
+            }
+        }
+
+        bool Untouched(GroundPiece p)
+        {
+            for (int z = Mathf.Max(p.Z0 - 2, 0); z <= p.Z1 + 2 && z < _map.Depth; z++)
+                for (int x = Mathf.Max(p.X0 - 2, 0); x <= p.X1 + 2 && x < _map.Width; x++)
+                {
+                    int i = z * _map.Width + x, zone = _map.RingOf(x, z);
+                    if (_solid[i] != _start[i] || (zone >= 0 && _zones[zone].Fallen)) return false;
+                }
+            return true;
+        }
+
+        void Touch(int x, int z)
+        {
+            foreach (var p in _pieces)
+                if (x >= p.Def.X0 - 2 && x <= p.Def.X1 + 2 && z >= p.Def.Z0 - 2 && z <= p.Def.Z1 + 2) p.Dirty = true;
         }
 
         void Restore(Zone z)
         {
             z.Fallen = z.Announced = false;
             z.Alarm = 0f;
-            z.Next = null;
-            z.Ground.sharedMesh = z.Whole;
             z.Root.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             z.Root.gameObject.SetActive(true);
             for (int i = 0; i < z.Lights.Length; i++) z.Lights[i].intensity = z.Intensities[i];
@@ -287,6 +388,7 @@ namespace CanapRena.MapArt
         {
             if (_terrain == null) return;
             if (_version != _terrain.Version) Sync();
+            RedrawGround();
             float dt = Time.deltaTime;
             for (int i = 0; i < _zones.Length; i++) Animate(_zones[i], i, dt);
             MoveChunks(dt);
@@ -312,6 +414,13 @@ namespace CanapRena.MapArt
             float s = z.SlideTime, u = s / SlideSeconds;
             var turn = Quaternion.Euler(-16f * u * u, 0f, (index % 2 == 0 ? 4f : -4f) * u * u);
             var slide = new Vector3(0f, -2.5f, -2.9f) * (s * s); // downhill, then into the night
+            if (!Night)
+            {
+                var away = z.Pivot - new Vector3(_map.Width * 0.5f, z.Pivot.y, _map.Depth * 0.5f);
+                away = away.sqrMagnitude > 4f ? away.normalized : Vector3.back;
+                turn = Quaternion.AngleAxis(14f * u * u, Vector3.Cross(Vector3.up, away));
+                slide = (away * 1.3f + Vector3.down * 3f) * (s * s);
+            }
             z.Root.SetLocalPositionAndRotation(z.Pivot + slide - turn * z.Pivot, turn);
             for (int i = 0; i < z.Lights.Length; i++) z.Lights[i].intensity = z.Intensities[i] * Mathf.Clamp01(1f - u * 1.4f);
             if (u >= 1f) z.Root.gameObject.SetActive(false);
@@ -328,7 +437,11 @@ namespace CanapRena.MapArt
                 if (gone && !_zones[i].Fallen) Drop(i);
                 else if (!gone && _zones[i].Fallen) back = true;
             }
-            if (back) foreach (var z in _zones) Restore(z);
+            if (back)
+            {
+                foreach (var z in _zones) Restore(z);
+                foreach (var p in _pieces) { p.Next = p.Redraw = null; p.Dirty = true; }
+            }
 
             foreach (var p in _props)
             {
@@ -350,10 +463,12 @@ namespace CanapRena.MapArt
                 if (_solid[i] && !solid && !fell)
                 {
                     var at = new Vector3(x + 0.5f, cell.Level + cell.Height * 0.5f, z + 0.5f);
-                    if (cell.Look == "crate") { Break(at, Slat, 5); Break(at, Iron, 3); }
-                    else Break(at, Plaster, 6);
+                    if (_meshes.IsGroundBlock(i)) Break(at, (int)_meshes.GroundPaint(i), 6);
+                    else if (cell.Look == "crate" || cell.Look == "jar") { Break(at, Slat, 5); Break(at, Iron, 3); }
+                    else Break(at, (int)Paint.Plaster, 6);
                 }
-                if (_roofed[i] && !roofed && !fell) Break(new Vector3(x + 0.5f, cell.Level + 3f, z + 0.5f), Tile, 2);
+                if (_solid[i] != solid && _meshes.IsGroundBlock(i)) Touch(x, z);
+                if (_roofed[i] && !roofed && !fell) Break(new Vector3(x + 0.5f, cell.Level + 3f, z + 0.5f), (int)Paint.RoofBlue, 2);
                 _solid[i] = solid;
                 _roofed[i] = roofed;
             }
@@ -384,7 +499,7 @@ namespace CanapRena.MapArt
                 _cam = Camera.main;
                 if (_cam == null) return;
                 _cam.clearFlags = CameraClearFlags.SolidColor;
-                _cam.backgroundColor = StreetPalette.Night;
+                _cam.backgroundColor = _theme.Void;
                 _cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             }
             var players = GameplayWorldHost.Instance.World.Players;
@@ -402,7 +517,7 @@ namespace CanapRena.MapArt
             Shader.SetGlobalVectorArray("_StreetHeads", _heads);
         }
 
-        /// <summary>A wall, a roof or a bell between the point and the eye (marched through the terrain, 8 m up at most).</summary>
+        /// <summary>A wall, a roof, a round thing, a terrace or a bone between the point and the eye (marched through the terrain, 8 m up at most).</summary>
         public bool Hidden(Vector3 point, Vector3 eye)
         {
             var d = (eye - point).normalized;
@@ -410,6 +525,13 @@ namespace CanapRena.MapArt
             {
                 var p = point + d * t;
                 if (_terrain.IsBlockedAt(p.x, p.z, p.y - 0.05f, p.y + 0.05f, out _)) return true;
+                if (_theme.OpenGround && _terrain.TryGetGroundHeight(p.x, p.z, out float ground) && ground > p.y + 0.05f) return true;
+            }
+            foreach (var c in _covers)
+            {
+                var to = (Vector3)c - point;
+                float along = Vector3.Dot(to, d);
+                if (along > 0.3f && (to - d * along).sqrMagnitude < c.w * c.w) return true;
             }
             return false;
         }
@@ -418,16 +540,15 @@ namespace CanapRena.MapArt
 
         void BuildChunks()
         {
-            var paints = new[] { Paint.Plaster, Paint.RoofBlue };
-            _chunkMeshes = new Mesh[4];
-            for (int i = 0; i < paints.Length; i++)
+            _chunkMeshes = new Mesh[18];
+            for (int i = 0; i < Slat; i++)
             {
                 var b = new MeshBuffer();
-                b.Box(new Vector3(-0.16f, -0.12f, -0.14f), new Vector3(0.16f, 0.12f, 0.14f), paints[i]);
+                b.Box(new Vector3(-0.16f, -0.12f, -0.14f), new Vector3(0.16f, 0.12f, 0.14f), (Paint)i);
                 _chunkMeshes[i] = b.ToMesh("Chunk" + i);
             }
-            _chunkMeshes[Slat] = StreetObjects.Splinter(false).ToMesh("ChunkSlat");
-            _chunkMeshes[Iron] = StreetObjects.Splinter(true).ToMesh("ChunkIron");
+            _chunkMeshes[Slat] = StreetObjects.Splinter(_theme.Skin, false).ToMesh("ChunkSlat");
+            _chunkMeshes[Iron] = StreetObjects.Splinter(_theme.Skin, true).ToMesh("ChunkIron");
             _chunkPaint = StreetPalette.Create("Street_Chunks");
             _chunkObjectPaint = StreetPalette.Create("Street_ObjectChunks", StreetPalette.ObjectShaderName);
             _chunks = new Chunk[64];
