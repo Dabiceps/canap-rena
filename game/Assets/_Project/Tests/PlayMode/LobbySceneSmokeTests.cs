@@ -57,6 +57,8 @@ namespace CanapRena.Tests.PlayMode
 
             Press(kb.enterKey); yield return null; Release(kb.enterKey);
             for (int i = 0; i < 120; i++) yield return null;
+            // The launch depends on real time, not on frames (a fast batch run renders hundreds of frames a second): wait for the players, then go on.
+            for (float limit = Time.realtimeSinceStartup + 15f; CountRegisteredPlayers() < 2 && Time.realtimeSinceStartup < limit;) yield return null;
             Assert.AreEqual(2, CountRegisteredPlayers(), "two joined players must be in the match");
 
             // Let the countdown and a few ticks run: no exception.
@@ -76,6 +78,8 @@ namespace CanapRena.Tests.PlayMode
             Press(pad.buttonSouth); yield return null; Release(pad.buttonSouth); yield return null;
             Press(kb.enterKey); yield return null; Release(kb.enterKey);
             for (int i = 0; i < 120; i++) yield return null;
+            // The launch depends on real time, not on frames (a fast batch run renders hundreds of frames a second): wait for the players, then go on.
+            for (float limit = Time.realtimeSinceStartup + 15f; CountRegisteredPlayers() < 2 && Time.realtimeSinceStartup < limit;) yield return null;
             var host = Object.FindFirstObjectByType<MatchHost>();
             var world = GameplayWorldHost.Instance.World;
             var owner = System.Array.Find(Object.FindObjectsByType<PlayerAgent>(FindObjectsInactive.Exclude, FindObjectsSortMode.None), a => a.Simulation != null).Simulation;

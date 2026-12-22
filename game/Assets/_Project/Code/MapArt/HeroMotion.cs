@@ -63,9 +63,23 @@ namespace CanapRena.MapArt
             }
         }
 
+        Transform _blade;
+
+        // The modelled blade is the light sword; any other weapon is drawn by the placeholder view (provisional) instead.
+        void ShowBladeForTheWeapon(PlayerSimulation sim)
+        {
+            if (_blade == null)
+                foreach (var t in GetComponentsInChildren<Transform>(true)) if (t.name == HeroBody.SwordName) { _blade = t; break; }
+            if (_blade == null) return;
+            var weapon = sim.Kit != null ? sim.Kit.Weapon : null;
+            bool show = weapon == null || weapon.id == "WEAPON_LIGHT";
+            if (_blade.gameObject.activeSelf != show) _blade.gameObject.SetActive(show);
+        }
+
         void Update()
         {
             var sim = _agent != null ? _agent.Simulation : null;
+            if (sim != null) ShowBladeForTheWeapon(sim);
             if (sim == null || _animator.speed == 0f) return; // speed 0: hit-stop, the pose is frozen
             float dt = Time.deltaTime;
             StepDown(sim, dt);

@@ -103,13 +103,14 @@ namespace CanapRena.Presentation
         }
 
         /// <summary>Flat sword arc in front of <paramref name="pos"/>, facing <paramref name="dir"/>, in the player's colour.</summary>
-        public void Arc(Vector3 pos, Vector3 dir, Color color)
+        public void Arc(Vector3 pos, Vector3 dir, Color color, float reach = 1.6f)
         {
             int i = Free(_arcs);
             if (i < 0) return;
             dir.y = 0f;
             if (dir.sqrMagnitude < 1e-6f) dir = Vector3.forward;
-            Activate(ref _arcs[i], pos, color, 0.15f, new Vector3(0.6f, 1f, 0.6f), new Vector3(1.4f, 1f, 1.4f));
+            float k = Mathf.Max(0.3f, reach / 1.6f); // the real reach of the weapon (the light sword = 1)
+            Activate(ref _arcs[i], pos, color, 0.15f, new Vector3(0.6f, 1f, 0.6f) * k, new Vector3(1.4f, 1f, 1.4f) * k);
             _arcs[i].T.rotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
             _arcs[i].Vel = Vector3.zero;
         }

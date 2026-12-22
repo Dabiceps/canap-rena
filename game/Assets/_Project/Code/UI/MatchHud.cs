@@ -132,8 +132,10 @@ namespace CanapRena.UI
                 v.CrownText.gameObject.SetActive(false);
                 v.MalusText = MakeText(root, "Malus" + i, UiStyle.SizeSmall, TextAnchor.UpperCenter, UiStyle.MalusColor, TopLeft(x, UiStyle.ScoreTop - 76f, UiStyle.ScoreSpacing, 60f));
                 v.MalusText.gameObject.AddComponent<Outline>().effectColor = UiStyle.ScoreBack;
-                // provisional: the four spells with their button and their cooldown, under the score
-                v.SpellsText = MakeText(root, "Spells" + i, UiStyle.SizeSmall, TextAnchor.UpperCenter, v.Color, TopLeft(x, UiStyle.ScoreTop - 140f, UiStyle.ScoreSpacing, 130f));
+                // provisional: the weapon and the spells of a player with their button and cooldown, along the bottom of the screen
+                float colW = UiStyle.ReferenceResolution.x / n, bx = i * colW + 14f, by = -(UiStyle.ReferenceResolution.y - 150f);
+                MakeImage(root, "SpellsBack" + i, UiStyle.ScoreBack, TopLeft(bx - 6f, by + 4f, colW - 16f, 146f));
+                v.SpellsText = MakeText(root, "Spells" + i, UiStyle.SizeSmall, TextAnchor.UpperLeft, v.Color, TopLeft(bx, by, colW - 28f, 140f));
                 v.SpellsText.gameObject.AddComponent<Outline>().effectColor = UiStyle.ScoreBack;
             }
         }

@@ -165,7 +165,9 @@ namespace CanapRena.Presentation
                 case GameplayEventKind.Strike:
                 {
                     if (!TryAgentPosition(e.PlayerId, out pos)) pos = e.Position;
-                    _pool.Arc(pos + up, e.Direction, PlayerPalette.Get(e.PlayerId));
+                    var weapon = _agents.TryGetValue(e.PlayerId, out var striker) && striker.Simulation != null && striker.Simulation.Kit != null ? striker.Simulation.Kit.Weapon : null;
+                    if (weapon != null && (weapon.kind != WeaponKind.Melee || weapon.lineWidth > 0f)) break; // a shot or a spear has its own shape
+                    _pool.Arc(pos + up, e.Direction, PlayerPalette.Get(e.PlayerId), weapon != null ? weapon.range : 1.6f);
                     break;
                 }
                 case GameplayEventKind.Hit:

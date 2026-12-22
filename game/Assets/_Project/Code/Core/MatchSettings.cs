@@ -15,6 +15,8 @@ namespace CanapRena.Core
         public static bool EventsEnabled;
         /// <summary>Rounds to win. 0 = the value of RoundTuning.</summary>
         public static int TargetScore;
+        /// <summary>Weapon and spell choices, one card per round with "Sur quoi ?". On by default; tests that predate the kit turn it off.</summary>
+        public static bool KitEnabled = true;
 
         public static void Reset()
         {
@@ -22,6 +24,7 @@ namespace CanapRena.Core
             BotCount = 0;
             EventsEnabled = false;
             TargetScore = 0;
+            KitEnabled = true;
         }
 
         // Statics survive Play when domain reload is off.

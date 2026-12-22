@@ -353,7 +353,7 @@ namespace CanapRena.Tests.PlayMode
                 for (int i = 0; i < 40; i++) yield return null;
                 yield return Tap(pads[0].buttonSouth); Assert.IsTrue(Heard("dash"), "dash");
                 for (int i = 0; i < 60; i++) yield return null;
-                yield return Tap(pads[0].rightShoulder); Assert.IsTrue(Heard("sort_geste"), "spell");
+                yield return Tap(pads[0].leftShoulder); Assert.IsTrue(Heard("sort_geste"), "spell"); // L1 = the first spell (KIT §1)
                 Forget();
                 world.DealDirectDamage(0, sim.Id, 10000f, CanapRena.Core.Augmentations.AugTag.None);
                 for (int i = 0; i < 10; i++) yield return null;

@@ -156,9 +156,8 @@ namespace CanapRena.Presentation
             dir.Normalize();
             var look = Quaternion.LookRotation(dir, Vector3.up);
             var hand = p.Position + Vector3.up * 0.85f;
-            if (weapon == null)
-            {
-                Draw(Shape.Cube, hand + dir * 0.55f, look, new Vector3(0.08f, 0.08f, 0.9f), White);
+            if (weapon == null || weapon.id == "WEAPON_LIGHT")
+            { // the hero model carries the light sword itself
                 return;
             }
             switch (weapon.kind)

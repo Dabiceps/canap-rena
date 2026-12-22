@@ -16,7 +16,7 @@ Tout se fait à la manette ou au clavier, sans souris : haut/bas pour choisir, g
 - **Pause** (Start / Échap en match) : Reprendre, Options, Quitter vers le titre.
 - **Options** : volume, tremblement de caméra, rotation de caméra, plein écran (gardées d'un lancement à l'autre).
 
-**Pas encore branché** : la carte, les bots, les événements et les rounds à gagner choisis sont enregistrés mais le match ne les lit pas encore (chantiers carte et gameplay). En attendant, joue à 2 ou plus.
+Les réglages (carte, bots, événements, rounds à gagner) sont lus par le match. Les 8 cartes sont dans la liste ; seul, mets au moins 1 bot.
 
 **Scènes de dev** (`Assets/_Project/Scenes/Dev/`, par exemple `IlotTest`) : elles démarrent directement comme avant, avec leur lobby (Entrée / A pour rejoindre, puis Entrée / Start pour lancer, 2 joueurs minimum).
 
@@ -27,8 +27,9 @@ Tout se fait à la manette ou au clavier, sans souris : haut/bas pour choisir, g
 | Bouger | ZQSD ou flèches | stick gauche |
 | Viser | souris | stick droit |
 | Frapper (épée) | J ou clic gauche | X (Xbox) / ▢ (PS) |
-| Sort | K ou clic droit | B / ○, ou RB |
-| Dash | Espace | A / ✕, ou LB |
+| Sorts 1 à 4 | K ou clic droit, Q, E, R | L1, R1, L2, R2 |
+| Dash | Espace | A / ✕ |
+| Parade | F | B / ○ |
 | Choisir une carte (tirage) | 1, 2 ou 3 | stick gauche ou croix gauche/droite pour viser, A / ✕ pour valider |
 | Rejouer (fin de match) | Entrée | A / ✕ |
 
@@ -142,3 +143,13 @@ Pas encore branché au menu (`MatchHost.useKit` éteint) : on essaie par les tes
 - Cartes d'arme : au tirage de la phase de cartes, à partir du round 2 tu peux voir « Prendre : <arme> » (jamais l'arme que tu tiens) ; la prendre change l'arme, garde tes cartes posées et te donne une carte argent en plus. À partir du round 4, la variante prismatique de ton arme peut apparaître (ex. « Traversée » pour l'épée légère).
 - Éléments : lance une zone de feu (Braises) puis un cercle de froid dessus : de la vapeur ralentit ceux qui sont dedans. Un éclair (Poteau électrique) dans la vapeur ou sur la glace électrise toute la zone. Une boule de feu sur un mur de givre le fait fondre en flaque.
 - Cartes en plus : Peau de verre, Miniature, Corps à corps, Dos au mur, Sursis, Doublé, Chaos, Tout ou rien, Retour de flamme, Grappin, Échange, Relais sortent dans les tirages comme les autres cartes (pas d'interface de choix de porteur : placement automatique).
+
+## Assemblage : kit complet (2026-12-22)
+Ouvre `Assets/_Project/Scenes/Boot.unity` et lance Play (menu → lobby → réglages → Lancer). `RueTest` et `IlotTest` démarrent le même match sans menu.
+1. **Choix d'arme** (3 sur 7) à l'ouverture, puis **premier sort**. Clavier : 1, 2, 3. Manette : stick ou croix gauche/droite, A / ✕. Les bots choisissent seuls.
+2. En match, sous chaque joueur en bas de l'écran : son arme, ses sorts avec le bouton et la recharge (provisoire, pas de style).
+3. À chaque tirage de cartes, les cartes à poser ouvrent **« Sur quoi ? »** : appuie sur le bouton de l'action visée (frappe, dash, parade, sort 1 à 4). « impossible » = la carte ne s'y pose pas. Retour : Retour arrière / Triangle (Y).
+4. Formes provisoires : lame, arbalète (carreau), arc (se tend, flèche), disque (planté au sol, ligne de rappel), lance (ligne), zone de coup à la bonne taille. L'épée légère garde le modèle du héros.
+5. À essayer : arc chargé puis lâché au flash, disque lancé puis rappelé, deux sorts de la même couleur, une carte sur un sort.
+6. Pas fait : cartes d'arme Trio, Mèche, Aimant à sorts ; lignes vibration et flashs réduits dans le menu d'options ; le choix « Sur quoi ? » n'a pas de style.
+Captures : `docs/qa/captures/assemblage/`.

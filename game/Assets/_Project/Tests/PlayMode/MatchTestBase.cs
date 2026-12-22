@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using CanapRena.Core;
 using CanapRena.Gameplay;
 using CanapRena.MapArt;
 using CanapRena.Match;
@@ -24,8 +25,12 @@ namespace CanapRena.Tests.PlayMode
         protected abstract string CaptureFolder { get; }
 
         // Lobby: the keyboard and three pads join, the keyboard starts, then the countdown runs out.
+        /// <summary>The kit (weapon and spell choice) is off in the old match tests: they drive the hero from the first frame.</summary>
+        protected virtual bool UseKit => false;
+
         protected IEnumerator StartMatch(string scene, Gamepad[] pads)
         {
+            MatchSettings.KitEnabled = UseKit;
             var kb = InputSystem.AddDevice<Keyboard>();
             for (int i = 0; i < pads.Length; i++) pads[i] = InputSystem.AddDevice<Gamepad>();
 #if UNITY_EDITOR
