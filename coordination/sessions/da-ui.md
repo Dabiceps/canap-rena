@@ -1,13 +1,13 @@
-# DA de l'interface : deux directions, le client choisit
+# DA de l'interface : La lame, choisie par le client
 
-Dernière mise à jour : 2026-12-22. Sources : `docs/art/ui/`. Page privée : https://claude.ai/artifact/PgFTXfhxwf29VTEd4mD94u (slug `b7a3f79c-aa2a-481d-8dcf-07aea23d6702`). Rien n'est codé dans Unity, rien n'est choisi.
+Dernière mise à jour : 2026-12-22. Sources : `docs/art/ui/`. Page privée : https://claude.ai/artifact/PgFTXfhxwf29VTEd4mD94u (slug `b7a3f79c-aa2a-481d-8dcf-07aea23d6702`). **Choix du client, 2026-12-22 : A, La lame.** Rien n'est encore codé dans Unity.
 
 Les choix du client sont dans la base de la page : collection `choix`, documents `D` et `A`, champs `choix` (oui, presque, non) et `note`.
 
 ## Les directions
 Retour du client, 2026-12-22 : L'anneau et Le sort refusés (« à chier »), trop de choses en combat, le perso pas beau de près, l'épée « pourquoi pas » mais il y aura beaucoup d'armes ; le podium de La lame lui plaît. Il demande une autre proposition.
-- **D, La coupe** (ma recommandation, nouvelle) : ce qui est visé est tranché comme le logo, haut os `#F4EFE6`, bas couleur du joueur, à la pente de la coupe du logo (`PENTE` = 0,0585). Aucune forme d'arme. Les persos ne sont montrés qu'en silhouette tranchée (lobby, podium). Code : `coupe.js`, CSS `[data-d=D]`, police Archivo (900 large penchée, 600 pour lire).
-- **A, La lame** : gardée, sans le gros perso au titre.
+- **D, La coupe** (non retenue, reste dans la page pour mémoire) : ce qui est visé est tranché comme le logo, haut os `#F4EFE6`, bas couleur du joueur, à la pente de la coupe du logo (`PENTE` = 0,0585). Aucune forme d'arme. Les persos ne sont montrés qu'en silhouette tranchée (lobby, podium). Code : `coupe.js`, CSS `[data-d=D]`, police Archivo (900 large penchée, 600 pour lire).
+- **A, La lame : choisie.** Ce que tu vises devient une épée, l'acier sort d'une garde à ta couleur. Sans le gros perso au titre ; le podium est celui qui a plu.
 - B et C : retirées du code (encore dans l'historique git, commit `1130e4c`).
 
 **Combat, commun** : barre de PV au-dessus du perso et 4 crans de recharge (dans l'ordre L2, L1, R1, R2), un chrono en haut. Plus d'icônes de sorts autour des persos, plus de score permanent. L'icône d'un sort ne sort que 0,6 s, avec ses secondes, quand on l'appuie pendant sa recharge. **Ça contredit `KIT.md` (« le HUD montre les 4 sorts sous chaque joueur ») : à valider par le game designer.**
@@ -19,7 +19,7 @@ Communs : anneau au sol (celui du jeu) et barre au-dessus du perso, choix en 4 q
 **Armes** : textes selon `ARMES.md`. Le grimoire est retiré. Le disque n'a pas encore de dessin, donc il n'est pas montré : prévoir sa place, 3 armes proposées parmi 7.
 
 ## Pour le dev UI (uGUI, tout dans `game/Assets/_Project/Code/UI/UiStyle.cs`)
-Attendre le choix. Mesures et formes exactes : `dessin.js` (formes), `ecrans.js` (positions en 1920 x 1080, origine en haut à gauche), `ui.css` (tailles), `donnees.js` (icônes, couleurs).
+Suivre A, La lame (colonne A du tableau). Le HUD de combat attend l'accord du game designer (voir plus haut). Mesures et formes exactes : `dessin.js` (formes), `ecrans.js` (positions en 1920 x 1080, origine en haut à gauche), `ui.css` (tailles), `donnees.js` (icônes, couleurs).
 
 Commun :
 - Joueurs : Rouge `#D8403A`, Bleu `#2F7FE0`, Jaune `#F2B91E`, Vert `#2FB58A`. Toujours avec le numéro ou le nom : en vue daltonienne, rouge et vert se rapprochent. Encre du contour `#1B1528`, os `#F4EFE6`.
