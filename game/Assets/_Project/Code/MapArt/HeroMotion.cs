@@ -16,7 +16,7 @@ namespace CanapRena.MapArt
     {
         /// <summary>Speed of the planted foot in the run clip (m/s) and length of its cycle (s), measured by mouvement.py.</summary>
         public const float RunSpeed = 6.36f, RunCycle = 22.4f / 24f;
-        const float StartTime = 0.08f, StopTime = 0.06f, StrikeIn = 0.03f, StrikeOut = 0.08f;
+        const float StartTime = 0.08f, StopTime = 0.06f, StrikeIn = 0.03f, StrikeOut = 0.08f, CatchUp = 2.5f;
         /// <summary>Clips made by mouvement.py: the dash fills DashPart, then gets up until DashClip; the others in seconds.</summary>
         const float DashPart = 0.15f, DashClip = 0.30f, DashIn = 0.02f, DashOut = 0.12f, SpellClip = 0.4f, FallClip = 0.5f, DeathClip = 1.0f, DownIn = 0.06f;
         /// <summary>Phases of the run clip where a foot lands (left, right), checked by the PlayMode test on the toes.</summary>
@@ -44,9 +44,10 @@ namespace CanapRena.MapArt
         }
 
         static readonly Gesture
-            Swing = new Gesture("Frappe", 0.06f, 0.16f, 0.36f, 0.24f, 0.6f, 0f, 0f, 0.06f, -10f, 0.08f, -32f, 0.10f, -52f, 0.13f, -70f, 0.16f, -78f, 0.24f, -80f, 0.36f, -60f),
-            Thrust = new Gesture("Lance", 0.15f, 0.25f, 0.55f, 0.42f, 0f, 0f, -14f, 0.09f, 6f, 0.14f, 12f, 0.18f, -26f, 0.21f, -36f, 0.27f, -37f, 0.38f, -26f, 0.55f, -22f),
-            Heavy = new Gesture("Lourde", 0.30f, 0.45f, 0.90f, 0.76f, 0f, 0f, -16f, 0.12f, 4f, 0.24f, 20f, 0.30f, 24f, 0.335f, 10f, 0.375f, -12f, 0.415f, -32f, 0.45f, -46f, 0.58f, -48f, 0.74f, -34f, 0.90f, -24f),
+            Swing = new Gesture("Frappe", 0.06f, 0.16f, 0.36f, 0.24f, 0.6f, 0f, -8f, 0.03f, -18f, 0.06f, -43f, 0.08f, -54f, 0.10f, -63f, 0.13f, -72f, 0.16f, -78f, 0.24f, -80f, 0.36f, -60f),
+            Thrust = new Gesture("Lance", 0.15f, 0.25f, 0.55f, 0.42f, 0f, 0f, -14f, 0.07f, 6f, 0.105f, 12f, 0.145f, -26f, 0.175f, -36f, 0.27f, -37f, 0.38f, -26f, 0.55f, -22f),
+            Heavy = new Gesture("Lourde", 0.30f, 0.45f, 0.90f, 0.76f, 0f, 0f, -16f, 0.12f, 4f, 0.19f, 22f, 0.235f, 24f, 0.27f, 4f, 0.30f, -14f, 0.345f, -30f, 0.41f, -42f, 0.45f, -46f, 0.60f, -48f, 0.72f, -38f, 0.90f, -24f),
+            Stab = new Gesture("Dague", 0.05f, 0.1167f, 0.2167f, 0.16f, 0f, 0f, -2f, 0.05f, -32f, 0.075f, -38f, 0.1167f, -37f, 0.2167f, -26f),
             Bow = new Gesture("Arc", 0.10f, 0.8667f, 1.15f, 1.0f, 0f, 0f, -20f, 0.10f, -24f, 0.40f, -40f, 0.80f, -54f, 0.8667f, -56f, 0.95f, -54f, 1.15f, -30f),
             Crossbow = new Gesture("Arbalete", 0.0833f, 0.15f, 0.2667f, 0.22f, 0f, 0f, -8f, 0.0833f, -4f, 0.1167f, 2f, 0.2667f, -8f),
             Reload = new Gesture("Recharge", 0f, 0f, 1.25f, 1.12f, 0f, 0f, -8f, 1.04f, -8f, 1.25f, -24f),
@@ -63,6 +64,7 @@ namespace CanapRena.MapArt
         bool _fell, _down, _throwing, _discOut, _catching;
         Gesture _gesture = Swing;
         float _loosed;
+        bool _held;
 
         /// <summary>How much of the run is shown (0 = guard, 1 = run), and of the strike.</summary>
         public float RunWeight { get; private set; }
@@ -152,7 +154,7 @@ namespace CanapRena.MapArt
             UpdateWhite();
             UpdateWeaponWhite();
             var sim = _agent != null ? _agent.Simulation : null;
-            if (sim == null || _animator.speed == 0f) return; // speed 0: hit-stop, the pose is frozen
+            if (sim == null || _animator.speed == 0f) { _held = sim != null; return; } // speed 0: hit-stop, the pose is frozen
             float dt = Time.deltaTime;
             StepDown(sim, dt);
             StepDash(sim, dt);
@@ -264,6 +266,7 @@ namespace CanapRena.MapArt
             {
                 case WeaponModels.Spear: return Thrust;
                 case WeaponModels.Heavy: return Heavy;
+                case WeaponModels.Dagger: return Stab;
                 case WeaponModels.Bow: return Bow;
                 case WeaponModels.Crossbow: return Crossbow;
                 case WeaponModels.Disc: return Throw;
@@ -322,7 +325,11 @@ namespace CanapRena.MapArt
 
         void Show(float clipTime, float dt)
         {
-            _strikeTime = Mathf.Min(clipTime, _gesture.Length * 0.999f);
+            clipTime = Mathf.Min(clipTime, _gesture.Length * 0.999f);
+            // The simulation went on during the hit-stop: the blow goes on from the frozen pose, faster, instead of jumping over it.
+            if (_held && clipTime > _strikeTime + CatchUp * dt) clipTime = _strikeTime + CatchUp * dt;
+            else _held = false;
+            _strikeTime = clipTime;
             // it hands over to the guard at the end
             StrikeWeight = Mathf.Min(Mathf.MoveTowards(StrikeWeight, 1f, dt / StrikeIn), 1f - Mathf.SmoothStep(0f, 1f, (_strikeTime - _gesture.Hold) / (_gesture.Length - _gesture.Hold)));
         }

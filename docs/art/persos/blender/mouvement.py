@@ -108,10 +108,10 @@ if 'course' in QUOI:
 # ------------------------------------------------------------------ frappe : 0,06 preparation, 0,10 coup, 0,20 retour
 if 'frappe' in QUOI:
     S = charge('UAL2_Standard_RM.glb'); k = 10.4 / 12
-    CLE = [(0, 3.4), (.03, 4.5), (.06, 5.75), (.08, 6.25), (.10, 6.7), (.13, 7.1), (.16, 7.28), (.24, 7.5), (.36, 8.2)]; tps = [min(.36, i / 60) for i in range(22)] + [.36]
+    CLE = [(0, 5.2), (.03, 5.86), (.06, 6.5), (.08, 6.75), (.10, 6.95), (.13, 7.15), (.16, 7.28), (.24, 7.5), (.36, 8.2)]; tps = [min(.36, i / 60) for i in range(22)] + [.36]
     T = lire(S, 'Sword_Regular_A', [float(np.interp(t, *zip(*CLE))) * k for t in tps])
     for x, t in zip(tps, T):                                                   # le buste accompagne la lame vers la gauche, puis tient la pose
-        y = ss(x, .065, .14)
+        y = ss(x, .045, .13)
         for n in ORDRE[2:]: t['r'][n] = Quaternion((0, 0, 1), radians((34 if n not in ('Neck', 'Head') else 8) * y)) @ t['r'][n]
         for n in ('UpperArm.R', 'LowerArm.R', 'Hand.R'): t['r'][n] = Quaternion((0, 1, 0), radians(14 * y)) @ t['r'][n]
     for t in T: t['h'].z *= .62                                 # accroupi moins profond : la silhouette reste lisible de haut

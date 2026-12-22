@@ -245,6 +245,86 @@ namespace CanapRena.Tests.PlayMode
         }
 
         /// <summary>
+        /// What the player sees is what hurts: on the image of the damage the blade is in front, it crosses the front once, during the blow,
+        /// and neither the startup nor the recovery looks like a blow. Standing, against a player who does not move.
+        /// </summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator Kit_TheBladeIsInFront_WhenTheDamageFalls()
+        {
+            var pads = new Gamepad[3];
+            yield return Join(pads);
+            var match = Object.FindFirstObjectByType<MatchHost>();
+            yield return Until(() => match.Round != null && match.Round.Phase == RoundPhase.Draft, 40f);
+            for (int step = 0; step < 2; step++)
+            {
+                for (int id = 0; id < 4; id++) Assert.IsTrue(match.Round.ChooseDraftCard(id, 0));
+                yield return null;
+            }
+            yield return Until(() => match.Round.Phase == RoundPhase.Active, 20f);
+            var world = GameplayWorldHost.Instance.World;
+            var hero = world.GetPlayer(1);
+            var target = world.GetPlayer(3);
+            HeroWeapon carried = null;
+            foreach (var w in Object.FindObjectsByType<HeroWeapon>(FindObjectsSortMode.None)) if (w.GetComponentInParent<PlayerAgent>().Simulation.Id == hero.Id) carried = w;
+            var agent = carried.GetComponentInParent<PlayerAgent>();
+            var wrong = new System.Collections.Generic.List<string>();
+            try
+            {
+                Time.captureFramerate = 60;
+                foreach (string id in new[] { "WEAPON_HEAVY", "WEAPON_SPEAR", "WEAPON_LIGHT", "WEAPON_DAGGER" })
+                {
+                    WeaponDefinition weapon = null;
+                    foreach (var w in KitCatalog.Weapons()) if (w.id == id) weapon = w;
+                    hero.Kit.SetWeapon(weapon);
+                    hero.Teleport(new Vector3(9.2f, 1f, 7.4f));
+                    world.GetPlayer(0).Teleport(new Vector3(9f, 1f, 11.5f)); world.GetPlayer(2).Teleport(new Vector3(11f, 1f, 11.5f));
+                    target.Teleport(new Vector3(9.2f + Mathf.Max(0.95f, weapon.range * 0.7f), 1f, 7.4f));
+                    Vector3 camRight = Camera.main.transform.right, camUp = Vector3.Cross(camRight, Vector3.up);
+                    Set(pads[0].leftStick, new Vector2(Vector3.Dot(Vector3.right, camRight), Vector3.Dot(Vector3.right, camUp)).normalized);
+                    yield return null; yield return null;
+                    Set(pads[0].leftStick, Vector2.zero);
+                    for (int i = 0; i < 25; i++) yield return null;
+                    // the point: the vertex of the model farthest from the grip
+                    Transform model = null;
+                    foreach (var t in carried.GetComponentsInChildren<Transform>()) if (t.name == carried.Model && t.GetComponent<MeshFilter>() == null || t.name == carried.Model && model == null) model = t;
+                    Vector3 point = Vector3.zero;
+                    foreach (var f in model.GetComponentsInChildren<MeshFilter>())
+                        foreach (var v in f.sharedMesh.vertices) { var p = model.InverseTransformPoint(f.transform.TransformPoint(v)); if (p.y > 0f && p.sqrMagnitude > point.sqrMagnitude) point = p; }
+                    float health = target.Health;
+                    int hurt = -1, image = 0, early = 0, late = 0;
+                    float atDamage = 180f, best = 180f;
+                    var line = new System.Text.StringBuilder();
+                    Press(pads[0].buttonWest);
+                    for (; image < 75; image++)
+                    {
+                        yield return null;
+                        if (image == 2) Release(pads[0].buttonWest);
+                        Vector3 tip = model.TransformPoint(point), blade = tip - model.position, from = tip - agent.transform.position;
+                        float side = Vector3.SignedAngle(agent.transform.forward, new Vector3(from.x, 0f, from.z), Vector3.up);
+                        float up = Mathf.Asin(Mathf.Clamp(blade.normalized.y, -1f, 1f)) * Mathf.Rad2Deg, reach = Vector3.Dot(from, agent.transform.forward);
+                        var a = hero.Action;
+                        if (hurt < 0 && target.Health < health) { hurt = image; atDamage = side; }
+                        if (hurt >= 0 && image <= hurt + 2) best = Mathf.Min(best, Mathf.Abs(side));
+                        // a blade flat in front, outside of the blow, reads as another blow
+                        bool flat = carried.Model != WeaponModels.Spear && carried.Model != WeaponModels.Dagger && Mathf.Abs(side) < 35f && Mathf.Abs(up) < 35f;
+                        if (flat && a == PlayerAction.StrikeStartup) early++;
+                        if (flat && a == PlayerAction.StrikeRecovery) late++;
+                        if (hero.IsStriking || image < 3) line.Append($"{image}{(a == PlayerAction.StrikeStartup ? "p" : a == PlayerAction.StrikeActive ? "C" : a == PlayerAction.StrikeRecovery ? "r" : "-")}{(hurt == image ? "!" : "")}:{side:0}/{up:0}/{reach:0.0} ");
+                        if (hero.IsStriking && image % 2 == 0 || hurt == image) Run(Near(hero, $"coup-{id.Substring(7).ToLowerInvariant()}-{image:00}{(hurt == image ? "-degats" : "")}"));
+                    }
+                    Debug.Log($"[HeroBlow] {id}: damage on image {hurt}, point {atDamage:0} deg from the front (at best {best:0} within 2 images), flat in front {early} images before and {late} after | image+phase:side/up/reach {line}");
+                    if (hurt < 0) wrong.Add(id + ": no damage");
+                    else if (best > 40f) wrong.Add($"{id}: the point is {best:0} degrees away from the front when the damage falls");
+                    if (early > 2) wrong.Add($"{id}: the startup looks like a blow ({early} images)");
+                    if (late > 3) wrong.Add($"{id}: the recovery looks like a second blow ({late} images)");
+                }
+            }
+            finally { Time.captureFramerate = 0; }
+            yield return Unload();
+            Assert.IsEmpty(wrong, string.Join(" ; ", wrong));
+        }
+
+        /// <summary>
         /// The own gesture of each weapon, image by image at 60 per second: both hands on the spear and on the heavy sword during the blow,
         /// the free hand on the bow string and under the crossbow, the reload, the disc thrown and caught. KIT_CAPTURE: one picture out of two.
         /// </summary>
@@ -305,7 +385,7 @@ namespace CanapRena.Tests.PlayMode
                                 bool blow = hero.Action == PlayerAction.StrikeActive;
                                 if (blow && (carried.Model == WeaponModels.Spear || carried.Model == WeaponModels.Heavy)) away = Mathf.Max(away, ToShaft());
                                 if (charging && i > 12) string_ = Mathf.Max(string_, Vector3.Distance(Fist(), Weapon().TransformPoint(new Vector3(0.225f + 0.35f * Mathf.Lerp(0.02f, 1f, hero.BowCharge / weapon.chargeSeconds), -0.02f, 0f))));
-                                if (i % (charging ? 6 : 3) == 0) yield return Near(hero, $"{name}-{shots++:00}");
+                                if (i % (charging ? 6 : 3) == 0) Run(Near(hero, $"{name}-{shots++:00}"));
                             }
                         }
                         Press(button);
@@ -328,7 +408,7 @@ namespace CanapRena.Tests.PlayMode
                             for (int i = 0; i < 12; i++) yield return null;
                             Assert.IsTrue(motion.Reloading, "the reload is shown");
                             name += "-recharge"; shots = 0;
-                            for (int i = 0; i < 9; i++) { yield return Near(hero, $"{name}-{shots++:00}"); for (int k = 0; k < 7; k++) yield return null; }
+                            for (int i = 0; i < 10; i++) { Run(Near(hero, $"{name}-{shots++:00}")); for (int k = 0; k < 8; k++) yield return null; }
                             Assert.Greater(hero.Ammo, 0, "loaded again");
                             for (int i = 0; i < 12; i++) yield return null;
                             Assert.IsFalse(motion.Reloading, "the reload is over");
@@ -340,8 +420,8 @@ namespace CanapRena.Tests.PlayMode
                             for (int i = 0; i < 20; i++) yield return null;
                             Press(button); yield return null; yield return null; Release(button);
                             float reach = 0f;
-                            for (int i = 0; i < 120 && world.DiscOf(hero.Id) != null; i++) { reach = Mathf.Max(reach, motion.StrikeWeight); if (reach > 0f) yield return Near(hero, $"{name}-retour-{shots++:00}"); yield return null; }
-                            for (int i = 0; i < 6; i++) { yield return Near(hero, $"{name}-retour-{shots++:00}"); yield return null; yield return null; }
+                            for (int i = 0; i < 120 && world.DiscOf(hero.Id) != null; i++) { reach = Mathf.Max(reach, motion.StrikeWeight); if (reach > 0f) Run(Near(hero, $"{name}-retour-{shots++:00}")); yield return null; }
+                            for (int i = 0; i < 6; i++) { Run(Near(hero, $"{name}-retour-{shots++:00}")); yield return null; yield return null; }
                             Debug.Log($"[HeroGesture] {name}: arm out before the catch {reach:0.00}");
                             Assert.Greater(reach, 0.9f, "the arm goes to the disc before it is there");
                         }
@@ -353,6 +433,9 @@ namespace CanapRena.Tests.PlayMode
             finally { Time.captureFramerate = 0; }
             yield return Unload();
         }
+
+        // A picture between two images: a nested IEnumerator would let one more image pass.
+        static void Run(IEnumerator e) { while (e.MoveNext()) if (e.Current is IEnumerator inner) Run(inner); }
 
         /// <summary>The hero alone, from the front and a little above.</summary>
         IEnumerator Near(PlayerSimulation hero, string name)

@@ -7,13 +7,13 @@ t_ = open(os.path.join(ICI, 'mouvement.py'), encoding='utf8').read(); exec(t_[:t
 from mathutils.bvhtree import BVHTree
 K_ = RIG.data.bones['UpperLeg.L'].head_local.z / .960; bpy.context.view_layer.update()
 ARMES = {'lance': ['Lance'], 'lourde': ['EpeeLourde'], 'arc': ['Arc', 'Arc_Corde', 'Arc_Fleche'], 'arbalete': ['Arbalete', 'Arbalete_Corde', 'Arbalete_Carreau0', 'Arbalete_Carreau1', 'Arbalete_Carreau2'], 'disque': ['Disque']}
-ARMES['recharge'] = ARMES['arbalete']; ARMES['rattrape'] = ARMES['disque']
+ARMES['dague'] = ['Dague']; ARMES['recharge'] = ARMES['arbalete']; ARMES['rattrape'] = ARMES['disque']
 with bpy.data.libraries.load(os.path.join(ICI, '..', '..', 'armes', 'blender', 'armes.blend')) as (s_, d_): d_.objects = sorted({n for l in ARMES.values() for n in l})
 OB = {o.name: o for o in d_.objects}
 for o in OB.values(): sc.collection.objects.link(o); o.hide_render = True
 VERS = Matrix.Rotation(-pi / 2, 4, 'X')                                         # +Z de l'arme -> +Y de l'os
 def pen(a, b): return Matrix.Rotation(radians(b), 4, 'Y') @ Matrix.Rotation(radians(a), 4, 'X')
-PEN = {'lance': pen(-30, 10), 'lourde': pen(-30, 10), 'disque': Matrix(), 'arc': Matrix(), 'arbalete': Matrix()}; PEN['recharge'] = PEN['arbalete']; PEN['rattrape'] = PEN['disque']   # penche.txt : deja dans le modele
+PEN = {'lance': pen(-30, 10), 'lourde': pen(-30, 10), 'dague': pen(0, 10), 'disque': Matrix(), 'arc': Matrix(), 'arbalete': Matrix()}; PEN['recharge'] = PEN['arbalete']; PEN['rattrape'] = PEN['disque']   # penche.txt : deja dans le modele
 DM = {'disque': pen(10, -30)}; DM['rattrape'] = DM['disque']                      # applique par HeroWeapon
 # prise de chaque main au repos : l'os Weapon.R, et son symetrique pour la gauche
 RB = lambda n: RIG.data.bones[n].matrix_local; MIR = Matrix.Scale(-1, 4, (1, 0, 0)); g_ = MIR @ RB('Weapon.R') @ Matrix.Scale(-1, 4, (1, 0, 0))
@@ -116,26 +116,36 @@ SERRE = dict(dl=(62, 85, 22))
 # ---- lance : 0,15 armement, 0,10 estoc, 0,30 retour. La main gauche guide, la hampe coulisse dedans
 GESTES['lance'] = ([
     (0, dict(SERRE, a=(-.28, -.16, 1.10), axe=(.20, -1, .10), avant=(0, .1, -1), s=.17, g=1, cz=-20, hz=14)),
-    (.09, dict(a=(-.30, .12, 1.13), axe=(.19, -1, .03), s=.46, hz=-6, cz=-32, b=(0, .07, -.10), cd=(-.5, 1, .1))),
-    (.14, dict(a=(-.30, .24, 1.15), axe=(.18, -1, .02), s=.58, hz=-12, cz=-34, b=(0, .09, -.11))),
-    (.18, dict(a=(-.17, -.40, 1.20), axe=(.12, -1, -.01), s=.13, hz=26, cz=16, b=(.02, -.16, -.15), hx=9, sx=9, pg=(.170, -.50, .03), lg=6)),
-    (.21, dict(a=(-.12, -.68, 1.21), axe=(.07, -1, -.01), s=-.13, hz=36, cz=26, b=(.03, -.24, -.18), hx=11, sx=10, pg=(.165, -.60, 0), lg=4)),
+    (.07, dict(a=(-.30, .12, 1.13), axe=(.19, -1, .03), s=.46, hz=-6, cz=-32, b=(0, .07, -.10), cd=(-.5, 1, .1))),
+    (.105, dict(a=(-.30, .24, 1.15), axe=(.18, -1, .02), s=.58, hz=-12, cz=-34, b=(0, .09, -.11))),
+    (.145, dict(a=(-.17, -.42, 1.20), axe=(.12, -1, -.01), s=.13, hz=26, cz=16, b=(.02, -.16, -.15), hx=9, sx=9, pg=(.170, -.50, .03), lg=6)),
+    (.175, dict(a=(-.12, -.68, 1.21), axe=(.07, -1, -.01), s=-.13, hz=36, cz=26, b=(.03, -.24, -.18), hx=11, sx=10, pg=(.165, -.60, 0), lg=4)),
     (.27, dict(a=(-.12, -.69, 1.21), hz=37, cz=27)),
     (.38, dict(a=(-.22, -.40, 1.14), axe=(.12, -1, .04), s=.0, hz=26, cz=2, b=(.01, -.10, -.13), hx=6, sx=7, pg=(.180, -.40, .03), lg=10)),
-    (.55, dict(RET, a=(-.33, -.24, 1.08), axe=(.10, -1, .10), s=.0, g=0, cz=-10, hz=22))], [0, 5, 8, 10, 12, 16, 22, 30], (9, 15))
+    (.55, dict(RET, a=(-.33, -.24, 1.08), axe=(.10, -1, .10), s=.0, g=0, cz=-10, hz=22))], [0, 4, 6, 8, 9, 11, 16, 23, 30], (4, 6, 9, 11, 16, 23))
 # ---- epee lourde : 0,30 armement, 0,15 coup, 0,45 retour. Deux mains, tout le buste tourne
 GESTES['lourde'] = ([
     (0, dict(SERRE, a=(-.26, -.30, 1.12), axe=(-.25, -.45, .85), avant=(0, -1, -.4), s=-.19, g=1, cz=-14, hz=16)),
     (.12, dict(a=(-.28, -.22, 1.32), axe=(-.45, -.05, .9), avant=(-.5, -.8, 0), hz=-4, cz=-26, b=(-.02, .04, -.07))),
-    (.24, dict(a=(-.34, -.10, 1.42), axe=(-.70, .55, .55), avant=(-.7, -.7, .1), hz=-20, cz=-38, b=(-.04, .09, -.10), cd=(-.7, .8, .1))),
-    (.30, dict(a=(-.36, -.08, 1.42), axe=(-.72, .65, .42), avant=(-.7, -.7, .1), hz=-24, cz=-42, b=(-.04, .10, -.11))),
-    (.335, dict(a=(-.40, -.40, 1.32), axe=(-1, -.05, .14), avant=(0, -1, 0), hz=-10, cz=-30, b=(-.01, .02, -.13), pg=(.19, -.33, .03))),
-    (.375, dict(a=(-.13, -.67, 1.21), axe=(-.35, -1, -.05), avant=(1, -.35, 0), hz=12, cz=-8, b=(.02, -.08, -.17), hx=6, sx=7, pg=(.19, -.44, 0))),
-    (.415, dict(a=(.10, -.70, 1.16), axe=(.65, -.8, -.10), avant=(.8, .65, 0), hz=32, cz=16, b=(.03, -.10, -.18))),
-    (.45, dict(a=(.24, -.58, 1.13), axe=(1, -.28, -.08), avant=(.1, 1, 0), hz=46, cz=36, b=(.04, -.07, -.19))),
-    (.58, dict(a=(.25, -.51, 1.10), axe=(1, -.08, -.12), hz=48, cz=38, b=(.04, -.08, -.20))),
-    (.74, dict(a=(.03, -.60, 1.12), axe=(.45, -.75, .40), avant=(.3, -.3, -1), hz=34, cz=10, b=(.02, -.06, -.13), hx=5, sx=7, pg=(.19, -.33, .03))),
-    (.90, dict(RET, a=(-.28, -.29, 1.10), axe=(-.15, -.75, .55), avant=(0, -.6, -.8), g=0))], [0, 9, 18, 20, 22, 24, 27, 35, 44], (18, 20, 22, 25, 27, 35, 44))
+    (.19, dict(a=(-.34, -.10, 1.44), axe=(-.62, .60, .60), avant=(-.7, -.7, .1), hz=-22, cz=-40, b=(-.04, .10, -.11), cd=(-.7, .8, .1))),
+    (.235, dict(a=(-.36, -.09, 1.43), axe=(-.75, .60, .45), hz=-24, cz=-42)),
+    # les degats tombent au premier instant du coup, et l'arret sur image fige cette pose : la lame est deja devant
+    (.27, dict(a=(-.38, -.42, 1.32), axe=(-.85, -.50, .15), avant=(.3, -1, 0), hz=-4, cz=-24, b=(-.01, .02, -.13), pg=(.19, -.33, .03))),
+    (.30, dict(a=(-.14, -.67, 1.22), axe=(-.16, -1, -.02), avant=(1, -.2, 0), hz=14, cz=-6, b=(.02, -.06, -.17), hx=6, sx=7, pg=(.19, -.44, 0))),
+    (.345, dict(a=(.08, -.68, 1.17), axe=(.50, -.86, -.06), avant=(.85, .5, 0), hz=30, cz=14, b=(.03, -.07, -.18))),
+    (.41, dict(a=(.22, -.60, 1.14), axe=(.92, -.45, -.08), avant=(.4, .9, 0), hz=42, cz=32, b=(.04, -.07, -.19))),
+    (.45, dict(a=(.25, -.56, 1.12), axe=(1, -.24, -.10), avant=(.1, 1, 0), hz=46, cz=36)),
+    (.60, dict(a=(.25, -.52, 1.09), axe=(1, -.10, -.16), hz=48, cz=38, b=(.04, -.08, -.20))),
+    # retour : la lame remonte a la verticale le long du corps, elle ne repasse pas devant
+    (.72, dict(a=(.16, -.52, 1.10), axe=(.62, -.20, .75), avant=(.3, .9, 0), g=.0, hz=38, cz=20, b=(.02, -.05, -.14), hx=5, sx=7, pg=(.19, -.33, .03))),
+    (.90, dict(RET, a=(-.24, -.36, 1.12), axe=(-.12, -.30, .95), avant=(0, -.9, -.4), g=0))], [0, 7, 11, 14, 16, 18, 20, 23, 27, 36, 43, 54], (11, 14, 16, 18, 21, 25, 27, 36, 43, 54))
+# ---- dague : 0,05 armement, 0,0667 coup, 0,10 retour. Un coup de pointe sec, le bras libre en contrepoids
+GESTES['dague'] = ([
+    (0, dict(axe=(-.05, -1, .15), avant=(.2, -.2, -1), a=(-.36, -.10, 1.22), s=0, g=0, hz=2, cz=-26, b=(0, .04, -.10), main=(.24, -.36, 1.28), cd=(-.6, 1, -.2))),
+    (.05, dict(axe=(.06, -1, .02), a=(-.12, -.66, 1.34), hz=32, cz=16, b=(.01, -.12, -.14), hx=8, sx=8, main=(.36, .02, 1.16), dg=(.1, -.5, -.8), pg=(.180, -.36, .02))),
+    (.075, dict(a=(-.09, -.74, 1.35), hz=38, cz=22, b=(.02, -.16, -.15), main=(.38, .08, 1.14), pg=(.175, -.42, 0))),
+    (.1167, dict(a=(-.10, -.71, 1.34), hz=37, cz=20)),
+    (.2167, dict(RET, axe=(-.05, -1, .12), a=(-.32, -.32, 1.18), hz=26, cz=-4))], [0, 1, 2, 3, 4, 5, 7, 9, 11, 13], (2, 3, 5, 7, 13))
 # ---- arc : 0,10 encoche, 0,70 tension (= la charge), 0,0667 lacher, 0,2833 retour. Tenu a droite, corde tiree a gauche
 AR = dict(axe=(0, 0, 1), avant=(0, -1, 0))
 GESTES['arc'] = ([
