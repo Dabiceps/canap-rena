@@ -262,7 +262,7 @@ namespace CanapRena.UI
         {
             var c = new SpriteCanvas(w, h);
             float s = h * 0.36f;
-            c.Poly(new[] { new Vector2(s + 2, 2), new Vector2(w - 2, 2), new Vector2(w - s - 2, h - 2), new Vector2(2, h - 2) }, Color.white, UiStyle.Ink, 3f);
+            c.Poly(new[] { new Vector2(s, 0), new Vector2(w, 0), new Vector2(w - s, h), new Vector2(0, h) }, Color.white, Color.clear, 0f);
             return c.ToSprite();
         });
 

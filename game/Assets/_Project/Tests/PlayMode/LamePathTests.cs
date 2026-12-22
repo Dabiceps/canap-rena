@@ -83,7 +83,7 @@ namespace CanapRena.Tests.PlayMode
         public IEnumerator FourPads_WeaponSpellCombatCardQuestion()
         {
             MatchSettings.KitEnabled = true;
-            MatchSettings.TargetScore = 3;
+            MatchSettings.TargetScore = 4;
             var pads = new Gamepad[4];
             pads[0] = InputSystem.AddDevice<UnityEngine.InputSystem.DualShock.DualShockGamepad>();
             for (int i = 1; i < 4; i++) pads[i] = InputSystem.AddDevice<Gamepad>();
@@ -131,17 +131,71 @@ namespace CanapRena.Tests.PlayMode
             }
             yield return Fight(host, round, world, pads, hud);
             yield return Cards(host, round, world, pads, hud);
+            yield return VoteAndPodium(host, round, world, pads, hud);
             yield return Unload();
         }
 
-        // Lot 4 fills this in: the HUD of the fight.
-        IEnumerator Fight(MatchHost host, RoundController round, GameplayWorld world, Gamepad[] pads, MatchHud hud)
+        static void KillOthers(GameplayWorld world)
         {
-            for (float t = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < t;) yield return null;
-            yield return Shot("combat");
             for (int id = 1; id < 4; id++)
                 for (int k = 0; k < 40 && world.GetPlayer(id).State == PlayerLifeState.Alive; k++) world.DealDirectDamage(0, id, 500f, AugTag.MELEE);
+        }
+
+        // The HUD of the fight: bar, notches, timer; a spell pressed during its recharge shows its icon for 0.6 s.
+        IEnumerator Fight(MatchHost host, RoundController round, GameplayWorld world, Gamepad[] pads, MatchHud hud)
+        {
+            for (float t = Time.realtimeSinceStartup + 1.2f; Time.realtimeSinceStartup < t;) yield return null;
+            var sim = world.GetPlayer(1);
+            int before = sim.RefusedCount;
+            var spellButton = ButtonOf(pads[1], Carrier.Spell1);
+            for (int tries = 0; tries < 3 && sim.Kit.Spell(0) != null && sim.RefusedCount == before; tries++)
+            {
+                for (int press = 0; press < 2; press++)
+                {
+                    Press(spellButton); yield return new WaitForSecondsRealtime(0.12f);
+                    Release(spellButton); yield return new WaitForSecondsRealtime(0.12f);
+                }
+            }
+            if (sim.Kit.Spell(0) != null) Assert.Greater(sim.RefusedCount, before, "a spell pressed during its recharge is refused");
+            yield return Shot("combat");
+            KillOthers(world);
+            yield return Until(() => round.Phase == RoundPhase.RoundEnd, 10f);
+            yield return null; yield return null;
+            yield return Shot("score");
             yield return Until(() => round.Phase == RoundPhase.Draft, 30f);
+        }
+
+        // Round 2 is won again: the crown comes up and the vote opens; the pads vote, then the match is won in round 3.
+        IEnumerator VoteAndPodium(MatchHost host, RoundController round, GameplayWorld world, Gamepad[] pads, MatchHud hud)
+        {
+            // round 2 is won (plain draft), round 3 is the first where the crown can come
+            KillOthers(world);
+            yield return Until(() => round.Phase == RoundPhase.Draft, 20f);
+            for (int id = 0; id < 4; id++) FinishDraft(round, world, id);
+            yield return Until(() => round.Phase == RoundPhase.Active, 20f);
+            KillOthers(world);
+            yield return Until(() => round.Phase == RoundPhase.Vote || round.Phase == RoundPhase.RoundEnd, 10f);
+            yield return Until(() => round.Phase == RoundPhase.Vote, 10f);
+            Assert.AreEqual(RoundPhase.Vote, round.Phase, "the crown opens the vote");
+            Assert.AreEqual(4, round.VoteCards.Count, "four cards at the centre");
+            yield return null; yield return null;
+            yield return Tap(pads[1].dpad.right); yield return Tap(pads[1].dpad.right);
+            yield return Tap(pads[1].buttonSouth);
+            yield return Tap(pads[2].buttonSouth);
+            yield return Tap(pads[3].dpad.right);
+            yield return Tap(pads[3].buttonSouth);
+            Assert.AreEqual(2, round.GetVoteOf(1), "pad 1 votes for the third card");
+            Assert.AreEqual(0, round.GetVoteOf(2));
+            yield return Shot("vote");
+            yield return Until(() => round.Phase != RoundPhase.Vote, 20f);
+            yield return Until(() => round.Phase == RoundPhase.Draft, 20f);
+            for (int id = 0; id < 4; id++) FinishDraft(round, world, id);
+            yield return Until(() => round.Phase == RoundPhase.Active, 20f);
+            KillOthers(world);
+            yield return Until(() => round.Phase == RoundPhase.MatchEnd, 20f);
+            Assert.AreEqual(0, round.MatchWinnerId);
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return Shot("podium");
         }
 
         // One card per round, then "Sur quoi ?" for the PlayStation player with a refused press first.

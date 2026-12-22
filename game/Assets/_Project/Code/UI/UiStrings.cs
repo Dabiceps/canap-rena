@@ -40,9 +40,14 @@ namespace CanapRena.UI
         public const string KeyboardHint = "touches 1 à 4";
         public const string OwnsNothing = "rien";
         public const string OwnedPrefix = "possède : ";
-        public const string MatchWinnerFormat = "Joueur {0} gagne";
+        public const string MatchWinnerFormat = "{0} est le meilleur.";
         public const string MatchDraw = "Égalité";
         public const string ScoreFormat = "{0} {1}";
+        public const string RoundWonFormat = "{0} gagne le round";
+        public const string RoundDrawn = "Égalité";
+        public const string ScoreTargetFormat = "Premier à {0} rounds";
+        public const string PodiumFormat = "{0} est le meilleur.";
+        public const string VoteKindMalus = "Malus";
         public const string Replay = "Entrée ou A : rejouer";
         public const string AugmentationIdPrefix = "AUG_";
         public const string RarityIdPrefix = "RAR_";
