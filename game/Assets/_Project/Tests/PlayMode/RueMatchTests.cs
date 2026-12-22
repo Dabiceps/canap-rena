@@ -382,11 +382,11 @@ namespace CanapRena.Tests.PlayMode
                     if (pass > 0) { sim.Teleport(start); Set(pads[0].leftStick, along); for (int i = 0; i < 20; i++) yield return Frame(); }
                     int before = sim.SpellsCast, shown = -1, cast = -1;
                     float reach = 0f, both = 0f;
-                    Press(pads[0].rightShoulder);
+                    Press(pads[0].leftShoulder);
                     for (int i = 0; i < 30; i++)
                     {
                         yield return Frame();
-                        if (i == 0) Release(pads[0].rightShoulder);
+                        if (i == 0) Release(pads[0].leftShoulder);
                         if (pass == 2 && i == 2) Press(pads[0].buttonWest);
                         if (pass == 2 && i == 3) Release(pads[0].buttonWest);
                         if (sim.SpellsCast == before) continue;
