@@ -26,6 +26,7 @@ namespace CanapRena.Presentation
         const int MaxPlayers = 4;
 
         enum Id { Strike, Hit, Dash, Spell, Death, Explosion, Countdown, Body, Fall, Ready, Refused, Step, Go, ReadySpell, StrikeFast, Lift, Shot,
+            StepSoil, StepGrass, StepWood, StepClay, StepWax,
             MenuMove, MenuConfirm, MenuBack, MenuRefused, Join, PlayerReady, Launch, LogoArrive, LogoCut, Pause, Aim, Choose, Place, Vote, VoteResult, Score, Podium, Count }
 
         /// <summary>One line per Id. Several names = variants, never the same one twice in a row. Body is another matter than the weapon's hit: "it is him".</summary>
@@ -35,6 +36,8 @@ namespace CanapRena.Presentation
             new[] { "sort_geste" }, new[] { "mort" }, new[] { "explosion" }, new[] { "compte" },
             new[] { "corps_1", "corps_2", "corps_3" }, new[] { "chute" }, new[] { "pret_dash" }, new[] { "refus_combat" }, new[] { "pas_1", "pas_2", "pas_3", "pas_4", "pas_5" }, new[] { "depart" }, new[] { "pret_sort" },
             new[] { "epee_vite_1", "epee_vite_2", "epee_vite_3" }, new[] { "levee" }, new[] { "tir_1", "tir_2", "tir_3" },
+            new[] { "pas_terre_1", "pas_terre_2", "pas_terre_3", "pas_terre_4", "pas_terre_5" }, new[] { "pas_herbe_1", "pas_herbe_2", "pas_herbe_3", "pas_herbe_4", "pas_herbe_5" },
+            new[] { "pas_bois_1", "pas_bois_2", "pas_bois_3", "pas_bois_4", "pas_bois_5" }, new[] { "pas_argile_1", "pas_argile_2", "pas_argile_3", "pas_argile_4", "pas_argile_5" }, new[] { "pas_cire_1", "pas_cire_2", "pas_cire_3", "pas_cire_4", "pas_cire_5" },
             new[] { "ui_lame_1", "ui_lame_2", "ui_lame_3" }, new[] { "ui_valider" }, new[] { "ui_retour" }, new[] { "ui_refus" }, new[] { "ui_entree" }, new[] { "ui_pret" }, new[] { "ui_lancement" },
             new[] { "logo_arrivee" }, new[] { "logo_coupe" }, new[] { "ui_pause" }, new[] { "ui_carte_1", "ui_carte_2", "ui_carte_3" }, new[] { "ui_choisie" }, new[] { "ui_pose" },
             new[] { "ui_vote" }, new[] { "ui_resultat" }, new[] { "ui_score" }, new[] { "ui_podium" },
@@ -44,10 +47,11 @@ namespace CanapRena.Presentation
         // What repeats stays under what matters (hits, deaths, choices): about 3 dB lower (the files of the steps are 3 dB lower too).
         static float VolumeOf(Id id)
         {
+            if (IsStep(id)) return Hero * 0.7f;
             switch (id)
             {
                 case Id.Explosion: return 1f;
-                case Id.Step: case Id.Strike: case Id.StrikeFast: case Id.Lift: case Id.Shot: case Id.Dash: case Id.MenuMove: case Id.Aim: return Hero * 0.7f;
+                case Id.Strike: case Id.StrikeFast: case Id.Lift: case Id.Shot: case Id.Dash: case Id.MenuMove: case Id.Aim: return Hero * 0.7f;
                 default: return Hero;
             }
         }
@@ -66,6 +70,7 @@ namespace CanapRena.Presentation
         const float HeavyDamage = 20f;
         int _next, _nextStep, _nextMenu;
         GameplayWorldHost _host;
+        StreetView _street;
         float _nextScan;
         RoundPhase _phase = RoundPhase.Idle;
         int _lastTick = -1;
@@ -192,7 +197,20 @@ namespace CanapRena.Presentation
             if (s != null && !_leaving.Contains(s)) _leaving.Add(s);
         }
 
-        void OnStep(int player) => Play(Id.Step);
+        static bool IsStep(Id id) => id == Id.Step || (id >= Id.StepSoil && id <= Id.StepWax);
+
+        /// <summary>The names of the variants for a floor (tests).</summary>
+        public static string[] StepClips(StepSurface surface) => ClipNames[(int)StepId(surface)];
+        static Id StepId(StepSurface surface) => surface == StepSurface.Stone ? Id.Step : Id.StepSoil + ((int)surface - 1); // same order in both lists
+
+        // The floor is the one of the cell under the feet; a map without its own view (plain blocks) is stone.
+        void OnStep(int player)
+        {
+            var world = _host != null ? _host.World : null;
+            var sim = world != null ? world.GetPlayer(player) : null;
+            if (_street == null && _host != null) _street = FindAnyObjectByType<StreetView>();
+            Play(sim != null && _street != null ? StepId(StepGround.At(_street.Map, sim.Position)) : Id.Step);
+        }
 
         void OnEvent(GameplayEvent e)
         {
@@ -285,7 +303,7 @@ namespace CanapRena.Presentation
 
             // round robin: the oldest sound is stolen when all are busy
             AudioSource s;
-            if (id == Id.Step) { s = _sources[PoolSize + _nextStep]; _nextStep = (_nextStep + 1) % StepPool; }
+            if (IsStep(id)) { s = _sources[PoolSize + _nextStep]; _nextStep = (_nextStep + 1) % StepPool; }
             else { s = _sources[_next]; _next = (_next + 1) % PoolSize; }
             _leaving.Remove(s);
             PlayOn(s, clip, pitch, VolumeOf(id), delay);

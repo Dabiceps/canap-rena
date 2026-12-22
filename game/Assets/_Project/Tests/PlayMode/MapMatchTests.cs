@@ -7,6 +7,7 @@ using CanapRena.Gameplay;
 using CanapRena.Level;
 using CanapRena.MapArt;
 using CanapRena.Match;
+using CanapRena.Presentation;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -41,6 +42,49 @@ namespace CanapRena.Tests.PlayMode
         {
             MatchSettings.Reset();
             Time.timeScale = 1f;
+        }
+
+        /// <summary>Running on earth, wood or wax: the steps are those of the cell under the feet. Silent: the listener is at zero.</summary>
+        [UnityTest, Timeout(400000)]
+        public IEnumerator Steps_SoundLikeTheFloor([Values("DRAGON", "EPAVE", "RUCHE")] string id)
+        {
+            _map = id;
+            MatchSettings.MapId = id;
+            AudioListener.volume = 0f;
+            foreach (var old in Object.FindObjectsByType<SfxPlayer>(FindObjectsSortMode.None)) Object.Destroy(old.gameObject);
+            var pads = new Gamepad[3];
+            yield return StartMatch(ScenePath, pads);
+            var player = new GameObject("SfxPlayer (test)").AddComponent<SfxPlayer>();
+            var map = ArenaMap.Parse(Resources.Load<TextAsset>("Maps/" + id).text);
+            var sim = GameplayWorldHost.Instance.World.Players[1];
+            int right = 0;
+            string wrong = null;
+            void OnSound(string clip, float volume, float delay)
+            {
+                if (!clip.StartsWith("pas_")) return;
+                if (SfxPlayer.StepClips(StepGround.At(map, sim.Position)).Contains(clip)) right++;
+                else wrong = $"{clip} at {sim.Position}";
+            }
+            SfxPlayer.Started += OnSound;
+            try
+            {
+                yield return new WaitForSeconds(1f);
+                for (int i = 0; i < 8 && right < 4; i++)
+                {
+                    Set(pads[0].leftStick, i % 2 == 0 ? Vector2.right : Vector2.left);
+                    yield return new WaitForSeconds(0.7f);
+                }
+                Set(pads[0].leftStick, Vector2.zero);
+                Assert.IsNull(wrong);
+                Assert.GreaterOrEqual(right, 4, "steps are heard");
+                Assert.AreNotEqual(StepSurface.Stone, StepGround.At(map, sim.Position));
+            }
+            finally
+            {
+                SfxPlayer.Started -= OnSound;
+                Object.Destroy(player.gameObject);
+            }
+            yield return Unload();
         }
 
         [UnityTest, Timeout(400000)]

@@ -17,11 +17,11 @@ namespace CanapRena.Core
         const string MusicKey = "opt.music";
         static float _music = -1f;
         static bool? _hasMusic;
-        /// <summary>Resources names of the two themes: drop the files there, nothing else to do.</summary>
+        /// <summary>Resources names: one menu theme, and one fight theme (Music/combat) or a folder of them (Music/combat/...). Drop the files there, nothing else to do.</summary>
         public const string MenuMusic = "Music/menu", FightMusic = "Music/combat";
 
         /// <summary>True once a theme is in the project; the menus show the music line only then.</summary>
-        public static bool HasMusic => _hasMusic ??= Resources.Load<AudioClip>(MenuMusic) != null || Resources.Load<AudioClip>(FightMusic) != null;
+        public static bool HasMusic => _hasMusic ??= Resources.Load<AudioClip>(MenuMusic) != null || Resources.LoadAll<AudioClip>(FightMusic).Length > 0;
 
         /// <summary>Volume of the music alone, under Volume. Read every frame by the music player: kept in memory.</summary>
         public static float MusicVolume
