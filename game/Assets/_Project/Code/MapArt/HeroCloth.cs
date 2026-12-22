@@ -20,6 +20,8 @@ namespace CanapRena.MapArt
             public Vector3[] RestPoint, RestDirection, Target, Point, Before; // points: the head of each bone, then the tip; Target: the rest points in the world, this frame
             public Quaternion[] RestRotation;
             public float[] Length, Stiffness;
+            public bool Strip; // an end of the sash: it hangs in the opening of the skirt, so it only moves away from the body, hardly sideways
+            public Vector3 Outward, Side; // in the space of the hips
             public float[,] Keep; // distance kept from each leg capsule, never more than in the bind pose
         }
 
@@ -42,13 +44,13 @@ namespace CanapRena.MapArt
             for (int i = 0; i < 6; i++) if (!all.TryGetValue(names[i], out _legs[i])) { enabled = false; return; }
             ReadLegs();
             for (int i = 0; i < Columns; i++) Add(all, "Pan" + i, 2, 10f, 6f);
-            for (int i = 0; i < 2; i++) Add(all, "Bout" + i, 3, 3f, 1f);
+            for (int i = 0; i < 2; i++) Add(all, "Bout" + i, 3, 5f, 3f, true);
             if (_chains.Count != Columns + 2) { enabled = false; return; } // another model: nothing to move
             for (int i = 0; i < Columns - 1; i++)
                 for (int k = 0; k < 3; k++) _gap[i, k] = Vector3.Distance(_chains[i].RestPoint[k], _chains[i + 1].RestPoint[k]);
         }
 
-        void Add(Dictionary<string, Transform> all, string name, int count, float firstStiffness, float lastStiffness)
+        void Add(Dictionary<string, Transform> all, string name, int count, float firstStiffness, float lastStiffness, bool strip = false)
         {
             var c = new Chain
             {
@@ -70,6 +72,10 @@ namespace CanapRena.MapArt
                 c.Length[i] = d.magnitude;
                 c.RestDirection[i] = d.normalized;
             }
+            c.Strip = strip;
+            var up = Quaternion.Inverse(_hips.rotation) * Vector3.up;
+            c.Outward = Vector3.ProjectOnPlane(c.RestPoint[0], up).normalized;
+            c.Side = Vector3.Cross(up, c.Outward);
             for (int i = 0; i <= count; i++)
             {
                 c.Stiffness[i] = Mathf.Lerp(firstStiffness, lastStiffness, (i - 1f) / Mathf.Max(count - 1f, 1f));
@@ -148,19 +154,26 @@ namespace CanapRena.MapArt
                         _chains[i + 1].Point[k] -= d;
                     }
                 foreach (var c in _chains)
+                {
+                    Vector3 outward = _hips.rotation * c.Outward, side = _hips.rotation * c.Side;
                     for (int i = 1; i < c.Point.Length; i++)
                     {
                         var p = c.Point[i];
+                        if (c.Strip) p -= side * (0.7f * Vector3.Dot(p - c.Target[i], side));
                         for (int l = 0; l < 4; l++)
                         {
                             var away = p - Closest(p, _from[l], _to[l]);
                             float d = away.magnitude;
-                            if (d < c.Keep[i, l] && d > 1e-4f) p += away * (c.Keep[i, l] / d - 1f);
+                            if (d >= c.Keep[i, l] || d < 1e-4f) continue;
+                            if (!c.Strip) { p += away * (c.Keep[i, l] / d - 1f); continue; }
+                            p += outward * (c.Keep[i, l] - d);
+                            c.Before[i] += outward * (c.Keep[i, l] - d); // laid on the thigh, not thrown by it
                         }
                         if (p.y < floor) p.y = floor;
                         var bone = p - c.Point[i - 1];
                         c.Point[i] = c.Point[i - 1] + bone * (c.Length[i - 1] / Mathf.Max(bone.magnitude, 1e-4f));
                     }
+                }
             }
         }
 

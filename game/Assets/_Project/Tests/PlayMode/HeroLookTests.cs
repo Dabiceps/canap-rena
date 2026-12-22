@@ -63,7 +63,9 @@ namespace CanapRena.Tests.PlayMode
             var hips = Bone("Hips");
             var tips = Enumerable.Range(0, 8).Select(i => (Bone($"Pan{i}_1"), Bone($"Pan{i}_2"))).ToArray();
             var legs = new[] { (Bone("UpperLeg.L"), Bone("LowerLeg.L")), (Bone("UpperLeg.R"), Bone("LowerLeg.R")) };
-            float closest = 9f, low = 999f, high = -999f, farthest = 0f;
+            var ends = Enumerable.Range(0, 2).Select(i => Bone($"Bout{i}_3")).ToArray();
+            var endsRest = ends.Select(e => hips.InverseTransformPoint(e.position)).ToArray();
+            float drift = 0f, closest = 9f, low = 999f, high = -999f, farthest = 0f;
             // read after "yield return null": the bones hold the pose drawn in the last frame, cloth included
             void Measure()
             {
@@ -77,6 +79,11 @@ namespace CanapRena.Tests.PlayMode
                             closest = Mathf.Min(closest, Vector3.Distance(p, u.position + d * Mathf.Clamp01(Vector3.Dot(p - u.position, d) / d.sqrMagnitude)));
                         }
                     farthest = Mathf.Max(farthest, Vector3.Distance(tip, hips.position));
+                }
+                for (int i = 0; i < 2; i++)
+                {
+                    var outward = Vector3.ProjectOnPlane(hips.InverseTransformPoint(Bone($"Bout{i}_1").position), Vector3.up);
+                    drift = Mathf.Max(drift, Mathf.Abs(Vector3.Dot(hips.InverseTransformPoint(ends[i].position) - endsRest[i], Vector3.Cross(Vector3.up, outward.normalized))));
                 }
                 var back = tips[4].Item2;
                 float angle = Vector3.Angle(back.up, Vector3.down);
@@ -120,7 +127,7 @@ namespace CanapRena.Tests.PlayMode
                 world.DealDirectDamage(0, sim.Id, 10000f, CanapRena.Core.Augmentations.AugTag.None);
                 for (int i = 0; i < 90; i++) yield return null;
                 Close(lens, "j-mort", agent.transform.position + Vector3.up * 0.3f, agent.transform.forward, 5.6f, 40f, 60f);
-                Debug.Log($"[HeroCloth] skirt to the axis of a thigh at least {closest:0.000} m, back of the skirt {runLow:0} to {runHigh:0} degrees from the vertical on the run, tip at most {farthest:0.00} m from the hips");
+                Debug.Log($"[HeroCloth] skirt to the axis of a thigh at least {closest:0.000} m, back of the skirt {runLow:0} to {runHigh:0} degrees from the vertical on the run, tip at most {farthest:0.00} m from the hips, sash ends sideways at most {drift:0.000} m");
             }
             finally { Time.captureFramerate = 0; }
             Assert.Greater(closest, 0.06f, "the legs do not go through the skirt");

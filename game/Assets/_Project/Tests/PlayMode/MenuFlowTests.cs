@@ -154,6 +154,12 @@ namespace CanapRena.Tests.PlayMode
             Assert.IsTrue(stage.Rendering, "the camera of the heroes is on in the lobby");
             for (int i = 0; i < 4; i++) Assert.IsNotNull(stage.HeroOf(i), "a hero in seat " + i);
             Assert.IsNull(stage.HeroOf(0).GetComponentInChildren<Transform>().Find("EpeeLegere"), "no weapon");
+            for (int i = 0; i < 4; i++)
+            {
+                var skin = stage.HeroOf(i).GetComponentInChildren<SkinnedMeshRenderer>();
+                Assert.AreEqual(skin.sharedMesh.subMeshCount + 1, skin.sharedMaterials.Length, "the outline comes on top of the body, not in its place");
+                for (int m = 0; m < skin.sharedMesh.subMeshCount; m++) Assert.Less(((Vector4)(PlayerPalette.Get(i) - skin.sharedMaterials[m].GetColor("_TeamColor"))).magnitude, 0.01f, "tunic of seat " + i);
+            }
             yield return new WaitForSecondsRealtime(0.5f);
             yield return UiPlaceholderCaptureTests.Shot("menu-lobby-4");
             // frame time of the lobby with four heroes (CPU side of the batch run, indicative)
@@ -161,13 +167,19 @@ namespace CanapRena.Tests.PlayMode
             float worstDt = 0f;
             for (int i = 0; i < 120; i++) { yield return null; float dt = Time.unscaledDeltaTime; sum += dt; n++; if (dt > worstDt) { worstDt = dt; worst = i; } }
             Debug.Log($"LOBBY_FRAMETIME 4 heroes: mean {sum / n * 1000f:F2} ms ({n / sum:F0} fps), worst {worstDt * 1000f:F1} ms at frame {worst}");
+            // the ends of the sash hang once the heroes stand still
+            for (int i = 0; i < 4; i++)
+                foreach (var b in stage.HeroOf(i).GetComponentsInChildren<Transform>())
+                    if (b.name.StartsWith("Bout")) Assert.Less(Vector3.Angle(b.up, Vector3.down), 60f, b.name + " hangs, seat " + i);
             // leaving removes the hero of that seat
             yield return Tap(pads[3].buttonEast);
             Assert.AreEqual(3, stage.HeroCount);
             // the menu hides the camera when the page changes
-            yield return Tap(pads[0].buttonEast);
             yield return Tap(pads[1].buttonEast);
             yield return Tap(pads[2].buttonEast);
+            Assert.AreEqual(1, stage.HeroCount);
+            yield return UiPlaceholderCaptureTests.Shot("menu-lobby-1");
+            yield return Tap(pads[0].buttonEast);
             yield return Tap(pads[0].buttonEast);
             Assert.AreEqual(BootMenu.Page.Title, menu.Current);
             Assert.IsFalse(stage.Rendering, "the camera of the heroes is off outside the lobby");

@@ -64,7 +64,7 @@ namespace CanapRena.MapArt
 
         /// <summary>
         /// The hero for a menu: the model of Resources/<paramref name="model"/> in its guard pose (the rest animation), no weapon, no motion
-        /// script, outline in the colour of the player. Null when the model does not exist. The caller places and destroys it.
+        /// script, tunic and outline in the colour of the player. Null when the model does not exist. The caller places and destroys it.
         /// </summary>
         public static GameObject CreatePuppet(string model, Color color, float phase)
         {
@@ -73,13 +73,21 @@ namespace CanapRena.MapArt
             var go = Object.Instantiate(prefab);
             go.name = "Puppet";
             var skin = go.GetComponentInChildren<SkinnedMeshRenderer>();
-            if (skin != null) skin.sharedMaterials = new[] { skin.sharedMaterial, OutlineOf(color) };
+            if (skin != null)
+            {
+                var body = PuppetSkin(color, skin.sharedMaterial);
+                skin.sharedMaterials = new[] { body, body, OutlineOf(color) }; // as in Wear
+            }
             var animator = go.GetComponent<Animator>();
             if (animator != null) animator.Play("Garde", 0, Mathf.Repeat(phase, 1f));
+            go.AddComponent<HeroCloth>(); // reads the bind pose: before the first frame of the animator
             return go;
         }
 
-        static readonly System.Collections.Generic.Dictionary<Color, Material> PuppetOutlines = new System.Collections.Generic.Dictionary<Color, Material>();
+        static readonly System.Collections.Generic.Dictionary<Color, Material> PuppetOutlines = new System.Collections.Generic.Dictionary<Color, Material>(), PuppetSkins = new System.Collections.Generic.Dictionary<Color, Material>();
+
+        static Material PuppetSkin(Color c, Material source)
+            => PuppetSkins.TryGetValue(c, out var m) && m != null ? m : PuppetSkins[c] = Dyed(c, source, "Puppet_Skin");
 
         static Material OutlineOf(Color c)
         {
@@ -131,13 +139,17 @@ namespace CanapRena.MapArt
         static Material Skin(int id, Material source)
         {
             if (Skins[id] != null) return Skins[id];
-            var c = PlayerPalette.Get(id);
-            var skin = new Material(source) { name = "HerosHomme_Joueur" + id };
+            return Skins[id] = Dyed(PlayerPalette.Get(id), source, "HerosHomme_Joueur" + id);
+        }
+
+        static Material Dyed(Color c, Material source, string name)
+        {
+            var skin = new Material(source) { name = name };
             skin.SetColor("_TeamColor", c);
             // golden trims get lost on a golden tunic: dark bronze there
             Color.RGBToHSV(c, out float hue, out float saturation, out _);
             if (saturation > 0.4f && hue > 0.08f && hue < 0.19f) skin.SetColor("_TrimTint", new Color32(0x86, 0x5C, 0x50, 0xFF));
-            return Skins[id] = skin;
+            return skin;
         }
 
         static Material Outline(int id)
