@@ -185,7 +185,7 @@ namespace CanapRena.Match
             _roster = new LobbyRoster();
             _lobbyMode = true;
             _stage = Stage.Lobby;
-            _lobbyScreen = LobbyScreen.Create(transform);
+            _lobbyScreen = LobbyScreen.Create(transform, true);
             RefreshLobbyScreen();
             if (MenuSession.CopyTo(_roster, _slotLabels)) { BeginLaunch(); return; } // players already joined in the Boot menus
             _lobbyScreen.Show(true);

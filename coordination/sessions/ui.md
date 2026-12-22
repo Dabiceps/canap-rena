@@ -45,3 +45,9 @@ EditMode 443/443. PlayMode 6/6 (un premier passage avait fait échouer 2 tests d
 ## Reste / limites
 - Captures prises sur l'îlot de test avec des cubes ; le vote est déclenché à la main dans le test (pas un vrai round avec couronne).
 - Police et sprites : placeholders, à reprendre après la DA des persos.
+
+## La lame : corrections après contrôle (2026-12-22)
+- Mots collés et bords baveux : défaut de la **capture** (canvas calculé pour la petite fenêtre batch, puis agrandi). Les captures sont maintenant rendues à l'échelle 1:1 et les textes régénérés ; espaces et bords sont corrects. Rien à corriger dans le jeu, `Text` reste, TextMeshPro n'est pas dans le projet.
+- Moitié droite : panneau nuit incliné sur une image fixe de map (`MapBackdrop`, `Resources/MapShots/<ID>.jpg`, 960 x 540, prises dans le jeu sans perso ni HUD, chargées une fois). Titre et options : la rue. Réglages : la map choisie, `NEUTRAL.jpg` pour « Au hasard » (et pour L'Îlot, map grise de test, sans image). Pause : la partie en cours derrière. Reprendre les images : `MAP_SHOTS=<dossier>` + test `MapShots_ForTheMenus`.
+- Lobby (jeu et menu) : fond nuit. Bots : 1 par défaut pour un joueur seul (déjà en place).
+- Touches : `touches-ps.png`, `touches-clavier.png`, `options-ps.png` (test `Hints_FollowTheDevice`). Planche : `docs/ux/captures/lame/planche.html`.

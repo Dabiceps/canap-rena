@@ -27,7 +27,8 @@ namespace CanapRena.UI
         const float GuardOffset = 128f, ValueRowWidth = 900f, LabelPad = 34f, TipPad = 104f, SlideIn = 46f;
 
         readonly List<Row> _rows = new List<Row>();
-        RectTransform _root, _rowsRoot;
+        RectTransform _root, _rowsRoot, _pageSlab;
+        Image _backdrop;
         Text _title, _note;
         HintBar _hint;
         Layout _layout;
@@ -116,6 +117,7 @@ namespace CanapRena.UI
 
         public void SetRows(params string[] labels)
         {
+            PlaceChrome();
             for (int i = 0; i < _rows.Count; i++) DestroyImmediate(_rows[i].Rt.gameObject);
             _rows.Clear();
             float top = RowTop;
@@ -150,7 +152,42 @@ namespace CanapRena.UI
             _openTime = 0f;
             Paint();
             Animate(0f, true);
-            if (_layout == Layout.Page) _note.rectTransform.anchoredPosition = new Vector2(96f, -(top + labels.Length * step + 8f));
+            if (_layout == Layout.Page) _note.rectTransform.anchoredPosition = new Vector2(LeftX, -(top + labels.Length * step + 8f));
+        }
+
+        /// <summary>X of the title, note and hint: follows the rows so the whole page can sit in the middle of the screen.</summary>
+        float LeftX => _layout == Layout.Page ? RowX - 54f : 96f;
+
+        /// <summary>Picture of a map behind the page, under the night slab whose edge crosses the middle of the screen at <paramref name="edgeX"/>.</summary>
+        public void SetBackdrop(string mapId, float edgeX)
+        {
+            if (_backdrop == null) return;
+            var sprite = MapBackdrop.Get(mapId);
+            _backdrop.sprite = sprite;
+            _backdrop.enabled = sprite != null;
+            _pageSlab.anchoredPosition = new Vector2(edgeX, 0f);
+            _backdrop.gameObject.SetActive(true);
+            _pageSlab.gameObject.SetActive(true);
+        }
+
+        public void HideBackdrop()
+        {
+            if (_backdrop == null) return;
+            _backdrop.gameObject.SetActive(false);
+            _pageSlab.gameObject.SetActive(false);
+        }
+
+        void PlaceChrome()
+        {
+            var t = _title.rectTransform;
+            t.anchoredPosition = new Vector2(LeftX, t.anchoredPosition.y);
+            var n = _note.rectTransform;
+            n.anchoredPosition = new Vector2(LeftX, n.anchoredPosition.y);
+            if (_hint != null)
+            {
+                var h = (RectTransform)_hint.transform;
+                h.anchoredPosition = new Vector2(LeftX, h.anchoredPosition.y);
+            }
         }
 
         public void SetValue(int row, string value)
@@ -245,6 +282,17 @@ namespace CanapRena.UI
             _root.anchorMax = Vector2.one;
             _root.offsetMin = _root.offsetMax = Vector2.zero;
 
+            if (_layout == Layout.Page)
+            {
+                _backdrop = MakeImage(_root, "Backdrop");
+                var br = _backdrop.rectTransform;
+                br.anchorMin = Vector2.zero;
+                br.anchorMax = Vector2.one;
+                br.offsetMin = br.offsetMax = Vector2.zero;
+                _pageSlab = UiSlab.Create(_root, "PageSlab", 3000f, 3200f, true, false);
+                _backdrop.gameObject.SetActive(false);
+                _pageSlab.gameObject.SetActive(false);
+            }
             if (_layout == Layout.Pause)
             {
                 var veil = MakeImage(_root, "Veil");

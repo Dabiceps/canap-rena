@@ -89,6 +89,7 @@ namespace CanapRena.Match.Lobby
         void OpenIntro()
         {
             Current = Page.Intro;
+            _panel.HideBackdrop();
             _lobby.Show(false);
             _panel.Show(true);
             _panel.SetTitle("");
@@ -112,6 +113,7 @@ namespace CanapRena.Match.Lobby
             _panel.SetTitle("");
             _panel.SetNote("");
             _panel.RowX = 196f;
+            _panel.SetBackdrop("RUE", 850f);
             _panel.RowTop = 452f;
             _panel.RowStep = 122f;
             _panel.RowHeight = 92f;
@@ -126,6 +128,7 @@ namespace CanapRena.Match.Lobby
             _introHint.gameObject.SetActive(false);
             _logo.gameObject.SetActive(false);
             _panel.RowX = 150f;
+            _panel.SetBackdrop("RUE", 1250f);
             _panel.RowTop = 250f;
             _panel.RowStep = UiStyle.MenuRowStep;
             _panel.RowHeight = UiStyle.MenuRowHeight;
@@ -146,6 +149,7 @@ namespace CanapRena.Match.Lobby
         void OpenLobby(bool keepPlayers)
         {
             Current = Page.Lobby;
+            _panel.HideBackdrop();
             if (!keepPlayers || _roster == null)
             {
                 _roster = new LobbyRoster();
@@ -182,6 +186,7 @@ namespace CanapRena.Match.Lobby
             PagedPanel();
             _panel.RowTop = 226f;
             _panel.SetTitle(UiStrings.SetupTitle);
+            _panel.SetBackdrop(_setup.MapId, 1250f);
             _panel.SetRows(UiStrings.SetupMap, UiStrings.SetupBots, UiStrings.SetupEvents, UiStrings.SetupScore, UiStrings.SetupStart, UiStrings.MenuBack);
             _panel.SetStandardHint(_input.Family);
             _panel.Focus = StartRow;
@@ -191,6 +196,7 @@ namespace CanapRena.Match.Lobby
         void RefreshSetup()
         {
             _panel.SetValue(MapRow, _setup.MapLabel);
+            _panel.SetBackdrop(_setup.MapId, 1250f);
             _panel.SetValue(BotsRow, _setup.Bots.ToString());
             _panel.SetValue(EventsRow, _setup.Events ? UiStrings.Yes : UiStrings.No);
             _panel.SetValue(ScoreRow, _setup.Score == 0 ? string.Format(UiStrings.ScoreDefaultFormat, DefaultRoundsToWin) : _setup.Score.ToString());

@@ -62,6 +62,9 @@ namespace CanapRena.Match.Lobby
         public int MaxBots => LobbyRoster.MaxPlayers - _humans;
         public bool CanStart => _humans + Bots >= LobbyRoster.MinToStart;
         /// <summary>Text of the map row.</summary>
+        /// <summary>Id of the selected map, empty for random.</summary>
+        public string MapId => _map < 0 || _map >= _maps.Count ? "" : _maps[_map].Id;
+
         public string MapLabel => _maps.Count == 0 ? UiStrings.MapDefault : _map < 0 ? UiStrings.MapRandom : _maps[_map].Name;
 
         public void StepMap(int step)

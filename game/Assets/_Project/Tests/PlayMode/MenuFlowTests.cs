@@ -74,6 +74,32 @@ namespace CanapRena.Tests.PlayMode
             Object.Destroy(cam);
         }
 
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Hints_FollowTheDevice()
+        {
+            ScreenCut.Skip = true;
+            BootMenu.ResetIntro();
+            var ps = InputSystem.AddDevice<UnityEngine.InputSystem.DualShock.DualShockGamepad>();
+            var kb = InputSystem.AddDevice<Keyboard>();
+#if UNITY_EDITOR
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(BootPath, new LoadSceneParameters(LoadSceneMode.Single));
+#endif
+            yield return Frames(5);
+            var menu = Object.FindFirstObjectByType<BootMenu>();
+            Assert.IsNotNull(menu);
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Tap(ps.buttonSouth);
+            Assert.AreEqual(BootMenu.Page.Title, menu.Current);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return UiPlaceholderCaptureTests.Shot("touches-ps");
+            yield return Tap(kb.downArrowKey);
+            yield return new WaitForSecondsRealtime(0.6f);
+            yield return UiPlaceholderCaptureTests.Shot("touches-clavier");
+            yield return Tap(ps.buttonSouth); // Options
+            yield return new WaitForSecondsRealtime(1f);
+            yield return UiPlaceholderCaptureTests.Shot("options-ps");
+        }
+
         [UnityTest, Timeout(600000)]
         public IEnumerator Title_Match_Podium_Title_WithGamepads()
         {
