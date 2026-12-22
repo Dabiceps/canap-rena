@@ -191,7 +191,7 @@ namespace CanapRena.Presentation
                     if (!TryAgentPosition(e.PlayerId, out pos)) pos = e.Position;
                     pos += up;
                     var c = PlayerPalette.Get(e.PlayerId);
-                    _pool.Flash(pos, c, 2.2f, 0.25f);
+                    _pool.Ring(pos, c, 2.2f, 0.15f);
                     _pool.Burst(pos, c, 16, 5f, 0.25f, 0.6f);
                     _pool.Burst(pos, SparkColor, 8, 6f, 0.15f, 0.5f);
                     break;

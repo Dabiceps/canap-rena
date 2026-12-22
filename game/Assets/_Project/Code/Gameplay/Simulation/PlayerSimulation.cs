@@ -590,8 +590,11 @@ namespace CanapRena.Gameplay
 
         internal void RegisterStrikeHit(int targetId) => _strikeHits.Add(targetId);
 
+        public DeathCause LastDeathCause { get; private set; }
+
         internal void Die(DeathCause cause, int killerId, AugTag killTags)
         {
+            LastDeathCause = cause;
             if (State == PlayerLifeState.Dead) return;
             State = PlayerLifeState.Dead;
             DeathStamp = _world.NextDeathStamp();

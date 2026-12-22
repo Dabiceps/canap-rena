@@ -175,7 +175,7 @@ namespace CanapRena.Tests.Gameplay
 
             Run(world, 200, (t, id) => Move(1f, 0f)); // walks off the edge
             Assert.AreEqual(PlayerLifeState.Dead, p.State);
-            Assert.Less(p.Position.y, -4.9f);
+            Assert.Less(p.Position.y, -1.1f);
             int fall = sink.Events.FindIndex(e => e.Kind == GameplayEventKind.Fall);
             int death = sink.Events.FindIndex(e => e.Kind == GameplayEventKind.Death);
             Assert.GreaterOrEqual(fall, 0);

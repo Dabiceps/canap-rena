@@ -104,8 +104,8 @@ namespace CanapRena.Gameplay
         public float knockbackDeceleration = 14f;
         [Tooltip("Gravity while falling into the void (m/s²).")]
         public float fallGravity = 25f;
-        [Tooltip("Death once this many meters below the height where the fall started.")]
-        public float fallDeathDepth = 5f;
+        [Tooltip("Death once this many meters below the height where the fall started: 1.1 m = 0.30 s at 25 m/s² (nobody climbs back; the image keeps falling).")]
+        public float fallDeathDepth = 1.1f;
 
         [Header("Terrain collisions (not in §9.1)")]
         [Tooltip("Ground more than this above the feet is an obstacle, less is climbed (ramps, low blocks). INTEGRATION.md: 0.4.")]

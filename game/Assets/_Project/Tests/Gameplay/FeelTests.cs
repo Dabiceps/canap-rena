@@ -127,5 +127,32 @@ namespace CanapRena.Tests.Gameplay
             Step(world, 2);
             Assert.AreEqual(PlayerAction.Dash, a.Action);
         }
+
+        sealed class Edge : IGroundProbe
+        {
+            public bool HasGround(Vector3 p) => p.z < 1f;
+        }
+
+        [Test]
+        public void Fall_EventAtTheFirstStepWithoutGround_DeathAt030s()
+        {
+            var sink = new RecordingGameplaySink();
+            var world = GameplayTestFactory.World(new Edge(), sink);
+            var a = world.AddPlayer(GameplayTestFactory.Tuning(), new Vector3(0f, 0f, 0.5f));
+            float fellAt = -1f, diedAt = -1f;
+            for (int i = 0; i < 100 && diedAt < 0f; i++)
+            {
+                world.SetCommand(0, new PlayerCommand { Move = new Vector2(0f, 1f) });
+                world.Step(0.02f);
+                foreach (var e in sink.Events)
+                {
+                    if (e.Kind == GameplayEventKind.Fall && fellAt < 0f) fellAt = world.Clock;
+                    if (e.Kind == GameplayEventKind.Death && diedAt < 0f) diedAt = world.Clock;
+                }
+            }
+            Assert.Greater(fellAt, 0f);
+            Assert.AreEqual(0.30f, diedAt - fellAt, 0.04f, "death 0.30 s after the ground goes");
+            Assert.AreEqual(DeathCause.Fall, a.LastDeathCause);
+        }
     }
 }
