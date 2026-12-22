@@ -223,3 +223,40 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - **Limites** : couché (mort), le pantalon dépasse un peu de la jupe. De loin, l'épaule nue réduit la part de couleur du joueur, le cercle au sol aide. Pas essayé à la manette.
 - **Fichiers** : `docs/art/persos/blender/v4/jeu.py` (option `cuire` de `heros_v4.py`), `garde.py`, `mouvement.py`, `controle.py` ; images et vidéo dans `docs/art/persos/planches-jeu-v4/`.
 - **Lobby et réglages** : `main` (10e2778) intégré dans la branche, sans conflit. `HeroBody.CreatePuppet` pose `{corps, corps, contour}` avec la tunique à la couleur de la place, et le tissu bouge aussi dans les menus. Corrigé en même temps, menus et combat : les bouts de ceinture traversaient la jupe quand la cuisse avançait. Affiché petit, le contour perçait autour de la bouche et du nez : `_Behind` dans `LookB_Outline` le recule de 4 cm pour le héros et l'épée (0 par défaut, sans effet ailleurs). Images : `planches-jeu-v4/lobby-1.jpg`, `lobby-4.jpg`. Tests : EditMode 629 réussis et 1 ignoré, 18/18 en PlayMode (kit, lobby, menus, héros) ; après la retouche du contour, seulement le test du lobby à 4 et `HeroLookTests`, verts.
+
+## Gestes des armes, et constat des animations (2026-12-22)
+
+Branche `claude/gestes-armes`, ni fusionnée ni poussée. Aucune durée, règle ou zone de dégâts ne change.
+
+- **Retour du client** : « les armes n'ont pas les bonnes animations ». À l'épée lourde, les dégâts semblaient tomber quand il ramenait l'épée.
+- **Trois causes trouvées** : la lame était encore sur le côté au premier instant du coup (65° de l'avant), l'arrêt sur image figeait cette pose, puis le geste sautait à la fin ; la traînée du coup s'affichait dès l'appui, 0,32 s avant les dégâts.
+- **Corrections** : lame devant dès l'instant des dégâts ; après l'arrêt sur image, le geste reprend de la pose figée au lieu de sauter ; la traînée part avec le coup ; retour lame à la verticale, qui ne repasse pas devant. La dague a son propre coup de pointe. L'épée légère passe devant au moment des dégâts.
+- **Mesure** : `Kit_TheBladeIsInFront_WhenTheDamageFalls` relève, image par image, l'angle entre l'avant du joueur et la pointe quand les dégâts tombent : lourde 28°, lance 0°, légère 36°, dague 6° (avant : 65, 1, 166, 113).
+- **Planches** : `docs/art/persos/planches-gestes/`. Elles datent d'avant la correction de la traînée, qui y apparaît encore dès l'appui ; `trainee-corrigee.jpg` montre le résultat.
+- **Ceinture du lobby** : le test passe, 31° au plus après une image longue, 29° après un retournement.
+- **Tests** : gestes, héros, lobby et EditMode réussis. Le test de la lame n'a pas été relancé après la dernière retouche de l'épée légère (3 lancements déjà faits) ; le son du coup part toujours dès l'appui.
+
+### Fluidité des animations déjà en place
+
+Constat fait avec `blender/constat.py`, puis corrigé. Planches `avant-apres-*.jpg` (avant en haut, après en bas) et vidéo `animations.mp4`, dans `planches-gestes/`. Gestes de sort non touchés.
+
+| Animation | Avant | Après |
+|---|---|---|
+| Garde | immobile à l'œil | souffle visible, poids qui passe d'une jambe à l'autre, pieds fixes |
+| Frappe légère | pieds qui glissent jusqu'à 10 cm par image au départ, tête qui plonge à 1,14 m | 3,7 cm au plus au départ, tête à 1,26 m au plus bas ; au retour, un petit pas ramène les jambes en garde |
+| Dash | figé de l'image 4 à 13, finit accroupi (tête à 1,16 m) | bras et buste continuent de bouger, finit debout dans la garde (1,54 m) |
+| Course | tête qui monte et descend de 22 cm ; glissement moyen du pied posé 0,29 m/s | environ 14 cm ; 0,16 m/s |
+| Chute | part plié en deux, presque figé après 0,3 s | part de la garde, se débat pendant 0,9 s |
+| Mort | à-coup de 30°/image² aux jambes, bras à travers la jambe | 10, plus rien ne traverse |
+| Passages | mélanges linéaires | entrée et sortie de course adoucies, sortie du dash adoucie ; l'entrée du dash et de la frappe reste immédiate |
+
+- **Tests Unity** : `Hero_RunsAndStrikes`, `Hero_DashesCastsFallsAndDies`, `Hero_WearsThePlayerColour`, `Hero_Sounds` réussis. Dash : 9 images, comme avant.
+- **Restes** : en course, l'avant-bras frôle la cuisse sur 2 images ; après un arrêt complet, la course repart toujours du même pied.
+
+### Assemblage pour le client (2026-12-22)
+
+- Réunis sur `claude/gestes-armes` : `main`, `claude/retours-test`, `claude/sons-v2`, `claude/armes-v2`. Seul conflit : `MenuSoundTests.cs`, volume muet et vérifications des sons gardés.
+- Nouvelle dague et nouvel arc regardés avec les gestes : rien à corriger à la distance de jeu.
+- EditMode : 637 réussis, 1 ignoré. PlayMode complet : 47 sur 48. Lame au moment des dégâts : lourde 27°, lance 2°, légère 37°, dague 7°.
+- Rouge : `Title_Match_Podium_Title_WithGamepads`, 4 échecs sur 4 (série complète, puis 3 fois seul). Il attend 60 s le début du combat, alors que deux choix de 30 s sans réponse les prennent déjà. Attente passée à 90 s, pas encore relancé.
+- Vidéo : `docs/art/persos/planches-gestes/combat-7-armes.mp4` (20,5 s, sans son).

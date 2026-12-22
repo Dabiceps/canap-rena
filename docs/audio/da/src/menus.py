@@ -14,9 +14,10 @@ K = "rpg_"; TISSU = 494795; TISSU2 = 494790; TAMPON = 470710; DEGAINE = 788532; 
 def c(src, a, d, db, t=0, bas=140, haut=7000, fi=.002): return (src, a, d, db, t, bas, haut, fi)
 # nom : (duree, volume sur 200 ms, couches (source, debut, duree, volume relatif, decalage, coupe-bas, coupe-haut, entree))
 SONS = {
- "ui_lame_1": (.10, -35, [c(K+"drawKnife3", .08, .10, 0, haut=4500, fi=.01), c(K+"cloth2", .09, .10, -3, fi=.006)]),
- "ui_lame_2": (.10, -35, [c(FOURREAU, .10, .10, 0, haut=4500, fi=.01), c(K+"cloth4", .05, .10, -3, fi=.006)]),
- "ui_lame_3": (.10, -35, [c(K+"drawKnife2", .04, .10, 0, haut=4000, fi=.01), c(K+"cloth2", .11, .10, -3, fi=.006)]),
+ # v2 : une seule matiere (le fourreau) prise a trois endroits, posee sur un bois feutre
+ "ui_lame_1": (.11, -35, [c(FOURREAU, .08, .09, 0, haut=3200, fi=.015), c(K+"bookPlace1", .04, .08, -2, .02, haut=2000)]),
+ "ui_lame_2": (.11, -35, [c(FOURREAU, .17, .09, 0, haut=3200, fi=.015), c(K+"bookPlace1", .04, .08, -2, .02, haut=2000)]),
+ "ui_lame_3": (.11, -35, [c(FOURREAU, .26, .09, 0, haut=3200, fi=.015), c(K+"bookPlace1", .04, .08, -2, .02, haut=2000)]),
  "ui_valider": (.22, -26, [c(K+"chop", .045, .12, 0), c(K+"bookPlace3", .0, .14, 0), c(K+"drawKnife3", .09, .18, -8, .015, haut=5000, fi=.01)]),
  "ui_retour": (.24, -29, [c(K+"cloth2", .08, .2, 0, fi=.01), c(K+"bookPlace1", .04, .12, -1, .07)]),
  "ui_refus": (.22, -27, [c(K+"bookPlace1", .04, .10, 0, haut=2500), c(K+"bookPlace1", .04, .10, -3, .095, haut=2000)]),
@@ -33,7 +34,14 @@ SONS = {
  "ui_resultat": (.60, -22, [c(TAMPON, .53, .3, 0, bas=80), c(K+"doorClose_2", .01, .4, -2, .0, 120, 3500), c(DEGAINE, .18, .45, -9, .02, haut=4500, fi=.01)]),
  "ui_score": (.62, -25, [c(FOURREAU, .04, .5, 0, haut=5000, fi=.04), c(K+"cloth4", .02, .34, -3, .05, fi=.03), c(K+"bookPlace2", .03, .14, 0, .43)]),
  "ui_podium": (1.40, -19, [c(TAMPON, .53, .35, 0, bas=75), c(HALL, .05, 1.2, -7, .0, 200, 4000), c(LAME, .06, 1.2, -17, .02, 500, 5000, .01)]),
- "corps": (.20, -20, [c("impact_impactPunch_medium_002", 0, .2, 0, bas=90), c(CHAIR, .02, .15, -5, bas=250, haut=4000)]),
+ # v2 : trois corps au lieu d'un ; cinq pas de la meme semelle, jamais deux fois le meme de suite
+ "corps_1": (.20, -20, [c("impact_impactPunch_medium_002", 0, .2, 0, bas=100), c(CHAIR, .02, .15, -5, bas=250, haut=4000)]),
+ "corps_2": (.20, -20, [c("impact_impactPunch_medium_004", 0, .2, 0, bas=100), c(K+"dropLeather", .10, .13, -4, bas=200, haut=3500)]),
+ "corps_3": (.20, -20, [c("impact_impactPunch_medium_003", 0, .2, 0, bas=100), c(K+"bookClose", .06, .12, -4, bas=200, haut=3500)]),
+ **{f"pas_{i + 1}": (.13, -34, [c(f"rpg_footstep{n}", 0, .16, 0, bas=150, haut=2500)]) for i, n in enumerate(["05", "07", "08", "01", "06"])},
+ # preparation de l'epee lourde (0,32 s) : le tissu et le fer qu'on souleve ; depart d'un tir : le bois qui lache, puis l'air
+ "levee": (.30, -31, [c(TISSU, .24, .26, 0, bas=200, haut=4000, fi=.06), c(FOURREAU, .06, .24, -5, .02, 300, 3500, .06)]),
+ **{f"tir_{i + 1}": (.24, -20, [c(K+"chop", .045, .12, 0, haut=5000), c(475132, a, .2, -1, 0, 200, 2500, .008), c(K+"drawKnife3", .10, .1, -13, 0, 300, 3000, .004)]) for i, a in enumerate([.075, .085, .095])},
  "pret_dash": (.16, -31, [c(TISSU2, .24, .15, 0, bas=250, fi=.012), c(K+"bookPlace3", 0, .1, -3)]),
  "pret_sort": (.20, -31, [c(DEGAINE, .18, .18, 0, bas=400, haut=4000, fi=.008), c(K+"chop", .045, .1, 0)]),
  "refus_combat": (.12, -31, [c(K+"bookPlace1", .04, .10, 0, haut=2000)]),
@@ -55,6 +63,9 @@ def fais(n):
     return n, {"duree_s": d, "debut_ms": round(int(np.argmax(e > e.max() * .1)) / 48), "pic_ms": round(int(e.argmax()) / 48), "volume_200ms_lufs": round(moment(z), 1), "crete_dbtp": round(float(loudness.true_peak_db(y)), 1), **{k: float(v) for k, v in bands(y).items()}}
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
+    for i in (1, 2, 3):                                                 # armes rapides : les memes epees, pic a 40 ms au lieu de 110
+        x = audio_io.load(ROOT / f"docs/audio/da/anim/epee_{i}.wav")[:, int(.07 * SR):].copy(); k = int(.012 * SR); x[:, :k] *= np.linspace(0, 1, k); audio_io.save_wav(JEU / f"epee_vite_{i}.wav", x, SR, "PCM_16")
+        e = np.sqrt(np.convolve((x ** 2).mean(0), np.ones(480) / 480, "same")); print(f"epee_vite_{i} pic", round(int(e.argmax()) / 48), "ms, volume", round(moment(np.pad(x, ((0, 0), (0, SR // 2)))), 1))
     with ProcessPoolExecutor(8) as ex: mes = dict(ex.map(fais, SONS))
     for n, m in mes.items(): print(f"{n:14}", *m.values())
     (OUT / "mesures.json").write_text(json.dumps(mes, indent=1), encoding="utf8"); use = {}

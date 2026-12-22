@@ -12,14 +12,14 @@ namespace CanapRena.MapArt
     public sealed class HeroCloth : MonoBehaviour
     {
         const int Columns = 8;
-        const float Step = 1f / 90f, Gravity = 9.81f, Damping = 4.5f, Follow = 0.86f, Teleport = 1.2f, ThighRadius = 0.125f, CalfRadius = 0.09f;
+        const float Step = 1f / 90f, Gravity = 9.81f, Damping = 4.5f, Follow = 0.86f, Teleport = 1.2f, MaxSpeed = 8f, MaxFold = 75f * Mathf.Deg2Rad, ThighRadius = 0.125f, CalfRadius = 0.09f;
 
         sealed class Chain
         {
             public Transform[] Bones;
             public Vector3[] RestPoint, RestDirection, Target, Point, Before; // points: the head of each bone, then the tip; Target: the rest points in the world, this frame
             public Quaternion[] RestRotation;
-            public float[] Length, Stiffness;
+            public float[] Length, Stiffness, Free; // Free: how far a point was going before the contacts, this step
             public bool Strip; // an end of the sash: it hangs in the opening of the skirt, so it only moves away from the body, hardly sideways
             public Vector3 Outward, Side; // in the space of the hips
             public float[,] Keep; // distance kept from each leg capsule, never more than in the bind pose
@@ -33,6 +33,7 @@ namespace CanapRena.MapArt
         Transform _hips;
         Vector3 _hipsBefore;
         bool _ready;
+        float _step = Step; // length of the last step: a point keeps its speed, not its distance per step, when the frames change length
 
         void Awake()
         {
@@ -55,7 +56,7 @@ namespace CanapRena.MapArt
             var c = new Chain
             {
                 Bones = new Transform[count], RestPoint = new Vector3[count + 1], RestDirection = new Vector3[count], Target = new Vector3[count + 1], Point = new Vector3[count + 1],
-                Before = new Vector3[count + 1], RestRotation = new Quaternion[count], Length = new float[count], Stiffness = new float[count + 1], Keep = new float[count + 1, 4],
+                Before = new Vector3[count + 1], RestRotation = new Quaternion[count], Length = new float[count], Stiffness = new float[count + 1], Free = new float[count + 1], Keep = new float[count + 1, 4],
             };
             for (int i = 0; i < count; i++)
             {
@@ -128,16 +129,18 @@ namespace CanapRena.MapArt
 
         void Simulate(float h)
         {
-            float keep = Mathf.Exp(-Damping * h), floor = transform.position.y + 0.02f;
+            float keep = Mathf.Exp(-Damping * h) * h / _step, fastest = MaxSpeed * h, floor = transform.position.y + 0.02f;
+            _step = h;
             foreach (var c in _chains)
             {
                 c.Point[0] = c.Target[0];
                 for (int i = 1; i < c.Point.Length; i++)
                 {
                     var p = c.Point[i];
-                    var next = p + (p - c.Before[i]) * keep + Vector3.down * (Gravity * h * h);
+                    var next = p + Vector3.ClampMagnitude((p - c.Before[i]) * keep, fastest) + Vector3.down * (Gravity * h * h);
                     c.Before[i] = p;
                     c.Point[i] = Vector3.Lerp(next, c.Target[i], 1f - Mathf.Exp(-c.Stiffness[i] * h));
+                    c.Free[i] = Vector3.Distance(c.Point[i], p);
                 }
             }
             for (int pass = 0; pass < 3; pass++)
@@ -167,14 +170,19 @@ namespace CanapRena.MapArt
                             if (d >= c.Keep[i, l] || d < 1e-4f) continue;
                             if (!c.Strip) { p += away * (c.Keep[i, l] / d - 1f); continue; }
                             p += outward * (c.Keep[i, l] - d);
-                            c.Before[i] += outward * (c.Keep[i, l] - d); // laid on the thigh, not thrown by it
                         }
                         if (p.y < floor) p.y = floor;
                         var bone = p - c.Point[i - 1];
+                        if (c.Strip) // folded back on itself it would stay caught above the thigh
+                            bone = Vector3.RotateTowards(i == 1 ? _hips.rotation * c.RestDirection[0] : c.Point[i - 1] - c.Point[i - 2], bone, MaxFold, bone.magnitude);
                         c.Point[i] = c.Point[i - 1] + bone * (c.Length[i - 1] / Mathf.Max(bone.magnitude, 1e-4f));
                     }
                 }
             }
+            // a contact turns the movement of the sash, it never adds to it: laid on the thigh, not thrown by it, and it always falls back
+            foreach (var c in _chains)
+                if (c.Strip)
+                    for (int i = 1; i < c.Point.Length; i++) c.Before[i] = c.Point[i] - Vector3.ClampMagnitude(c.Point[i] - c.Before[i], c.Free[i]);
         }
 
         static Vector3 Closest(Vector3 p, Vector3 a, Vector3 b)

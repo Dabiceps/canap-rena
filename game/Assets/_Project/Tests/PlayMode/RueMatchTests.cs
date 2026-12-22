@@ -371,7 +371,7 @@ namespace CanapRena.Tests.PlayMode
             {
                 HeroMotion.FootPlanted -= OnStep;
                 Time.captureFramerate = 0;
-                AudioListener.volume = 1f;
+                AudioListener.volume = CanapRena.Core.GameOptions.Heard(1f);
                 Object.Destroy(player.gameObject);
             }
             yield return Unload();

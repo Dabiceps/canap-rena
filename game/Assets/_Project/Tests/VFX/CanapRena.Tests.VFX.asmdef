@@ -3,6 +3,7 @@
     "rootNamespace": "CanapRena.Tests.VFX",
     "references": [
         "CanapRena.Core",
+        "CanapRena.Gameplay",
         "CanapRena.Presentation",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

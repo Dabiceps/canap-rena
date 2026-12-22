@@ -171,6 +171,38 @@ namespace CanapRena.Tests.PlayMode
             for (int i = 0; i < 4; i++)
                 foreach (var b in stage.HeroOf(i).GetComponentsInChildren<Transform>())
                     if (b.name.StartsWith("Bout")) Assert.Less(Vector3.Angle(b.up, Vector3.down), 60f, b.name + " hangs, seat " + i);
+            // and one long frame followed by short ones does not throw them
+            float swing = 0f;
+            for (int hitch = 0; hitch < 3; hitch++)
+            {
+                System.Threading.Thread.Sleep(120);
+                for (int f = 0; f < 40; f++)
+                {
+                    yield return null;
+                    for (int i = 0; i < 4; i++)
+                        foreach (var b in stage.HeroOf(i).GetComponentsInChildren<Transform>())
+                            if (b.name.StartsWith("Bout")) swing = Mathf.Max(swing, Vector3.Angle(b.up, Vector3.down));
+                }
+            }
+            Debug.Log($"LOBBY_SASH after long frames: at most {swing:F0} degrees from the vertical");
+            Assert.Less(swing, 60f, "the sash is not thrown by a long frame");
+            // even turned upside down it falls back: it cannot stay caught above the thigh
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance;
+            var cloth = stage.HeroOf(0).GetComponent<CanapRena.MapArt.HeroCloth>();
+            foreach (var chain in (IEnumerable)cloth.GetType().GetField("_chains", any).GetValue(cloth))
+            {
+                T Of<T>(string field) => (T)chain.GetType().GetField(field, any).GetValue(chain);
+                if (!Of<bool>("Strip")) continue;
+                Vector3[] point = Of<Vector3[]>("Point"), before = Of<Vector3[]>("Before");
+                for (int i = 1; i < point.Length; i++) point[i] = before[i] = point[0] + Vector3.up * (0.12f * i);
+            }
+            yield return new WaitForSecondsRealtime(1.5f);
+            string fallen = "";
+            foreach (var b in stage.HeroOf(0).GetComponentsInChildren<Transform>())
+                if (b.name.StartsWith("Bout")) { fallen += $"{Vector3.Angle(b.up, Vector3.down):F0} "; }
+            Debug.Log("LOBBY_FLIP degrees 1.5 s after being turned up: " + fallen);
+            foreach (var b in stage.HeroOf(0).GetComponentsInChildren<Transform>())
+                if (b.name.StartsWith("Bout")) Assert.Less(Vector3.Angle(b.up, Vector3.down), 60f, b.name + " falls back");
             // leaving removes the hero of that seat
             yield return Tap(pads[3].buttonEast);
             Assert.AreEqual(3, stage.HeroCount);
@@ -215,7 +247,7 @@ namespace CanapRena.Tests.PlayMode
             yield return Tap(_first.buttonSouth);
             Assert.AreEqual(BootMenu.Page.Options, menu.Current);
             yield return UiPlaceholderCaptureTests.Shot("menu-options");
-            for (int i = 0; i < 5; i++) yield return Tap(_first.dpad.down);
+            for (int i = 0; i < (GameOptions.HasMusic ? 6 : 5); i++) yield return Tap(_first.dpad.down);
             yield return Tap(_first.buttonSouth);
             Assert.AreEqual("Vibrations", menu.Panel.Title);
             yield return UiPlaceholderCaptureTests.Shot("menu-vibrations");
@@ -250,7 +282,7 @@ namespace CanapRena.Tests.PlayMode
             yield return Frames(10);
             Assert.AreEqual(MenuSession.MatchScene, SceneManager.GetActiveScene().name);
             var host = Object.FindFirstObjectByType<MatchHost>();
-            yield return WaitFor(() => host.Round != null && host.Round.Phase == RoundPhase.Active, 60f, "the match must start without a second lobby");
+            yield return WaitFor(() => host.Round != null && host.Round.Phase == RoundPhase.Active, 90f, "the match must start without a second lobby");
 
             // pause stops the game, resume restarts it
             yield return Tap(_second.startButton);
@@ -296,7 +328,7 @@ namespace CanapRena.Tests.PlayMode
             yield return Tap(_first.startButton);
             yield return Frames(10);
             host = Object.FindFirstObjectByType<MatchHost>();
-            yield return WaitFor(() => host.Round != null && host.Round.Phase == RoundPhase.Active, 60f, "second match");
+            yield return WaitFor(() => host.Round != null && host.Round.Phase == RoundPhase.Active, 90f, "second match");
             yield return Tap(_first.startButton);
             yield return Tap(_first.dpad.down);
             yield return Tap(_first.dpad.down);

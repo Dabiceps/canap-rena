@@ -57,6 +57,30 @@ def poser(t):
         a = rep('UpperLeg' + c).head.copy(); membre('UpperLeg' + c, 'LowerLeg' + c, t['p' + c], t['g' + c] - (a + t['p' + c]) / 2)
         for n in ('Foot', 'Toes'): b = rep(n + c); b.matrix = Matrix.Translation(b.matrix.translation) @ t['r'][n + c].to_matrix().to_4x4(); bpy.context.view_layer.update()
     ferme('.R', 62, 85, 22); ferme('.L', 50, 70, 14)
+# ------------------------------------------------------------------ raccords : la garde, dans le meme format que les clips
+def lire_garde():
+    g = open(os.path.join(ICI, 'garde.py'), encoding='utf8').read(); d = dict(globals()); exec(g[g.index('K_ = '):g.index('sc.render.fps = 30')], d); d['garde'](0, 0, -.85); bpy.context.view_layer.update()
+    q = lambda n: rep(n).matrix.to_quaternion()
+    return dict(r={l[0]: q(l[0]) for l in COR}, h=rep('Hips').head - rep('Hips').bone.head_local, **{'p' + c: rep('Foot' + c).head.copy() for c in ('.L', '.R')}, **{'g' + c: rep('LowerLeg' + c).head.copy() for c in ('.L', '.R')})
+def vers(t, g, y, leve=0):
+    """Melange la pose t vers la pose g ; les pieds font un petit pas (leve, en m) au lieu de glisser."""
+    S_, D_ = g.setdefault('signe', {}), g.setdefault('dernier', {})              # le sens de rotation est choisi une fois : sinon la main bascule en route
+    for n, q in t['r'].items():
+        q = -q if n in D_ and q.dot(D_[n]) < 0 else q; D_[n] = q.copy()
+        if y <= 0: continue
+        if n not in S_: S_[n] = g['r'][n] if q.dot(g['r'][n]) > 0 else -g['r'][n]
+        t['r'][n] = q.slerp(S_[n], y)
+    for k in ('h', 'p.L', 'p.R', 'g.L', 'g.R'): t[k] = t[k].lerp(g[k], y)
+    for k in ('p.L', 'p.R'): t[k].z += leve * 4 * y * (1 - y)
+def lisse(T, cles, a, b, k=2, boucle=False):
+    """Moyenne glissante des os et des points donnes, entre les images a et b : enleve les a-coups du clip source."""
+    n = len(T); av = [dict(r={o: q.copy() for o, q in t['r'].items()}, **{c: t[c].copy() for c in ('h', 'p.L', 'p.R', 'g.L', 'g.R')}) for t in T]
+    for i in range(a, b + 1):
+        J = [(i + d) % n if boucle else min(max(i + d, 0), n - 1) for d in range(-k, k + 1)]
+        for c in cles:
+            if c in T[i]['r']: T[i]['r'][c] = moyenne([av[j]['r'][c] for j in J])
+            else: T[i][c] = sum((av[j][c] for j in J), Vector()) / len(J)
+JAMBES = [n + c for n in ('UpperLeg', 'LowerLeg', 'Foot', 'Toes') for c in ('.L', '.R')]
 def cuire(nom, T):
     RIG.animation_data_clear(); ac = bpy.data.actions.new(nom); RIG.animation_data_create(); RIG.animation_data.action = ac; av = {}
     for b in RIG.pose.bones: b.rotation_mode = 'QUATERNION'
@@ -93,6 +117,9 @@ if 'course' in QUOI:
         r = t['r']; px = lambda d: Quaternion((1, 0, 0), radians(d))
         r['Spine'] = px(4) @ r['Hips'] @ LB['Spine'][i]; r['Chest'] = px(4) @ r['Spine'] @ LB['Chest'][i]; r['Neck'] = r['Neck'].slerp(te[i], .3); r['Head'] = px(-6) @ moyenne(te).slerp(te[i], .35)
         for c in ('.L', '.R'): r['UpperArm' + c] = r['Chest'] @ LB['UpperArm' + c][i]; r['LowerArm' + c] = r['UpperArm' + c] @ LB['LowerArm' + c][i]; r['Hand' + c] = r['LowerArm' + c] @ av[c][i]
+    hz = float(np.mean([t['h'].z for t in T]))
+    for t in T: t['h'].z = hz + (t['h'].z - hz) * .65                            # la tete monte et descend moins : plus lisible de loin
+    lisse(T, ['Foot.L', 'Foot.R', 'Toes.L', 'Toes.R', 'p.L', 'p.R', 'g.L', 'g.R'], 0, N - 1, 1, True)
     cuire('Course', T + [T[0]])
     Vp = []
     for c in ('.L', '.R'):
@@ -108,13 +135,19 @@ if 'course' in QUOI:
 # ------------------------------------------------------------------ frappe : 0,06 preparation, 0,10 coup, 0,20 retour
 if 'frappe' in QUOI:
     S = charge('UAL2_Standard_RM.glb'); k = 10.4 / 12
-    CLE = [(0, 3.4), (.03, 4.5), (.06, 5.75), (.08, 6.25), (.10, 6.7), (.13, 7.1), (.16, 7.28), (.24, 7.5), (.36, 8.2)]; tps = [min(.36, i / 60) for i in range(22)] + [.36]
+    CLE = [(0, 5.2), (.03, 5.86), (.06, 6.5), (.08, 6.75), (.10, 6.95), (.13, 7.15), (.16, 7.28), (.24, 7.5), (.36, 8.2)]; tps = [min(.36, i / 60) for i in range(22)] + [.36]
     T = lire(S, 'Sword_Regular_A', [float(np.interp(t, *zip(*CLE))) * k for t in tps])
     for x, t in zip(tps, T):                                                   # le buste accompagne la lame vers la gauche, puis tient la pose
-        y = ss(x, .065, .14)
+        y = ss(x, .045, .13)
         for n in ORDRE[2:]: t['r'][n] = Quaternion((0, 0, 1), radians((34 if n not in ('Neck', 'Head') else 8) * y)) @ t['r'][n]
         for n in ('UpperArm.R', 'LowerArm.R', 'Hand.R'): t['r'][n] = Quaternion((0, 1, 0), radians(14 * y)) @ t['r'][n]
-    for t in T: t['h'].z *= .62                                 # accroupi moins profond : la silhouette reste lisible de haut
+    for x, t in zip(tps, T): t['h'].z *= .62 - .14 * (1 - ss(x, .02, .10))          # accroupi moins profond : pas de plongeon au depart
+    for i in range(9):                                                          # les pieds sont deja plantes, ils ne glissent plus sous le coup
+        for k_ in ('p.L', 'p.R'): T[i][k_].x, T[i][k_].y = T[9][k_].x, T[9][k_].y
+    G_ = lire_garde()
+    for x, t in zip(tps, T):
+        q_ = {n: t['r'][n].copy() for n in ORDRE}; vers(t, G_, ss(x, .19, .35), .05)
+        t['r'].update(q_)                                                       # seules les jambes reviennent : la lame remonte par le haut, a plat devant le retour se lirait comme un second coup                      # les jambes finissent dans la garde
     cuire('Frappe', T); p = traj('Weapon.R', len(T)); an = []
     for i in range(len(T)):
         sc.frame_set(i); m = RIG.matrix_world @ rep('Weapon.R').matrix; b = m @ Vector((0, 1.0, 0)); an.append((round(tps[i], 3), round(math.degrees(math.atan2(b.x, -b.y))), round(b.z, 2), round(math.hypot(b.x, b.y), 2)))
@@ -135,11 +168,16 @@ def bas(n):
     for i in range(n): sc.frame_set(i); r.append(min(co_(CH.evaluated_get(bpy.context.evaluated_depsgraph_get()))[:, 2]))
     return r
 if 'dash' in QUOI:                                                             # glissade fendue : 0,15 s de dash, puis 0,15 s de reprise
-    tps, T = tire('UAL2_Standard_RM.glb', 'Sword_Dash', [(0, .1), (.03, .22), (.07, .32), (.15, .5), (.22, .62), (.30, .74)], .30)
+    tps, T = tire('UAL2_Standard_RM.glb', 'Sword_Dash', [(0, .1), (.03, .22), (.07, .32), (.15, .5), (.22, .58), (.30, .62)], .30); G_ = lire_garde()
     for x, t in zip(tps, T):
         y = ss(x, 0, .05) * (1 - ss(x, .15, .30))                                 # plus bas et plus etire pendant le dash
         t['h'].z -= .12 * y
         for n in ('Spine', 'Chest'): t['r'][n] = Quaternion((1, 0, 0), radians(10 * y)) @ t['r'][n]
+        v = ss(x, .03, .17)                                                       # la glissade vit : les bras trainent puis reviennent, le buste se redresse
+        for n in ('UpperArm.R', 'LowerArm.R', 'Hand.R'): t['r'][n] = Quaternion((1, 0, 0), radians(-24 * v)) @ t['r'][n]
+        for n in ('UpperArm.L', 'LowerArm.L', 'Hand.L'): t['r'][n] = Quaternion((1, 0, 0), radians(20 * v)) @ t['r'][n]
+        for n in ('Chest', 'Neck', 'Head'): t['r'][n] = Quaternion((1, 0, 0), radians(-9 * v)) @ t['r'][n]
+        vers(t, G_, ss(x, .14, .30), .06)
     cuire('Dash', T); z = bas(len(T)); h = [round((RIG.matrix_world @ rep('Head').head).z, 2) for i in range(1) for _ in [sc.frame_set(9)]]
     print('VERIF dash : images', len(T), ', pied le plus bas min / max', round(min(z), 3), round(max(z), 3), ', tete a 0,15 s', h); planche('dash', [0, 2, 4, 9, 13, 18], True)
 if 'sort' in QUOI:                                                             # le tir part a 0 : la main est deja tendue, puis recul et retour
@@ -150,11 +188,25 @@ if 'sort' in QUOI:                                                             #
     cuire('Sort', T); sc.frame_set(0); print('VERIF sort : images', len(T), ', main gauche / droite en avant (m)', round(-(RIG.matrix_world @ rep('Hand.L').head).y, 2), round(-(RIG.matrix_world @ rep('Hand.R').head).y, 2))
     planche('sort', [0, 4, 8, 12, 18, 24], False)
 if 'chute' in QUOI:                                                            # perd pied : bras en l'air, puis tient la pose
-    tps, T = tire('UAL2_Standard_RM.glb', 'Hit_Knockback', [(0, 0), (.12, .2), (.3, .4), (.5, .45)], .5)
+    tps, T = tire('UAL2_Standard_RM.glb', 'Hit_Knockback', [(0, .04), (.12, .2), (.3, .36), (.5, .41), (.9, .45)], .9); G_ = lire_garde()
     for x, t in zip(tps, T): t['h'].z += .15 * ss(x, .05, .3)                  # les pieds quittent le sol
-    cuire('Chute', T); print('VERIF chute : images', len(T)); planche('chute', [0, 6, 12, 18, 24, 30], True)
+    for x, t in zip(tps, T):                                                   # il se debat tant qu'il tombe
+        a = ss(x, .15, .35)
+        for c, s_ in (('.L', 0), ('.R', pi * .8)):
+            w = 2 * pi * 2.4 * x + s_
+            for n in ('UpperArm', 'LowerArm', 'Hand'): t['r'][n + c] = Quaternion((1, 0, 0), radians(24 * a * sin(w + (.5 if n != 'UpperArm' else 0)))) @ t['r'][n + c]
+            t['p' + c] += Vector((0, -.12 * cos(w), .09 * sin(w))) * a
+        vers(t, G_, 1 - ss(x, -.03, .12))
+    lisse(T, list(ORDRE) + ['p.L', 'p.R', 'g.L', 'g.R', 'h'], 6, len(T) - 1, 2)
+    cuire('Chute', T); print('VERIF chute : images', len(T)); planche('chute', [0, 6, 14, 24, 38, 54], True)
 if 'mort' in QUOI:                                                             # tombe sur le dos, reste au sol
-    tps, T = tire('UAL1_Standard_RM.glb', 'Death01', [(0, 0), (.1, .1), (.35, .3), (.6, .45), (1.0, .6)], 1.0)
+    tps, T = tire('UAL1_Standard_RM.glb', 'Death01', [(0, .03), (.08, .12), (.28, .29), (.40, .37), (.54, .45), (.72, .53), (1.0, .6)], 1.0); G_ = lire_garde()
+    for x, t in zip(tps, T):
+        e = ss(x, .22, .34) * (1 - ss(x, .5, .7))                              # les bras s'ecartent, ils ne traversent plus les jambes
+        for c, s_ in (('.L', 1), ('.R', -1)):
+            for n in ('UpperArm', 'LowerArm', 'Hand'): t['r'][n + c] = Quaternion((0, 1, 0), radians(-22 * e * s_)) @ t['r'][n + c]
+        vers(t, G_, 1 - ss(x, -.03, .10))
+    lisse(T, list(ORDRE) + JAMBES + ['p.L', 'p.R', 'g.L', 'g.R', 'h'], 4, len(T) - 1, 3)
     cuire('Mort', T); z = bas(len(T))
     for i, t in enumerate(T): t['h'].z += max(0, -.012 - z[i])                  # le dos se pose sur le sol, il ne s'y enfonce pas
     for i, t in enumerate(T):

@@ -11,7 +11,23 @@ namespace CanapRena.Core
         public static float Volume
         {
             get => Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey, 1f));
-            set { PlayerPrefs.SetFloat(VolumeKey, Mathf.Clamp01(Mathf.Round(value * 10f) / 10f)); AudioListener.volume = Volume; }
+            set { PlayerPrefs.SetFloat(VolumeKey, Mathf.Clamp01(Mathf.Round(value * 10f) / 10f)); AudioListener.volume = Heard(Volume); }
+        }
+
+        const string MusicKey = "opt.music";
+        static float _music = -1f;
+        static bool? _hasMusic;
+        /// <summary>Resources names of the two themes: drop the files there, nothing else to do.</summary>
+        public const string MenuMusic = "Music/menu", FightMusic = "Music/combat";
+
+        /// <summary>True once a theme is in the project; the menus show the music line only then.</summary>
+        public static bool HasMusic => _hasMusic ??= Resources.Load<AudioClip>(MenuMusic) != null || Resources.Load<AudioClip>(FightMusic) != null;
+
+        /// <summary>Volume of the music alone, under Volume. Read every frame by the music player: kept in memory.</summary>
+        public static float MusicVolume
+        {
+            get => _music >= 0f ? _music : _music = Mathf.Clamp01(PlayerPrefs.GetFloat(MusicKey, 0.7f));
+            set { _music = Mathf.Clamp01(Mathf.Round(value * 10f) / 10f); PlayerPrefs.SetFloat(MusicKey, _music); }
         }
 
         public static bool CameraShake
@@ -50,11 +66,23 @@ namespace CanapRena.Core
 
         public static void Save() => PlayerPrefs.Save();
 
+        // The automatic runs of the editor (batch mode) are silent from the first image, whatever the saved volume: somebody may be playing
+        // on the same computer. The sounds still start, so the tests can follow them. The game and the open editor never come here.
+        static bool Silent => Application.isEditor && Application.isBatchMode;
+        /// <summary>The volume really given to the listener.</summary>
+        public static float Heard(float volume) => Silent ? 0f : volume;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void SilenceEarly() { if (Silent) AudioListener.volume = 0f; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void SilenceBeforeTheLogo() => SilenceEarly();
+
         // Saved choices apply from the first scene; nothing saved = nothing changed (-mute keeps the listener paused anyway).
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Apply()
         {
-            if (PlayerPrefs.HasKey(VolumeKey) && !AudioListener.pause) AudioListener.volume = Volume;
+            if (PlayerPrefs.HasKey(VolumeKey) && !AudioListener.pause) AudioListener.volume = Heard(Volume);
             if (PlayerPrefs.HasKey(FullscreenKey)) Screen.fullScreen = Fullscreen;
         }
     }

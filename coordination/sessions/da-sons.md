@@ -85,7 +85,7 @@ La coupe et les éléments vont de gauche à droite comme à l'image. Aucune mat
 - **Le dash doit être juste un bruit d'air, un whoosh.**
 - **Référence d'agrément : Hades 1 et 2.** On s'en inspire, on n'en reprend aucun son.
 - Tour 3 (commit `e597bdc`) : **le dash est « pas mal »**, prise non précisée. **Les explosions sont à refaire** : elles sonnent comme des bombes réalistes, il veut des explosions de sorts, de feu et de magie. Pas maintenant.
-- Pas de musique pour l'instant.
+- Pas de musique pour l'instant (**changé le 2026-12-22 : il en veut une**).
 
 ## Règles tirées des retours
 1. Un geste = un vrai son, deux ou trois couches au plus.
@@ -113,6 +113,14 @@ Points faibles connus : Souffle et Féerique partagent les mêmes sources, la di
 - **Le match était muet** : seule la scène Boot avait un `AudioListener`. `SfxPlayer` écoute lui-même quand la scène n'en a pas.
 - Provisoires remplacés : corps, dash prêt, sort prêt, refus, compte à rebours, départ. `countdown.wav` et `pick.wav` supprimés. Il reste `explosion.wav` (après les VFX).
 - Refaire la vidéo : test `MenuSoundTests` avec `MENU_VIDEO=dossier`, puis `src/menus_video.py dossier`.
+
+## Retour du client après avoir joué (2026-12-22) et branche `claude/sons-v2`
+- « Il manque une musique, du coup on entend trop les sons », et les bruitages « pourraient être mieux ».
+- **Répétés baissés** (`SfxPlayer.VolumeOf`) : épée, dash, déplacement de lame, carte visée -3 dB, pas -6 dB.
+- **Trois refaits** : pas (5 de la même semelle au lieu de 3 dépareillés), corps touché (3 au lieu d'un), déplacement de lame (le même fourreau à trois endroits, sur un bois feutré). Tous dans `src/menus.py` ; les pas de `docs/audio/da/anim` sont l'ancienne version.
+- **Frappe calée sur les dégâts** (`StrikeCue`, suit l'horloge de la simulation) : le pic du whoosh tombe au `startup` de l'arme. Lance et épée lourde attendent (`epee_*`, pic à 110 ms) ; épée légère et dague partent à l'appui avec une version plus courte (`epee_vite_*`, pic à 40 ms). L'épée lourde a un bruit de levée discret. Arc, arbalète et disque sonnent au départ du tir (`tir_*`). Une préparation interrompue (dash, chute, gel) coupe le son en 30 ms.
+- **Place de la musique** : déposer `Resources/Music/menu` et `Resources/Music/combat`, rien d'autre à brancher. `MusicPlayer` fond de l'un à l'autre en 1,5 s, baisse à 60 % pendant les choix et la pause, et cède la place 0,15 s sous un gros coup (mort, explosion, 20 dégâts ou plus). La ligne « Musique » des options n'apparaît que s'il y a un morceau. Sans fichier, rien n'est créé.
+- **Musiques proposées, CC-BY 4.0, rien de téléchargé, choix du client attendu** : [Ishikari Lore](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100192) + [Perigrine Grandeur](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100114) (recommandé) ; [Intervention](https://www.scottbuckley.com.au/library/intervention/) + [Nightfall](https://www.scottbuckley.com.au/library/nightfall/) ; [A Dragon's Lullaby](https://www.scottbuckley.com.au/library/a-dragons-lullaby-2023/) + [Shadowreign](https://creatorchords.com/music/shadowreign/). CC-BY demande un crédit visible dans le jeu : écran à faire.
 
 ## Ce qui changera
 - **Magie choisie** : une couche par élément (feu, glace, foudre) par-dessus le sort, l'explosion et le dash.
