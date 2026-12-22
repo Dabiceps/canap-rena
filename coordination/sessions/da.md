@@ -189,3 +189,12 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
    Passage dans Blender pour le vrai modèle : seulement quand le client a validé la DA (règle 9 de `SESSIONS.md`).
 3. En tirer les principes pour la DA d'UI v3 et mettre à jour la bible §2 (gabarit commun au lieu de 4).
 4. À faire valider en jeu : cornes, queues, capes et cheveux (ou pierres de la v2) élargissent la silhouette sans changer la hitbox, donc il faut vérifier qu'on comprend où taper.
+
+## Héros v3, refait de zéro (2026-12-22)
+
+- **Demande du client** : repartir de zéro (corps, tenue, visage), inspiré du ton de Hades, Sworn, Dofus et Waven ; rendu propre et pro, corps bien proportionné, visage bien défini. La coiffure pourra changer plus tard.
+- **Corps** : anatomie muscle par muscle, environ 7 têtes, en appui sur une jambe. **Visage** : paupières, arête du nez, lèvres et mâchoire sculptées, et non plus dessinées à plat.
+- **Tenue** : manteau sans manches à la couleur du joueur, deux pans coupés en biais (inégaux), maillot sombre, ceinture à boucle barrée d'une diagonale, brassards, bottes hautes. Dessin original, aucune forme reprise d'un jeu.
+- **Fichiers** : `docs/art/persos/blender/heros_v3.py` et `blender/v3/`, planches dans `docs/art/persos/planches-heros-v3/`. Options : `torsenu`, `couleurs`, `couleur=#hex`, `argile`, `vite`, `blend`.
+- **Limites** : sculpture d'environ 3,7 millions de triangles, sans squelette, pas dans Unity. Petites marques d'ombre de chaque côté du nez, bas du cou un peu raide, liserés légèrement ondulés de très près. Contrôle fait à l'œil seulement.
+- **Suite si validé** : version légère, squelette aux mêmes noms d'os, reprise des animations, test dans Unity. Les pans devront bouger avec la course et le dash.
