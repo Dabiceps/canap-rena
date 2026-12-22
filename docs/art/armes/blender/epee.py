@@ -1,6 +1,6 @@
 """Epee legere, style E (Large), version jeu. Repere de acier.js : main a l'origine, lame vers +Z (Blender), tranchant vers +X, epaisseur en Y.
 blender -b --factory-startup -P epee.py   ->  ../export/epee-legere.fbx, ../export/epee-couleurs.png, epee-legere.blend
-Deux materiaux : 'Acier' (texture peinte) et 'Joueur' (meme texture, case blanche, teintee a la couleur du joueur dans Unity)."""
+Trois materiaux : 'Acier' (texture peinte), 'Joueur' (meme texture, case blanche, teintee a la couleur du joueur dans Unity), 'Tranchant' (a allumer a la couleur de l'element)."""
 import bpy, bmesh, os, math, random
 import numpy as np
 from mathutils import Vector
@@ -28,7 +28,7 @@ def mat(nom):
     m = bpy.data.materials.new(nom); m.use_nodes = True; nt = m.node_tree
     b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); t = nt.nodes.new('ShaderNodeTexImage'); t.image = img; t.interpolation = 'Closest'
     nt.links.new(t.outputs[0], b.inputs[0]); b.inputs['Roughness'].default_value = .6; return m
-MA, MJ = mat('Acier'), mat('Joueur')
+MA, MJ, MT = mat('Acier'), mat('Joueur'), mat('Tranchant')
 
 # ---- construction : faces avec une case chacune ; l'UV etale la face dans sa case selon la position (les traits suivent la longueur)
 V, F = [], []          # sommets, (indices, case, materiau)
@@ -115,10 +115,10 @@ tube([(math.cos(a) * .0315, 0, cy + math.sin(a) * .0315) for a in [2 * math.pi *
 
 # ---- maillage, UV par case
 me = bpy.data.meshes.new('EpeeLegere'); me.from_pydata([tuple(v) for v in V], [], [f[0] for f in F]); me.update()
-me.materials.append(MA); me.materials.append(MJ)
+me.materials.append(MA); me.materials.append(MJ); me.materials.append(MT)
 uv = me.uv_layers.new(name='UV')
 for poly, (ids, case, m) in zip(me.polygons, F):
-    poly.material_index = m
+    poly.material_index = 2 if case == HI else m
     P = [V[i] for i in ids]; n = poly.normal
     ax = Vector((0, 0, 1)) if abs(n.z) < .8 else Vector((1, 0, 0)); bx = n.cross(ax).normalized() if n.cross(ax).length > 1e-6 else Vector((1, 0, 0))
     for li in poly.loop_indices:
@@ -136,7 +136,7 @@ print('EPEE triangles', tri, 'longueur', round(max(c.z for c in bb) - min(c.z fo
       'pointe', round(max(c.z for c in bb), 3), 'materiaux', [m.name for m in me.materials])
 # contour : meme forme, normales lissees (le contour du look C pousse le long des normales ; des faces dures l'ouvriraient aux aretes)
 mc = me.copy(); mc.name = 'EpeeLegere_Contour'; mc.materials.clear(); mc.materials.append(MA)
-for p in mc.polygons: p.use_smooth = True
+for p in mc.polygons: p.use_smooth = True; p.material_index = 0
 oc = bpy.data.objects.new('EpeeLegere_Contour', mc); bpy.context.scene.collection.objects.link(oc)
 bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); oc.select_set(True); bpy.context.view_layer.objects.active = ob
 bpy.ops.export_scene.fbx(filepath=os.path.join(EXP, 'epee-legere.fbx'), use_selection=True, object_types={'MESH'}, apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y',

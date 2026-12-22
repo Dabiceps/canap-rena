@@ -9,9 +9,27 @@ Responsable : conversation « DA : les armes ». Dernière mise à jour : 2026-1
 - **Style choisi : `E`, Large** (« elle est vraiment bien, pile comme je pensais »). `D` et `F` ne sont pas gardés.
 - Il se garde le droit d'ajuster après ses playtests.
 
-## 2026-12-22 : une garde par arme (planches faites, en attente du client)
+## 2026-12-22 : les 7 armes sont modélisées (feu vert du client : « Oui, modélise-les »)
+- **Script** : `docs/art/armes/blender/armes.py` (les 6 armes) et `epee.py` (épée légère). Exports `docs/art/armes/export/*.fbx`, texture `armes-couleurs.png` (`epee-couleurs.png` pour l'épée légère). Images : `planches-blender/armes.png` et `armes-en-main.png`.
+- **Repère commun** : main à l'origine, axe du poing = axe Y de l'os `Weapon.R`, avant (tranchant, tir) vers +X dans Blender. L'inclinaison dans la main est déjà dans le modèle (`penche.txt`) : poser à zéro sous l'os.
+
+| Fichier | Triangles | Objets en plus | Contacts restants avec les gestes actuels |
+|---|---|---|---|
+| `epee-legere` | 819 | | aucun en garde, course, frappe |
+| `epee-lourde` | 1 016 | | 4 images de course (jambe), 1 de frappe (sol), 1 de dash |
+| `dague` | 772 | | aucun |
+| `lance` | 650 | | 2 images au début de la frappe |
+| `arc` | 1 012 | `Arc_Corde` 20, `Arc_Fleche` 46 | course 7 images (jambes), frappe, dash : il lui faut sa pose |
+| `arbalete` | 1 010 | `Arbalete_Corde` 24, `Arbalete_Carreaux` 138 | 3 images de frappe (sol), 1 de dash |
+| `disque` | 1 308 | | 5 images de frappe (sol) |
+
+- **Pour le développeur** : 3 matériaux, dans l'ordre `Acier`, `Joueur` (à teinter), `Tranchant` (à allumer à la couleur de l'élément ; sinon, même matière que l'acier). Chaque arme a son `_Contour` lissé, comme l'épée déjà en jeu. **L'export de l'épée légère a changé** : il a maintenant ce 3e matériau, alors que `HeroBody.AddSword` n'en pose que 2. Recopier le FBX dans Unity demande donc d'ajouter le 3e. La copie actuelle d'Unity n'a pas bougé.
+- **Vérifié** : maillages fermés, exports réimportés (taille, axes, matériaux), toutes les images de garde, course, frappe et dash contre le corps du perso.
+- **Pas fait ou pas vérifié** : rien dans Unity ; contrôle fait avec l'ancien perso, à relancer avec le héros v4 (`controle_armes.py`) ; toutes les armes utilisent les gestes de l'épée légère, il leur faut leurs propres animations ; la corde ne se tend pas ; l'anneau de la dague est devant le poing, l'index ne passe pas dedans parce que les 4 doigts du perso sont d'un bloc ; disque à 1 m de large, comme dans les règles ; crosse de l'arbalète raccourcie par rapport à la planche pour ne pas faire fusil.
+
+## 2026-12-22 : une garde par arme (planches, modélisées depuis)
 - **Demande du client** : les trois épées avaient exactement la même garde ; il veut un dessin différent par arme. Set `G` dans `src-v2/acier.js`, planches `planches-v2/G-*` et `g1` à `g7`, page mise à jour.
-- **Décidé par le client : à l'attaque, le tranchant prend la couleur de l'élément.** À coder par le **développeur**, pas par cette session. Couleurs : tableau de `da-magie.md`. Pour ça, il faut séparer le tranchant de l'acier dans `blender/epee.py` (case `HI`), ce n'est pas fait.
+- **Décidé par le client : à l'attaque, le tranchant prend la couleur de l'élément.** À coder par le **développeur**, pas par cette session. Couleurs : tableau de `da-magie.md`. Le tranchant est un matériau à part dans les exports.
 - Les formes viennent du geste de `docs/design/ARMES.md` :
 
 | Id | Arme | Ce qui la distingue |
@@ -25,7 +43,6 @@ Responsable : conversation « DA : les armes ». Dernière mise à jour : 2026-1
 | `g7` | Disque | nouveau, remplace le grimoire : anneau d'acier coupé par une poignée droite, tranchant dehors |
 
 - Regardé : toutes les planches, silhouettes en noir toutes différentes. Pas vérifié : le disque à la taille du vol (1 m dans les règles, environ 0,85 m sur la planche).
-- Suite : retour du client, puis modèles Blender des armes gardées (seule l'épée légère est modélisée).
 
 ## Épée légère faite (2026-12-20), feu vert du client
 - **Blender** : `docs/art/armes/blender/epee.py` (modèle, export) et `controle.py` (en main, traversées mesurées sur toutes les images). Export : `docs/art/armes/export/epee-legere.fbx` + `epee-couleurs.png`. Images : `docs/art/armes/planches-blender/`.

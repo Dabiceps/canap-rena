@@ -1,0 +1,5 @@
+# arme, degres autour de X, degres autour de Y : inclinaison dans la main, mesuree par controle_armes.py (mode cherche, lance avec ce fichier vide)
+epee-lourde 20 -10
+dague 15 0
+lance -25 15
+arc 15 -10
