@@ -18,7 +18,7 @@ namespace CanapRena.Core.Augmentations
         [Tooltip("Transformation only: the kinds of carrier that can take it.")]
         public CarrierMask accepts = CarrierMask.All;
         [UnityEngine.Tooltip("On a spell: the forms of spell it works with (1 projectile, 2 area, 4 zone, 8 wall, 16 well, 32 double, 64 orb; 127 = all). Gameplay.SpellForm, kept as a number here because Core cannot see Gameplay.")]
-        public int spellForms = 127;
+        public int spellForms = 255;
         [Min(1)] public int maxLevel = 3;
         [Tooltip("values[level-1]. Missing levels reuse the last defined one.")]
         public List<LevelValues> values = new List<LevelValues>();

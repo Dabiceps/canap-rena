@@ -21,7 +21,7 @@ MonoBehaviour:
   maxLevel: 3
   transformation: 1
   accepts: 15
-  spellForms: 63
+  spellForms: 191
   values:
   - entries:
     - key: bounces

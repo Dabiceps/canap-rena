@@ -73,6 +73,28 @@ namespace CanapRena.Gameplay
             }
         }
 
+        /// <summary>The aim, turned toward the nearest living enemy inside the carrier's AimAssist cone (0 = no assist).</summary>
+        internal Vector3 AssistedAim(PlayerSimulation player, Vector3 aim, Carrier carrier)
+        {
+            float cone = player.Kit.Stats(carrier).Get(StatIds.AimAssist);
+            aim = PlayerSimulation.Planar(aim);
+            if (cone <= 0f || aim.sqrMagnitude < Epsilon) return aim;
+            aim.Normalize();
+            PlayerSimulation best = null;
+            float bestSqr = 12f * 12f;
+            for (int t = 0; t < _players.Count; t++)
+            {
+                var p = _players[t];
+                if (p == player || p.State != PlayerLifeState.Alive) continue;
+                Vector3 offset = PlayerSimulation.Planar(p.Position - player.Position);
+                float sqr = offset.sqrMagnitude;
+                if (sqr < Epsilon || sqr >= bestSqr || Vector3.Angle(aim, offset) > cone) continue;
+                best = p;
+                bestSqr = sqr;
+            }
+            return best == null ? aim : PlayerSimulation.Planar(best.Position - player.Position).normalized;
+        }
+
         public int HitNearest(int ownerId, Carrier carrier, AugTag tags, Vector3 from, int excludeId, float radius, float damage, int generation)
         {
             var owner = GetPlayer(ownerId);

@@ -191,6 +191,8 @@ namespace CanapRena.Gameplay
             stats.SetBase(StatIds.DashCharges, 1f);
             stats.SetBase(StatIds.DashBlink, 0f);
             stats.SetBase(StatIds.StrikeReflect, 0f);
+            stats.SetBase(StatIds.ParryWindow, parryWindow);
+            stats.SetBase(StatIds.AimAssist, 0f);
             stats.SetBase(StatIds.PillarFreeze, 0f);
             stats.SetBase(StatIds.PillarShards, 0f);
             stats.SetBase(StatIds.PillarShardDamage, 0f);

@@ -78,5 +78,52 @@ namespace CanapRena.Tests.Gameplay
             float with = Strike("AUG_PROJ_TRAIL", 2.5f, new Vector2(0f, 1.2f))[0];
             Assert.Less(with, without - 1f);
         }
+
+        [Test]
+        public void Multi_OnTheStrike_FanOfShotsLeavesTheImpact()
+        {
+            var off = new Vector2(1.0f, 3.9f);
+            Assert.AreEqual(1000f, Strike(null, 0.8f, new Vector2(0f, 1.2f), off)[1], 1e-3f);
+            Assert.Less(Strike("AUG_PROJ_MULTI", 0.8f, new Vector2(0f, 1.2f), off)[1], 1000f);
+        }
+
+        [Test]
+        public void Seek_OnTheDash_TurnsTowardTheNearestEnemy()
+        {
+            float EndX(string card)
+            {
+                var world = GameplayTestFactory.World();
+                var hero = world.AddPlayer(GameplayTestFactory.Tuning(), Vector3.zero);
+                var tough = GameplayTestFactory.Tuning();
+                tough.maxHealth = 1000f;
+                world.AddPlayer(tough, new Vector3(4f, 0f, 6f));
+                if (card != null) Assert.IsTrue(hero.Kit.Place(Aug(card), Carrier.Dash), card);
+                for (int t = 0; t < 60; t++)
+                {
+                    world.SetCommand(0, new PlayerCommand { Dash = t == 0, Move = new Vector2(0f, 1f), Aim = new Vector2(0f, 1f) });
+                    world.Step(Dt);
+                }
+                return hero.Position.x;
+            }
+            Assert.AreEqual(0f, EndX(null), 0.05f);
+            Assert.Greater(EndX("AUG_PROJ_SEEK"), 0.5f);
+        }
+
+        [Test]
+        public void Big_OnTheParry_OpensTheWindowWider()
+        {
+            float Window(string card)
+            {
+                var sink = new RecordingGameplaySink();
+                var world = GameplayTestFactory.World(null, sink);
+                var hero = world.AddPlayer(GameplayTestFactory.Tuning(), Vector3.zero);
+                if (card != null) Assert.IsTrue(hero.Kit.Place(Aug(card), Carrier.Parry), card);
+                world.SetCommand(0, new PlayerCommand { Parry = true, Aim = new Vector2(0f, 1f) });
+                world.Step(Dt);
+                foreach (var e in sink.Events) if (e.Kind == GameplayEventKind.ParryStarted) return e.Amount;
+                return -1f;
+            }
+            Assert.Greater(Window("AUG_PROJ_BIG"), Window(null) * 1.4f);
+        }
     }
 }

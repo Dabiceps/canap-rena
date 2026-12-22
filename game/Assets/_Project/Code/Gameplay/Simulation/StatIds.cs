@@ -75,6 +75,10 @@ namespace CanapRena.Gameplay
         public const string DashBlink = "DashBlink";
         /// <summary>Above 0 = strikes send enemy projectiles back as the striker's own (AUG_MELEE_REFLECT).</summary>
         public const string StrikeReflect = "StrikeReflect";
+        /// <summary>Length of the parry window in seconds (the base is the tuning value; cards on the parry change it).</summary>
+        /// <summary>Degrees either side of the aim inside which an action turns toward the nearest enemy (Tête chercheuse on a strike, a dash, a zone).</summary>
+        public const string AimAssist = "AimAssist";
+        public const string ParryWindow = "ParryWindow";
 
         /// <summary>Seconds (base 0 = off) an enemy touching an own pillar is frozen (FUS_GLACIER).</summary>
         public const string PillarFreeze = "PillarFreeze";

@@ -58,7 +58,7 @@ namespace CanapRena.Tests.Gameplay
         }
 
         /// <summary>Plays the scripted exchange and returns what happened as a signature, one part per aspect.</summary>
-        static string[] Play(Context context, AugmentationDefinition card, bool withCard = true, bool withWeak = false)
+        static string[] Play(Context context, AugmentationDefinition card, bool withCard = true, bool withWeak = false, bool offAxis = false)
         {
             var sink = new RecordingGameplaySink();
             LastSink = sink;
@@ -71,8 +71,8 @@ namespace CanapRena.Tests.Gameplay
             for (int z = 0; z < size; z++)
                 for (int x = 0; x < size; x++)
                 {
-                    bool wall = (z == 20 && x >= 8 && x <= 15) || x == 15;
-                    bool gap = (z >= 16 && z <= 19) && x >= 8 && x <= 15; // a strip of void across the way (ice bridge)
+                    bool wall = (z == 24 && x >= 8 && x <= 15) || x == 15;
+                    bool gap = (z >= 20 && z <= 23) && x >= 8 && x <= 15; // a strip of void across the way (ice bridge)
                     cells[z * size + x] = wall ? TerrainCellKind.Block : gap ? TerrainCellKind.Void : TerrainCellKind.Floor;
                     heights[z * size + x] = wall ? 3f : 0f;
                     bouncy[z * size + x] = wall;
@@ -90,6 +90,7 @@ namespace CanapRena.Tests.Gameplay
             var far = world.AddPlayer(tough, origin + new Vector3(context.Carrier == Carrier.Dash ? 1.3f : 0f, 0f, 4f));          // further in line
             var side = world.AddPlayer(tough, origin + new Vector3(-1.16f, 0f, -0.55f));   // 75 degrees to the side, 1.2 m
             var behind = world.AddPlayer(tough, origin + new Vector3(1.2f, 0f, -2f));
+            world.AddPlayer(tough, origin + new Vector3(-8f, 0f, 1f));                  // far out: a well that grows reaches it
             var diagonal = world.AddPlayer(tough, origin + new Vector3(-3.2f, 0f, 5f));  // off the line of fire
             if (withWeak)
             {
@@ -111,12 +112,13 @@ namespace CanapRena.Tests.Gameplay
             for (int t = 0; t < Steps; t++)
             {
                 float time = t * Dt;
-                var c = new PlayerCommand { Aim = context.Carrier >= Carrier.Spell1 ? (at(1.8f) ? new Vector2(1f, 0f) : at(2.6f) ? new Vector2(-0.35f, 1f).normalized : at(6.1f) ? new Vector2(0f, -1f) : new Vector2(0f, 1f)) : new Vector2(0f, 1f) };
+                var c = new PlayerCommand { Aim = context.Carrier >= Carrier.Spell1 ? (at(1.8f) ? new Vector2(1f, 0f) : at(2.6f) ? new Vector2(-0.35f, 1f).normalized : at(6.1f) ? new Vector2(0f, -1f) : at(0.05f) && offAxis ? new Vector2(0.55f, 1f).normalized : new Vector2(0f, 1f)) : new Vector2(0f, 1f) };
                 bool at(float s) => t == Mathf.RoundToInt(s / Dt);
                 switch (context.Carrier)
                 {
                     case Carrier.Strike: c.Strike = at(0.05f) || at(0.45f) || at(0.85f) || at(1.25f); break;
-                    case Carrier.Dash: c.Dash = at(0.05f) || at(0.25f) || at(2.0f) || at(2.2f) || at(4.0f) || at(4.2f) || at(6.0f); c.Move = c.Dash ? new Vector2(0f, 1f) : Vector2.zero; break;
+                    case Carrier.Dash: c.Dash = at(0.05f) || at(0.25f) || at(2.0f) || at(2.2f) || at(4.1f) || at(4.3f) || at(6.1f);
+                        c.Move = c.Dash ? new Vector2(0f, 1f) : Vector2.zero; break;
                     case Carrier.Parry: c.Parry = at(0.1f) || at(0.95f); break;
                     default: c.Spell = at(0.05f) || at(1.0f) || at(1.8f) || at(2.6f) || at(6.1f); break;
                 }
@@ -127,7 +129,7 @@ namespace CanapRena.Tests.Gameplay
                     : context.Carrier >= Carrier.Spell1 ? at(0.02f) || at(1.4f) || at(2.2f) : at(0.02f) || at(0.6f) || at(1.0f);
                 if (hurt) world.ApplyHit(behind, hero, new HitInfo { AttackerId = behind.Id, Damage = 15f, Direction = Vector3.forward });
                 world.Step(Dt);
-                if (DebugTrace && t >= 600 && t % 10 == 0) TraceLine += t + ":" + world.Projectiles.Count + "/" + hero.Position.x.ToString("0.0") + "/" + sink.Count(GameplayEventKind.Cast) + " ";
+                if (DebugTrace && t % 20 == 0) TraceLine += (hero.Position.z - origin.z).ToString("0.0") + (hero.State == PlayerLifeState.Alive ? " " : "x ");
             }
 
             var sb = new StringBuilder();
@@ -144,12 +146,19 @@ namespace CanapRena.Tests.Gameplay
             string status = sb.ToString();
             sb.Clear();
             var kinds = new SortedDictionary<int, int>();
-            foreach (var e in sink.Events) { kinds.TryGetValue((int)e.Kind, out int n); kinds[(int)e.Kind] = n + 1; }
+            float parryWindows = 0f;
+            foreach (var e in sink.Events)
+            {
+                kinds.TryGetValue((int)e.Kind, out int n);
+                kinds[(int)e.Kind] = n + 1;
+                if (e.Kind == GameplayEventKind.ParryStarted) parryWindows += e.Amount;
+            }
             foreach (var kv in kinds) sb.Append(kv.Key).Append('x').Append(kv.Value).Append(',');
+            sb.Append('w').Append(Mathf.Round(parryWindows * 100f));
             return new[] { health, position, status, sb.ToString(), world.Projectiles.Count.ToString() };
         }
 
-        [Test]
+[Test]
         public void EveryTransformation_OnEveryCarrier_DoesSomethingOrIsRefused()
         {
             var cards = new List<AugmentationDefinition>();
@@ -197,10 +206,10 @@ namespace CanapRena.Tests.Gameplay
                     }
                     var what = new StringBuilder();
                     string[] letters = { "H", "P", "S", "E", "O" };
-                    foreach (bool weak in new[] { false, true })
+                    foreach (int variant in new[] { 0, 1, 2 }) // 0: the exchange, 1: with a one-blow target (kills), 2: the first cast aimed off the line
                     {
-                        var played = Play(context, card, true, weak);
-                        var baseline = Play(context, card, false, weak);
+                        var played = Play(context, card, true, variant == 1, variant == 2);
+                        var baseline = Play(context, card, false, variant == 1, variant == 2);
                         for (int k = 0; k < played.Length; k++) if (played[k] != baseline[k] && what.ToString().IndexOf(letters[k]) < 0) what.Append(letters[k]);
                     }
                     if (what.Length == 0)

@@ -117,7 +117,7 @@ namespace CanapRena.Gameplay
             var stats = caster.Kit.Stats(carrier);
             var spell = caster.Kit.Spell(Carriers.SpellSlot(carrier));
             Vector3 side = new Vector3(-aim.z, 0f, aim.x);
-            float width = 3f;
+            float width = 3f * (spell != null && spell.radius > 0f ? stats.Get(StatIds.SpellRadius, tags) / spell.radius : 1f);
             Vector3 start = caster.Position + aim * 2.2f - side * (width * 0.5f);
             PlaceTerrain(caster.Id, start, side, TemporaryKind.Pillar, spell != null ? spell.duration : 6f, 3, width);
             EndSpell(caster, carrier, tags, aim, 0f);

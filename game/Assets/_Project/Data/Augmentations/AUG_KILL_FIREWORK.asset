@@ -21,7 +21,7 @@ MonoBehaviour:
   maxLevel: 1
   transformation: 1
   accepts: 9
-  spellForms: 67
+  spellForms: 195
   values:
   - entries:
     - key: count

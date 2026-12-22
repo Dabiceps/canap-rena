@@ -21,7 +21,7 @@ MonoBehaviour:
   maxLevel: 3
   transformation: 1
   accepts: 9
-  spellForms: 71
+  spellForms: 199
   values:
   - entries:
     - key: fraction

@@ -20,7 +20,7 @@ MonoBehaviour:
   tags: 1
   maxLevel: 1
   transformation: 1
-  accepts: 8
+  accepts: 15
   values:
   - entries:
     - key: count

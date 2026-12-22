@@ -753,7 +753,7 @@ namespace CanapRena.Gameplay
             ActionTime = 0f;
             ActionDirection = Aim;
             ParryCooldownRemaining = Tuning.parryCooldown;
-            _world.Emit(new GameplayEvent(GameplayEventKind.ParryStarted, Id, -1, Id, AugTag.DEF, Position, Aim, Tuning.parryWindow));
+            _world.Emit(new GameplayEvent(GameplayEventKind.ParryStarted, Id, -1, Id, AugTag.DEF, Position, Aim, Kit.Stats(Carrier.Parry).Get(StatIds.ParryWindow, AugTag.DEF)));
             _world.Trigger(this, TriggerKind.OnParryStart, Carrier.Parry, new TriggerArgs
             {
                 SubjectTags = AugTag.DEF, SubjectId = Id, TargetId = -1, Position = Position, Direction = Aim,
@@ -764,7 +764,7 @@ namespace CanapRena.Gameplay
         {
             if (Action != PlayerAction.Parry && Action != PlayerAction.ParryRecovery) return;
             ActionTime += dt;
-            float length = Action == PlayerAction.Parry ? Tuning.parryWindow : Tuning.parryMissRecovery;
+            float length = Action == PlayerAction.Parry ? Kit.Stats(Carrier.Parry).Get(StatIds.ParryWindow, AugTag.DEF) : Tuning.parryMissRecovery;
             if (ActionTime < length - Epsilon) return;
             Action = Action == PlayerAction.Parry && Tuning.parryMissRecovery > 0f ? PlayerAction.ParryRecovery : PlayerAction.None;
             ActionTime = 0f;
@@ -813,7 +813,7 @@ namespace CanapRena.Gameplay
             if (Ammo >= 0 && Kit.Weapon != null) { Ammo = Kit.Weapon.ammo; ReloadRemaining = 0f; } // dashing reloads the crossbow
             Action = PlayerAction.Dash;
             ActionTime = 0f;
-            ActionDirection = move.sqrMagnitude > 0f ? move.normalized : Facing;
+            ActionDirection = _world.AssistedAim(this, move.sqrMagnitude > 0f ? move.normalized : Facing, Carrier.Dash);
             _dashSpent = Mathf.Min(_dashSpent + 1, MaxDashCharges);
             // One recharge runs at a time; a single charge (and a forced dash) restarts it in full.
             if (DashCooldownRemaining <= 0f || MaxDashCharges == 1) DashCooldownRemaining = Kit.Stats(Carrier.Dash).Get(StatIds.DashCooldown, AugTag.DASH);
@@ -877,7 +877,7 @@ namespace CanapRena.Gameplay
             _strikeBuffer = 0f;
             Action = PlayerAction.StrikeStartup;
             ActionTime = -_stepDt; // the step that starts the strike is not counted: written times are real times (FEEL §5)
-            ActionDirection = Aim;
+            ActionDirection = _world.AssistedAim(this, Aim, Carrier.Strike);
             CurrentStrikeId = _world.NextObjectId();
             _strikeActiveFired = false;
             _strikeHits.Clear();
@@ -896,7 +896,7 @@ namespace CanapRena.Gameplay
             _spellTotal[slot] = _spellCooldowns[slot];
             _spellWasCooling[slot] = _spellCooldowns[slot] > 0f;
             if (spell == null || spell.shape == null) _world.LaunchSpell(this, carrier, tags, Aim);
-            else spell.shape.Cast(_world, this, carrier, tags, Aim);
+            else spell.shape.Cast(_world, this, carrier, tags, spell.form == SpellForm.Projectile || spell.form == SpellForm.Orb ? Aim : _world.AssistedAim(this, Aim, carrier));
         }
 
         void AdvanceStrike(float dt)

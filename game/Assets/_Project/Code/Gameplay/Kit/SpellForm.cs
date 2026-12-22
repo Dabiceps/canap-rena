@@ -16,6 +16,8 @@ namespace CanapRena.Gameplay
         Double = 32,
         /// <summary>A projectile that already goes through its targets (ice spike, storm orb).</summary>
         Orb = 64,
-        All = Projectile | Orb | Area | Zone | Wall | Well | Double,
+        /// <summary>A burst around the caster, with no direction (the cold circle).</summary>
+        Burst = 128,
+        All = Projectile | Orb | Burst | Area | Zone | Wall | Well | Double,
     }
 }
