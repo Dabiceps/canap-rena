@@ -2,6 +2,15 @@
 
 Responsable : conversation « UI ». Dernière mise à jour : 2026-12-21.
 
+## La lame : lots 1 et 2 (2026-12-22, branche `claude/menus-reste`)
+Le client a choisi La lame (`coordination/sessions/da-ui.md`). Fait, en uGUI par code, sans image importée :
+- **Socle** : `UiStyle` (palette nuit/acier/encre/os, durées 0,23 / 0,14 / 0,13 / 0,42 s, deux « graisses » qui pointent encore la même police), `UiShapes.cs` (lame, garde, touches, formes PS dessinées en code, mis en cache), `ScreenCut.cs` (la lame qui coupe l'écran, 0,23 s ; les menus ne lisent rien pendant ; `ScreenCut.Skip` pour les tests), `HintBar.cs` (touches PS, Xbox ou clavier selon le dernier appareil touché).
+- **Titre** : le logo « la coupe » (`LogoAnim.cs`, contours de `docs/art/ui/logo-anim.js` dans `LogoPaths.cs`) arrive, est coupé, les moitiés s'écartent et la moitié basse prend la couleur d'un élément (un nouvel élément toutes les 3 s), puis monte à sa place en 0,42 s. Une fois par lancement ; après un match on revient direct au menu.
+- **Menu, lobby, réglages, options, pause** : la lame de sélection se dessine de gauche à droite sous la ligne visée, la garde (couleur du joueur 1) dépasse à gauche, la validation décale la ligne de 34 px (0,14 s). Options : volume, tremblement, rotation, **flashs réduits**, plein écran, **vibrations par joueur** (page dédiée, 4 lignes, pas de 25 %).
+- **Hors maquette** : le lobby n'a pas l'état « pas prêt » (rejoindre = prêt, Start continue) ; pas d'images de héros ni de carte (on n'en a pas dans Unity) ; la garde est toujours Rouge (on ne sait pas qui a ouvert le menu) ; pas de flammes ni d'étincelles sur le logo (VFX au polish) ; Alegreya Sans non installée, police inchangée.
+- **Pas encore fait** : lots 3 et 4 (armes, sorts, cartes, « Sur quoi ? », HUD de combat, score, podium, vote). L'écran de fin de match (`MatchEndMenu`) a la lame mais garde le panneau provisoire de `MatchHud` au-dessus.
+- **Tests** : voir le rapport au superviseur. Captures : `docs/ux/captures/lame/`.
+
 ## Menus et icônes (2026-12-21, branche `claude/menus-reste`)
 Base : `claude/base-reste` (contrat `MatchSettings`, champs non modifiés). Placeholders neutres ; pas de push ni de fusion.
 
