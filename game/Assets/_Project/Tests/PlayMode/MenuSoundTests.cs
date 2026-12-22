@@ -43,7 +43,7 @@ namespace CanapRena.Tests.PlayMode
         {
             SfxPlayer.Started -= OnSound;
             foreach (var p in Object.FindObjectsByType<SfxPlayer>(FindObjectsSortMode.None)) Object.Destroy(p.gameObject);
-            AudioListener.volume = 1f;
+            AudioListener.volume = CanapRena.Core.GameOptions.Heard(1f);
             Time.timeScale = 1f;
             ScreenCut.Skip = false;
             MenuSession.Clear();
