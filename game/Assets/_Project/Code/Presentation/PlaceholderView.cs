@@ -10,7 +10,7 @@ namespace CanapRena.Presentation
     /// <summary>
     /// Placeholder visuals (client decision: final VFX come at the polish stage). Simple shapes read straight from the
     /// simulation every frame: projectiles, zones, orbs, mines, decoys, shields, pillars, statuses, malus signs, and a
-    /// few short marks from events (strike sector, explosion, lightning path, blink, reaction, arena events).
+    /// few short marks from events (explosion, lightning path, blink, reaction, arena events).
     /// The colour follows the element, never the player. Rings and sectors are drawn at the real damage size.
     /// </summary>
     public sealed class PlaceholderView
@@ -39,13 +39,12 @@ namespace CanapRena.Presentation
             return Magic;
         }
 
-        enum Shape { Sphere, Cube, Cylinder, Disc, Ring, Sector }
+        enum Shape { Sphere, Cube, Cylinder, Disc, Ring }
 
         sealed class Item
         {
             public Transform T;
             public Renderer R;
-            public MeshFilter Filter;
         }
 
         struct Mark
@@ -54,7 +53,7 @@ namespace CanapRena.Presentation
             public Vector3 Position, Scale;
             public Quaternion Rotation;
             public Color Color;
-            public float Age, Life, Angle;
+            public float Age, Life;
             public bool Grow;
         }
 
@@ -63,7 +62,6 @@ namespace CanapRena.Presentation
         readonly List<Item>[] _pools;
         readonly int[] _used;
         readonly List<Mark> _marks = new List<Mark>(32);
-        readonly Dictionary<int, Mesh> _sectors = new Dictionary<int, Mesh>();
         readonly Dictionary<int, float> _telegraph = new Dictionary<int, float>();
         Mesh _disc, _ring;
         bool _blackout;
@@ -446,26 +444,6 @@ namespace CanapRena.Presentation
         {
             switch (e.Kind)
             {
-                case GameplayEventKind.Strike:
-                {
-                    var p = world?.GetPlayer(e.PlayerId);
-                    if (p == null) return;
-                    var held = p.Kit != null ? p.Kit.Weapon : null;
-                    if (held != null && held.kind != WeaponKind.Melee) return; // the shot has its own shape
-                    if (held != null && held.lineWidth > 0f)
-                    {
-                        // spear: a straight line of the real length and width
-                        float length = p.Stats.Get(StatIds.StrikeRange, AugTag.MELEE);
-                        Add(Shape.Cube, Ground(e.Position + Planar(e.Direction) * (length * 0.5f)), Quaternion.LookRotation(Planar(e.Direction), Vector3.up),
-                            new Vector3(Mathf.Min(held.lineWidth, 0.12f), 0.03f, length), Dim(Magic), 0.10f);
-                        return;
-                    }
-                    // The real sector: range from the body, half angle of the strike arc.
-                    float range = p.Stats.Get(StatIds.StrikeRange, AugTag.MELEE);
-                    float arc = p.Stats.Get(StatIds.StrikeArc, AugTag.MELEE);
-                    Add(Shape.Sector, Ground(e.Position), Quaternion.LookRotation(Planar(e.Direction), Vector3.up), Flat(range), Dim(Magic), 0.10f, arc); // a thin line at the end of the reach, not a slab over the weapon and the legs
-                    break;
-                }
                 case GameplayEventKind.Explosion:
                 {
                     var color = Element(e.Tags);
@@ -523,13 +501,12 @@ namespace CanapRena.Presentation
                 if (m.Age >= m.Life) { _marks.RemoveAt(i); continue; }
                 _marks[i] = m;
                 var scale = m.Grow ? m.Scale * Mathf.Lerp(0.5f, 1f, m.Age / m.Life) : m.Scale;
-                var item = Draw(m.Shape, m.Position, m.Rotation, scale, m.Color);
-                if (m.Shape == Shape.Sector) item.Filter.sharedMesh = SectorOf(m.Angle);
+                Draw(m.Shape, m.Position, m.Rotation, scale, m.Color);
             }
         }
 
-        void Add(Shape shape, Vector3 position, Quaternion rotation, Vector3 scale, Color color, float life, float angle = 0f, bool grow = false)
-            => _marks.Add(new Mark { Shape = shape, Position = position, Rotation = rotation, Scale = scale, Color = color, Life = life, Angle = angle, Grow = grow });
+        void Add(Shape shape, Vector3 position, Quaternion rotation, Vector3 scale, Color color, float life, bool grow = false)
+            => _marks.Add(new Mark { Shape = shape, Position = position, Rotation = rotation, Scale = scale, Color = color, Life = life, Grow = grow });
 
         // ---- drawing ----
 
@@ -574,16 +551,9 @@ namespace CanapRena.Presentation
             var renderer = go.GetComponent<Renderer>();
             if (shape == Shape.Disc) filter.sharedMesh = _disc != null ? _disc : _disc = SectorMesh(0f, 1f, 360f, 32);
             if (shape == Shape.Ring) filter.sharedMesh = _ring != null ? _ring : _ring = SectorMesh(0.9f, 1f, 360f, 40);
-            if (shape == Shape.Disc || shape == Shape.Ring || shape == Shape.Sector)
+            if (shape == Shape.Disc || shape == Shape.Ring)
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            return new Item { T = go.transform, R = renderer, Filter = filter };
-        }
-
-        Mesh SectorOf(float angle)
-        {
-            int key = Mathf.Clamp(Mathf.RoundToInt(angle), 1, 360);
-            if (!_sectors.TryGetValue(key, out var mesh) || mesh == null) _sectors[key] = mesh = SectorMesh(0.9f, 1f, key, 24);
-            return mesh;
+            return new Item { T = go.transform, R = renderer };
         }
 
         /// <summary>Flat ring sector of radius 1 centred on +Z, facing up.</summary>
@@ -612,7 +582,6 @@ namespace CanapRena.Presentation
 
         static Vector3 Ground(Vector3 p) => new Vector3(p.x, p.y + GroundOffset, p.z);
         static Vector3 Flat(float radius) => new Vector3(radius, 1f, radius);
-        static Color Dim(Color c) => Color.Lerp(c, White, 0.5f);
 
         static Vector3 Planar(Vector3 v)
         {
