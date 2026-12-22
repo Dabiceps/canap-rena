@@ -70,6 +70,10 @@ namespace CanapRena.Gameplay
         int _blockedSteps;
         float _stepDt = 0.02f;
         int _dashSpent;
+        int _seenDashCharges = -1;
+        float _lastRefusedAt = -10f;
+        readonly bool[] _spellWasCooling = new bool[Carriers.SpellSlots];
+        readonly float[] _spellTotal = new float[Carriers.SpellSlots];
         float _shield;
 
         public int Id { get; }
@@ -236,6 +240,8 @@ namespace CanapRena.Gameplay
             SpellsHeld = 0;
             DashCooldownRemaining = 0f;
             _dashSpent = 0;
+            _seenDashCharges = -1;
+            System.Array.Clear(_spellWasCooling, 0, _spellWasCooling.Length);
             _blinking = false;
             _shield = 0f;
             ShieldRemaining = 0f;
@@ -342,6 +348,7 @@ namespace CanapRena.Gameplay
             SpellsHeld = command.SpellsHeld;
             StepParry(dt);
             if (command.Dash) _dashBuffer = window;
+            StepReadiness(in command);
 
             Vector3 move = ApplyDeadZone(command.Move);
             if (move.sqrMagnitude > 0f) Facing = move.normalized;
@@ -633,6 +640,34 @@ namespace CanapRena.Gameplay
                 }
         }
 
+        /// <summary>"Ready" once when a charge or a spell comes back, "refused" for a press that cannot work (FEEL §3, lot 7).</summary>
+        void StepReadiness(in PlayerCommand command)
+        {
+            int charges = DashChargesLeft;
+            if (_seenDashCharges >= 0 && _seenDashCharges == 0 && charges > 0)
+                _world.Emit(new GameplayEvent(GameplayEventKind.DashReady, Id, -1, Id, AugTag.DASH, Position, Facing));
+            _seenDashCharges = charges;
+            for (int i = 0; i < Carriers.SpellSlots; i++)
+            {
+                if (_spellWasCooling[i] && _spellCooldowns[i] <= 0f)
+                {
+                    _spellWasCooling[i] = false;
+                    _world.Emit(new GameplayEvent(GameplayEventKind.SpellReady, Id, -1, i, AugTag.None, Position, Facing, _spellTotal[i]));
+                }
+            }
+            if (IsStriking || Action == PlayerAction.Dash || Statuses.IsLocked) return; // busy: the body already says it
+            float window = Mathf.Max(Tuning.inputBuffer, Epsilon);
+            int refused = -1;
+            if (command.Dash && charges == 0 && DashCooldownRemaining > window) refused = 0;
+            for (int i = 0; i < Carriers.SpellSlots && refused < 0; i++)
+                if (command.SpellPressed(i) && Kit.Spell(i) != null && _spellCooldowns[i] > window) refused = 1 + i;
+            if (refused >= 0 && _world.Clock - _lastRefusedAt >= 0.5f - Epsilon)
+            {
+                _lastRefusedAt = _world.Clock;
+                _world.Emit(new GameplayEvent(GameplayEventKind.PressRefused, Id, -1, refused, AugTag.None, Position, Facing));
+            }
+        }
+
         void StepAmmo(float dt)
         {
             var weapon = Kit.Weapon;
@@ -843,6 +878,8 @@ namespace CanapRena.Gameplay
             AugTag tags = spell != null ? AugTag.PROJ | spell.element : AugTag.PROJ;
             SpellsCast++;
             _spellCooldowns[slot] = Kit.Stats(carrier).Get(StatIds.SpellCooldown, tags);
+            _spellTotal[slot] = _spellCooldowns[slot];
+            _spellWasCooling[slot] = _spellCooldowns[slot] > 0f;
             if (spell == null || spell.shape == null) _world.LaunchSpell(this, carrier, tags, Aim);
             else spell.shape.Cast(_world, this, carrier, tags, Aim);
         }

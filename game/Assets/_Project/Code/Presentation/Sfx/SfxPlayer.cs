@@ -19,10 +19,10 @@ namespace CanapRena.Presentation
         const float MinRepeat = 0.04f; // same clip, same moment: one play only (no stacking on multi-hits)
         const int MaxPlayers = 4;
 
-        enum Id { Strike, Hit, Dash, Spell, Death, Explosion, Countdown, Pick, Body, Fall, Count }
+        enum Id { Strike, Hit, Dash, Spell, Death, Explosion, Countdown, Pick, Body, Fall, Ready, Refused, Count }
 
-        static readonly string[] ClipNames = { "strike", "hit", "dash", "spell", "death", "explosion", "countdown", "pick", "hit", "dash" };
-        static readonly float[] ClipVolumes = { 0.8f, 1f, 0.6f, 0.8f, 1f, 1f, 0.7f, 0.8f, 0.7f, 0.7f };
+        static readonly string[] ClipNames = { "strike", "hit", "dash", "spell", "death", "explosion", "countdown", "pick", "hit", "dash", "pick", "hit" };
+        static readonly float[] ClipVolumes = { 0.8f, 1f, 0.6f, 0.8f, 1f, 1f, 0.7f, 0.8f, 0.7f, 0.7f, 0.4f, 0.5f };
 
         readonly AudioClip[] _clips = new AudioClip[(int)Id.Count];
         readonly float[] _lastPlayed = new float[(int)Id.Count];
@@ -100,6 +100,9 @@ namespace CanapRena.Presentation
                 case GameplayEventKind.Dash: Play(Id.Dash); break;
                 case GameplayEventKind.Cast: Play(Id.Spell); break;
                 case GameplayEventKind.Death: Play(Id.Death); break;
+                case GameplayEventKind.DashReady: PlayPitched(Id.Ready, 1.8f); break; // a small click
+                case GameplayEventKind.SpellReady: if (e.Amount >= 3f) PlayPitched(Id.Ready, 1.5f); break;
+                case GameplayEventKind.PressRefused: PlayPitched(Id.Refused, 0.35f); break; // a dull "toc"
                 case GameplayEventKind.Fall: PlayPitched(Id.Fall, 0.45f); break; // the moment the ground goes (provisional: the dash air, low)
                 case GameplayEventKind.Explosion: Play(Id.Explosion); break;
             }

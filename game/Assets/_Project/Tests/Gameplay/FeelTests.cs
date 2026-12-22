@@ -154,5 +154,40 @@ namespace CanapRena.Tests.Gameplay
             Assert.AreEqual(0.30f, diedAt - fellAt, 0.04f, "death 0.30 s after the ground goes");
             Assert.AreEqual(DeathCause.Fall, a.LastDeathCause);
         }
+
+        [Test]
+        public void DashReady_IsSentOnce_AndTenPressesInASecondGiveAtMostTwoTocs()
+        {
+            var sink = new RecordingGameplaySink();
+            var world = GameplayTestFactory.World(null, sink);
+            world.AddPlayer(GameplayTestFactory.Tuning(), Vector3.zero);
+            world.SetCommand(0, new PlayerCommand { Dash = true, Move = new Vector2(1f, 0f) });
+            world.Step(0.02f);
+            for (int i = 0; i < 10; i++) world.Step(0.02f); // the dash is over, the cooldown runs
+            for (int i = 0; i < 40; i++) // 0.8 s of presses, one every 5 steps (before the cooldown ends)
+            {
+                world.SetCommand(0, new PlayerCommand { Dash = i % 5 == 0 });
+                world.Step(0.02f);
+            }
+            int refused = sink.Count(GameplayEventKind.PressRefused);
+            Assert.GreaterOrEqual(refused, 1);
+            Assert.LessOrEqual(refused, 2);
+            for (int i = 0; i < 100; i++) world.Step(0.02f);
+            Assert.AreEqual(1, sink.Count(GameplayEventKind.DashReady), "ready is sent once");
+        }
+
+        [Test]
+        public void APressRightBeforeTheDashIsReady_IsBufferedNotRefused()
+        {
+            var sink = new RecordingGameplaySink();
+            var world = GameplayTestFactory.World(null, sink);
+            world.AddPlayer(GameplayTestFactory.Tuning(), Vector3.zero);
+            world.SetCommand(0, new PlayerCommand { Dash = true, Move = new Vector2(1f, 0f) });
+            world.Step(0.02f);
+            for (int i = 0; i < 53; i++) world.Step(0.02f); // 1.08 s: 0.12 s of cooldown left, under the 0.16 s buffer
+            world.SetCommand(0, new PlayerCommand { Dash = true });
+            world.Step(0.02f);
+            Assert.AreEqual(0, sink.Count(GameplayEventKind.PressRefused));
+        }
     }
 }

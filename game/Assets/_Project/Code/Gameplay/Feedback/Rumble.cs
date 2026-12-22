@@ -50,6 +50,7 @@ namespace CanapRena.Gameplay
             switch (e.Kind)
             {
                 case GameplayEventKind.Dash: Pulse(e.PlayerId, 0f, 0.35f, 60f); break;
+                case GameplayEventKind.DashReady: Pulse(e.PlayerId, 0f, 0.15f, 30f); break;
                 case GameplayEventKind.DashBlocked: Pulse(e.PlayerId, 0.2f, 0.2f, 60f); break;
                 case GameplayEventKind.Strike: Pulse(e.PlayerId, 0f, 0.15f, 40f); break;
                 case GameplayEventKind.Cast: Pulse(e.PlayerId, 0.1f, 0.3f, 50f); break;

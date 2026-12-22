@@ -57,6 +57,12 @@ namespace CanapRena.Gameplay
         Parried = 23,
         /// <summary>A dash stopped against a wall. PlayerId = the player, Position = where, Direction = the dash direction.</summary>
         DashBlocked = 24,
+        /// <summary>A dash charge came back (from none). PlayerId = the player.</summary>
+        DashReady = 25,
+        /// <summary>A spell is ready again. PlayerId, SubjectId = slot 0-3, Amount = its cooldown in seconds (the click only rings from 3 s).</summary>
+        SpellReady = 26,
+        /// <summary>A press that cannot work (cooldown longer than the input buffer, hands free): at most 2 a second per player. SubjectId = 0 dash, 1-4 spells.</summary>
+        PressRefused = 27,
     }
 
     public enum DeathCause
