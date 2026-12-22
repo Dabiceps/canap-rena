@@ -128,10 +128,10 @@ Différence avec la carte Boomerang du GDD : elle fait revenir un sort tout seul
 - La carte montre **l'arme précise**. Pas de deuxième menu.
 - 1 carte d'arme maximum par offre, à partir du round 2, jamais l'arme qu'on a déjà.
 - Le bonus est là parce qu'une carte dépensée pour changer d'arme doit valoir une carte normale.
-- Si on a une variante prismatique, elle est perdue. La carte l'écrit clairement.
+- La variante prismatique reste quand on change d'arme (règle du client du 2026-12-22 : toute carte marche avec toute arme).
 
 ### Une variante prismatique par arme
-Proposée seulement pour l'arme en main, à partir du round 4. Une seule à la fois. Elle ne prend pas de place et garde les transformations. Les ids commencent par `AUG_WEAPON_`.
+Proposée à partir du round 4 avec toute arme à laquelle elle est adaptée (au 2026-12-22 : Trio avec les 7 ; les six autres seulement avec leur arme d'origine, le reste est à faire), gardée au changement d'arme. Une seule à la fois. Elle ne prend pas de place et garde les transformations. Les ids commencent par `AUG_WEAPON_`.
 
 | Id | Arme | Carte | Effet | Tags | Image et son |
 |---|---|---|---|---|---|
@@ -141,7 +141,7 @@ Proposée seulement pour l'arme en main, à partir du round 4. Une seule à la f
 | `SPEAR_SKEWER` | Lance | **Brochette** | La pointe embroche. Tu portes la cible 0,6 s maximum, puis tu la lances à 5 m. Elle peut se dégager en dashant. | WEAPON, MELEE | cible au bout de la lance, corde tendue puis lâchée |
 | `BOW_TIGHTROPE` | Arc | **Fil tendu** | Une flèche à pleine charge reste plantée 3 s. Un fil te relie à elle et fait 8 dégâts à qui le touche, 2 fois par seconde maximum. Bouge pour balayer. | WEAPON, PROJ | fil lumineux à la couleur du joueur, vibration de corde |
 | `CROSSBOW_SPIN` | Arbalète | **Toupie** | Dasher recharge et tire 6 carreaux tout autour de toi. | WEAPON, PROJ, DASH | couronne de 6 traits, cliquetis rapide |
-| `DISC_TRIO` | Disque | **Trio** | Tu as 3 disques. Tu les places un par un, le 4e appui les rappelle tous ensemble. | WEAPON, PROJ | 3 anneaux au sol, une note qui monte à chaque disque |
+| `DISC_TRIO` | Toutes | **Trio** | Disque : 3 disques, posés un par un, le 4e appui les rappelle tous. Arc et arbalète : 3 tirs en éventail (±15°), les côtés à 60 %. Mêlée : le coup part aussi à ±30°, à 60 %. | WEAPON, PROJ | 3 anneaux au sol, une note qui monte à chaque disque |
 
 « Tout ou rien » sur une arme : dégâts ×2,5, mais tout le geste prend deux fois plus de temps, puisqu'une arme n'a pas de recharge.
 

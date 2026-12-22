@@ -1134,6 +1134,7 @@ namespace CanapRena.Gameplay
                 float halfArc = stats.Get(StatIds.StrikeArc, tags) * 0.5f;
                 var weapon = attacker.Kit.Weapon;
                 if (weapon != null && weapon.kind != WeaponKind.Melee) continue;
+                bool trio = CardOn(attacker.Loadout, DiscTrioId);
                 if (weapon != null && weapon.breaksBlocks) BreakBlocksInArc(attacker, range, halfArc);
                 if (stats.Get(StatIds.StrikeReflect, tags) > 0.5f) ReflectProjectiles(attacker, range, halfArc);
                 Arena?.TryCatch(attacker, range, halfArc);
@@ -1146,7 +1147,20 @@ namespace CanapRena.Gameplay
                     float distance = offset.magnitude;
                     float multiplier = 1f;
                     Vector3 pushDirection = distance > Epsilon ? offset / distance : attacker.ActionDirection;
-                    if (!StrikeReaches(attacker, target, weapon, range, halfArc, offset, distance, ref multiplier, ref pushDirection)) continue;
+                    bool reached = StrikeReaches(attacker, target, weapon, range, halfArc, offset, distance, ref multiplier, ref pushDirection);
+                    if (!reached && trio)
+                    {
+                        // Trio: the blow also leaves at +-30 degrees, weaker (60 %)
+                        Vector3 basePush = pushDirection;
+                        for (int side = -1; side <= 1 && !reached; side += 2)
+                        {
+                            multiplier = 1f;
+                            pushDirection = basePush;
+                            reached = StrikeReaches(attacker, target, weapon, range, halfArc, offset, distance, ref multiplier, ref pushDirection, Quaternion.Euler(0f, 30f * side, 0f) * attacker.ActionDirection);
+                            if (reached) multiplier *= 0.6f;
+                        }
+                    }
+                    if (!reached) continue;
                     if (!HasLineOfSight(attacker, target)) continue;
                     if (target.IsParrying && !target.IsInvulnerable)
                     {

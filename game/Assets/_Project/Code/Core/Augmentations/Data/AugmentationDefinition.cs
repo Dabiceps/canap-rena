@@ -25,8 +25,18 @@ namespace CanapRena.Core.Augmentations
         public string grantsWeaponId;
         [UnityEngine.Tooltip("Weapon card: id of the silver transformation that comes with the new weapon.")]
         public string bonusCardId;
-        [UnityEngine.Tooltip("Prismatic weapon variant: only offered while this weapon (id) is in hand; lost when the weapon changes. Takes no place.")]
+        [UnityEngine.Tooltip("Prismatic weapon variant: the weapon it was made for (its original effect). Takes no place and stays when the weapon changes.")]
         public string weaponId;
+        [UnityEngine.Tooltip("Variant: other weapons (ids, comma separated) it also works with. Offered with those weapons too. Empty = only weaponId.")]
+        public string alsoWeaponIds = "";
+
+        /// <summary>A weapon variant is offered, and acts, with its own weapon and the ones of alsoWeaponIds.</summary>
+        public bool WorksWithWeapon(string weapon)
+        {
+            if (string.IsNullOrEmpty(weaponId) || string.IsNullOrEmpty(weapon)) return false;
+            if (weapon == weaponId) return true;
+            return !string.IsNullOrEmpty(alsoWeaponIds) && ("," + alsoWeaponIds.Replace(" ", "") + ",").Contains("," + weapon + ",");
+        }
         [UnityEngine.TextArea]
         [UnityEngine.Tooltip("Why the card refuses the carriers or spell forms it does not accept (shown in docs/qa/COMBOS.md).")]
         public string refusalNote = "";

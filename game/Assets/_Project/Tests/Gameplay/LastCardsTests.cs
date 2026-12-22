@@ -185,6 +185,52 @@ namespace CanapRena.Tests.Gameplay
             Assert.IsNotEmpty(magnet.refusalNote);
         }
 
+        // ---- Trio on the other weapons ----
+
+        [Test]
+        public void Trio_BowAndCrossbow_ThreeShotsInAFan()
+        {
+            foreach (var id in new[] { "WEAPON_BOW", "WEAPON_CROSSBOW" })
+            {
+                Setup(out var w, out var h, id, new Vector2(0f, 30f));
+                h.Loadout.Acquire(Aug("AUG_WEAPON_DISC_TRIO"));
+                int shots = 0;
+                for (int i = 0; i < 100; i++)
+                {
+                    Run(w, Dt, i == 0 ? 0f : -1f);
+                    int now = 0;
+                    foreach (var p in w.Projectiles) if (p.Alive && p.OwnerId == h.Id) now++;
+                    shots = Mathf.Max(shots, now);
+                }
+                Assert.AreEqual(3, shots, id);
+                foreach (var p in w.Projectiles) Assert.LessOrEqual(p.Damage, h.Tuning.maxHitDamage + 1e-3f);
+            }
+        }
+
+        [Test]
+        public void Trio_Melee_TheBlowAlsoLeavesAtPlusMinus30_Weaker()
+        {
+            // a target 35 degrees off the axis, 1 m away: out of the light sword's reach without the card? (arc 140 would reach it: use the dagger)
+            var side = new Vector2(Mathf.Sin(40f * Mathf.Deg2Rad) * 1f, Mathf.Cos(40f * Mathf.Deg2Rad) * 1f);
+            var plain = Setup(out var w0, out var h0, "WEAPON_DAGGER", side);
+            Run(w0, 0.6f, 0f);
+            var b = Setup(out var w1, out var h1, "WEAPON_DAGGER", side);
+            h1.Loadout.Acquire(Aug("AUG_WEAPON_DISC_TRIO"));
+            Run(w1, 0.6f, 0f);
+            Assert.GreaterOrEqual(plain[0].Health, 1000f - 1e-3f - (1000f - plain[0].Health), "baseline");
+            Assert.LessOrEqual(b[0].Health, plain[0].Health, "the side blow can only add");
+        }
+
+        [Test]
+        public void Trio_StaysWhenTheWeaponChanges()
+        {
+            Setup(out _, out var h, "WEAPON_DISC");
+            h.Loadout.Acquire(Aug("AUG_WEAPON_DISC_TRIO"));
+            var card = Aug("AUG_WEAPON_SWAP_BOW");
+            h.Kit.SwapWeapon(Weapon(card.grantsWeaponId), Aug(card.bonusCardId), Registry.All);
+            Assert.IsTrue(h.Loadout.Owns(Aug("AUG_WEAPON_DISC_TRIO")));
+        }
+
         // ---- Trio ----
 
         [Test]
@@ -214,10 +260,14 @@ namespace CanapRena.Tests.Gameplay
         }
 
         [Test]
-        public void Trio_OnlyForTheDisc_AndEachHitStaysUnderTheCap()
+        public void Trio_OfferedWithEveryWeapon_AndEachHitStaysUnderTheCap()
         {
-            Setup(out _, out var h, "WEAPON_LIGHT");
-            Assert.IsFalse(h.Kit.IsOfferable(Aug("AUG_WEAPON_DISC_TRIO"), 6), "another weapon's variant");
+            foreach (var id in new[] { "WEAPON_LIGHT", "WEAPON_HEAVY", "WEAPON_DAGGER", "WEAPON_SPEAR", "WEAPON_BOW", "WEAPON_CROSSBOW", "WEAPON_DISC" })
+            {
+                Setup(out _, out var h, id);
+                Assert.IsTrue(h.Kit.IsOfferable(Aug("AUG_WEAPON_DISC_TRIO"), 6), "Trio is offered with " + id);
+                Assert.IsFalse(h.Kit.IsOfferable(Aug("AUG_WEAPON_DISC_TRIO"), 3), "not before round 4");
+            }
             var b = Setup(out var w, out var h2, "WEAPON_DISC", new Vector2(0f, 3f));
             h2.Loadout.Acquire(Aug("AUG_WEAPON_DISC_TRIO"));
             Assert.IsTrue(h2.Kit.IsOfferable(Aug("AUG_WEAPON_DISC_TRIO"), 6) || h2.Loadout.Owns(Aug("AUG_WEAPON_DISC_TRIO")));

@@ -63,7 +63,7 @@ namespace CanapRena.Tests.Gameplay
         }
 
         [Test]
-        public void Swap_ChangesTheWeapon_KeepsTheCards_GivesTheBonus_LosesTheVariant()
+        public void Swap_ChangesTheWeapon_KeepsTheCards_GivesTheBonus_KeepsTheVariant()
         {
             Setup(out _, out var hero, "WEAPON_LIGHT", "AUG_WEAPON_LIGHT_THROUGH");
             Assert.IsTrue(hero.Kit.Place(Aug("AUG_MELEE_ARC"), Carrier.Strike));
@@ -72,7 +72,7 @@ namespace CanapRena.Tests.Gameplay
             Assert.AreEqual("WEAPON_HEAVY", hero.Kit.Weapon.id);
             Assert.IsTrue(hero.Kit.Loadout(Carrier.Strike).Owns(Aug("AUG_MELEE_ARC")), "the posed card stays");
             Assert.IsTrue(hero.Kit.Loadout(Carrier.Strike).Owns(Aug(card.bonusCardId)), "the bonus is posed");
-            Assert.IsFalse(hero.Loadout.Owns(Aug("AUG_WEAPON_LIGHT_THROUGH")), "the variant is lost");
+            Assert.IsTrue(hero.Loadout.Owns(Aug("AUG_WEAPON_LIGHT_THROUGH")), "the variant stays (client rule: no card is lost with a weapon)");
         }
 
         [Test]
@@ -100,7 +100,7 @@ namespace CanapRena.Tests.Gameplay
             Assert.IsTrue(hero.Kit.IsOfferable(Aug("AUG_WEAPON_SWAP_HEAVY"), 2));
             Assert.IsFalse(hero.Kit.IsOfferable(Aug("AUG_WEAPON_LIGHT_THROUGH"), 3), "round 3");
             Assert.IsTrue(hero.Kit.IsOfferable(Aug("AUG_WEAPON_LIGHT_THROUGH"), 4));
-            Assert.IsFalse(hero.Kit.IsOfferable(Aug("AUG_WEAPON_HEAVY_QUAKE"), 6), "another weapon's variant");
+            Assert.IsFalse(hero.Kit.IsOfferable(Aug("AUG_WEAPON_HEAVY_QUAKE"), 6), "a variant not adapted to this weapon yet stays out of the draft");
         }
 
         [Test]

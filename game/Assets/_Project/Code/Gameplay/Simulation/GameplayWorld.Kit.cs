@@ -60,9 +60,9 @@ namespace CanapRena.Gameplay
         // ---- Melee shapes (ARMES §3) ----
 
         bool StrikeReaches(PlayerSimulation attacker, PlayerSimulation target, WeaponDefinition weapon, float range, float halfArc,
-            Vector3 offset, float distance, ref float multiplier, ref Vector3 pushDirection)
+            Vector3 offset, float distance, ref float multiplier, ref Vector3 pushDirection, Vector3 forwardOverride = default)
         {
-            Vector3 forward = attacker.ActionDirection;
+            Vector3 forward = forwardOverride.sqrMagnitude > 0.5f ? forwardOverride : attacker.ActionDirection;
             if (weapon != null && weapon.lineWidth > 0f)
             {
                 float along = Vector3.Dot(offset, forward);
