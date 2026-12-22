@@ -1,4 +1,5 @@
 using CanapRena.Core;
+using CanapRena.Core.Augmentations;
 using CanapRena.Gameplay;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,13 +7,19 @@ using UnityEngine.UI;
 namespace CanapRena.UI
 {
     /// <summary>
-    /// In-world player markers, both kept (client choice): a ring on the ground under each character (player colour, its
-    /// lit arc is the health) and a health bar above the character (uGUI projected from the world position).
+    /// What a fight shows (KIT §9, the client found there were "bcp trop de trucs"): the health bar above each character as a small blade, four
+    /// recharge notches over it in the order L2, L1, R1, R2, and the icon of a spell for 0.6 s when its button is pressed during its recharge.
+    /// Plus the ring on the ground under the feet (player colour, its lit arc is the health), kept by the client's choice.
     /// Reads the simulation only; all sizes and colours come from <see cref="UiStyle"/>.
     /// </summary>
     [DefaultExecutionOrder(100)] // after the group camera (50): the bars follow the camera of this frame
     public sealed class PlayerMarkers : MonoBehaviour
     {
+        const int Notches = 4;
+        const float BarW = 150f, BarH = 24f, NotchW = 33f, NotchH = 11f, NotchGap = 5f, PopTime = 0.6f;
+        // Left to right: L2, L1, R1, R2 (= spell slots 3, 1, 2, 4).
+        static readonly int[] SlotOfNotch = { 2, 0, 1, 3 };
+
         sealed class Marker
         {
             public PlayerSimulation Sim;
@@ -20,8 +27,16 @@ namespace CanapRena.UI
             public Transform Root;
             public LineRenderer Back, Arc;
             public RectTransform Bar;
-            public RectTransform FillRect;
             public Image Fill;
+            public Image[] NotchBack = new Image[Notches], NotchFill = new Image[Notches];
+            public float[] NotchShown = new float[Notches];
+            public float[] Longest = new float[Notches];
+            public RectTransform Pop;
+            public CanvasGroup PopGroup;
+            public Image PopIcon;
+            public Text PopText;
+            public float PopUntil;
+            public int SeenRefused, PopSlot, PopSeconds = -1;
             public float Shown = -1f;
         }
 
@@ -53,7 +68,7 @@ namespace CanapRena.UI
             for (int i = 0; i < players.Length; i++)
             {
                 var sim = players[i];
-                var m = new Marker { Sim = sim, Color = PlayerPalette.Get(sim.Id) };
+                var m = new Marker { Sim = sim, Color = PlayerPalette.Get(sim.Id), SeenRefused = sim.RefusedCount };
                 var root = new GameObject("Ring" + sim.Id);
                 m.Root = root.transform;
                 m.Back = MakeLine(root.transform, "Back", UiStyle.RingBack, UiStyle.RingSegments + 1);
@@ -61,32 +76,84 @@ namespace CanapRena.UI
                 m.Arc.sortingOrder = 1;
                 SetArc(m.Back, 1f);
                 SetArc(m.Arc, 1f);
-
-                var bar = new GameObject("Bar" + sim.Id, typeof(RectTransform), typeof(Image));
-                bar.transform.SetParent(transform, false);
-                m.Bar = (RectTransform)bar.transform;
-                m.Bar.anchorMin = m.Bar.anchorMax = Vector2.zero;
-                m.Bar.pivot = new Vector2(0.5f, 0.5f);
-                m.Bar.sizeDelta = new Vector2(UiStyle.BarWidth + 2f * UiStyle.BarBorder, UiStyle.BarHeight + 2f * UiStyle.BarBorder);
-                var back = bar.GetComponent<Image>();
-                back.sprite = UiStyle.BarSprite;
-                back.color = UiStyle.BarBack;
-                back.raycastTarget = false;
-                var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
-                fill.transform.SetParent(bar.transform, false);
-                var frt = (RectTransform)fill.transform;
-                frt.anchorMin = new Vector2(0f, 0f);
-                frt.anchorMax = new Vector2(1f, 1f);
-                frt.pivot = new Vector2(0f, 0.5f);
-                frt.offsetMin = new Vector2(UiStyle.BarBorder, UiStyle.BarBorder);
-                frt.offsetMax = new Vector2(-UiStyle.BarBorder, -UiStyle.BarBorder);
-                m.Fill = fill.GetComponent<Image>();
-                m.Fill.sprite = UiStyle.BarSprite;
-                m.FillRect = frt;
-                m.Fill.color = m.Color;
-                m.Fill.raycastTarget = false;
+                BuildBar(m, sim.Id);
                 _markers[i] = m;
             }
+        }
+
+        void BuildBar(Marker m, int id)
+        {
+            var bar = new GameObject("Bar" + id, typeof(RectTransform));
+            bar.transform.SetParent(transform, false);
+            m.Bar = (RectTransform)bar.transform;
+            m.Bar.anchorMin = m.Bar.anchorMax = Vector2.zero;
+            m.Bar.pivot = new Vector2(0.5f, 0.5f);
+            m.Bar.sizeDelta = new Vector2(BarW, BarH);
+            Image Piece(string name, Transform parent, Sprite sprite, Color color, Vector2 pos, Vector2 size)
+            {
+                var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(parent, false);
+                var rt = (RectTransform)go.transform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = pos;
+                rt.sizeDelta = size;
+                var img = go.GetComponent<Image>();
+                img.sprite = sprite;
+                img.color = color;
+                img.raycastTarget = false;
+                return img;
+            }
+            Piece("Back", m.Bar, UiShapes.Blade((int)BarW, (int)BarH, UiStyle.CardOff, UiStyle.CardOffShade), Color.white, Vector2.zero, new Vector2(BarW, BarH));
+            var fill = Piece("Fill", m.Bar, UiShapes.Blade((int)BarW, (int)BarH, m.Color, m.Color * 0.78f + new Color(0f, 0f, 0f, 0.22f)), Color.white, Vector2.zero, new Vector2(BarW, BarH));
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            fill.fillOrigin = 0;
+            m.Fill = fill;
+            float row = (Notches * NotchW + (Notches - 1) * NotchGap) * 0.5f - NotchW * 0.5f;
+            for (int k = 0; k < Notches; k++)
+            {
+                var pos = new Vector2(-row + k * (NotchW + NotchGap), BarH * 0.5f + NotchH * 0.5f + 5f);
+                m.NotchBack[k] = Piece("NotchBack" + k, m.Bar, UiShapes.Notch((int)NotchW + 4, (int)NotchH + 4), UiStyle.Ink, pos, new Vector2(NotchW + 4f, NotchH + 4f));
+                var f = Piece("NotchFill" + k, m.Bar, UiShapes.Notch((int)NotchW, (int)NotchH), UiStyle.Bone, pos, new Vector2(NotchW, NotchH));
+                f.type = Image.Type.Filled;
+                f.fillMethod = Image.FillMethod.Horizontal;
+                f.fillOrigin = 0;
+                m.NotchFill[k] = f;
+                m.NotchShown[k] = -1f;
+                m.NotchBack[k].gameObject.SetActive(false);
+                f.gameObject.SetActive(false);
+            }
+            // the icon of a spell pressed during its recharge, with the seconds left
+            var pop = new GameObject("Pop", typeof(RectTransform), typeof(CanvasGroup));
+            pop.transform.SetParent(m.Bar, false);
+            m.Pop = (RectTransform)pop.transform;
+            m.Pop.anchorMin = m.Pop.anchorMax = new Vector2(0.5f, 0.5f);
+            m.Pop.pivot = new Vector2(0.5f, 0f);
+            m.Pop.anchoredPosition = new Vector2(0f, BarH * 0.5f + NotchH + 16f);
+            m.Pop.sizeDelta = new Vector2(124f, 64f);
+            m.PopGroup = pop.GetComponent<CanvasGroup>();
+            var plate = Piece("Plate", m.Pop, UiShapes.Chrono(124, 64), Color.white, new Vector2(0f, 32f), new Vector2(124f, 64f));
+            plate.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 180f);
+            m.PopIcon = Piece("Icon", m.Pop, null, Color.white, new Vector2(-30f, 32f), new Vector2(44f, 44f));
+            m.PopIcon.preserveAspect = true;
+            var tgo = new GameObject("Seconds", typeof(RectTransform), typeof(Text));
+            tgo.transform.SetParent(m.Pop, false);
+            var trt = (RectTransform)tgo.transform;
+            trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 0.5f);
+            trt.pivot = new Vector2(0.5f, 0.5f);
+            trt.anchoredPosition = new Vector2(24f, 32f);
+            trt.sizeDelta = new Vector2(64f, 52f);
+            m.PopText = tgo.GetComponent<Text>();
+            m.PopText.font = UiStyle.TitleFont;
+            m.PopText.fontStyle = UiStyle.TitleStyle;
+            m.PopText.fontSize = 36;
+            m.PopText.alignment = TextAnchor.MiddleCenter;
+            m.PopText.color = UiStyle.Bone;
+            m.PopText.raycastTarget = false;
+            m.PopGroup.alpha = 0f;
+            m.Pop.gameObject.SetActive(false);
+            m.Bar.gameObject.SetActive(false);
         }
 
         LineRenderer MakeLine(Transform parent, string name, Color color, int points)
@@ -140,12 +207,61 @@ namespace CanapRena.UI
                 {
                     m.Shown = fraction;
                     SetArc(m.Arc, fraction);
-                    m.FillRect.anchorMax = new Vector2(fraction, 1f); // width follows the health (works without a sprite)
+                    m.Fill.fillAmount = fraction;
                 }
+                UpdateNotches(m);
+                UpdatePop(m);
                 if (cam == null) continue;
                 Vector3 s = cam.WorldToScreenPoint(feet + Vector3.up * UiStyle.BarHeadHeight);
                 m.Bar.anchoredPosition = new Vector2(s.x, s.y) / scale;
             }
+        }
+
+        // A notch is full when the spell is ready and fills up while it recharges; a slot without a spell has none.
+        void UpdateNotches(Marker m)
+        {
+            var kit = m.Sim.Kit;
+            for (int k = 0; k < Notches; k++)
+            {
+                int slot = SlotOfNotch[k];
+                bool has = kit != null && kit.Spell(slot) != null;
+                if (m.NotchBack[k].gameObject.activeSelf != has) { m.NotchBack[k].gameObject.SetActive(has); m.NotchFill[k].gameObject.SetActive(has); m.NotchShown[k] = -1f; }
+                if (!has) continue;
+                float cd = m.Sim.SpellCooldown(slot);
+                if (cd <= 0f) m.Longest[k] = 0f;
+                else m.Longest[k] = Mathf.Max(m.Longest[k], cd, m.Sim.SpellCooldownTotal(slot));
+                float ready = cd <= 0f ? 1f : 1f - Mathf.Clamp01(cd / Mathf.Max(0.01f, m.Longest[k]));
+                if (Mathf.Approximately(ready, m.NotchShown[k])) continue;
+                m.NotchShown[k] = ready;
+                m.NotchFill[k].fillAmount = ready;
+                m.NotchFill[k].color = cd <= 0f ? UiStyle.Bone : UiStyle.Cooling;
+            }
+        }
+
+        void UpdatePop(Marker m)
+        {
+            if (m.Sim.RefusedCount != m.SeenRefused)
+            {
+                m.SeenRefused = m.Sim.RefusedCount;
+                int slot = m.Sim.LastRefused - 1; // 0 = the dash, which shows nothing
+                var spell = slot >= 0 && m.Sim.Kit != null ? m.Sim.Kit.Spell(slot) : null;
+                if (spell != null)
+                {
+                    var logo = SpellIcons.Get(spell.id, false);
+                    m.PopIcon.sprite = logo != null ? logo : AugmentationIcons.Get(spell.id);
+                    m.PopUntil = Time.unscaledTime + PopTime;
+                    m.Pop.gameObject.SetActive(true);
+                    m.PopSlot = slot;
+                }
+            }
+            if (!m.Pop.gameObject.activeSelf) return;
+            float left = m.PopUntil - Time.unscaledTime;
+            if (left <= 0f) { m.Pop.gameObject.SetActive(false); return; }
+            m.PopGroup.alpha = Mathf.Clamp01(left / 0.15f);
+            float pop = 1f + 0.18f * Mathf.Clamp01((PopTime - left) < 0.1f ? 1f - (PopTime - left) / 0.1f : 0f);
+            m.Pop.localScale = new Vector3(pop, pop, 1f);
+            int seconds = Mathf.CeilToInt(m.Sim.SpellCooldown(m.PopSlot));
+            if (seconds != m.PopSeconds) { m.PopSeconds = seconds; m.PopText.text = seconds.ToString(); }
         }
 
         void OnDestroy()

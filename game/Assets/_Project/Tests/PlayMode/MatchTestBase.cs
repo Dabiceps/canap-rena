@@ -159,7 +159,12 @@ namespace CanapRena.Tests.PlayMode
                 canvas.renderMode = RenderMode.ScreenSpaceCamera;
                 canvas.worldCamera = cam;
                 canvas.planeDistance = cam.nearClipPlane + 0.5f;
+                // the batch game view is small: 1 canvas unit = 1 pixel of the 1920 x 1080 target, so the text is sharp (not an upscaled small view)
+                var scaler = canvas.GetComponent<UnityEngine.UI.CanvasScaler>();
+                if (scaler != null) { scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ConstantPixelSize; scaler.scaleFactor = 1f; }
             }
+            foreach (var text in Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) text.SetAllDirty();
+            Canvas.ForceUpdateCanvases();
         }
 
         protected static IEnumerator Until(Func<bool> done, float seconds)

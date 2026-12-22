@@ -14,7 +14,7 @@ namespace CanapRena.UI
     public static class AugmentationTexts
     {
         const string ResourcePath = "Texts/fr";
-        const string NameSuffix = ".name", DescSuffix = ".desc";
+        const string NameSuffix = ".name", DescSuffix = ".desc", CardSuffix = ".card";
 
         [Serializable] sealed class FileEntry { public string key; public string value; }
         [Serializable] sealed class FileData { public FileEntry[] entries; }
@@ -55,6 +55,13 @@ namespace CanapRena.UI
         {
             if (Lookup(id, NameSuffix, out var s)) { sb.Append(s); return; }
             AppendReadable(sb, id, UiStrings.AugmentationIdPrefix);
+        }
+
+        /// <summary>The text printed on a card: the short version (<c>.card</c> key) when the full description is too long for a card, else the description.</summary>
+        public static void AppendCardDescription(StringBuilder sb, string id)
+        {
+            if (Lookup(id, CardSuffix, out var s)) { sb.Append(s); return; }
+            AppendDescription(sb, id);
         }
 
         /// <summary>Appends the one-line description of <paramref name="id"/>; nothing for an unknown id.</summary>

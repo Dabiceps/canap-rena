@@ -63,6 +63,35 @@ namespace CanapRena.MapArt
         }
 
         /// <summary>
+        /// The hero for a menu: the model of Resources/<paramref name="model"/> in its guard pose (the rest animation), no weapon, no motion
+        /// script, outline in the colour of the player. Null when the model does not exist. The caller places and destroys it.
+        /// </summary>
+        public static GameObject CreatePuppet(string model, Color color, float phase)
+        {
+            var prefab = Resources.Load<GameObject>(model);
+            if (prefab == null) return null;
+            var go = Object.Instantiate(prefab);
+            go.name = "Puppet";
+            var skin = go.GetComponentInChildren<SkinnedMeshRenderer>();
+            if (skin != null) skin.sharedMaterials = new[] { skin.sharedMaterial, OutlineOf(color) };
+            var animator = go.GetComponent<Animator>();
+            if (animator != null) animator.Play("Garde", 0, Mathf.Repeat(phase, 1f));
+            return go;
+        }
+
+        static readonly System.Collections.Generic.Dictionary<Color, Material> PuppetOutlines = new System.Collections.Generic.Dictionary<Color, Material>();
+
+        static Material OutlineOf(Color c)
+        {
+            if (PuppetOutlines.TryGetValue(c, out var m) && m != null) return m;
+            m = new Material(Resources.Load<Material>("LookTestShader_Outline").shader) { name = "Puppet_Outline" };
+            m.SetColor("_OutlineColor", Color.Lerp(new Color(c.r * 0.3f, c.g * 0.3f, c.b * 0.3f), new Color32(0x1A, 0x14, 0x20, 0xFF), 0.5f));
+            m.SetFloat("_OutlineWidth", 1.1f);
+            m.SetFloat("_Radial", 0f);
+            return PuppetOutlines[c] = m;
+        }
+
+        /// <summary>
         /// Resources/EpeeLegere (docs/art/armes/blender/epee.py): the sword, origin in the grip, blade along the Y axis of the bone, already
         /// tilted in the hand so that it clears the head on the run. Two parts: "EpeeLegere" (steel and leather, then the player colour on
         /// the guard plate and the laces) and "EpeeLegere_Contour", the same shape with smoothed normals, drawn only as the outline.

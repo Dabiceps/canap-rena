@@ -2,6 +2,15 @@
 
 Responsable : conversation « UI ». Dernière mise à jour : 2026-12-21.
 
+## La lame : lots 1 et 2 (2026-12-22, branche `claude/menus-reste`)
+Le client a choisi La lame (`coordination/sessions/da-ui.md`). Fait, en uGUI par code, sans image importée :
+- **Socle** : `UiStyle` (palette nuit/acier/encre/os, durées 0,23 / 0,14 / 0,13 / 0,42 s, deux « graisses » qui pointent encore la même police), `UiShapes.cs` (lame, garde, touches, formes PS dessinées en code, mis en cache), `ScreenCut.cs` (la lame qui coupe l'écran, 0,23 s ; les menus ne lisent rien pendant ; `ScreenCut.Skip` pour les tests), `HintBar.cs` (touches PS, Xbox ou clavier selon le dernier appareil touché).
+- **Titre** : le logo « la coupe » (`LogoAnim.cs`, contours de `docs/art/ui/logo-anim.js` dans `LogoPaths.cs`) arrive, est coupé, les moitiés s'écartent et la moitié basse prend la couleur d'un élément (un nouvel élément toutes les 3 s), puis monte à sa place en 0,42 s. Une fois par lancement ; après un match on revient direct au menu.
+- **Menu, lobby, réglages, options, pause** : la lame de sélection se dessine de gauche à droite sous la ligne visée, la garde (couleur du joueur 1) dépasse à gauche, la validation décale la ligne de 34 px (0,14 s). Options : volume, tremblement, rotation, **flashs réduits**, plein écran, **vibrations par joueur** (page dédiée, 4 lignes, pas de 25 %).
+- **Hors maquette** : le lobby n'a pas l'état « pas prêt » (rejoindre = prêt, Start continue) ; pas d'images de héros ni de carte (on n'en a pas dans Unity) ; la garde est toujours Rouge (on ne sait pas qui a ouvert le menu) ; pas de flammes ni d'étincelles sur le logo (VFX au polish) ; Alegreya Sans non installée, police inchangée.
+- **Pas encore fait** : lots 3 et 4 (armes, sorts, cartes, « Sur quoi ? », HUD de combat, score, podium, vote). L'écran de fin de match (`MatchEndMenu`) a la lame mais garde le panneau provisoire de `MatchHud` au-dessus.
+- **Tests** : voir le rapport au superviseur. Captures : `docs/ux/captures/lame/`.
+
 ## Menus et icônes (2026-12-21, branche `claude/menus-reste`)
 Base : `claude/base-reste` (contrat `MatchSettings`, champs non modifiés). Placeholders neutres ; pas de push ni de fusion.
 
@@ -36,3 +45,35 @@ EditMode 443/443. PlayMode 6/6 (un premier passage avait fait échouer 2 tests d
 ## Reste / limites
 - Captures prises sur l'îlot de test avec des cubes ; le vote est déclenché à la main dans le test (pas un vrai round avec couronne).
 - Police et sprites : placeholders, à reprendre après la DA des persos.
+
+## La lame : corrections après contrôle (2026-12-22)
+- Mots collés et bords baveux : défaut de la **capture** (canvas calculé pour la petite fenêtre batch, puis agrandi). Les captures sont maintenant rendues à l'échelle 1:1 et les textes régénérés ; espaces et bords sont corrects. Rien à corriger dans le jeu, `Text` reste, TextMeshPro n'est pas dans le projet.
+- Moitié droite : panneau nuit incliné sur une image fixe de map (`MapBackdrop`, `Resources/MapShots/<ID>.jpg`, 960 x 540, prises dans le jeu sans perso ni HUD, chargées une fois). Titre et options : la rue. Réglages : la map choisie, `NEUTRAL.jpg` pour « Au hasard » (et pour L'Îlot, map grise de test, sans image). Pause : la partie en cours derrière. Reprendre les images : `MAP_SHOTS=<dossier>` + test `MapShots_ForTheMenus`.
+- Lobby (jeu et menu) : fond nuit. Bots : 1 par défaut pour un joueur seul (déjà en place).
+- Touches : `touches-ps.png`, `touches-clavier.png`, `options-ps.png` (test `Hints_FollowTheDevice`). Planche : `docs/ux/captures/lame/planche.html`.
+
+## La lame : lots 3 et 4 (2026-12-22)
+- **Lot 3, les choix** (`MatchHud.Draft.cs`, `KeyCaps.cs`) : arme, sort, cartes = 4 quarts d'écran, une manette chacun, cartes « lame debout » (garde en couleur du joueur sous la carte visée ou choisie). Chacun avance à son rythme : arme → sort se suit tout seul pour un joueur, sans attendre les autres. « Sur quoi ? » : la carte fantôme + 7 places (Frappe, Dash, Parade, L2, R2, L1, R1), on appuie directement sur le bouton de l'action (touches du type de manette du joueur : PS, Xbox, clavier). Place pleine : grisée « plein ». Refus : la raison s'affiche 3,5 s (`refusalNote` de la carte). Retour : Triangle, ou Rond quand la carte n'a pas de parade (KIT §9).
+- **Lot 4, le match** : combat = barre de PV en lame au-dessus du perso, 4 encoches de recharge (L2, L1, R1, R2), un chrono en haut au centre ; l'icône d'un sort n'apparaît que 0,6 s, quand on l'appuie pendant sa recharge. Plus de score, de couronne ni de malus à l'écran en combat. Entre les rounds : écran nuit « X gagne le round » + lames classées (longueur = rounds gagnés). Vote : écran nuit, 4 cartes au centre (la carte de La lame), languette numérotée par votant. Podium : écran nuit, titre « X est le meilleur. », lames classées, une grande lame à droite (pas de photo, pas de map). Aucun nouvel écran n'utilise `MapBackdrop`.
+- Ajout gameplay minimal (affichage seul) : `PlayerSimulation.SpellCooldownTotal(slot)`, `RefusedCount`, `LastRefused`.
+- Test de bout en bout : `LamePathTests` (4 manettes : arme, sort, combat avec sort refusé, score, carte, « Sur quoi ? » avec refus, vote à 4 manettes, podium). Captures 1:1 dans `docs/ux/captures/lame/` (`arme, sort, combat, score, cartes, sur-quoi, sur-quoi-refus, vote, podium`).
+- Simplifié : pictogrammes d'armes dessinés en code (le disque aussi), rareté en pastilles, pas de visée au stick dans « Sur quoi ? », anneau au sol gardé (choix du client), pas de couronne en combat (visible dans le vote seulement).
+
+## Appui simulé perdu dans les tests d'entrée (diagnostic, non résolu)
+- Symptôme : `MenuFlowTests.Hints_FollowTheDevice` (« Expected Title / was Intro ») échoue environ 1 fois sur 2 au premier lancement à froid (après changement de branche), même sur c1cead8 : ce n'est pas une régression du lot 4. `LamePathTests` a aussi échoué 1 fois sur 4 (« player 2 took a weapon… Expected Spell / was Weapon »), même schéma `Press / yield return null / Release`.
+- Traces : dans l'échec, `BootMenu.Update` tourne une fois entre l'appui et la reprise du test, mais `buttonSouth.isPressed` est faux ; après `Press()`, `isPressed` est faux aussi dans les runs verts (l'événement n'est appliqué qu'à la mise à jour suivante). Attendre `isPressed` pendant 120 images ne suffit pas à froid : l'appui n'arrive jamais dans l'état du pad.
+- Éliminé : images longues de 0 à 900 ms (24 rechargements, 0 échec) ; 300 appuis simulés sur un composant simple (0 perdu) ; focus (`isFocused` faux partout, pad actif, `IgnoreFocus` sans effet) ; répétition de l'appui (refusée). Type de mise à jour qui a pris l'événement : inconnu.
+- Le jeu : `BriefPressTests` (permanent) prouve qu'un appui et un relâchement traités par la même mise à jour sont lus une fois par `MenuInput` et par `PlayerInputSource` (frappe, dash). Cela ne prouve pas que le jeu ne perd jamais un appui quand le pad ne reçoit pas l'événement.
+
+## Le sol : fond commun des menus (choix du client, 2026-12-22)
+- Code : `MenuFloor` (traits du sol et anneaux, dessinés en code, en cache), `MenuDecor` (sol + anneaux + persos, premier enfant de chaque page), `SeatStage` (caméra orthographique dédiée à 30°, texture transparente 1920 x 1080, allumée seulement quand un perso est montré), `SeatLook` (modèle + couleur + skin, skin non utilisé), `MenuPuppets` (dit à `SeatStage` comment construire le héros : `HeroBody.CreatePuppet`, pose de garde, sans arme). Le modèle du héros se remplace en changeant `SeatLook.HeroModel` ou la fabrique.
+- Écrans : titre (4 anneaux, couleur du joueur dès qu'une manette est branchée), lobby (héros en pied, « Prêt » centré, deux lignes vides sous le nom : `LobbyScreen.SetDetails`), réglages (joueurs présents en petit, pas de bots), options, pause (traits sur la plaque nuit, effacés avant son bord).
+- Retiré : `MapBackdrop`, `Resources/MapShots`, `MapShots_ForTheMenus`.
+- Mesure : 120 images du lobby à 4 héros en batchmode, côté CPU : 2,3 à 4,1 ms par image, un à-coup de 80 à 150 ms à l'apparition des persos. Pas de mesure GPU ni de vsync.
+
+## Le sol, suite (2026-12-22) : héros préchargés, logo puis menu, test de l'arc
+- `SeatStage.Warm()` (appelée à l'intro, pendant le logo) charge le héros et le dessine 2 images dans la texture, sans l'afficher. Premier héros du lobby : pire image 99,7 ms avant, 27 à 50 ms après (batchmode).
+- Titre : les lignes du menu apparaissent quand le logo est arrivé (`MenuPanel.OpenDelay`, une fois) ; un appui pendant la montée agit tout de suite. Test : `Title_PressDuringTheLogoClimb_IsNotLost_AndRowsComeAfterIt`.
+- Les héros du lobby de `MatchHost` sont détruits au lancement du match ; `Kit_EachWeapon` vérifie 0 héros de menu.
+- `Kit_EachWeapon` : message distinct pour « l'appui n'est pas arrivé », « le relâchement n'est pas arrivé » et « l'arc est parti sans flèche ».
+- `MenuFlowTests.Tap` tient l'appui 3 images (un appui d'une image est parfois perdu au démarrage à froid, voir plus haut) ; `BriefPressTests` couvre l'appui bref.

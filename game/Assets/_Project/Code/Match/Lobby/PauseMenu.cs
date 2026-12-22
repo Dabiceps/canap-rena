@@ -15,6 +15,7 @@ namespace CanapRena.Match.Lobby
 
         readonly MenuInput _input = new MenuInput();
         MenuPanel _panel;
+        OptionsMenu _optionsMenu;
         bool _options;
 
         public bool Paused { get; private set; }
@@ -27,6 +28,7 @@ namespace CanapRena.Match.Lobby
             var menu = go.AddComponent<PauseMenu>();
             menu._panel = MenuPanel.Create(go.transform, "Panel", true, float.NaN, 140);
             menu._panel.Show(false);
+            menu._optionsMenu = new OptionsMenu(menu._panel);
             return menu;
         }
 
@@ -35,6 +37,7 @@ namespace CanapRena.Match.Lobby
         public bool Tick(bool allowed)
         {
             _input.Read();
+            if (Paused) _panel.SetFamily(_input.Family);
             var k = Keyboard.current;
             bool toggle = _input.Start || (k != null && k.escapeKey.wasPressedThisFrame);
             if (!Paused)
@@ -48,19 +51,24 @@ namespace CanapRena.Match.Lobby
             }
             if (_options)
             {
-                if (OptionsMenu.Tick(_panel, _input)) OpenRoot(OptionsRow);
+                if (_optionsMenu.Tick(_input)) OpenRoot(OptionsRow);
                 return true;
             }
             if (toggle || _input.Back) { Resume(); return true; }
+            if (ScreenCut.Busy) return true;
             if (_input.Vertical != 0) _panel.Focus += _input.Vertical;
             if (!_input.Confirm) return true;
             if (_panel.Focus == ResumeRow) Resume();
-            else if (_panel.Focus == OptionsRow) { _options = true; OptionsMenu.Open(_panel); }
+            else if (_panel.Focus == OptionsRow) { _options = true; _optionsMenu.Open(); _panel.SetStandardHint(_input.Family); }
             else if (_panel.Focus == QuitRow)
             {
-                Resume();
+                _panel.Hit();
                 MenuSession.ReturnTo = MenuSession.Entry.Title;
-                SceneManager.LoadScene(MenuSession.BootScene);
+                ScreenCut.Run(() =>
+                {
+                    Resume();
+                    SceneManager.LoadScene(MenuSession.BootScene);
+                });
             }
             return true;
         }
@@ -68,9 +76,13 @@ namespace CanapRena.Match.Lobby
         void OpenRoot(int focus)
         {
             _options = false;
+            _panel.RowX = 150f;
+            _panel.RowTop = 300f;
+            _panel.RowStep = 112f;
+            _panel.RowHeight = 80f;
             _panel.SetTitle(UiStrings.PauseTitle);
             _panel.SetRows(UiStrings.PauseResume, UiStrings.MenuOptions, UiStrings.PauseQuit);
-            _panel.SetHint(UiStrings.MenuHint);
+            _panel.SetHint(_input.Family, new HintItem(HintAction.Confirm, UiStrings.HintConfirm), new HintItem(HintAction.Pause, UiStrings.PauseResume));
             _panel.Focus = focus;
         }
 
