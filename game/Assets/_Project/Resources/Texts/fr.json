@@ -206,6 +206,12 @@
     { "key": "AUG_SWAP.name", "value": "Échange" },
     { "key": "AUG_SWAP.desc", "value": "Toucher échange ta place avec celle de la cible" },
     { "key": "AUG_RELAY.name", "value": "Relais" },
-    { "key": "AUG_RELAY.desc", "value": "Quand le porteur touche, un tir part tout seul de la cible vers l'ennemi le plus proche (70 %)" }
+    { "key": "AUG_RELAY.desc", "value": "Quand le porteur touche, un tir part tout seul de la cible vers l'ennemi le plus proche (70 %)" },
+    { "key": "AUG_FUSE.name", "value": "Mèche" },
+    { "key": "AUG_FUSE.desc", "value": "L'effet arrive 1 s plus tard, là où il est tombé : dégâts +60 %" },
+    { "key": "AUG_SPELL_MAGNET.name", "value": "Aimant à sorts" },
+    { "key": "AUG_SPELL_MAGNET.desc", "value": "Ce sort attire tes autres projectiles et les fusionne en un seul" },
+    { "key": "AUG_WEAPON_DISC_TRIO.name", "value": "Trio" },
+    { "key": "AUG_WEAPON_DISC_TRIO.desc", "value": "Tu as 3 disques : tu les poses un par un, le 4e appui les rappelle tous" }
   ]
 }

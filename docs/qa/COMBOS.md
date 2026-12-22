@@ -21,6 +21,7 @@
 | ELEM_FROST | ✔ E | ✔ HPE | ✔ HPE | ✔ E | ✔ E | ✔ HPE | ✔ E | ✖ | ✔ SE | ✔ E | ✔ SE | ✔ HPSE | ✔ SE | ✔ HEP | ✖ |
 | ELEM_SHOCK | ✔ HE | ✔ HPE | ✔ HPE | ✔ HEP | ✔ HE | ✔ HSEP | ✔ HPE | ✖ | ✔ HPSE | ✔ HE | ✔ HEP | ✔ HSE | ✔ HPSE | ✔ HEP | ✖ |
 | FLAMEBACK | ✔ E | ✔ HE | ✔ E | ✔ HEP | ✔ HE | ✔ HEP | ✔ HE | ✔ HEP | ✔ HEP | ✔ HE | ✔ HEP | ✔ EH | ✔ EH | ✔ EHP | ✔ HEP |
+| FUSE | ✔ HPE | ✖ | ✖ | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✖ | ✔ HPSE | ✔ HEP | ✔ HPSE | ✖ | ✔ HPE | ✖ | ✔ HE |
 | GRAPPLE | ✔ HPE | ✖ | ✖ | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✖ | ✔ PHSE | ✔ P | ✔ PHSE | ✖ | ✔ HPE | ✖ | ✖ |
 | KILL_FIREWORK | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ O | ✖ | ✔ HPE | ✖ | ✔ HPSE | ✔ HE | ✔ HPSE | ✖ | ✔ O | ✔ HEP | ✖ |
 | MELEE_ARC | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
@@ -41,13 +42,14 @@
 | PROJ_SPLIT | ✔ HPE | ✔ E | ✔ PE | ✔ HPEO | ✔ O | ✔ HEO | ✔ HPEO | ✔ EO | ✔ HPSE | ✔ OHE | ✔ EHP | ✔ EO | ✔ HPEO | ✔ PE | ✔ E |
 | PROJ_TRAIL | ✔ HPE | ✔ HE | ✔ E | ✔ HEP | ✔ HPE | ✔ HEP | ✔ HE | ✔ EH | ✔ HPE | ✔ HE | ✔ HE | ✔ HE | ✔ HE | ✔ HEP | ✔ HEP |
 | RELAY | ✔ HPE | ✖ | ✖ | ✔ HPE | ✔ HPE | ✔ HPESO | ✔ HPE | ✖ | ✔ HPES | ✔ HPE | ✔ HPSEO | ✔ HPSE | ✔ HPE | ✖ | ✔ HPE |
+| SPELL_MAGNET | ✖ | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✔ HPEO | ✖ | ✖ | ✖ | ✖ |
 | SWAP | ✔ HPE | ✖ | ✖ | ✔ HPSE | ✔ HPSE | ✔ HPE | ✔ HPSE | ✖ | ✔ HPSE | ✔ HPSE | ✔ HPSE | ✔ HPE | ✔ HPE | ✖ | ✔ HPE |
 | TERRAIN_ICEBRIDGE | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | TERRAIN_PILLAR | ✖ | ✖ | ✖ | ✔ EP | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 
-36 transformations, 15 contextes : 302 combinaisons lisibles, 238 refusées par la carte, 0 sans effet.
+38 transformations, 15 contextes : 314 combinaisons lisibles, 256 refusées par la carte, 0 sans effet.
 
-Cartes générales (hors cartes d'arme et de dash, qui restent propres à leur porteur) : 289 lisibles sur 345 cases, soit 83 %.
+Cartes générales (hors cartes d'arme et de dash, qui restent propres à leur porteur) : 301 lisibles sur 375 cases, soit 80 %.
 
 ## Pourquoi un ✖
 
@@ -63,6 +65,7 @@ Cartes générales (hors cartes d'arme et de dash, qui restent propres à leur p
 - **ELEM_FIRE** : Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là).
 - **ELEM_FROST** : Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là).
 - **ELEM_SHOCK** : Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là).
+- **FUSE** : Ne vaut que sur la frappe et les sorts qui touchent d'un coup : le dash et la parade ne touchent personne, les zones, le mur et le puits non plus.
 - **GRAPPLE** : Ne vaut que sur la frappe et les sorts qui repoussent (tir, éclair, souffle, cercle) : le dash, la parade, le mur, les zones, le puits et la doublure ne repoussent personne.
 - **KILL_FIREWORK** : Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là). Refuse aussi les sorts de zone : une zone ne transmet pas l'élimination à la carte (à reprendre).
 - **MELEE_ARC** : Carte d'arme : elle change la frappe, elle ne vaut que sur la frappe.
@@ -77,6 +80,7 @@ Cartes générales (hors cartes d'arme et de dash, qui restent propres à leur p
 - **PROJ_PIERCE** : Refuse la Pique et l'Orbe : ils perforent déjà.
 - **PROJ_SEEK** : Refuse la parade (elle renvoie déjà vers le tireur), le cercle (autour de toi, sans direction), la Pique et l'Orbe (perforants : le virage ne se lit pas).
 - **RELAY** : Ne vaut que sur la frappe et les sorts qui touchent quelqu'un : le dash et la parade ne touchent personne, le mur et le puits non plus.
+- **SPELL_MAGNET** : Ne vaut que sur un sort qui lance un projectile ou une boule : la frappe, le dash et la parade n'en lancent pas, les zones, le mur et le puits non plus.
 - **SWAP** : Ne vaut que sur la frappe et les sorts qui touchent quelqu'un : le dash et la parade ne touchent personne, le mur et le puits non plus.
 - **TERRAIN_ICEBRIDGE** : Le pont de glace se pose sur le trajet d'un dash : il ne vaut que sur le dash.
 - **TERRAIN_PILLAR** : Le pilier se pose là où un tir s'arrête, jamais sur un joueur : sur une frappe, un dash, une parade ou un sort sans projectile, l'impact est sur un joueur et rien ne pousserait. Ne vaut que sur les sorts à projectile simple.

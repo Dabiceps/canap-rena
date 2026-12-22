@@ -63,6 +63,8 @@ namespace CanapRena.Gameplay
         SpellReady = 26,
         /// <summary>A press that cannot work (cooldown longer than the input buffer, hands free): at most 2 a second per player. SubjectId = 0 dash, 1-4 spells.</summary>
         PressRefused = 27,
+        /// <summary>A Mèche was lit: the blow is held for Amount seconds. PlayerId = owner, OtherId = target, Position = where it will go off, Tags = the blow's tags.</summary>
+        FuseLit = 28,
     }
 
     public enum DeathCause

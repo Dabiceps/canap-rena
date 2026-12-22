@@ -196,6 +196,7 @@ namespace CanapRena.Gameplay
             StepRecasts(dt);
             StepPulses(dt);
             StepDelayedHits(dt);
+            StepFuses(dt);
             StepDoubles(dt);
             for (int i = 0; i < _players.Count; i++)
             {
@@ -251,6 +252,7 @@ namespace CanapRena.Gameplay
 
         bool ApplyHitScaled(PlayerSimulation attacker, PlayerSimulation target, in HitInfo hit)
         {
+            if (!_fuseFiring && attacker != null && attacker != target && target != null && LightFuse(attacker, target, in hit)) return true; // Mèche: the blow goes off later
             if (target == null || !target.ReceiveHit(hit)) return false;
             int attackerId = attacker != null ? attacker.Id : -1;
             if (attacker != null && attacker != target) ApplyBaseElement(attacker, target, in hit);
@@ -1177,6 +1179,7 @@ namespace CanapRena.Gameplay
                 var p = _projectiles[i];
                 if (!p.Alive) continue;
                 ApplyMagnets(p, dt);
+                ApplySpellMagnet(p, dt);
                 if (p.Returning)
                 {
                     if (!SteerToOwner(p)) { p.Alive = false; continue; }

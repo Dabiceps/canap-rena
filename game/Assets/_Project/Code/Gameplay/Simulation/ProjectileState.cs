@@ -21,6 +21,8 @@ namespace CanapRena.Gameplay
         public float Knockback;
         public float RemainingDistance;
         public bool Alive = true;
+        /// <summary>Aimant à sorts: 0 not looked at yet, 1 this projectile pulls its owner's others and merges them, 2 it does not.</summary>
+        public sbyte SpellMagnet;
         /// <summary>Rebounds left on bouncing surfaces (stat Bounces at creation).</summary>
         public int BouncesLeft;
         /// <summary>Fraction of damage lost per rebound (stat BounceDamageFalloff at creation).</summary>

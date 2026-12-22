@@ -79,3 +79,9 @@ Provisoire : sons « corps », « chute », « prêt » et « toc » reprennent 
 - Bots : 4 sorts en tournante, arc chargé (maintien puis relâche), arbalète, disque (lancer puis rappel quand planté), portée de frappe selon l'arme.
 - `LobbySceneSmokeTests.Islot_…` : le lancement dépend du temps réel, pas des images (le mode batch rend des centaines d'images par seconde) ; l'attente est maintenant « jusqu'à 2 joueurs, 15 s max ». 3 passes d'affilée au vert.
 - Tests changés : `LobbySceneSmokeTests` (attente), `RueMatchTests.Hero_Sounds…` (le sort est sur L1, plus sur R1), `BotMatchTests` (chemin de RUE.json), `MenuTests.Icons…` (badge généré pour les cartes sans dessin).
+
+## Cartes restantes (claude/cartes-reste)
+- Mèche : `GameplayWorld.Carriers.cs` (LightFuse/StepFuses, intercepte ApplyHit, cercle 1,1 m, ×1,6, 1 s, plafond 60, anneau via l'évènement FuseLit). Aimant : ApplySpellMagnet (le plus récent projectile du porteur mange les autres, jamais un autre aimant). Trio : MaxDiscs/DiscCount/RecallDisc.
+- Tests changés : `CombosMatrixTests` (partenaire Multi pour l'aimant), `UiPlaceholderCaptureTests` (tirage raccourci en mémoire : le vrai dure 30 s).
+- Un PlayMode complet a planté 3 fois (Unity « IPC stream … Upm not connected », pas un test) ; passé en deux morceaux : tout sauf RueMatchTests, puis RueMatchTests seul (7/7).
+

@@ -187,6 +187,131 @@ namespace CanapRena.Gameplay
         public void Propel(int ownerId, Vector3 direction, float distance)
             => GetPlayer(ownerId)?.Propel(direction, distance);
 
+        // ---- Cards of the last pass: Mèche, Aimant à sorts, Trio (ids read here, the numbers are the simplest rule of KIT §7) ----
+
+        public const string FuseId = "AUG_FUSE", SpellMagnetId = "AUG_SPELL_MAGNET", DiscTrioId = "AUG_WEAPON_DISC_TRIO";
+        const float FuseDelay = 1f, FuseFactor = 1.6f, FuseRadius = 1.1f, MagnetReach = 3.5f, MagnetPull = 12f, MagnetMerge = 0.8f;
+
+        static bool CardOn(AugmentationLoadout loadout, string id)
+        {
+            if (loadout == null) return false;
+            var all = loadout.Instances;
+            for (int i = 0; i < all.Count; i++) if (all[i].Definition.id == id) return true;
+            return false;
+        }
+
+        struct FuseState
+        {
+            public bool Active;
+            public int OwnerId, SubjectId, Generation;
+            public Carrier Carrier;
+            public AugTag Tags;
+            public float Damage, Knockback, TimeLeft;
+            public Vector3 Position, Direction;
+        }
+
+        const int MaxFuses = 24;
+        readonly FuseState[] _fuses = new FuseState[MaxFuses];
+        bool _fuseFiring;
+
+        /// <summary>Mèche: a blow of this carrier is held and goes off 1 s later, in a circle where it landed, at +60 % damage (the 60 cap still holds).
+        /// False = nothing is lit (no card, or no room): the blow lands at once.</summary>
+        bool LightFuse(PlayerSimulation attacker, PlayerSimulation target, in HitInfo hit)
+        {
+            if (hit.Carrier == Carrier.None || !CardOn(attacker.Kit.Loadout(hit.Carrier), FuseId)) return false;
+            for (int i = 0; i < MaxFuses; i++)
+            {
+                if (_fuses[i].Active) continue;
+                _fuses[i] = new FuseState
+                {
+                    Active = true, OwnerId = attacker.Id, SubjectId = hit.SubjectId, Generation = hit.Generation, Carrier = hit.Carrier, Tags = hit.Tags,
+                    Damage = hit.Damage, Knockback = hit.Knockback, TimeLeft = FuseDelay, Position = target.Position, Direction = hit.Direction,
+                };
+                Emit(new GameplayEvent(GameplayEventKind.FuseLit, attacker.Id, target.Id, hit.SubjectId, hit.Tags, target.Position, hit.Direction, FuseDelay));
+                return true;
+            }
+            return false;
+        }
+
+        void ClearFuses(int ownerId)
+        {
+            for (int i = 0; i < MaxFuses; i++) if (ownerId < 0 || _fuses[i].OwnerId == ownerId) _fuses[i].Active = false;
+        }
+
+        void StepFuses(float dt)
+        {
+            for (int i = 0; i < MaxFuses; i++)
+            {
+                if (!_fuses[i].Active) continue;
+                _fuses[i].TimeLeft -= dt;
+                if (_fuses[i].TimeLeft > Epsilon) continue;
+                var f = _fuses[i];
+                _fuses[i].Active = false;
+                var owner = GetPlayer(f.OwnerId);
+                if (owner == null || owner.IsRemoved || owner.State != PlayerLifeState.Alive) continue;
+                Emit(new GameplayEvent(GameplayEventKind.Explosion, owner.Id, -1, f.SubjectId, f.Tags, f.Position, f.Direction, FuseRadius));
+                var previous = _carrier;
+                _carrier = f.Carrier;
+                _fuseFiring = true; // a blow that goes off is never held again
+                for (int t = 0; t < _players.Count; t++)
+                {
+                    var target = _players[t];
+                    if (target == owner || target.State != PlayerLifeState.Alive) continue;
+                    if (PlayerSimulation.Planar(target.Position - f.Position).magnitude > FuseRadius + target.HitRadius) continue;
+                    ApplyHit(owner, target, new HitInfo
+                    {
+                        AttackerId = owner.Id, SubjectId = f.SubjectId, Tags = f.Tags, Carrier = f.Carrier, Generation = f.Generation,
+                        Damage = Mathf.Min(f.Damage * FuseFactor, owner.Tuning.maxHitDamage), Knockback = f.Knockback, Direction = f.Direction,
+                    });
+                }
+                _fuseFiring = false;
+                _carrier = previous;
+            }
+        }
+
+        /// <summary>The magnet of a carrier is its newest projectile (generation 0): the older ones, and the volley it came with, are what it eats.</summary>
+        bool IsSpellMagnet(ProjectileState p)
+        {
+            if (p.SpellMagnet == 0)
+            {
+                var owner = GetPlayer(p.OwnerId);
+                p.SpellMagnet = (sbyte)(p.Generation == 0 && owner != null && Carrier.Spell1 <= p.Carrier && CardOn(owner.Kit.Loadout(p.Carrier), SpellMagnetId) ? 1 : 2);
+            }
+            if (p.SpellMagnet != 1) return false;
+            for (int i = 0; i < _projectiles.Count; i++)
+            {
+                var o = _projectiles[i];
+                if (o != p && o.Alive && o.OwnerId == p.OwnerId && o.Carrier == p.Carrier && o.Generation == 0 && o.Id > p.Id) return false;
+            }
+            return true;
+        }
+
+        /// <summary>Aimant à sorts: the magnet projectile pulls the other projectiles of its owner (never another carrier's magnet) and merges them: damage +80 % of theirs
+        /// (capped), their elements join. Only ever removes objects, so nothing loops with Doublé, Relais or Boomerang.</summary>
+        void ApplySpellMagnet(ProjectileState p, float dt)
+        {
+            if (!IsSpellMagnet(p)) return;
+            var owner = GetPlayer(p.OwnerId);
+            if (owner == null) return;
+            for (int k = 0; k < _projectiles.Count; k++)
+            {
+                var o = _projectiles[k];
+                if (o == p || !o.Alive || o.OwnerId != p.OwnerId || IsSpellMagnet(o)) continue;
+                Vector3 to = PlayerSimulation.Planar(p.Position - o.Position);
+                float d = to.magnitude;
+                if (d > MagnetReach) continue;
+                if (d <= p.Radius + o.Radius + 0.25f)
+                {
+                    p.Damage = Mathf.Min(p.Damage + o.Damage * MagnetMerge, owner.Tuning.maxHitDamage);
+                    p.Radius = Mathf.Max(p.Radius, Mathf.Min(p.Radius + 0.04f, 0.8f));
+                    p.Tags |= o.Tags & (AugTag.FIRE | AugTag.FROST | AugTag.SHOCK);
+                    o.Alive = false;
+                    continue;
+                }
+                o.Position += to / d * Mathf.Min(MagnetPull * dt, d);
+            }
+        }
+
         struct DelayedHitState
         {
             public bool Active;
@@ -217,6 +342,7 @@ namespace CanapRena.Gameplay
 
         internal void ClearDelayedHits(int ownerId)
         {
+            ClearFuses(ownerId);
             for (int i = 0; i < MaxDelayedHits; i++) if (ownerId < 0 || _delayedHits[i].OwnerId == ownerId) _delayedHits[i].Active = false;
         }
 

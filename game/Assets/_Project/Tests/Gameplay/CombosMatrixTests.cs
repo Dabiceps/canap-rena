@@ -101,6 +101,8 @@ namespace CanapRena.Tests.Gameplay
             if (card != null)
             {
                 // A card that reacts to another effect (an explosion, a bounce) gets that effect beside it, on the same carrier.
+                // Aimant à sorts eats the volley it comes with: Multi gives it something to merge (a lone shot has nothing to pull).
+                if (card.id == "AUG_SPELL_MAGNET" && Registry.TryGet("AUG_PROJ_MULTI", out var volley)) hero.Kit.Place(volley, context.Carrier);
                 foreach (var binding in card.effects)
                 {
                     string partner = binding.trigger == TriggerKind.OnExplosion ? "AUG_PROJ_EXPLODE" : binding.trigger == TriggerKind.OnBounce ? "AUG_PROJ_BOUNCE" : null;

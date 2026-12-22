@@ -57,6 +57,14 @@ namespace CanapRena.Tests.PlayMode
             Press(kb.enterKey); yield return null; Release(kb.enterKey);
             var host = Object.FindFirstObjectByType<MatchHost>();
             float limit = Time.realtimeSinceStartup + 40f;
+            // The real choice lasts 30 s (client test): this test only looks at the screens, so the draft is cut short for it, in memory only.
+            while (host.Round == null && Time.realtimeSinceStartup < limit) yield return null;
+            if (host.Round != null)
+            {
+                var field = typeof(MatchHost).GetField("roundTuning", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                var tuning = field?.GetValue(host) as RoundTuning;
+                if (tuning != null) { tuning.draftTimeout = 3f; tuning.carrierTimeout = 2f; }
+            }
             while (Time.realtimeSinceStartup < limit && (host.Round == null || host.Round.Phase != RoundPhase.Active)) yield return null;
             Assert.AreEqual(RoundPhase.Active, host.Round.Phase);
             var hud = Object.FindFirstObjectByType<MatchHud>();

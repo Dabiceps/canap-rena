@@ -154,3 +154,10 @@ Ouvre `Assets/_Project/Scenes/Boot.unity` et lance Play (menu → lobby → rég
 5. À essayer : arc chargé puis lâché au flash, disque lancé puis rappelé, deux sorts de la même couleur, une carte sur un sort.
 6. Pas fait : cartes d'arme Trio, Mèche, Aimant à sorts ; lignes vibration et flashs réduits dans le menu d'options ; le choix « Sur quoi ? » n'a pas de style.
 Captures : `docs/qa/captures/assemblage/`.
+
+## Cartes Trio, Mèche, Aimant à sorts
+- **Mèche** (argent, frappe ou sort qui touche d'un coup) : le coup part 1 s plus tard, là où il est tombé, dégâts +60 % (plafond 60). Un anneau au sol (provisoire) montre l'endroit ; on peut l'esquiver.
+- **Aimant à sorts** (or, sort qui lance un projectile ou une boule) : le dernier projectile attire tes autres projectiles et les fusionne (dégâts +80 % des leurs, éléments mélangés). Essaie-le avec Multi : la salve devient une grosse boule.
+- **Trio** (prismatique, avec le disque, à partir du round 4) : 3 disques posés un par un ; le 4e appui les rappelle tous.
+- Choix provisoires : zones de sort exclues de Mèche (un coup par tick serait ingérable) ; pas de VFX, pas de son dédié.
+

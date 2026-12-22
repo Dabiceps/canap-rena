@@ -21,6 +21,16 @@ namespace CanapRena.Gameplay
         readonly List<DiscState> _discs = new List<DiscState>(4);
         public IReadOnlyList<DiscState> Discs => _discs;
 
+        public int DiscCount(int ownerId)
+        {
+            int n = 0;
+            for (int i = 0; i < _discs.Count; i++) if (_discs[i].OwnerId == ownerId) n++;
+            return n;
+        }
+
+        /// <summary>1 disc, 3 with the Trio card.</summary>
+        public int MaxDiscs(int ownerId) => CardOn(GetPlayer(ownerId)?.Loadout, DiscTrioId) ? 3 : 1;
+
         public DiscState DiscOf(int ownerId)
         {
             for (int i = 0; i < _discs.Count; i++) if (_discs[i].OwnerId == ownerId) return _discs[i];
@@ -57,7 +67,7 @@ namespace CanapRena.Gameplay
 
         void ThrowDisc(PlayerSimulation owner, WeaponDefinition weapon)
         {
-            if (DiscOf(owner.Id) != null) return;
+            if (DiscCount(owner.Id) >= MaxDiscs(owner.Id)) return;
             _discs.Add(new DiscState
             {
                 Id = NextObjectId(), OwnerId = owner.Id, Phase = DiscPhase.Out, Direction = owner.ActionDirection,
@@ -69,10 +79,15 @@ namespace CanapRena.Gameplay
         /// <summary>The wielder calls the planted disc back. False while it still flies out or when there is none.</summary>
         internal bool RecallDisc(int ownerId)
         {
-            var disc = DiscOf(ownerId);
-            if (disc == null || disc.Phase != DiscPhase.Planted) return false;
-            StartReturn(disc);
-            return true;
+            bool any = false;
+            for (int i = 0; i < _discs.Count; i++)
+            {
+                var disc = _discs[i];
+                if (disc.OwnerId != ownerId || disc.Phase != DiscPhase.Planted) continue;
+                StartReturn(disc); // all of them at once (Trio)
+                any = true;
+            }
+            return any;
         }
 
         void StartReturn(DiscState disc)
