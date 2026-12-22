@@ -19,6 +19,10 @@ MonoBehaviour:
   family: {fileID: 11400000, guid: c3000000000000000000000000000001, type: 2}
   tags: 1
   maxLevel: 3
+  transformation: 1
+  accepts: 15
+  spellForms: 223
+  refusalNote: 'Refuse la doublure : elle n''a ni taille ni dégâts à elle.'
   values:
   - entries:
     - key: radiusFactor
@@ -27,6 +31,12 @@ MonoBehaviour:
       value: 0.25
     - key: speedFactor
       value: 0.8
+    - key: strikeFactor
+      value: 1.3
+    - key: dashFactor
+      value: 1.3
+    - key: parryFactor
+      value: 1.5
   - entries:
     - key: damageBonus
       value: 0.4
@@ -53,6 +63,31 @@ MonoBehaviour:
     period: 0
     effect:
       rid: 1002
+  - trigger: 0
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1003
+  - trigger: 0
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1004
+  - trigger: 0
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1005
+  - trigger: 0
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1006
+  - trigger: 0
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1007
   references:
     version: 2
     RefIds:
@@ -80,3 +115,43 @@ MonoBehaviour:
         phase: {fileID: 11400000, guid: f6000000000000000000000000000003, type: 2}
         valueKey: speedFactor
         scope: 1
+    - rid: 1003
+      type: {class: StatModifierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        statId: StrikeArc
+        op: 0
+        phase: {fileID: 11400000, guid: f6000000000000000000000000000003, type: 2}
+        valueKey: strikeFactor
+        scope: 2
+    - rid: 1004
+      type: {class: StatModifierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        statId: StrikeRange
+        op: 0
+        phase: {fileID: 11400000, guid: f6000000000000000000000000000003, type: 2}
+        valueKey: strikeFactor
+        scope: 2
+    - rid: 1005
+      type: {class: StatModifierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        statId: StrikeDamage
+        op: 0
+        phase: {fileID: 11400000, guid: f6000000000000000000000000000002, type: 2}
+        valueKey: damageBonus
+        scope: 2
+    - rid: 1006
+      type: {class: StatModifierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        statId: DashDistance
+        op: 0
+        phase: {fileID: 11400000, guid: f6000000000000000000000000000003, type: 2}
+        valueKey: dashFactor
+        scope: 4
+    - rid: 1007
+      type: {class: StatModifierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        statId: ParryWindow
+        op: 0
+        phase: {fileID: 11400000, guid: f6000000000000000000000000000003, type: 2}
+        valueKey: parryFactor
+        scope: 32768

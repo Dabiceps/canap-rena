@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1c0de00000000000000000000000001, type: 3}
+  m_Name: AUG_PRISM_CHAIN
+  m_EditorClassIdentifier: 
+  id: AUG_PRISM_CHAIN
+  nameKey: AUG_PRISM_CHAIN.name
+  descKey: AUG_PRISM_CHAIN.desc
+  rarity: {fileID: 11400000, guid: b2000000000000000000000000000003, type: 2}
+  family: {fileID: 11400000, guid: c3000000000000000000000000000001, type: 2}
+  tags: 8
+  maxLevel: 1
+  transformation: 1
+  accepts: 11
+  refusalNote: 'Refuse la parade : une parade ne déclenche aucune explosion, et elle n''a qu''une place, alors que la carte en demande deux avec une explosion.'
+  values:
+  - entries:
+    - key: distance
+      value: 2
+    - key: radiusFactor
+      value: 0.6
+  vfxId: 
+  sfxId: 
+  iconId: icon_aug_prism_chain
+  fusionParents: []
+  effects:
+  - trigger: 12
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1000
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: ChainExplosionEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        distanceKey: distance
+        radiusFactorKey: radiusFactor
+        maxSourceGeneration: 1

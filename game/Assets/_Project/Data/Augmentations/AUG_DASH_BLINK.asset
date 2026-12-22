@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1c0de00000000000000000000000001, type: 3}
+  m_Name: AUG_DASH_BLINK
+  m_EditorClassIdentifier: 
+  id: AUG_DASH_BLINK
+  nameKey: AUG_DASH_BLINK.name
+  descKey: AUG_DASH_BLINK.desc
+  rarity: {fileID: 11400000, guid: b2000000000000000000000000000002, type: 2}
+  family: {fileID: 11400000, guid: c3000000000000000000000000000003, type: 2}
+  tags: 4
+  maxLevel: 1
+  transformation: 1
+  accepts: 2
+  refusalNote: 'Carte de dash : elle change le dash, elle ne vaut que sur le dash.'
+  values:
+  - entries:
+    - key: blink
+      value: 1
+    - key: distance
+      value: 1
+  vfxId: 
+  sfxId: 
+  iconId: icon_aug_dash_blink
+  fusionParents: []
+  effects:
+  - trigger: 0
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1000
+  - trigger: 0
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1001
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: StatModifierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        statId: DashBlink
+        op: 0
+        phase: {fileID: 11400000, guid: f6000000000000000000000000000001, type: 2}
+        valueKey: blink
+        scope: 4
+    - rid: 1001
+      type: {class: StatModifierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        statId: DashDistance
+        op: 0
+        phase: {fileID: 11400000, guid: f6000000000000000000000000000001, type: 2}
+        valueKey: distance
+        scope: 4

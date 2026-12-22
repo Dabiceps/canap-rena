@@ -2,14 +2,23 @@
 
 1. Ouvre Unity Hub, puis le projet `arene-canape/game` (Unity 6000.3.11f1).
    Si Unity est déjà ouvert : reviens dessus, il recompile tout seul les derniers changements (attends la fin de la barre de chargement ; les 8 sons s'importent à ce moment).
-2. Dans la fenêtre Project, ouvre la scène `Assets/_Project/Scenes/Dev/IlotTest.unity`.
-3. Branche 1 à 3 manettes si tu veux jouer à plusieurs (4 joueurs max, clavier compris).
+2. Dans la fenêtre Project, ouvre la scène `Assets/_Project/Scenes/Boot.unity` (le point de départ du jeu).
+3. Branche 1 à 4 manettes si tu veux jouer à plusieurs (4 joueurs max, clavier compris).
 4. Appuie sur **Play** (▶ en haut). Clique une fois dans la vue Game pour qu'elle reçoive le clavier.
 
-## Lobby (avant le match)
-- **Rejoindre** : Entrée au clavier, bouton Sud (A / ✕) à la manette. Chacun prend une couleur.
-- **Lancer** : Entrée ou Start d'un joueur déjà rejoint (2 joueurs minimum).
-- **Quitter** : Échap au clavier, bouton Est (B / ○) à la manette.
+## Menus
+Tout se fait à la manette ou au clavier, sans souris : haut/bas pour choisir, gauche/droite pour changer une valeur, A / Entrée pour valider, B / Échap pour revenir.
+
+1. **Titre** : Jouer, Options, Quitter.
+2. **Lobby** : A / Entrée pour rejoindre (chacun prend une couleur), B / Échap pour quitter, puis Start / Entrée pour continuer (1 joueur suffit).
+3. **Réglages** : carte (ou « au hasard »), nombre de bots, événements, rounds à gagner, puis « Lancer ». Seul, il faut au moins 1 bot.
+4. **Match**, puis **podium** : Rejouer, Changer de carte, Revenir au titre.
+- **Pause** (Start / Échap en match) : Reprendre, Options, Quitter vers le titre.
+- **Options** : volume, tremblement de caméra, rotation de caméra, plein écran (gardées d'un lancement à l'autre).
+
+Les réglages (carte, bots, événements, rounds à gagner) sont lus par le match. Les 8 cartes sont dans la liste ; seul, mets au moins 1 bot.
+
+**Scènes de dev** (`Assets/_Project/Scenes/Dev/`, par exemple `IlotTest`) : elles démarrent directement comme avant, avec leur lobby (Entrée / A pour rejoindre, puis Entrée / Start pour lancer, 2 joueurs minimum).
 
 ## Touches en match
 
@@ -18,8 +27,9 @@
 | Bouger | ZQSD ou flèches | stick gauche |
 | Viser | souris | stick droit |
 | Frapper (épée) | J ou clic gauche | X (Xbox) / ▢ (PS) |
-| Sort | K ou clic droit | B / ○, ou RB |
-| Dash | Espace | A / ✕, ou LB |
+| Sorts 1 à 4 | K ou clic droit, Q, E, R | L1, R1, L2, R2 |
+| Dash | Espace | A / ✕ |
+| Parade | F | B / ○ |
 | Choisir une carte (tirage) | 1, 2 ou 3 | stick gauche ou croix gauche/droite pour viser, A / ✕ pour valider |
 | Rejouer (fin de match) | Entrée | A / ✕ |
 
@@ -97,6 +107,15 @@ Même outil que ci-dessus : champ **Debug Give** de `MatchHost` dans `IlotTest`,
 ## Sons
 Placeholders (frappe, touche, dash, sort, mort, explosion, décompte, carte choisie), volume modéré. Ils ne sont là que pour juger le ressenti des coups, pas la musique ni le mixage final.
 
+## Ressenti : dash, armes, arrêt sur image, vibrations (FEEL 1 à 8)
+- **Dash** : 8 pas, 4 m, rapide au départ puis qui ralentit. Appuie dessus pendant une frappe légère : il part tout de suite (jamais pendant le coup lui-même ; l'épée lourde seulement après 0,22 s de retour). Au-dessus d'un trou de 3,9 m tu passes, à 4,1 m tu tombes. Contre un mur de face il s'arrête net.
+- **Armes** (`MatchHost.useKit`, case à cocher, désactivée) : légère, lourde, dague, lance, arbalète, arc, disque. Sans écran de choix, les touches du tirage de debug marchent. Rien n'est dessiné pour l'arc, les carreaux et le disque : ce sont des formes de base.
+- **Arrêt sur image** : celui qui reçoit le coup reste vraiment sur place 20 à 80 ms, puis son recul part ; celui qui frappe ne s'arrête qu'à l'image. Pas d'arrêt pendant un dash, sous protection, ni pour l'épée lourde qui frappe. Un dash prêt libère. 80 ms par 300 ms au plus, par joueur.
+- **Vibrations** : seulement la manette concernée (touchée, qui touche, parade, mort, chute). Tout s'arrête à la pause, en fin de manche et en quittant. Réglage : `FeelOptions` (pas encore dans un menu).
+- **Sons** : deux sons par coup reçu (l'arme, puis le corps, plus grave, une hauteur par joueur). Un « clic » quand le dash revient, un « toc » sourd si tu appuies trop tôt (2 par seconde au plus).
+- **Chute** : le son part à la première image sans sol ; la mort compte à 0,30 s, l'image continue de tomber. L'éclat de mort est un anneau au sol, il ne cache plus le corps.
+- **Options** : secousse de caméra 0 / 50 / 100 % et flashs réduits dans `FeelOptions` (à brancher dans le menu).
+
 ## Ce qui est utile à me remonter
 - Le feel : vitesse, poids des coups, dash, lisibilité des effets et des cartes.
 - Les augmentations qui te paraissent nulles ou trop fortes.
@@ -113,3 +132,24 @@ Compare deux looks sur la vraie arène, à la même caméra : **A** = peint à l
 5. Captures de la caméra de jeu, post-process compris : `docs/art/lookTest/A.png` et `B.png` (menu `Canap'Rena/Look Test/Capturer tous les looks en jeu (avec post-process)`). Le menu `Capturer tous les looks` (hors Play) ne rend pas le post-process.
 6. Hybrides (test de rendu hybride) : **F4** = look C (décor peint continu : la texture ne suit plus les cubes, avec des persos toon et contour), **F5** = look D (décor toon + persos peints). Options de lancement `-look C` et `-look D`. Les murs redeviennent transparents derrière un perso dans tous les looks (fondu tramé, sans clignotement). Captures : `A.png`, `B.png`, `C.png`, `D.png` et `sol-gros-plan.png` (sol en C, pour juger la répétition) dans `docs/art/lookTest/`, menu `Canap'Rena/Look Test/Capturer tous les looks en jeu (avec post-process)`.
 7. Passe lumière du look C : en **F4** (ou `-look C`), la lumière est plus haute, les ombres sont plus claires et à bord doux (plus de dents de scie), chaque rampe a un liseré clair visible même à l'ombre, et tous les bords de chute (bord de l'arène et coins du plateau central surélevé) sont en dalle sombre à liseré clair. Les murs rebondissants portent des chevrons bleu pâle. À vérifier aussi après une rotation de caméra. Captures : `docs/art/lookTest/C.png`, `C-rampe.png` (gros plan des rampes) et `C-rot90.png` (caméra tournée de 90°). Les ombres douces valent pour tous les looks, rendu actuel du jeu compris.
+
+## Porteurs, transformations et les 12 sorts (2026-12-22)
+Pas encore branché au menu (`MatchHost.useKit` éteint) : on essaie par les tests et par la matrice.
+1. Ouvre `docs/qa/COMBOS.md` : une ligne par carte transformation, une colonne par porteur (frappe, dash, parade, les 12 sorts). ✔ = la carte change ce qui se passe ; ✖ = la carte dit qu'elle n'accepte pas ce porteur.
+2. Test Runner, EditMode : `CombosMatrixTests` (réécrit la matrice, échoue si une combinaison acceptée ne change rien), `TransformationTests` (poser une carte, refus, niveau supérieur), `SpellTests` (un test par sort).
+3. Les sorts : Boule de feu, Souffle (cône), Braises (zone), Pique de glace (perforant), Mur de givre, Cercle froid, Éclair (ligne), Orbe orageux, Poteau électrique, Onde, Puits (aspire), Doublure.
+
+## Cartes d'arme, mélange des éléments, cartes en plus (2026-12-22)
+- Cartes d'arme : au tirage de la phase de cartes, à partir du round 2 tu peux voir « Prendre : <arme> » (jamais l'arme que tu tiens) ; la prendre change l'arme, garde tes cartes posées et te donne une carte argent en plus. À partir du round 4, la variante prismatique de ton arme peut apparaître (ex. « Traversée » pour l'épée légère).
+- Éléments : lance une zone de feu (Braises) puis un cercle de froid dessus : de la vapeur ralentit ceux qui sont dedans. Un éclair (Poteau électrique) dans la vapeur ou sur la glace électrise toute la zone. Une boule de feu sur un mur de givre le fait fondre en flaque.
+- Cartes en plus : Peau de verre, Miniature, Corps à corps, Dos au mur, Sursis, Doublé, Chaos, Tout ou rien, Retour de flamme, Grappin, Échange, Relais sortent dans les tirages comme les autres cartes (pas d'interface de choix de porteur : placement automatique).
+
+## Assemblage : kit complet (2026-12-22)
+Ouvre `Assets/_Project/Scenes/Boot.unity` et lance Play (menu → lobby → réglages → Lancer). `RueTest` et `IlotTest` démarrent le même match sans menu.
+1. **Choix d'arme** (3 sur 7) à l'ouverture, puis **premier sort**. Clavier : 1, 2, 3. Manette : stick ou croix gauche/droite, A / ✕. Les bots choisissent seuls.
+2. En match, sous chaque joueur en bas de l'écran : son arme, ses sorts avec le bouton et la recharge (provisoire, pas de style).
+3. À chaque tirage de cartes, les cartes à poser ouvrent **« Sur quoi ? »** : appuie sur le bouton de l'action visée (frappe, dash, parade, sort 1 à 4). « impossible » = la carte ne s'y pose pas. Retour : Retour arrière / Triangle (Y).
+4. Formes provisoires : lame, arbalète (carreau), arc (se tend, flèche), disque (planté au sol, ligne de rappel), lance (ligne), zone de coup à la bonne taille. L'épée légère garde le modèle du héros.
+5. À essayer : arc chargé puis lâché au flash, disque lancé puis rappelé, deux sorts de la même couleur, une carte sur un sort.
+6. Pas fait : cartes d'arme Trio, Mèche, Aimant à sorts ; lignes vibration et flashs réduits dans le menu d'options ; le choix « Sur quoi ? » n'a pas de style.
+Captures : `docs/qa/captures/assemblage/`.

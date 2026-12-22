@@ -99,6 +99,13 @@ namespace CanapRena.Gameplay
             return stacks;
         }
 
+        /// <summary>Locks outright (no stacks needed), with the "frozen" entry.</summary>
+        public void Lock(in StatusRequest r)
+        {
+            LockRemaining = Mathf.Max(LockRemaining, r.LockDuration);
+            AddFrozenEntry(in r);
+        }
+
         /// <summary>Adds (or refreshes) the "frozen" entry: same duration as the lock, tags of the freezing status plus FROST, inert otherwise.</summary>
         void AddFrozenEntry(in StatusRequest r)
         {

@@ -1,0 +1,44 @@
+using CanapRena.UI;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace CanapRena.Match.Lobby
+{
+    /// <summary>Under the podium of a match started from the menus: replay, change map, back to the title.</summary>
+    public sealed class MatchEndMenu : MonoBehaviour
+    {
+        const int ReplayRow = 0, MapRow = 1;
+
+        readonly MenuInput _input = new MenuInput();
+        MenuPanel _panel;
+        bool _left;
+
+        public MenuPanel Panel => _panel;
+
+        public static MatchEndMenu Create(Transform parent)
+        {
+            var go = new GameObject("MatchEndMenu");
+            go.transform.SetParent(parent, false);
+            var menu = go.AddComponent<MatchEndMenu>();
+            menu._panel = MenuPanel.Create(go.transform, "Panel", false, UiStyle.EndMenuBottom);
+            menu._panel.SetRows(UiStrings.EndReplay, UiStrings.EndChangeMap, UiStrings.EndTitle);
+            return menu;
+        }
+
+        void Update()
+        {
+            _input.Read();
+            if (_left) return;
+            if (_input.Vertical != 0) _panel.Focus += _input.Vertical;
+            if (!_input.Confirm) return;
+            _left = true;
+            if (_panel.Focus == ReplayRow)
+            {
+                SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+                return;
+            }
+            MenuSession.ReturnTo = _panel.Focus == MapRow ? MenuSession.Entry.Setup : MenuSession.Entry.Title;
+            SceneManager.LoadScene(MenuSession.BootScene);
+        }
+    }
+}

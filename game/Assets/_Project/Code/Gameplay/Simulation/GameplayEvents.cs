@@ -40,6 +40,29 @@ namespace CanapRena.Gameplay
         /// Position = the target, Amount = index of the line in the ReactionTable, Tags = the line's outputTags.
         /// </summary>
         ElementalReaction = 15,
+        /// <summary>A teleport. PlayerId = the player, Position = departure, Direction = unit direction, Amount = length.</summary>
+        Blink = 16,
+        /// <summary>A strike sent a projectile back. PlayerId = new owner, OtherId = former owner, Position = the projectile.</summary>
+        Reflect = 17,
+        /// <summary>A lightning path (Pas de foudre). PlayerId = owner, Position = start, Direction = unit, Amount = length, SubjectId = half width in cm.</summary>
+        LineStrike = 18,
+        /// <summary>An arena event is coming. SubjectId = ArenaEventKind, Amount = seconds before it, Direction = wind.</summary>
+        ArenaEventAnnounced = 19,
+        /// <summary>The arena event begins. SubjectId = ArenaEventKind, Amount = its duration.</summary>
+        ArenaEventStarted = 20,
+        ArenaEventEnded = 21,
+        /// <summary>A parry window opens. PlayerId = the player, Amount = window seconds.</summary>
+        ParryStarted = 22,
+        /// <summary>Something was parried. PlayerId = the parrier, OtherId = the attacker, SubjectId = projectile or strike id.</summary>
+        Parried = 23,
+        /// <summary>A dash stopped against a wall. PlayerId = the player, Position = where, Direction = the dash direction.</summary>
+        DashBlocked = 24,
+        /// <summary>A dash charge came back (from none). PlayerId = the player.</summary>
+        DashReady = 25,
+        /// <summary>A spell is ready again. PlayerId, SubjectId = slot 0-3, Amount = its cooldown in seconds (the click only rings from 3 s).</summary>
+        SpellReady = 26,
+        /// <summary>A press that cannot work (cooldown longer than the input buffer, hands free): at most 2 a second per player. SubjectId = 0 dash, 1-4 spells.</summary>
+        PressRefused = 27,
     }
 
     public enum DeathCause
@@ -66,10 +89,13 @@ namespace CanapRena.Gameplay
         /// <summary>Hit: damage dealt. Others: 0.</summary>
         public readonly float Amount;
         public readonly DeathCause Cause;
+        /// <summary>A Hit that is one tick of a zone, not a blow: no stop, no flash, no shake for it (FEEL §4).</summary>
+        public readonly bool Continuous;
 
         public GameplayEvent(GameplayEventKind kind, int playerId, int otherId, int subjectId, AugTag tags,
-            Vector3 position, Vector3 direction, float amount = 0f, DeathCause cause = DeathCause.None)
+            Vector3 position, Vector3 direction, float amount = 0f, DeathCause cause = DeathCause.None, bool continuous = false)
         {
+            Continuous = continuous;
             Kind = kind;
             PlayerId = playerId;
             OtherId = otherId;

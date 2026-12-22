@@ -17,7 +17,7 @@ namespace CanapRena.EditorTools
     public static class LookTestSetup
     {
         internal const string ScenePath = "Assets/_Project/Scenes/Dev/LookTest.unity";
-        const string MapPath = "Assets/_Project/Data/Maps/ILOT.json";
+        const string MapPath = "Assets/_Project/Resources/Maps/ILOT.json";
         const string MaterialFolder = "Assets/_Project/Scenes/Dev/Materials";
         const float CameraDistance = 24f;
         const float CameraFov = 50f;

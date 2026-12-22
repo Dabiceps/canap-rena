@@ -18,19 +18,20 @@ namespace CanapRena.Presentation
 
         static readonly Color FlashColor = new Color(1f, 1f, 1f, 1f);
         static readonly Color SparkColor = new Color32(0xFF, 0xF2, 0xC0, 0xFF);
-        // Effect families: distinct from the player palette.
-        static readonly Color CastColor = new Color32(0x9B, 0x5D, 0xE5, 0xFF);   // violet: projectiles
-        static readonly Color ExplosionColor = new Color32(0xE6, 0x4F, 0xB4, 0xFF); // magenta
-        static readonly Color ZoneColor = new Color32(0x25, 0xD0, 0xC8, 0xFF);   // teal: trail / zone
-        static readonly Color FireColor = new Color32(0xFF, 0x7F, 0x11, 0xFF);   // orange
-        static readonly Color FrostColor = new Color32(0xBF, 0xEF, 0xFF, 0xFF);  // ice
-        static readonly Color ShockColor = new Color32(0xC8, 0xB6, 0xFF, 0xFF);  // lavender
+        // Effect colours follow the element (client decision), never the player: see PlaceholderView.
+        static readonly Color CastColor = PlaceholderView.Magic;
+        static readonly Color ExplosionColor = PlaceholderView.Magic;
+        static readonly Color ZoneColor = PlaceholderView.Magic;
+        static readonly Color FireColor = PlaceholderView.Fire;
+        static readonly Color FrostColor = PlaceholderView.Frost;
+        static readonly Color ShockColor = PlaceholderView.Shock;
 
         readonly Dictionary<int, PlayerAgent> _agents = new Dictionary<int, PlayerAgent>();
         readonly HashSet<PlayerAgent> _decorated = new HashSet<PlayerAgent>();
         readonly List<PlayerAgent> _stale = new List<PlayerAgent>();
         readonly Dictionary<int, Material> _playerMaterials = new Dictionary<int, Material>();
         FxPool _pool;
+        PlaceholderView _placeholders;
         FeelController _feel;
         GameplayWorldHost _host;
         float _nextScan;
@@ -47,6 +48,7 @@ namespace CanapRena.Presentation
         void Awake()
         {
             _pool = new FxPool(transform);
+            _placeholders = new PlaceholderView(transform);
             _feel = gameObject.AddComponent<FeelController>();
             _feel.Fader.Agents = _agents;
         }
@@ -67,6 +69,25 @@ namespace CanapRena.Presentation
                 Scan();
             }
             _pool.Tick(Time.deltaTime);
+            _placeholders.Tick(_host != null ? _host.World : null, Time.deltaTime);
+        }
+
+        static readonly string[] EventNames = { "", "Pluie de mÃ©tÃ©ores", "Poulet dorÃ©", "Rafale", "Sol qui respire", "Surcharge", "Coupure de courant" };
+        GUIStyle _banner;
+
+        // Placeholder announcement of the arena events, until the HUD has its own.
+        void OnGUI()
+        {
+            var arena = _host != null ? _host.World?.Arena : null;
+            if (arena == null || arena.Kind == ArenaEventKind.None || !arena.Announced || arena.Finished) return;
+            if (arena.Running && _host.Round != null && _host.Round.RoundTime > arena.StartTime + 2f) return;
+            if (_banner == null) _banner = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            _banner.fontSize = Mathf.Max(16, Screen.height / 18);
+            var area = new Rect(0f, Screen.height * 0.14f, Screen.width, Screen.height * 0.1f);
+            _banner.normal.textColor = Color.black;
+            GUI.Label(new Rect(area.x + 2f, area.y + 2f, area.width, area.height), EventNames[(int)arena.Kind], _banner);
+            _banner.normal.textColor = Color.white;
+            GUI.Label(area, EventNames[(int)arena.Kind], _banner);
         }
 
         void Scan()
@@ -136,6 +157,7 @@ namespace CanapRena.Presentation
 
         void OnEvent(GameplayEvent e)
         {
+            _placeholders.OnEvent(e, _host != null ? _host.World : null);
             var up = new Vector3(0f, TorsoHeight, 0f);
             Vector3 pos;
             switch (e.Kind)
@@ -143,14 +165,17 @@ namespace CanapRena.Presentation
                 case GameplayEventKind.Strike:
                 {
                     if (!TryAgentPosition(e.PlayerId, out pos)) pos = e.Position;
-                    _pool.Arc(pos + up, e.Direction, PlayerPalette.Get(e.PlayerId));
+                    var weapon = _agents.TryGetValue(e.PlayerId, out var striker) && striker.Simulation != null && striker.Simulation.Kit != null ? striker.Simulation.Kit.Weapon : null;
+                    if (weapon != null && (weapon.kind != WeaponKind.Melee || weapon.lineWidth > 0f)) break; // a shot or a spear has its own shape
+                    _pool.Arc(pos + up, e.Direction, PlayerPalette.Get(e.PlayerId), weapon != null ? weapon.range : 1.6f);
                     break;
                 }
                 case GameplayEventKind.Hit:
                 {
                     if (!TryAgentPosition(e.OtherId, out pos)) pos = e.Position;
                     pos += up;
-                    _pool.Flash(pos, FlashColor, 1.3f, 0.1f);
+                    if (e.Continuous) { _pool.Burst(pos, TagColor(e.Tags, SparkColor), 1, 0.6f, 0.1f, 0.2f); break; } // a zone tick: a glint on the victim, no shake, no stop
+                    if (!CanapRena.Core.FeelOptions.ReducedFlashes) _pool.Flash(pos, FlashColor, 1.3f, 0.1f);
                     _pool.Burst(pos, SparkColor, 6, 3f, 0.12f, 0.3f);
                     _agents.TryGetValue(e.PlayerId, out var attacker);
                     _agents.TryGetValue(e.OtherId, out var victim);
@@ -168,7 +193,8 @@ namespace CanapRena.Presentation
                     if (!TryAgentPosition(e.PlayerId, out pos)) pos = e.Position;
                     pos += up;
                     var c = PlayerPalette.Get(e.PlayerId);
-                    _pool.Flash(pos, c, 2.2f, 0.25f);
+                    if (!CanapRena.Core.FeelOptions.ReducedFlashes) _pool.Ring(pos, c, 2.2f, 0.15f);
+                    _feel.OnElimination();
                     _pool.Burst(pos, c, 16, 5f, 0.25f, 0.6f);
                     _pool.Burst(pos, SparkColor, 8, 6f, 0.15f, 0.5f);
                     break;
@@ -189,7 +215,6 @@ namespace CanapRena.Presentation
                 {
                     var c = TagColor(e.Tags, ExplosionColor);
                     float r = Mathf.Max(e.Amount, 0.5f);
-                    _pool.Flash(e.Position + new Vector3(0f, 0.3f, 0f), c, r * 2f, 0.3f);
                     _pool.Burst(e.Position + new Vector3(0f, 0.3f, 0f), c, 14, 5f, 0.2f, 0.5f);
                     break;
                 }

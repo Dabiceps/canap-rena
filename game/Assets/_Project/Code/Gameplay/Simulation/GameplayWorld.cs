@@ -10,7 +10,7 @@ namespace CanapRena.Gameplay
     /// (lists iterated in order, no randomness, no Unity time). Implements IEffectWorld for augmentation effects.
     /// Usage: AddPlayer, then each fixed step SetCommand for every player and Step(dt).
     /// </summary>
-    public sealed class GameplayWorld : IEffectWorld, IStatusWorld, IPlayerControlWorld, ITerrainWorld, IChainWorld
+    public sealed partial class GameplayWorld : IEffectWorld, IStatusWorld, IPlayerControlWorld, ITerrainWorld, IChainWorld, IDeployWorld, ICarrierWorld
     {
         const float Epsilon = 1e-4f;
         /// <summary>An explosion whose centre is this close to a destructible block (plan distance to the cell) destroys it.</summary>
@@ -25,6 +25,7 @@ namespace CanapRena.Gameplay
             public bool Used;
             public int Cx, Cz, OwnerId, Sequence;
             public TemporaryKind Kind;
+            public AugTag Tags;
             public double Expiry;
         }
 
@@ -61,6 +62,7 @@ namespace CanapRena.Gameplay
             public int TargetId;
             public int OwnerId;
             public int GroupId;
+            public Carrier Carrier;
             public AugTag Tags;
             public int Generation;
             public float Amount;
@@ -97,6 +99,8 @@ namespace CanapRena.Gameplay
         /// <summary>Effect spawns of kinds not simulated yet (Strike, Summon). Projectiles, zones and explosions are simulated. Cleared each step.</summary>
         public IReadOnlyList<SpawnRequest> UnhandledSpawns => _unhandledSpawns;
         public int TickCount { get; private set; }
+        /// <summary>Seconds of simulated time (sum of the steps).</summary>
+        public float Clock { get; private set; }
 
         /// <param name="ground">Null = ground everywhere.</param>
         /// <param name="order">Resolution order of the stat sheets; null = the project's (ResolutionPhaseService.Current).</param>
@@ -163,6 +167,10 @@ namespace CanapRena.Gameplay
             for (int i = 0; i < _dashTrails.Count; i++) _dashTrails[i] = default;
             _zoneDamage.Clear();
             ClearRecasts(-1);
+            ClearPulses(-1);
+            ClearDelayedHits(-1);
+            ClearDoubles(-1);
+            ClearDeployed();
             _zoneTimer = 0f;
         }
 
@@ -186,6 +194,9 @@ namespace CanapRena.Gameplay
         {
             _unhandledSpawns.Clear();
             StepRecasts(dt);
+            StepPulses(dt);
+            StepDelayedHits(dt);
+            StepDoubles(dt);
             for (int i = 0; i < _players.Count; i++)
             {
                 _players[i].Step(_commands[i], dt);
@@ -195,19 +206,29 @@ namespace CanapRena.Gameplay
             StepDashTrails();
             Settle();
             ResolveStrikes();
+            StepMix(dt);
             StepProjectiles(dt);
             Settle();
+            StepOrbs(dt);
+            StepWells(dt);
+            StepDiscs(dt);
+            StepMines(dt);
+            StepDecoys(dt);
+            StepPillarContacts(dt);
             for (int i = 0; i < _players.Count; i++)
             {
                 var p = _players[i];
                 if (p.State != PlayerLifeState.Alive) continue;
-                p.Loadout.Tick(dt, new TriggerArgs { SubjectId = p.Id, TargetId = -1, Position = p.Position, Direction = p.Facing });
+                var args = new TriggerArgs { SubjectId = p.Id, TargetId = -1, Position = p.Position, Direction = p.Facing };
+                p.Loadout.Tick(dt, in args);
+                p.Kit.Tick(dt, args);
             }
             Settle();
             StepZones(dt);
             Settle();
             StepTemporaryTerrain(dt);
             TickCount++;
+            Clock += dt;
         }
 
         /// <summary>Flushes spawned projectiles (firing their OnCast) and resolves queued explosions until nothing is left. Bounded by the generation cap.</summary>
@@ -224,13 +245,28 @@ namespace CanapRena.Gameplay
         /// <summary>Applies a hit and its consequences: Hit event, OnHit trigger, death and OnKill/OnDeath at 0 HP.</summary>
         public bool ApplyHit(PlayerSimulation attacker, PlayerSimulation target, in HitInfo hit)
         {
+            if (_castFactor != 1f) { var scaled = hit; scaled.Damage *= _castFactor; return ApplyHitScaled(attacker, target, in scaled); }
+            return ApplyHitScaled(attacker, target, in hit);
+        }
+
+        bool ApplyHitScaled(PlayerSimulation attacker, PlayerSimulation target, in HitInfo hit)
+        {
             if (target == null || !target.ReceiveHit(hit)) return false;
             int attackerId = attacker != null ? attacker.Id : -1;
+            if (attacker != null && attacker != target) ApplyBaseElement(attacker, target, in hit);
+            if (attacker != null && attacker != target)
+            {
+                var t = target.Tuning;
+                float k = Mathf.Clamp01((hit.Damage - t.hitStopLowDamage) / Mathf.Max(0.01f, t.hitStopCapDamage - t.hitStopLowDamage));
+                float wanted = hit.Damage > 0f ? Mathf.Lerp(t.hitStopMin, t.hitStopMax, k) : 0f;
+                target.Freeze(wanted, Clock); // the attacker only freezes on screen (presentation)
+            }
             Emit(new GameplayEvent(GameplayEventKind.Hit, attackerId, target.Id, hit.SubjectId, hit.Tags, target.Position, hit.Direction, hit.Damage));
-            attacker?.Loadout.Dispatch(TriggerKind.OnHit, new TriggerArgs
+            if (attacker != null) Trigger(attacker, TriggerKind.OnHit, hit.Carrier, new TriggerArgs
             {
                 SubjectTags = hit.Tags, SubjectId = hit.SubjectId, TargetId = target.Id, Generation = hit.Generation,
                 Position = target.Position, Direction = hit.Direction, Amount = hit.Damage,
+                Strength = hit.Tags.HasAny(AugTag.MELEE) && attacker.Kit.Weapon != null ? hit.Damage / attacker.Tuning.referenceStrikeDamage : 0f,
             });
             if (attacker != null && attacker != target && target.Health > 0f) // a killing blow throws nothing back (review J2-3 point 3)
                 target.Loadout.Dispatch(TriggerKind.OnHurt, new TriggerArgs
@@ -270,6 +306,7 @@ namespace CanapRena.Gameplay
             public int OwnerId;
             public float TimeLeft;
             public Vector3 Direction;
+            public Carrier Carrier;
             public AugTag Tags;
             public float Damage, Speed, Radius, Knockback, Range;
         }
@@ -288,7 +325,7 @@ namespace CanapRena.Gameplay
                 if (_recasts[i].Active) continue;
                 _recasts[i] = new Recast
                 {
-                    Active = true, OwnerId = playerId, TimeLeft = delaySeconds, Direction = source.Direction, Tags = source.Tags,
+                    Active = true, OwnerId = playerId, TimeLeft = delaySeconds, Direction = source.Direction, Carrier = source.Carrier, Tags = source.Tags,
                     Damage = source.Damage * damageFactor, Speed = source.Speed, Radius = source.Radius, Knockback = source.Knockback, Range = source.InitialRange,
                 };
                 return;
@@ -312,7 +349,10 @@ namespace CanapRena.Gameplay
                 _recasts[i].Active = false;
                 var owner = GetPlayer(r.OwnerId);
                 if (owner == null || owner.IsRemoved || owner.State != PlayerLifeState.Alive) continue;
+                var previous = _carrier;
+                _carrier = r.Carrier;
                 var echo = CreateProjectile(owner.Id, owner.Position, r.Direction, r.Tags, 1, r.Damage, r.Speed, r.Radius, r.Knockback, r.Range);
+                _carrier = previous;
                 echo.CastPending = true;
             }
         }
@@ -486,6 +526,13 @@ namespace CanapRena.Gameplay
             var owner = GetPlayer(request.OwnerId);
             if (owner == null || owner.IsRemoved) return;
             if (request.Generation > owner.Tuning.maxOffensiveGeneration) return;
+            if (request.Carrier == Carrier.None && _carrier != Carrier.None)
+            {
+                var carried = request;
+                carried.Carrier = _carrier;
+                Spawn(in carried);
+                return;
+            }
             if (request.Kind == OffensiveKind.Zone) { SpawnZone(owner, in request); return; }
             if (request.Kind == OffensiveKind.Explosion) { _pendingExplosions.Add(request); return; }
             if (request.Kind != OffensiveKind.Projectile)
@@ -494,7 +541,7 @@ namespace CanapRena.Gameplay
                 return;
             }
             var tags = request.Tags | AugTag.PROJ;
-            var stats = owner.Stats;
+            var stats = owner.Kit.Stats(request.Carrier);
             float speed = stats.Get(StatIds.SpellSpeed, tags);
             float range = request.Range > 0f ? request.Range
                 : request.Duration > 0f ? speed * request.Duration : stats.Get(StatIds.SpellRange, tags);
@@ -502,7 +549,10 @@ namespace CanapRena.Gameplay
             float knockback = stats.Get(StatIds.SpellKnockback, tags) * stats.Get(StatIds.Knockback, tags);
             Vector3 dir = PlayerSimulation.Planar(request.Direction);
             dir = dir.sqrMagnitude > Epsilon ? dir.normalized : owner.Facing;
+            var previous = _carrier;
+            _carrier = request.Carrier;
             var spawned = CreateProjectile(owner.Id, request.Position, dir, tags, request.Generation, request.Damage, speed, radius, knockback, range);
+            _carrier = previous;
             spawned.CastPending = true;
             spawned.IgnoreTargetId = _impactTargetId;
         }
@@ -510,11 +560,11 @@ namespace CanapRena.Gameplay
         internal ProjectileState CreateProjectile(int ownerId, Vector3 position, Vector3 direction, AugTag tags, int generation,
             float damage, float speed, float radius, float knockback, float range)
         {
-            var stats = GetPlayer(ownerId)?.Stats;
+            var stats = GetPlayer(ownerId)?.Kit.Stats(_carrier);
             var p = new ProjectileState
             {
-                Id = NextObjectId(), OwnerId = ownerId, Tags = tags, Generation = generation, Position = position,
-                Direction = direction, Speed = speed, Radius = radius, Damage = damage, Knockback = knockback,
+                Id = NextObjectId(), Carrier = _carrier, OwnerId = ownerId, Tags = tags, Generation = generation, Position = position,
+                Direction = direction, Speed = speed, Radius = radius, Damage = damage * _castFactor, Knockback = knockback,
                 RemainingDistance = range,
                 BouncesLeft = stats != null ? Mathf.Max(0, Mathf.RoundToInt(stats.Get(StatIds.Bounces, tags))) : 0,
                 BounceDamageFalloff = stats != null ? Mathf.Clamp01(stats.Get(StatIds.BounceDamageFalloff, tags)) : 0f,
@@ -530,8 +580,33 @@ namespace CanapRena.Gameplay
                 p.ReturnDamageFactor = factor > 0f ? factor : DefaultReturnDamageFactor;
                 if (p.PierceLeft > 0 || p.BoomerangReturn) p.HitIds = new List<int>(4);
             }
+            MakeRoom(ownerId);
             _pendingProjectiles.Add(p);
             return p;
+        }
+
+        // GDD 4.3 rule 7: at most N offensive objects per player, the oldest one goes first.
+        void MakeRoom(int ownerId)
+        {
+            var owner = GetPlayer(ownerId);
+            int max = owner != null ? Mathf.Max(1, owner.Tuning.maxObjectsPerPlayer) : 60;
+            int alive = 0;
+            ProjectileState oldest = null;
+            for (int i = 0; i < _projectiles.Count; i++)
+            {
+                var q = _projectiles[i];
+                if (!q.Alive || q.OwnerId != ownerId) continue;
+                alive++;
+                if (oldest == null) oldest = q;
+            }
+            for (int i = 0; i < _pendingProjectiles.Count; i++)
+            {
+                var q = _pendingProjectiles[i];
+                if (!q.Alive || q.OwnerId != ownerId) continue;
+                alive++;
+                if (oldest == null) oldest = q;
+            }
+            if (alive >= max && oldest != null) oldest.Alive = false;
         }
 
         const float DefaultReturnDamageFactor = 0.7f;
@@ -587,7 +662,7 @@ namespace CanapRena.Gameplay
         {
             var spec = new TrailSpec
             {
-                Active = true, OwnerId = owner.Id, GroupId = NextObjectId(), Tags = request.Tags, Generation = request.Generation,
+                Active = true, OwnerId = owner.Id, GroupId = NextObjectId(), Carrier = request.Carrier, Tags = request.Tags, Generation = request.Generation,
                 Duration = request.Duration, DamagePerSecond = request.Damage, Radius = request.Radius,
             };
             float spacing = owner.Tuning.zoneSegmentSpacing;
@@ -615,6 +690,7 @@ namespace CanapRena.Gameplay
                 z.Active = true;
                 z.Id = NextObjectId();
                 z.GroupId = spec.GroupId;
+            z.Carrier = spec.Carrier;
                 z.OwnerId = spec.OwnerId;
                 z.Tags = spec.Tags;
                 z.Generation = spec.Generation;
@@ -687,7 +763,7 @@ namespace CanapRena.Gameplay
                     if (seen >= 0) { if (amount > _amountScratch[seen]) _amountScratch[seen] = amount; continue; }
                     _groupScratch.Add(z.GroupId);
                     _amountScratch.Add(amount);
-                    var hit = new HitInfo { AttackerId = z.OwnerId, SubjectId = z.GroupId, Tags = z.Tags, Generation = z.Generation, Damage = amount };
+                    var hit = new HitInfo { AttackerId = z.OwnerId, Carrier = z.Carrier, SubjectId = z.GroupId, Tags = z.Tags, Generation = z.Generation, Damage = amount };
                     if (!target.ReceiveHit(hit)) continue;
                     AccumulateZoneDamage(target.Id, in hit);
                     lastTags = hit.Tags;
@@ -722,7 +798,7 @@ namespace CanapRena.Gameplay
                 _zoneDamage[i] = d;
                 return;
             }
-            _zoneDamage.Add(new ZoneDamage { TargetId = targetId, OwnerId = hit.AttackerId, GroupId = hit.SubjectId, Tags = hit.Tags, Generation = hit.Generation, Amount = hit.Damage });
+            _zoneDamage.Add(new ZoneDamage { TargetId = targetId, OwnerId = hit.AttackerId, GroupId = hit.SubjectId, Carrier = hit.Carrier, Tags = hit.Tags, Generation = hit.Generation, Amount = hit.Damage });
         }
 
         /// <summary>Emits the grouped Hit events (and OnHit) of the damage dealt so far; <paramref name="targetId"/> -1 = every target.</summary>
@@ -736,8 +812,8 @@ namespace CanapRena.Gameplay
                 var target = GetPlayer(d.TargetId);
                 var attacker = GetPlayer(d.OwnerId);
                 if (target == null || d.Amount <= 0f) continue;
-                Emit(new GameplayEvent(GameplayEventKind.Hit, d.OwnerId, target.Id, d.GroupId, d.Tags, target.Position, Vector3.zero, d.Amount));
-                attacker?.Loadout.Dispatch(TriggerKind.OnHit, new TriggerArgs
+                Emit(new GameplayEvent(GameplayEventKind.Hit, d.OwnerId, target.Id, d.GroupId, d.Tags, target.Position, Vector3.zero, d.Amount, continuous: true));
+                if (attacker != null) Trigger(attacker, TriggerKind.OnHit, d.Carrier, new TriggerArgs
                 {
                     SubjectTags = d.Tags, SubjectId = d.GroupId, TargetId = target.Id, Generation = d.Generation,
                     Position = target.Position, Direction = Vector3.zero, Amount = d.Amount,
@@ -752,10 +828,16 @@ namespace CanapRena.Gameplay
             for (int e = 0; e < _pendingExplosions.Count; e++)
             {
                 var r = _pendingExplosions[e];
+                if (r.OwnerId < 0) { ResolveHazard(in r); continue; }
                 var owner = GetPlayer(r.OwnerId);
                 if (owner == null || owner.IsRemoved) continue;
                 Emit(new GameplayEvent(GameplayEventKind.Explosion, owner.Id, -1, 0, r.Tags, r.Position, Vector3.zero, r.Radius));
                 DestroyTerrainBlocks(owner, in r);
+                // Effects reacting to an explosion queue theirs at the end of this list: handled by the same loop.
+                Trigger(owner, TriggerKind.OnExplosion, r.Carrier, new TriggerArgs
+                {
+                    SubjectTags = r.Tags, TargetId = -1, Generation = r.Generation, Position = r.Position, Radius = r.Radius, Amount = r.Damage,
+                });
                 for (int t = 0; t < _players.Count; t++)
                 {
                     var target = _players[t];
@@ -766,7 +848,7 @@ namespace CanapRena.Gameplay
                     float distance = offset.magnitude;
                     var hit = new HitInfo
                     {
-                        AttackerId = owner.Id, SubjectId = 0, Tags = r.Tags, Generation = r.Generation, Damage = r.Damage,
+                        AttackerId = owner.Id, Carrier = r.Carrier, SubjectId = 0, Tags = r.Tags, Generation = r.Generation, Damage = r.Damage,
                         Knockback = owner.Tuning.explosionKnockback,
                         Direction = distance > Epsilon ? offset / distance : Vector3.zero,
                     };
@@ -788,7 +870,7 @@ namespace CanapRena.Gameplay
             var terrain = Terrain;
             if (terrain == null) return;
             float reach = ExplosionContactReach;
-            if (owner.Stats.Get(StatIds.DrillBlocks, r.Tags) > 0.5f) reach = Mathf.Max(reach, r.Radius);
+            if (owner != null && owner.Stats.Get(StatIds.DrillBlocks, r.Tags) > 0.5f) reach = Mathf.Max(reach, r.Radius);
             int x0 = Mathf.Max(0, Mathf.FloorToInt(r.Position.x - reach)), x1 = Mathf.Min(terrain.Width - 1, Mathf.FloorToInt(r.Position.x + reach));
             int z0 = Mathf.Max(0, Mathf.FloorToInt(r.Position.z - reach)), z1 = Mathf.Min(terrain.Depth - 1, Mathf.FloorToInt(r.Position.z + reach));
             float reachSqr = reach * reach;
@@ -799,9 +881,12 @@ namespace CanapRena.Gameplay
                     float dx = Mathf.Max(Mathf.Max(cx - r.Position.x, r.Position.x - (cx + 1)), 0f);
                     float dz = Mathf.Max(Mathf.Max(cz - r.Position.z, r.Position.z - (cz + 1)), 0f);
                     if (dx * dx + dz * dz > reachSqr) continue;
+                    bool wasPillar = terrain.TemporaryAt(cx, cz) == TemporaryKind.Pillar;
+                    int pillarOwner = wasPillar ? TemporaryOwner(cx, cz) : -1;
                     if (!terrain.DestroyBlock(cx, cz)) continue;
                     ForgetTemporary(cx, cz);
-                    EmitTerrainChanged(terrain, owner.Id, cx, cz, 0);
+                    if (wasPillar) BurstPillar(pillarOwner, cx, cz);
+                    EmitTerrainChanged(terrain, owner != null ? owner.Id : -1, cx, cz, 0);
                 }
             }
         }
@@ -864,6 +949,7 @@ namespace CanapRena.Gameplay
                     ref var t = ref _temporaries[i];
                     if (!t.Used || t.Cx != cx || t.Cz != cz || t.Kind != kind) continue;
                     t.Expiry = _simTime + seconds;
+                    t.Tags = _placeTags;
                     t.Sequence = _temporarySequence++;
                     t.OwnerId = ownerId;
                     return true;
@@ -896,7 +982,7 @@ namespace CanapRena.Gameplay
             }
             _temporaries[slot] = new TemporaryCell
             {
-                Used = true, Cx = cx, Cz = cz, OwnerId = ownerId, Kind = kind, Sequence = _temporarySequence++, Expiry = _simTime + seconds,
+                Used = true, Cx = cx, Cz = cz, OwnerId = ownerId, Kind = kind, Tags = _placeTags, Sequence = _temporarySequence++, Expiry = _simTime + seconds,
             };
             EmitTerrainChanged(terrain, ownerId, cx, cz, 1);
             return true;
@@ -921,7 +1007,9 @@ namespace CanapRena.Gameplay
         {
             var t = _temporaries[index];
             _temporaries[index].Used = false;
-            if (terrain != null && terrain.RemoveTemporary(t.Cx, t.Cz)) EmitTerrainChanged(terrain, t.OwnerId, t.Cx, t.Cz, 2);
+            if (terrain == null || !terrain.RemoveTemporary(t.Cx, t.Cz)) return;
+            EmitTerrainChanged(terrain, t.OwnerId, t.Cx, t.Cz, 2);
+            if (t.Kind == TemporaryKind.Pillar) BurstPillar(t.OwnerId, t.Cx, t.Cz);
         }
 
         /// <summary>Advances simulation time, expires temporary cells, forgets those the terrain already lost (destroyed, collapsed).</summary>
@@ -1039,9 +1127,14 @@ namespace CanapRena.Gameplay
                 var attacker = _players[a];
                 if (attacker.State != PlayerLifeState.Alive || attacker.Action != PlayerAction.StrikeActive) continue;
                 const AugTag tags = AugTag.MELEE;
-                var stats = attacker.Stats;
+                var stats = attacker.Kit.Stats(Carrier.Strike);
                 float range = stats.Get(StatIds.StrikeRange, tags);
                 float halfArc = stats.Get(StatIds.StrikeArc, tags) * 0.5f;
+                var weapon = attacker.Kit.Weapon;
+                if (weapon != null && weapon.kind != WeaponKind.Melee) continue;
+                if (weapon != null && weapon.breaksBlocks) BreakBlocksInArc(attacker, range, halfArc);
+                if (stats.Get(StatIds.StrikeReflect, tags) > 0.5f) ReflectProjectiles(attacker, range, halfArc);
+                Arena?.TryCatch(attacker, range, halfArc);
                 for (int t = 0; t < _players.Count; t++)
                 {
                     var target = _players[t];
@@ -1049,17 +1142,30 @@ namespace CanapRena.Gameplay
                     if (target == attacker || target.State != PlayerLifeState.Alive || attacker.HasStrikeHit(target.Id)) continue;
                     Vector3 offset = PlayerSimulation.Planar(target.Position - attacker.Position);
                     float distance = offset.magnitude;
-                    if (distance > range + target.HitRadius) continue;
-                    if (distance > Epsilon && Vector3.Angle(attacker.ActionDirection, offset) > halfArc) continue;
+                    float multiplier = 1f;
+                    Vector3 pushDirection = distance > Epsilon ? offset / distance : attacker.ActionDirection;
+                    if (!StrikeReaches(attacker, target, weapon, range, halfArc, offset, distance, ref multiplier, ref pushDirection)) continue;
                     if (!HasLineOfSight(attacker, target)) continue;
+                    if (target.IsParrying && !target.IsInvulnerable)
+                    {
+                        attacker.RegisterStrikeHit(target.Id);
+                        ParryStrike(attacker, target);
+                        continue;
+                    }
                     var hit = new HitInfo
                     {
+                        Carrier = Carrier.Strike,
                         AttackerId = attacker.Id, SubjectId = attacker.CurrentStrikeId, Tags = tags, Generation = 0,
-                        Damage = stats.Get(StatIds.StrikeDamage, tags),
-                        Knockback = stats.Get(StatIds.StrikeKnockback, tags) * stats.Get(StatIds.Knockback, tags),
-                        Direction = distance > Epsilon ? offset / distance : attacker.ActionDirection,
+                        Damage = Mathf.Min(stats.Get(StatIds.StrikeDamage, tags) * multiplier, attacker.Tuning.maxHitDamage),
+                        Knockback = (weapon != null && weapon.thirdKnockback > 0f && attacker.StrikeChain % 3 == 0
+                            ? weapon.thirdKnockback : stats.Get(StatIds.StrikeKnockback, tags)) * stats.Get(StatIds.Knockback, tags),
+                        Direction = pushDirection,
                     };
-                    if (ApplyHit(attacker, target, hit)) attacker.RegisterStrikeHit(target.Id);
+                    if (ApplyHit(attacker, target, hit))
+                    {
+                        attacker.RegisterStrikeHit(target.Id);
+                        DispatchCarrierImpact(attacker, Carrier.Strike, AugTag.MELEE, attacker.CurrentStrikeId, target.Id, target.Position, hit.Direction, hit.Damage);
+                    }
                 }
             }
         }
@@ -1081,7 +1187,7 @@ namespace CanapRena.Gameplay
                 bool bounces = false;
                 bool hitTerrain = Terrain != null && TryFindTerrainImpact(Terrain, p, travel, out travel, out bounces);
                 Vector3 start = p.Position;
-                Vector3 step = p.Direction * travel;
+                Vector3 step = p.Direction * travel + Wind * dt;
                 p.Position += step;
                 p.RemainingDistance -= travel;
 
@@ -1114,8 +1220,13 @@ namespace CanapRena.Gameplay
                     var hit = new HitInfo
                     {
                         AttackerId = p.OwnerId, SubjectId = p.Id, Tags = p.Tags, Generation = p.Generation,
-                        Damage = p.Damage, Knockback = p.Knockback, Direction = p.Direction,
+                        Damage = p.FarDamage > 0f && p.InitialRange - p.RemainingDistance > p.NearRange ? p.FarDamage : p.Damage, Knockback = p.Knockback, Direction = p.Direction, Carrier = p.Carrier,
                     };
+                    if (target.IsParrying && !target.IsInvulnerable)
+                    {
+                        ParryProjectile(p, target);
+                        break;
+                    }
                     // An invulnerable (dashing) target lets the projectile through, to the next one on the path.
                     if (ApplyHit(GetPlayer(p.OwnerId), target, hit))
                     {
@@ -1251,7 +1362,7 @@ namespace CanapRena.Gameplay
         {
             var owner = GetPlayer(p.OwnerId);
             if (owner == null || owner.IsRemoved) return;
-            owner.Loadout.Dispatch(TriggerKind.OnBounce, new TriggerArgs
+            Trigger(owner, TriggerKind.OnBounce, p.Carrier, new TriggerArgs
             {
                 SubjectTags = p.Tags, SubjectId = p.Id, TargetId = -1, Generation = p.Generation,
                 Position = p.Position, Direction = p.Direction, Amount = p.Damage,
@@ -1263,12 +1374,14 @@ namespace CanapRena.Gameplay
             var owner = GetPlayer(p.OwnerId);
             if (owner == null || owner.IsRemoved) return;
             _impactTargetId = hitTargetId;
-            owner.Loadout.Dispatch(TriggerKind.OnImpact, new TriggerArgs
+            int explosions = _pendingExplosions.Count;
+            Trigger(owner, TriggerKind.OnImpact, p.Carrier, new TriggerArgs
             {
                 SubjectTags = p.Tags, SubjectId = p.Id, TargetId = hitTargetId, Generation = p.Generation,
                 Position = p.Position, Direction = direction, Amount = p.Damage,
             });
             _impactTargetId = -1;
+            SurgeImpact(owner, p.Generation, p.Position, explosions);
         }
 
         /// <summary>Moves spawned projectiles into flight, then fires OnCast for those created by an effect (so inheritable PROJ effects apply to them).</summary>
@@ -1286,7 +1399,7 @@ namespace CanapRena.Gameplay
                 p.CastPending = false;
                 var owner = GetPlayer(p.OwnerId);
                 if (!p.Alive || owner == null || owner.IsRemoved) continue;
-                owner.Loadout.Dispatch(TriggerKind.OnCast, new TriggerArgs
+                Trigger(owner, TriggerKind.OnCast, p.Carrier, new TriggerArgs
                 {
                     SubjectTags = p.Tags, SubjectId = p.Id, TargetId = -1, Generation = p.Generation,
                     Position = p.Position, Direction = p.Direction, Amount = p.Damage,

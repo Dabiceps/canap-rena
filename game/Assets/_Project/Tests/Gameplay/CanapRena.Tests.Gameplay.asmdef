@@ -2,11 +2,13 @@
     "name": "CanapRena.Tests.Gameplay",
     "rootNamespace": "CanapRena.Tests.Gameplay",
     "references": [
+        "CanapRena.AI",
         "CanapRena.Core",
         "CanapRena.Gameplay",
         "CanapRena.Level",
         "CanapRena.MapArt",
         "CanapRena.Match",
+        "CanapRena.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

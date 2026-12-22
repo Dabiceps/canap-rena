@@ -19,12 +19,20 @@ MonoBehaviour:
   family: {fileID: 11400000, guid: c3000000000000000000000000000001, type: 2}
   tags: 1
   maxLevel: 1
+  transformation: 1
+  accepts: 15
+  spellForms: 191
+  refusalNote: 'Refuse la Pique et l''Orbe : ils perforent déjà, le rebond ou le retour d''un tir qui traverse ne se lit pas.'
   values:
   - entries:
     - key: boomerang
       value: 1
     - key: returnDamage
       value: 0.7
+    - key: pulseDelay
+      value: 0.5
+    - key: pulseRadius
+      value: 1.8
   vfxId: vfx_proj_boomerang
   sfxId: sfx_proj_boomerang
   iconId: icon_aug_proj_boomerang
@@ -40,6 +48,11 @@ MonoBehaviour:
     period: 0
     effect:
       rid: 1001
+  - trigger: 7
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1002
   references:
     version: 2
     RefIds:
@@ -59,3 +72,18 @@ MonoBehaviour:
         phase: {fileID: 11400000, guid: f6000000000000000000000000000001, type: 2}
         valueKey: returnDamage
         scope: 1
+    - rid: 1002
+      type: {class: OnCarrierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        carriers: 15
+        inner:
+          rid: 1003
+    - rid: 1003
+      type: {class: PulseEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        followOwner: 1
+        delayKey: pulseDelay
+        damageFactorKey: returnDamage
+        radiusKey: pulseRadius
+        fallbackDamage: 8
+        tags: 0

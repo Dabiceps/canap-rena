@@ -19,12 +19,18 @@ MonoBehaviour:
   family: {fileID: 11400000, guid: c3000000000000000000000000000001, type: 2}
   tags: 257
   maxLevel: 3
+  transformation: 1
+  accepts: 11
+  spellForms: 63
+  refusalNote: 'Refuse la parade (elle renvoie déjà vers le tireur), le cercle (autour de toi, sans direction), la Pique et l''Orbe (perforants : le virage ne se lit pas).'
   values:
   - entries:
     - key: seekCone
       value: 60
     - key: seekTurnRate
       value: 120
+    - key: assistCone
+      value: 50
   - entries:
     - key: seekTurnRate
       value: 180
@@ -46,6 +52,11 @@ MonoBehaviour:
     period: 0
     effect:
       rid: 1001
+  - trigger: 0
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1002
   references:
     version: 2
     RefIds:
@@ -65,3 +76,11 @@ MonoBehaviour:
         phase: {fileID: 11400000, guid: f6000000000000000000000000000001, type: 2}
         valueKey: seekTurnRate
         scope: 1
+    - rid: 1002
+      type: {class: StatModifierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        statId: AimAssist
+        op: 0
+        phase: {fileID: 11400000, guid: f6000000000000000000000000000001, type: 2}
+        valueKey: assistCone
+        scope: 0

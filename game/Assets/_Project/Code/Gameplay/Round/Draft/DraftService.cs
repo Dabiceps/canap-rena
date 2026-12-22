@@ -108,6 +108,9 @@ namespace CanapRena.Gameplay
             }
         }
 
+        /// <summary>Optional: a card for which this returns false is not offered (weapon cards depend on the weapon in hand).</summary>
+        public System.Func<AugmentationDefinition, bool> Eligibility;
+
         void BuildPool(IReadOnlyList<AugmentationDefinition> candidates, AugmentationLoadout loadout,
             IReadOnlyList<string> excludedRarityIds, IReadOnlyList<SynergyRule> rules, IReadOnlyList<AugmentationDefinition> avoid)
         {
@@ -118,6 +121,7 @@ namespace CanapRena.Gameplay
             {
                 var c = candidates[i];
                 if (c == null || c.rarity == null || c.rarity.isMalus || IsExcluded(c.rarity.id, excludedRarityIds) || Contains(avoid, c)) continue;
+                if (Eligibility != null && !Eligibility(c)) continue;
                 float w = OfferWeighting.ComputeWeight(c, loadout, rules);
                 if (w <= 0f) continue;
                 _pool.Add(c);

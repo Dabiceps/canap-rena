@@ -2,7 +2,7 @@
 
 **Statut : prêt** (une seule décision ouverte, la caméra : voir « Questions » en bas ; elle ne bloque pas le chargeur).
 
-Propriétaire : level designer. Exemple complet : `game/Assets/_Project/Data/Maps/ILOT.json`, plan : `docs/level/ILOT_plan.png`.
+Propriétaire : level designer. Exemple complet : `game/Assets/_Project/Resources/Maps/ILOT.json`, plan : `docs/level/ILOT_plan.png`.
 
 ## Conventions
 - 1 unité Unity = 1 m = 1 bloc. Axes Unity : X à droite, Y en haut, Z en avant.
@@ -38,19 +38,27 @@ Caractères utilisés par la légende de ILOT.json : `.` vide, `0` `1` `2` sols,
 ## Mort subite
 `suddenDeath.collapseRings` : liste ordonnée des anneaux qui s'effondrent, de l'extérieur vers l'intérieur. Anneau d'une case : `r = min(x, z, width-1-x, depth-1-z)`. Au pas k, toutes les cases d'anneau `collapseRings[k]` deviennent du vide (murs, rampes et couverts compris). `finalIsland` (`x0, z0, x1, z1`, bornes incluses) : la zone qui reste, pour information et validation. Le rythme (50 s, un anneau toutes les 5 s, annonce 1,5 s avant) vient du tuning du round, pas de la map. L'Îlot : anneaux 0 à 4, reste le 4 × 4 central (le tertre).
 
-## Version 2 (la rue des lanternes)
-Tout est optionnel : une map v1 se charge comme avant. Exemple : `RUE.json`, **écrit par** `docs/level/src/rue.mjs` (modifier le script puis `node docs/level/src/rue.mjs`, jamais le JSON à la main ; le script refuse une case isolée).
+## Choisir une map
+Les maps sont dans `game/Assets/_Project/Resources/Maps/`. `MatchHost` charge celle de `MatchSettings.MapId` (nom du fichier) ; vide ou introuvable : celle de la scène. Un menu les liste avec `Resources.LoadAll<TextAsset>("Maps")` et affiche `name`.
+
+## Version 2 (les maps dessinées)
+Tout est optionnel : une map v1 se charge comme avant. Exemple : `RUE.json`, **écrit par** `docs/level/src/rue.mjs` (modifier le script puis `node docs/level/src/rue.mjs`, jamais le JSON à la main ; le script refuse une case isolée). Les six autres (`BARRAGE`, `DRAGON`, `MAIN`, `RUCHE`, `EPAVE`, `CARRIERE`) viennent de `docs/level/src/maps.mjs [id] [-v]`, qui place aussi les départs et signale les pièges, les cases coupées et les zones qu'on n'a pas le temps de quitter.
 
 | Champ | Sens |
 |---|---|
-| `view` | Vue dédiée qui dessine la map (`"lanterns"`). Absent : blocs simples. |
+| `view` | Vue dédiée qui dessine la map (`lanterns`, `dam`, `dragon`, `hand`, `hive`, `wreck`, `quarry` : palettes et réglages dans `Code/MapArt/MapTheme.cs`). Absent : blocs simples. |
 | `cameraFov` | Champ de vision de la caméra de groupe. |
 | `legend[c].from`, `to` | Rampe : hauteurs au-dessus de `level` du côté bas et du côté haut. Deux cases 0 → 0,5 puis 0,5 → 1 = 1 m en 2 m (26°). |
-| `legend[c].look` | Ce que la case représente : `plaster`, `plaster2`, `crate`, `bell`, `wood`. Dessin seulement, aucune règle. |
+| `legend[c].look` | Ce que la case représente : `plaster`, `crate`, `bell`, `brick`, `earth`, `slate`… Dessin seulement, aucune règle. `hidden` : bloque sans rien dessiner (un décor le couvre). |
+| `legend[c].ground` | Bloc : ce que devient son sol, vu quand le bloc est cassé. |
+| `originX`, `originZ` | Où tombe le centre des planches dans la grille : place le paysage autour. |
 | `roofs` | Maisons creuses : `{x0, z0, x1, z1, y, rise, tint}`, cases incluses. Le toit va de `y` à `y + rise`, une tranche par colonne x. La tranche tombe au premier mur qu'elle perd (pignons : au deuxième). |
 | `decor.garlands`, `decor.lamps` | Guirlandes et lampadaires, sans collision. `zone` : la zone avec laquelle ils tombent. |
+| `decor.things` | Autres décors sans collision : `{kind, x, y, z, yawDegrees, size, zone}` (`tower-roof`, `skull`, `rib`, `ring`, `honey`, `sail`, `bowsprit`). |
 | `suddenDeath.zones` | Une chaîne par ligne, un chiffre par case : la zone qui s'effondre d'un bloc. Remplace les anneaux ; `collapseRings` donne l'ordre des zones. |
-| `suddenDeath.intervalSeconds`, `announceSeconds` | Rythme propre à la map. Absent : tuning du round. |
+| `suddenDeath.intervalSeconds`, `announceSeconds` | Rythme propre à la map. Absent : tuning du round. Tout doit être tombé avant 90 s, le round est coupé là. |
+
+**Règle utile :** on marche sur le dessus d'un bloc, et un bloc cassable qui casse laisse son sol à `level`. La terre, l'argile, les corniches et le bord du pont sont donc des blocs cassables bas. Ils touchent toujours un sol où l'on marche, sinon on resterait coincé dans le trou.
 
 ## Plan de L'Îlot (vue du dessus, +X à droite, +Z en haut ; chiffres = spawns slot+1, tous sur sol de niveau 0)
 ```

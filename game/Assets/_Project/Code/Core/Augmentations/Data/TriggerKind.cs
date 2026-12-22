@@ -22,5 +22,13 @@ namespace CanapRena.Core.Augmentations
         OnHurt = 10,
         /// <summary>A dash ran its full length (not cut by a freeze, a death or a fall). Args: Position = where it ended, Direction = dash direction, SubjectTags = DASH.</summary>
         OnDashEnd = 11,
+        /// <summary>An explosion of the owner went off. Args: Position = centre, Radius, Amount = damage, SubjectTags, Generation.</summary>
+        OnExplosion = 12,
+        /// <summary>The owner teleported (blink). Args: Position = arrival, Direction, Amount = length travelled, SubjectTags = DASH.</summary>
+        OnBlink = 13,
+        /// <summary>A parry window opens.</summary>
+        OnParryStart = 14,
+        /// <summary>Something was parried: TargetId = the attacker.</summary>
+        OnParry = 15,
     }
 }

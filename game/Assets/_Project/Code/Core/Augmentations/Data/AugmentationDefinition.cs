@@ -13,6 +13,23 @@ namespace CanapRena.Core.Augmentations
         public RarityDefinition rarity;
         public FamilyDefinition family;
         public AugTag tags;
+        [Tooltip("Posed on one carrier chosen by the player (KIT §4) instead of applying to the player.")]
+        public bool transformation;
+        [Tooltip("Transformation only: the kinds of carrier that can take it.")]
+        public CarrierMask accepts = CarrierMask.All;
+        [UnityEngine.Tooltip("On a spell: the forms of spell it works with (1 projectile, 2 area, 4 zone, 8 wall, 16 well, 32 double, 64 orb; 127 = all). Gameplay.SpellForm, kept as a number here because Core cannot see Gameplay.")]
+        public int spellForms = 255;
+        [UnityEngine.Tooltip("The card acts through a hit (element, lifesteal, kill). On a dash, a parry or a well, which hit no one by themselves, it makes them touch: the dash path, the parried attacker and its neighbours, the bodies inside the well take a light hit that carries the card.")]
+        public bool contact;
+        [UnityEngine.Tooltip("Weapon card (ARMES §7): taking it swaps the wielded weapon for this one (id of a WeaponDefinition). The card is not kept.")]
+        public string grantsWeaponId;
+        [UnityEngine.Tooltip("Weapon card: id of the silver transformation that comes with the new weapon.")]
+        public string bonusCardId;
+        [UnityEngine.Tooltip("Prismatic weapon variant: only offered while this weapon (id) is in hand; lost when the weapon changes. Takes no place.")]
+        public string weaponId;
+        [UnityEngine.TextArea]
+        [UnityEngine.Tooltip("Why the card refuses the carriers or spell forms it does not accept (shown in docs/qa/COMBOS.md).")]
+        public string refusalNote = "";
         [Min(1)] public int maxLevel = 3;
         [Tooltip("values[level-1]. Missing levels reuse the last defined one.")]
         public List<LevelValues> values = new List<LevelValues>();

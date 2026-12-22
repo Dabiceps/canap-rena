@@ -19,12 +19,17 @@ MonoBehaviour:
   family: {fileID: 11400000, guid: c3000000000000000000000000000001, type: 2}
   tags: 1
   maxLevel: 1
+  transformation: 1
+  accepts: 15
+  spellForms: 255
   values:
   - entries:
     - key: delay
       value: 0.35
     - key: damageFactor
       value: 0.6
+    - key: radius
+      value: 1.6
   vfxId: 
   sfxId: 
   iconId: icon_aug_prism_echo
@@ -35,6 +40,11 @@ MonoBehaviour:
     period: 0
     effect:
       rid: 1000
+  - trigger: 7
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1001
   references:
     version: 2
     RefIds:
@@ -44,3 +54,18 @@ MonoBehaviour:
         delayKey: delay
         damageFactorKey: damageFactor
         maxSourceGeneration: 0
+    - rid: 1001
+      type: {class: OnCarrierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        carriers: 15
+        inner:
+          rid: 1002
+    - rid: 1002
+      type: {class: PulseEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        followOwner: 0
+        delayKey: delay
+        damageFactorKey: damageFactor
+        radiusKey: radius
+        fallbackDamage: 8
+        tags: 0

@@ -77,6 +77,7 @@ namespace CanapRena.Gameplay
         public bool draftEnabled = true;
         [Tooltip("Max seconds of the draft; at 0 the auto choice is applied to whoever has not chosen (GDD and decision 2026-12-14: 8 s).")]
         [Min(0f)] public float draftTimeout = 8f;
+        [Tooltip("Seconds to pick the carrier of a transformation, then the first compatible place (KIT §8).")] [Min(0.1f)] public float carrierTimeout = 4f;
         [Tooltip("Rarity ids never offered by the draft. Malus rarities are always excluded.")]
         public string[] draftExcludedRarityIds = Array.Empty<string>();
         [Tooltip("Cards offered to a player (GDD 3).")]

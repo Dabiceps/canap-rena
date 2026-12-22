@@ -19,6 +19,9 @@ MonoBehaviour:
   family: {fileID: 11400000, guid: c3000000000000000000000000000001, type: 2}
   tags: 1
   maxLevel: 3
+  transformation: 1
+  accepts: 15
+  spellForms: 255
   values:
   - entries:
     - key: count
@@ -43,6 +46,11 @@ MonoBehaviour:
     period: 0
     effect:
       rid: 1000
+  - trigger: 7
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1001
   references:
     version: 2
     RefIds:
@@ -56,3 +64,20 @@ MonoBehaviour:
         damageFactorKey: damageFactor
         rangeKey:
         maxSourceGeneration: 0
+    - rid: 1001
+      type: {class: OnCarrierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        carriers: 15
+        inner:
+          rid: 1002
+    - rid: 1002
+      type: {class: SpawnProjectilesEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        tags: 0
+        layout: 0
+        countKey: count
+        angleKey: angle
+        damageFactorKey: damageFactor
+        rangeKey: 
+        maxSourceGeneration: 0
+        baseDamageStat: SpellDamage

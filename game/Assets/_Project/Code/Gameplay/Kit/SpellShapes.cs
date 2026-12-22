@@ -1,0 +1,62 @@
+using System;
+using CanapRena.Core.Augmentations;
+using UnityEngine;
+
+namespace CanapRena.Gameplay
+{
+    /// <summary>A short cone in front of the caster (Souffle, Onde): hits everyone in it at once.</summary>
+    [Serializable]
+    public sealed class ConeShape : SpellShape
+    {
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.CastArea(caster, carrier, tags, aim, circle: false);
+    }
+
+    /// <summary>An explosion around the caster (Cercle froid).</summary>
+    [Serializable]
+    public sealed class SelfBurstShape : SpellShape
+    {
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.CastArea(caster, carrier, tags, aim, circle: true);
+    }
+
+    /// <summary>A ground zone thrown ahead (Tapis de braises) or laid where the aim lands (Poteau électrique).</summary>
+    [Serializable]
+    public sealed class ZoneShape : SpellShape
+    {
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.CastZone(caster, carrier, tags, aim);
+    }
+
+    /// <summary>A wall that stops shots (Mur de givre).</summary>
+    [Serializable]
+    public sealed class WallShape : SpellShape
+    {
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.CastWall(caster, carrier, tags, aim);
+    }
+
+    /// <summary>An instant line (Éclair).</summary>
+    [Serializable]
+    public sealed class LineShape : SpellShape
+    {
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.CastLine(caster, carrier, tags, aim);
+    }
+
+    /// <summary>A well that pulls bodies and shots in (Puits).</summary>
+    [Serializable]
+    public sealed class WellShape : SpellShape
+    {
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.CastWell(caster, carrier, tags, aim);
+    }
+
+    /// <summary>A fixed double that casts the base spell at the nearest enemy (Doublure).</summary>
+    [Serializable]
+    public sealed class DoubleShape : SpellShape
+    {
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.CastDouble(caster, carrier, tags, aim);
+    }
+}

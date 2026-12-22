@@ -48,15 +48,15 @@ namespace CanapRena.Tests.Gameplay
             Assert.AreEqual(Vector3.zero, p.Position);
         }
 
-        // ---- Dash (4 m in 0.15 s, i-frames 0.12 s from the start) ----
+        // ---- Dash (4 m in 0.16 s, FEEL §3; i-frames 0.12 s from the start) ----
 
         [Test]
         public void Dash_CoversItsDistanceInItsDuration()
         {
             var world = World();
             var p = world.AddPlayer(Tuning(), Vector3.zero);
-            Run(world, 15, (t, id) => new PlayerCommand { Move = new Vector2(1f, 0f), Dash = t == 0 });
-            Assert.AreEqual(PlayerAction.None, p.Action, "dash over after 0.15 s");
+            Run(world, 16, (t, id) => new PlayerCommand { Move = new Vector2(1f, 0f), Dash = t == 0 });
+            Assert.AreEqual(PlayerAction.None, p.Action, "dash over after 0.16 s");
             Assert.AreEqual(4f, p.Position.x, 0.02f);
         }
 
@@ -175,7 +175,7 @@ namespace CanapRena.Tests.Gameplay
 
             Run(world, 200, (t, id) => Move(1f, 0f)); // walks off the edge
             Assert.AreEqual(PlayerLifeState.Dead, p.State);
-            Assert.Less(p.Position.y, -4.9f);
+            Assert.Less(p.Position.y, -1.1f);
             int fall = sink.Events.FindIndex(e => e.Kind == GameplayEventKind.Fall);
             int death = sink.Events.FindIndex(e => e.Kind == GameplayEventKind.Death);
             Assert.GreaterOrEqual(fall, 0);

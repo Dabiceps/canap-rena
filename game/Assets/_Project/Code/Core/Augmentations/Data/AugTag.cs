@@ -27,6 +27,13 @@ namespace CanapRena.Core.Augmentations
         KILL = 1 << 17,
         /// <summary>Set by the simulation on everything born from an elemental reaction (explosion, shards): its hits never apply an elemental status, so reactions cannot cascade.</summary>
         REACTION = 1 << 18,
+        /// <summary>Set by the simulation on the impact of a strike, a dash, a parry or a non-projectile spell (not on a projectile's own).</summary>
+        CARRIERHIT = 1 << 19,
+        /// <summary>Weapon cards (ARMES §7): weapon swaps and weapon variants.</summary>
+        WEAPON = 1 << 20,
+        /// <summary>Map reactions (KIT §6.2): steam (fire + frost on the ground) and the puddle a melted frost wall leaves.</summary>
+        STEAM = 1 << 21,
+        PUDDLE = 1 << 22,
     }
 
     public static class AugTagExtensions

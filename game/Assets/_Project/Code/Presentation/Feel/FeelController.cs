@@ -24,15 +24,15 @@ namespace CanapRena.Presentation
             _fader = gameObject.AddComponent<OcclusionFader>();
         }
 
+        /// <summary>An elimination: the strongest shake there is (0.12 m), once.</summary>
+        public void OnElimination() => _shaker.Add(_tuning.shakeCapDamage);
+
         /// <summary>Hit: <paramref name="damage"/> dealt by <paramref name="attacker"/> to <paramref name="target"/> (either may be null).</summary>
         public void OnHit(float damage, PlayerAgent attacker, PlayerAgent target)
         {
+            // The target really waits in the simulation (PlayerTuning.hitStop*); the attacker only freezes on screen.
             float d = HitStopMath.Duration(damage, _tuning);
-            if (d > 0f)
-            {
-                if (attacker != null) attacker.FreezeVisual(d, _tuning.hitStopMax, _tuning.hitStopCatchUp);
-                if (target != null) target.FreezeVisual(d, _tuning.hitStopMax, _tuning.hitStopCatchUp);
-            }
+            if (d > 0f && attacker != null && attacker != target) attacker.FreezeVisual(d, _tuning.hitStopMax, _tuning.hitStopCatchUp);
             _shaker.Add(damage);
         }
     }

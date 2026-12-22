@@ -1,0 +1,144 @@
+using System.Collections.Generic;
+using CanapRena.Core.Augmentations;
+using UnityEngine;
+
+namespace CanapRena.Gameplay
+{
+    public enum DiscPhase { Out = 0, Planted = 1, Returning = 2 }
+
+    /// <summary>The disc of a wielder (ARMES §2): thrown, planted, recalled. Presentation reads GameplayWorld.Discs.</summary>
+    public sealed class DiscState
+    {
+        public int Id, OwnerId;
+        public DiscPhase Phase;
+        public Vector3 Position, Direction;
+        public float Travelled, PlantedFor;
+        public readonly List<int> HitIds = new List<int>(4);
+    }
+
+    public sealed partial class GameplayWorld
+    {
+        readonly List<DiscState> _discs = new List<DiscState>(4);
+        public IReadOnlyList<DiscState> Discs => _discs;
+
+        public DiscState DiscOf(int ownerId)
+        {
+            for (int i = 0; i < _discs.Count; i++) if (_discs[i].OwnerId == ownerId) return _discs[i];
+            return null;
+        }
+
+        /// <summary>A shot of a crossbow or a bow. <paramref name="charge"/> 0-1 for the bow, <paramref name="perfect"/> = released in the flash.</summary>
+        internal void FireWeapon(PlayerSimulation shooter, WeaponDefinition weapon, float charge, bool perfect)
+        {
+            if (weapon.kind == WeaponKind.Disc) { ThrowDisc(shooter, weapon); return; }
+            float damage = weapon.damage, range = weapon.range, speed = weapon.projectileSpeed, knockback = weapon.knockback;
+            if (weapon.kind == WeaponKind.Bow)
+            {
+                damage = Mathf.Lerp(weapon.damage, weapon.fullDamage, charge);
+                range = Mathf.Lerp(weapon.range, weapon.fullRange, charge);
+                speed = Mathf.Lerp(weapon.projectileSpeed, weapon.fullSpeed, charge);
+                knockback = Mathf.Lerp(weapon.knockback, weapon.fullKnockback, charge);
+            }
+            var sheet = shooter.Kit.Stats(Carrier.Strike);
+            float boost = sheet.Get(StatIds.StrikeDamage, AugTag.MELEE) / Mathf.Max(0.01f, sheet.GetBase(StatIds.StrikeDamage)); // cards that raise the strike raise the shot
+            damage = Mathf.Min(damage * boost, shooter.Tuning.maxHitDamage);
+            var previous = _carrier;
+            _carrier = Carrier.Strike;
+            Vector3 origin = shooter.Position + shooter.ActionDirection * (shooter.Tuning.bodyRadius + 0.1f);
+            var p = CreateProjectile(shooter.Id, origin, shooter.ActionDirection, AugTag.PROJ, 0, damage, speed, 0.18f,
+                knockback * shooter.Kit.Stats(Carrier.Strike).Get(StatIds.Knockback, AugTag.MELEE), range);
+            _carrier = previous;
+            if (weapon.kind == WeaponKind.Crossbow) { p.FarDamage = weapon.farDamage; p.NearRange = weapon.nearRange; }
+            if (perfect) { p.PierceLeft = 99; p.HitIds = p.HitIds ?? new List<int>(4); }
+            Emit(new GameplayEvent(GameplayEventKind.Cast, shooter.Id, -1, p.Id, AugTag.PROJ, origin, shooter.ActionDirection, -1f));
+        }
+
+        // ---- Disc ----
+
+        void ThrowDisc(PlayerSimulation owner, WeaponDefinition weapon)
+        {
+            if (DiscOf(owner.Id) != null) return;
+            _discs.Add(new DiscState
+            {
+                Id = NextObjectId(), OwnerId = owner.Id, Phase = DiscPhase.Out, Direction = owner.ActionDirection,
+                Position = owner.Position + owner.ActionDirection * (owner.Tuning.bodyRadius + 0.3f),
+            });
+            Emit(new GameplayEvent(GameplayEventKind.Cast, owner.Id, -1, _discs[_discs.Count - 1].Id, AugTag.PROJ | AugTag.MELEE, owner.Position, owner.ActionDirection, -1f));
+        }
+
+        /// <summary>The wielder calls the planted disc back. False while it still flies out or when there is none.</summary>
+        internal bool RecallDisc(int ownerId)
+        {
+            var disc = DiscOf(ownerId);
+            if (disc == null || disc.Phase != DiscPhase.Planted) return false;
+            StartReturn(disc);
+            return true;
+        }
+
+        void StartReturn(DiscState disc)
+        {
+            disc.Phase = DiscPhase.Returning;
+            disc.HitIds.Clear();
+        }
+
+        void StepDiscs(float dt)
+        {
+            for (int i = 0; i < _discs.Count; i++)
+            {
+                var disc = _discs[i];
+                var owner = GetPlayer(disc.OwnerId);
+                var weapon = owner?.Kit.Weapon;
+                if (owner == null || owner.IsRemoved || owner.State == PlayerLifeState.Dead || weapon == null || weapon.kind != WeaponKind.Disc)
+                {
+                    _discs.RemoveAt(i--);
+                    continue;
+                }
+                if (disc.Phase == DiscPhase.Planted)
+                {
+                    disc.PlantedFor += dt;
+                    if (PlayerSimulation.Planar(owner.Position - disc.Position).magnitude < owner.HitRadius + 0.3f) { _discs.RemoveAt(i--); continue; }
+                    if (disc.PlantedFor >= weapon.discAutoReturn) StartReturn(disc);
+                    continue;
+                }
+                float speed = disc.Phase == DiscPhase.Out ? weapon.projectileSpeed : weapon.discReturnSpeed;
+                if (disc.Phase == DiscPhase.Returning)
+                {
+                    Vector3 to = PlayerSimulation.Planar(owner.Position - disc.Position);
+                    float distance = to.magnitude;
+                    if (distance <= owner.HitRadius + 0.4f) { _discs.RemoveAt(i--); continue; }
+                    disc.Direction = to / distance;
+                }
+                float travel = speed * dt;
+                if (disc.Phase == DiscPhase.Out) travel = Mathf.Min(travel, Mathf.Max(0f, weapon.range - disc.Travelled));
+                Vector3 next = disc.Position + disc.Direction * travel;
+                if (disc.Phase == DiscPhase.Out && Terrain != null)
+                {
+                    if (!Terrain.TryGetGroundHeight(next.x, next.z, out _)) { StartReturn(disc); continue; } // into the void: it comes back
+                    if (Terrain.IsBlockedAt(next.x, next.z, disc.Position.y + 0.1f, disc.Position.y + 0.9f, out _)) { disc.Phase = DiscPhase.Planted; continue; }
+                }
+                disc.Position = next;
+                disc.Travelled += travel;
+                HitWithDisc(disc, owner, weapon);
+                if (disc.Phase == DiscPhase.Out && disc.Travelled >= weapon.range - Epsilon) disc.Phase = DiscPhase.Planted;
+            }
+        }
+
+        void HitWithDisc(DiscState disc, PlayerSimulation owner, WeaponDefinition weapon)
+        {
+            float damage = disc.Phase == DiscPhase.Out ? weapon.damage : weapon.discReturnDamage;
+            float knockback = disc.Phase == DiscPhase.Out ? weapon.knockback : weapon.knockback * 1.25f;
+            for (int t = 0; t < _players.Count; t++)
+            {
+                var target = _players[t];
+                if (target == owner || target.State != PlayerLifeState.Alive || disc.HitIds.Contains(target.Id)) continue;
+                if (PlayerSimulation.Planar(target.Position - disc.Position).magnitude > 0.5f + target.HitRadius) continue;
+                var hit = new HitInfo
+                {
+                    AttackerId = owner.Id, Carrier = Carrier.Strike, SubjectId = disc.Id, Tags = AugTag.PROJ | AugTag.MELEE,
+                    Damage = Mathf.Min(damage, owner.Tuning.maxHitDamage), Knockback = knockback, Direction = disc.Direction,
+                };
+                if (ApplyHit(owner, target, hit)) disc.HitIds.Add(target.Id);
+            }
+        }
+    }
+}

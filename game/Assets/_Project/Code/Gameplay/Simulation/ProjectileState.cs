@@ -8,6 +8,9 @@ namespace CanapRena.Gameplay
     {
         public int Id;
         public int OwnerId;
+        public Carrier Carrier;
+        /// <summary>Crossbow: damage once it has flown farther than NearRange (0 = no fall-off).</summary>
+        public float FarDamage, NearRange;
         public AugTag Tags;
         public int Generation;
         public Vector3 Position;

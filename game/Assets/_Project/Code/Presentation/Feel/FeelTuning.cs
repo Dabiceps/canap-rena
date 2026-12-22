@@ -11,11 +11,11 @@ namespace CanapRena.Presentation
     {
         [Header("Hit-stop (local, visual only)")]
         [Tooltip("Freeze duration (s) of a hit that deals a little damage.")]
-        [Min(0f)] public float hitStopMin = 0.03f;
+        [Min(0f)] public float hitStopMin = 0.02f;
         [Tooltip("Freeze duration (s) at the damage cap. Also the cap of the cumulated freeze.")]
         [Min(0f)] public float hitStopMax = 0.08f;
         [Tooltip("Damage from which the hit-stop reaches its maximum.")]
-        [Min(0.01f)] public float hitStopCapDamage = 30f;
+        [Min(0.01f)] public float hitStopCapDamage = 26f;
         [Tooltip("Time (s) for the visual to catch up with the simulation after a freeze.")]
         [Min(0.001f)] public float hitStopCatchUp = 0.06f;
 

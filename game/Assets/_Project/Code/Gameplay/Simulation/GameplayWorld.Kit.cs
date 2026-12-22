@@ -1,0 +1,141 @@
+using CanapRena.Core.Augmentations;
+using UnityEngine;
+
+namespace CanapRena.Gameplay
+{
+    public sealed partial class GameplayWorld
+    {
+        /// <summary>Carrier of the trigger being resolved: whatever it creates keeps it (that is how inheritance works).</summary>
+        Carrier _carrier;
+
+        /// <summary>Fires a trigger on the player's global cards, then on the cards of the carrier that did it.</summary>
+        internal void Trigger(PlayerSimulation player, TriggerKind kind, Carrier carrier, TriggerArgs args)
+        {
+            args.Carrier = carrier;
+            var previous = _carrier;
+            _carrier = carrier;
+            player.Loadout.Dispatch(kind, in args);
+            if (carrier != Carrier.None) player.Kit.Loadout(carrier)?.Dispatch(kind, in args);
+            _carrier = previous;
+        }
+
+        /// <summary>The projectile of a cast, with the numbers of its carrier.</summary>
+        internal void LaunchSpell(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+        {
+            var stats = caster.Kit.Stats(carrier);
+            var previous = _carrier;
+            _carrier = carrier;
+            var projectile = CreateProjectile(caster.Id, caster.Position, aim, tags, 0,
+                stats.Get(StatIds.SpellDamage, tags),
+                stats.Get(StatIds.SpellSpeed, tags),
+                stats.Get(StatIds.SpellRadius, tags),
+                stats.Get(StatIds.SpellKnockback, tags) * stats.Get(StatIds.Knockback, tags),
+                stats.Get(StatIds.SpellRange, tags));
+            _carrier = previous;
+            Emit(new GameplayEvent(GameplayEventKind.Cast, caster.Id, -1, projectile.Id, tags, caster.Position, aim, Carriers.SpellSlot(carrier)));
+            Trigger(caster, TriggerKind.OnCast, carrier, new TriggerArgs
+            {
+                SubjectTags = tags, SubjectId = projectile.Id, TargetId = -1, Generation = 0, Position = caster.Position, Direction = aim, Amount = projectile.Damage,
+            });
+        }
+
+        /// <summary>
+        /// An "impact" of something that is not a projectile (the arc of a strike, the arrival of a dash, a parry): the carrier's
+        /// OnImpact cards (Charge creuse, Fourche, Pilier...) fire there, which is what lets one card sit on any action (KIT §4).
+        /// </summary>
+        internal void DispatchCarrierImpact(PlayerSimulation owner, Carrier carrier, AugTag tags, int subjectId, int hitTargetId, Vector3 position, Vector3 direction, float amount)
+        {
+            if (owner == null || owner.IsRemoved) return;
+            _impactTargetId = hitTargetId;
+            int explosions = _pendingExplosions.Count;
+            Trigger(owner, TriggerKind.OnImpact, carrier, new TriggerArgs
+            {
+                SubjectTags = tags | AugTag.PROJ | AugTag.CARRIERHIT, SubjectId = subjectId, TargetId = hitTargetId, Generation = 0,
+                Position = position, Direction = direction, Amount = amount,
+            });
+            _impactTargetId = -1;
+            SurgeImpact(owner, 0, position, explosions);
+        }
+
+        // ---- Melee shapes (ARMES §3) ----
+
+        bool StrikeReaches(PlayerSimulation attacker, PlayerSimulation target, WeaponDefinition weapon, float range, float halfArc,
+            Vector3 offset, float distance, ref float multiplier, ref Vector3 pushDirection)
+        {
+            Vector3 forward = attacker.ActionDirection;
+            if (weapon != null && weapon.lineWidth > 0f)
+            {
+                float along = Vector3.Dot(offset, forward);
+                float side = Mathf.Abs(offset.x * forward.z - offset.z * forward.x);
+                if (along < -0.2f || along > range + target.HitRadius || side > weapon.lineWidth * 0.5f + target.HitRadius) return false;
+                if (weapon.tipLength > 0f)
+                {
+                    if (along >= range - weapon.tipLength) multiplier = weapon.tipMultiplier;
+                    else
+                    {
+                        // The shaft pulls toward the tip: the target slides to where the point is.
+                        Vector3 tip = forward * range - offset;
+                        if (tip.sqrMagnitude > Epsilon * Epsilon) pushDirection = tip.normalized;
+                    }
+                }
+            }
+            else
+            {
+                if (distance > range + target.HitRadius) return false;
+                if (distance > Epsilon && Vector3.Angle(forward, offset) > halfArc) return false;
+            }
+            if (weapon != null && weapon.backMultiplier > 1f && distance > Epsilon && Vector3.Dot(target.Facing, offset / distance) > 0.5f)
+                multiplier *= weapon.backMultiplier;
+            return true;
+        }
+
+        void BreakBlocksInArc(PlayerSimulation attacker, float range, float halfArc)
+        {
+            var terrain = Terrain;
+            if (terrain == null) return;
+            int x0 = Mathf.Max(0, Mathf.FloorToInt(attacker.Position.x - range)), x1 = Mathf.Min(terrain.Width - 1, Mathf.FloorToInt(attacker.Position.x + range));
+            int z0 = Mathf.Max(0, Mathf.FloorToInt(attacker.Position.z - range)), z1 = Mathf.Min(terrain.Depth - 1, Mathf.FloorToInt(attacker.Position.z + range));
+            for (int cz = z0; cz <= z1; cz++)
+                for (int cx = x0; cx <= x1; cx++)
+                {
+                    Vector3 offset = new Vector3(cx + 0.5f - attacker.Position.x, 0f, cz + 0.5f - attacker.Position.z);
+                    float d = offset.magnitude;
+                    if (d > range + 0.5f || (d > 0.7f && Vector3.Angle(attacker.ActionDirection, offset) > halfArc)) continue;
+                    if (!terrain.DestroyBlock(cx, cz)) continue;
+                    ForgetTemporary(cx, cz);
+                    EmitTerrainChanged(terrain, attacker.Id, cx, cz, 0);
+                }
+        }
+
+        // ---- Parry (KIT §1) ----
+
+        /// <summary>A parried spell flies back at its caster and becomes the parrier's.</summary>
+        void ParryProjectile(ProjectileState p, PlayerSimulation parrier)
+        {
+            var former = GetPlayer(p.OwnerId);
+            Vector3 back = former != null ? PlayerSimulation.Planar(former.Position - p.Position) : -p.Direction;
+            p.Direction = back.sqrMagnitude > Epsilon ? back.normalized : -p.Direction;
+            p.OwnerId = parrier.Id;
+            p.Carrier = Carrier.Parry;
+            p.RemainingDistance = Mathf.Max(p.InitialRange, back.magnitude + 1f);
+            p.Returning = false;
+            p.IgnoreTargetId = -1;
+            p.Trail = default;
+            p.HitIds?.Clear();
+            parrier.ParrySucceeded(former, p.Tags, p.Id);
+        }
+
+        /// <summary>A parried strike pushes its author away and slows them.</summary>
+        void ParryStrike(PlayerSimulation attacker, PlayerSimulation parrier)
+        {
+            Vector3 away = PlayerSimulation.Planar(attacker.Position - parrier.Position);
+            attacker.Push((away.sqrMagnitude > Epsilon ? away.normalized : parrier.Facing) * parrier.Tuning.parryKnockback);
+            ApplyStatus(new StatusRequest
+            {
+                SourceId = parrier.Id, TargetId = attacker.Id, StatusId = "parried", Duration = parrier.Tuning.parrySlowDuration,
+                SlowPerStack = parrier.Tuning.parrySlow, MaxStacks = 1,
+            });
+            parrier.ParrySucceeded(attacker, AugTag.MELEE, attacker.CurrentStrikeId);
+        }
+    }
+}

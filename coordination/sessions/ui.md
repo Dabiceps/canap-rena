@@ -1,6 +1,18 @@
 # Conversation UI : placeholder
 
-Responsable : conversation « UI ». Dernière mise à jour : 2026-12-19.
+Responsable : conversation « UI ». Dernière mise à jour : 2026-12-21.
+
+## Menus et icônes (2026-12-21, branche `claude/menus-reste`)
+Base : `claude/base-reste` (contrat `MatchSettings`, champs non modifiés). Placeholders neutres ; pas de push ni de fusion.
+
+- **Parcours** depuis `Boot` : titre « Respell » -> lobby -> réglages -> match (`Dev/IlotTest`) -> podium (rejouer, changer de carte, titre). Les scènes de dev démarrent comme avant. Code : `Code/Match/Lobby/` (`BootMenu`, `MatchSetup`, `MenuSession`, `PauseMenu`, `MatchEndMenu`, `OptionsMenu`, `MenuInput`), `Code/UI/MenuPanel.cs`, `Code/Core/GameOptions.cs`.
+- **Icônes** : `Code/UI/AugmentationIcons.cs`, une forme par famille et un détail par carte. Une carte sans dessin garde la forme de sa famille ; pour lui en donner un, ajouter une entrée dans `Badges`.
+- **HUD** : fond sombre sous les scores et le titre du round.
+- **Hors périmètre, touché** : `CameraShaker` et `CameraOrbit` (lecture des options), `Editor/ProjectSetup` et `EditorBuildSettings` (`IlotTest` dans les scènes du build).
+- **Bug corrigé** : « A : rejouer » ne marchait jamais en fin de match (`PhaseTime` reste à 0 en `MatchEnd`) ; `MatchHost` a son propre chrono.
+- **Pas fait ou pas vérifié** : `MatchHost` ne lit pas encore carte, bots, événements ni score (sessions gameplay et carte), donc 1 humain + bots non jouable ; couleurs fixées par emplacement ; pas de souris ; dossier `Resources/Maps` vide sur cette branche (« au hasard » invisible) ; plein écran et volume non vérifiés dans un build ; pas testé avec de vraies manettes.
+
+La suite de ce fichier décrit la passe précédente (UI en jeu).
 
 ## État
 UI placeholder en jeu avec les dispositions retenues par le client. **À regarder** : `docs/ux/captures/placeholder/` (lobby-4j, hud-4j, vote-4j, choix-4j, choix-2j). Branche `claude/ui-placeholder-4986de`, pas de push ni de fusion.

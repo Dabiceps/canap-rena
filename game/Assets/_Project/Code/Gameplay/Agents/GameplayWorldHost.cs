@@ -79,7 +79,7 @@ namespace CanapRena.Gameplay
         }
 
         /// <summary>The live host, or null. Never creates one (safe in OnDestroy).</summary>
-        internal static GameplayWorldHost Current => _instance;
+        public static GameplayWorldHost Current => _instance;
 
         internal void Unregister(PlayerAgent agent)
         {

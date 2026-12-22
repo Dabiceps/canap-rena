@@ -19,6 +19,9 @@ MonoBehaviour:
   family: {fileID: 11400000, guid: c3000000000000000000000000000001, type: 2}
   tags: 17
   maxLevel: 3
+  transformation: 1
+  accepts: 15
+  spellForms: 255
   values:
   - entries:
     - key: duration
@@ -43,6 +46,16 @@ MonoBehaviour:
     period: 0
     effect:
       rid: 1000
+  - trigger: 7
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1001
+  - trigger: 3
+    subjectFilter: 4
+    period: 0
+    effect:
+      rid: 1003
   references:
     version: 2
     RefIds:
@@ -51,6 +64,32 @@ MonoBehaviour:
       data:
         kind: 3
         tags: 16
+        followSubject: 1
+        durationKey: duration
+        damageKey: damage
+        radiusKey: radius
+        maxSourceGeneration: 1
+    - rid: 1001
+      type: {class: OnCarrierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        carriers: 13
+        inner:
+          rid: 1002
+    - rid: 1002
+      type: {class: SpawnObjectEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        kind: 3
+        tags: 16
+        followSubject: 0
+        durationKey: duration
+        damageKey: damage
+        radiusKey: radius
+        maxSourceGeneration: 1
+    - rid: 1003
+      type: {class: SpawnObjectEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        kind: 3
+        tags: 20
         followSubject: 1
         durationKey: duration
         damageKey: damage

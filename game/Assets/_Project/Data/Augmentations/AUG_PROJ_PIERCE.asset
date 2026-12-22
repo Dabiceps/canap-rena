@@ -19,12 +19,20 @@ MonoBehaviour:
   family: {fileID: 11400000, guid: c3000000000000000000000000000001, type: 2}
   tags: 129
   maxLevel: 3
+  transformation: 1
+  accepts: 15
+  spellForms: 191
+  refusalNote: 'Refuse la Pique et l''Orbe : ils perforent déjà.'
   values:
   - entries:
     - key: pierce
       value: 1
     - key: speedMult
       value: 1.1
+    - key: thrustLength
+      value: 3
+    - key: thrustFactor
+      value: 0.6
   - entries:
     - key: pierce
       value: 2
@@ -46,6 +54,11 @@ MonoBehaviour:
     period: 0
     effect:
       rid: 1001
+  - trigger: 7
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1002
   references:
     version: 2
     RefIds:
@@ -65,3 +78,16 @@ MonoBehaviour:
         phase: {fileID: 11400000, guid: f6000000000000000000000000000003, type: 2}
         valueKey: speedMult
         scope: 1
+    - rid: 1002
+      type: {class: OnCarrierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        carriers: 15
+        inner:
+          rid: 1003
+    - rid: 1003
+      type: {class: PierceBehindEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        lengthKey: thrustLength
+        damageFactorKey: thrustFactor
+        fallbackDamage: 8
+        tags: 0

@@ -19,6 +19,11 @@ MonoBehaviour:
   family: {fileID: 11400000, guid: c3000000000000000000000000000001, type: 2}
   tags: 131081
   maxLevel: 1
+  transformation: 1
+  accepts: 15
+  spellForms: 211
+  contact: 1
+  refusalNote: 'Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là). Refuse aussi les sorts de zone : une zone ne transmet pas l''élimination à la carte (à reprendre).'
   values:
   - entries:
     - key: count

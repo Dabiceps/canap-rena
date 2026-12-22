@@ -18,12 +18,14 @@ namespace CanapRena.Gameplay
         [SerializeField, Min(0f)] float turnSmoothing = 0.05f;
 
         public PlayerSimulation Simulation { get; private set; }
+        public PlayerCommandSource CommandSource => commandSource;
 
         // Visual hit-stop (presentation hook): freezes the displayed pose, never the simulation.
         float _freezeUntil;
         float _catchUp = 0.06f;
         bool _wasFrozen;
         Vector3 _catchOffset;
+        float _deadSince = -1f;
         Animator[] _animators;
         ParticleSystem[] _particles;
         float[] _animatorSpeeds;      // speed before the freeze, restored as is
@@ -116,6 +118,15 @@ namespace CanapRena.Gameplay
             if (_catchOffset.sqrMagnitude > 1e-8f) _catchOffset *= Mathf.Exp(-3f * Time.deltaTime / _catchUp);
             else _catchOffset = Vector3.zero;
             transform.position = simPos + _catchOffset;
+            // The simulation stops a fall at 1.1 m: the image keeps falling (FEEL §3), then the body is simply gone from view.
+            if (Simulation.State == PlayerLifeState.Dead && Simulation.LastDeathCause == DeathCause.Fall)
+            {
+                if (_deadSince < 0f) _deadSince = Time.time;
+                float fallen = Time.time - _deadSince;
+                float v0 = Mathf.Sqrt(2f * tuning.fallGravity * tuning.fallDeathDepth);
+                transform.position += Vector3.down * Mathf.Min(8f, v0 * fallen + 0.5f * tuning.fallGravity * fallen * fallen);
+            }
+            else _deadSince = -1f;
 
             var look = Simulation.LookDirection;
             look.y = 0f;

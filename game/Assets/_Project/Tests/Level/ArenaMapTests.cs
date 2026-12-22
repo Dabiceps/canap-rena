@@ -10,7 +10,7 @@ namespace CanapRena.Tests.Level
 {
     public class ArenaMapTests
     {
-        static string IlotJson() => File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Data/Maps/ILOT.json"));
+        static string IlotJson() => File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Resources/Maps/ILOT.json"));
 
         static int Count(ArenaMap map, Func<CellType, bool> match)
         {

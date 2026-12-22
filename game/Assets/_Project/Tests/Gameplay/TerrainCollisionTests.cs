@@ -259,7 +259,7 @@ namespace CanapRena.Tests.Gameplay
 
             Assert.AreEqual(PlayerLifeState.Dead, p.State);
             Assert.AreEqual(DeathCause.Fall, sink.Events.Find(e => e.Kind == GameplayEventKind.Death).Cause);
-            Assert.Less(p.Position.y, -4f);
+            Assert.Less(p.Position.y, -1.1f);
         }
 
         [Test]

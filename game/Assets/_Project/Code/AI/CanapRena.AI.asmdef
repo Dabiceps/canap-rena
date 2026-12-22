@@ -1,0 +1,17 @@
+{
+    "name": "CanapRena.AI",
+    "rootNamespace": "CanapRena.AI",
+    "references": [
+        "CanapRena.Core",
+        "CanapRena.Gameplay"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

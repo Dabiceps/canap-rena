@@ -7,12 +7,14 @@ namespace CanapRena.Presentation
     public static class FxMaterials
     {
         static Material _template;
+        static bool _glow;
         static readonly Dictionary<uint, Material> Cache = new Dictionary<uint, Material>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
             _template = null;
+            _glow = false;
             Cache.Clear();
         }
 
@@ -27,7 +29,22 @@ namespace CanapRena.Presentation
             m.color = color;
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
             Cache[key] = m;
+            Glow(m, _glow);
             return m;
+        }
+
+        /// <summary>Makes every runtime material emit its own colour (EVT_BLACKOUT: players and spells stay visible).</summary>
+        public static void SetGlow(bool on)
+        {
+            _glow = on;
+            foreach (var m in Cache.Values) Glow(m, on);
+        }
+
+        static void Glow(Material m, bool on)
+        {
+            if (m == null || !m.HasProperty("_EmissionColor")) return;
+            if (on) m.EnableKeyword("_EMISSION"); else m.DisableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor", on ? m.color * 0.8f : Color.black);
         }
 
         static Material Template()

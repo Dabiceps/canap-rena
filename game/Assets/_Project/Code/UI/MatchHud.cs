@@ -22,7 +22,7 @@ namespace CanapRena.UI
 
         sealed class CardView
         {
-            public Image Border, Background;
+            public Image Border, Background, Icon;
             public Text Label, Rarity, Desc, Number;
             public RarityDefinition FrameRarity; // animated frames are recoloured per frame
             public bool Dimmed, Lit;
@@ -33,7 +33,7 @@ namespace CanapRena.UI
             public PlayerSimulation Sim;
             public Color Color;
             public string Name;
-            public Text Score, Loadout, DraftHeader, DraftTimer, CrownText, MalusText, RerollText;
+            public Text Score, Loadout, DraftHeader, DraftTimer, CrownText, MalusText, RerollText, KitText, SpellsText;
             public RectTransform Quad;
             public bool QuadVisible = true;
             public Image VoteCursor;
@@ -118,16 +118,25 @@ namespace CanapRena.UI
             Apply((RectTransform)top.transform, Stretch(0f));
             _top = top;
             var root = (RectTransform)top.transform;
+            MakeImage(root, "HeaderBack", UiStyle.ScoreBack, TopLeft(UiStyle.ReferenceResolution.x * 0.5f - 230f, -6f, 460f, 42f));
             _header = MakeText(root, "Header", UiStyle.SizeHeader, TextAnchor.UpperCenter, UiStyle.TextDim, TopLeft(UiStyle.ReferenceResolution.x * 0.5f - 400f, -10f, 800f, 44f));
             for (int i = 0; i < n; i++)
             {
                 var v = _views[i];
                 float x = UiStyle.ReferenceResolution.x * 0.5f - n * UiStyle.ScoreSpacing * 0.5f + i * UiStyle.ScoreSpacing;
+                MakeImage(root, "ScoreBack" + i, UiStyle.ScoreBack, TopLeft(x + (UiStyle.ScoreSpacing - UiStyle.ScoreBackWidth) * 0.5f, UiStyle.ScoreTop + 2f, UiStyle.ScoreBackWidth, UiStyle.ScoreBackHeight));
                 v.Score = MakeText(root, "Score" + i, UiStyle.SizeScore, TextAnchor.UpperCenter, v.Color, TopLeft(x, UiStyle.ScoreTop, UiStyle.ScoreSpacing, 50f));
                 v.CrownText = MakeText(root, "Crown" + i, UiStyle.SizeSmall, TextAnchor.UpperCenter, UiStyle.CrownColor, TopLeft(x, UiStyle.ScoreTop - 46f, UiStyle.ScoreSpacing, 30f));
                 v.CrownText.text = UiStrings.CrownMarker;
+                v.CrownText.gameObject.AddComponent<Outline>().effectColor = UiStyle.ScoreBack;
                 v.CrownText.gameObject.SetActive(false);
                 v.MalusText = MakeText(root, "Malus" + i, UiStyle.SizeSmall, TextAnchor.UpperCenter, UiStyle.MalusColor, TopLeft(x, UiStyle.ScoreTop - 76f, UiStyle.ScoreSpacing, 60f));
+                v.MalusText.gameObject.AddComponent<Outline>().effectColor = UiStyle.ScoreBack;
+                // provisional: the weapon and the spells of a player with their button and cooldown, along the bottom of the screen
+                float colW = UiStyle.ReferenceResolution.x / n, bx = i * colW + 14f, by = -(UiStyle.ReferenceResolution.y - 150f);
+                MakeImage(root, "SpellsBack" + i, UiStyle.ScoreBack, TopLeft(bx - 6f, by + 4f, colW - 16f, 146f));
+                v.SpellsText = MakeText(root, "Spells" + i, UiStyle.SizeSmall, TextAnchor.UpperLeft, v.Color, TopLeft(bx, by, colW - 28f, 140f));
+                v.SpellsText.gameObject.AddComponent<Outline>().effectColor = UiStyle.ScoreBack;
             }
         }
 
@@ -160,6 +169,8 @@ namespace CanapRena.UI
                 v.Loadout = MakeText(panel, "Loadout", UiStyle.SizeSmall, TextAnchor.UpperLeft, UiStyle.TextDim, TopLeft(pad, -48f, UiStyle.QuadWidth - 2f * pad - 230f, 32f));
                 v.Loadout.verticalOverflow = VerticalWrapMode.Truncate;
                 v.RerollText = MakeText(panel, "Reroll", UiStyle.SizeSmall, TextAnchor.UpperRight, UiStyle.TextDim, TopLeft(UiStyle.QuadWidth - pad - 220f, -48f, 220f, 32f));
+                v.KitText = MakeText(panel, "Question", UiStyle.SizeBody, TextAnchor.UpperLeft, UiStyle.Text, TopLeft(pad, -UiStyle.QuadHeaderHeight, UiStyle.QuadWidth - 2f * pad, ch));
+                v.KitText.gameObject.SetActive(false);
                 for (int c = 0; c < CardsPerRow; c++)
                 {
                     float x = pad + c * (cw + gap);
@@ -168,13 +179,12 @@ namespace CanapRena.UI
                     cv.Border = MakeImage(panel, "Card" + c, UiStyle.Text, TopLeft(x, -UiStyle.QuadHeaderHeight, cw, ch));
                     cv.Background = MakeImage(cv.Border.transform, "Bg", UiStyle.Card, Stretch(bd));
                     cv.Number = MakeText(cv.Background.transform, "Number", UiStyle.SizeSmall, TextAnchor.UpperLeft, UiStyle.TextDim, TopLeft(10f, -6f, 60f, 30f));
-                    cv.Label = MakeText(cv.Background.transform, "Label", UiStyle.SizeCardName, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(8f, -42f, cw - 16f - 2f * bd, 84f));
-                    cv.Rarity = MakeText(cv.Background.transform, "Rarity", UiStyle.SizeCardRarity, TextAnchor.UpperCenter, UiStyle.TextDim, TopLeft(8f, -120f, cw - 16f - 2f * bd, 44f));
-                    cv.Desc = MakeText(cv.Background.transform, "Desc", UiStyle.SizeCardDesc, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(8f, -172f, cw - 16f - 2f * bd, ch - 184f));
-                    cv.Desc.verticalOverflow = VerticalWrapMode.Truncate;
-                    cv.Desc.resizeTextForBestFit = true;
-                    cv.Desc.resizeTextMinSize = UiStyle.SizeCardDescMin;
-                    cv.Desc.resizeTextMaxSize = UiStyle.SizeCardDesc;
+                    cv.Icon = MakeImage(cv.Background.transform, "Icon", UiStyle.Text, TopLeft((cw - 2f * bd - UiStyle.CardIcon) * 0.5f, -8f, UiStyle.CardIcon, UiStyle.CardIcon));
+                    cv.Label = MakeText(cv.Background.transform, "Label", UiStyle.SizeCardName, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(8f, -100f, cw - 16f - 2f * bd, 40f));
+                    BestFit(cv.Label, UiStyle.SizeCardNameMin, UiStyle.SizeCardName);
+                    cv.Rarity = MakeText(cv.Background.transform, "Rarity", UiStyle.SizeCardRarity, TextAnchor.UpperCenter, UiStyle.TextDim, TopLeft(8f, -140f, cw - 16f - 2f * bd, 32f));
+                    cv.Desc = MakeText(cv.Background.transform, "Desc", UiStyle.SizeCardDesc, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(8f, -174f, cw - 16f - 2f * bd, ch - 184f));
+                    BestFit(cv.Desc, UiStyle.SizeCardDescMin, UiStyle.SizeCardDesc);
                     v.Cards[c] = cv;
                 }
             }
@@ -197,9 +207,11 @@ namespace CanapRena.UI
                 var cv = new CardView();
                 cv.Border = MakeImage(panel, "VoteCard" + c, UiStyle.Text, TopLeft(x, -110f, VoteCardWidth, VoteCardHeight));
                 cv.Background = MakeImage(cv.Border.transform, "Bg", UiStyle.Card, Stretch(6f));
-                cv.Label = MakeText(cv.Background.transform, "Label", UiStyle.SizeCardName, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(50f, -10f, VoteCardWidth - 100f, 44f));
-                cv.Rarity = MakeText(cv.Background.transform, "Rarity", UiStyle.SizeCardRarity, TextAnchor.UpperCenter, UiStyle.TextDim, TopLeft(16f, -58f, VoteCardWidth - 44f, 28f));
-                cv.Desc = MakeText(cv.Background.transform, "Desc", UiStyle.SizeCardDesc, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(16f, -100f, VoteCardWidth - 44f, 170f));
+                cv.Label = MakeText(cv.Background.transform, "Label", UiStyle.SizeCardName, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(50f, -92f, VoteCardWidth - 100f, 40f));
+                cv.Icon = MakeImage(cv.Background.transform, "Icon", UiStyle.Text, TopLeft((VoteCardWidth - 2f * UiStyle.CardBorder - UiStyle.VoteIcon) * 0.5f, -8f, UiStyle.VoteIcon, UiStyle.VoteIcon));
+                cv.Rarity = MakeText(cv.Background.transform, "Rarity", UiStyle.SizeCardRarity, TextAnchor.UpperCenter, UiStyle.TextDim, TopLeft(16f, -134f, VoteCardWidth - 44f, 30f));
+                cv.Desc = MakeText(cv.Background.transform, "Desc", UiStyle.SizeCardDesc, TextAnchor.UpperCenter, UiStyle.Text, TopLeft(16f, -168f, VoteCardWidth - 44f, VoteCardHeight - 184f));
+                BestFit(cv.Desc, UiStyle.SizeCardDescMin, UiStyle.SizeCardDesc);
                 cv.Number = MakeText(cv.Background.transform, "Number", UiStyle.SizeBody, TextAnchor.UpperLeft, UiStyle.TextDim, TopLeft(12f, -8f, 50f, 34f));
                 cv.Number.text = (c + 1).ToString();
                 _voteCards[c] = cv;
@@ -345,11 +357,31 @@ namespace CanapRena.UI
             }
         }
 
+        // Provisional: the spells of a player with their button and their cooldown.
+        void UpdateSpells(PlayerView v)
+        {
+            if (v.SpellsText == null || v.Sim.Kit == null) return;
+            _sb.Clear();
+            if (v.Sim.Kit.Weapon != null) { AugmentationTexts.AppendName(_sb, v.Sim.Kit.Weapon.id); _sb.Append('\n'); }
+            for (int slot = 0; slot < Carriers.SpellSlots; slot++)
+            {
+                var spell = v.Sim.Kit.Spell(slot);
+                if (spell == null) continue;
+                _sb.Append(PadButtons[3 + slot]).Append(' ');
+                AugmentationTexts.AppendName(_sb, spell.id);
+                float cd = v.Sim.SpellCooldown(slot);
+                _sb.Append(cd > 0.05f ? "  " + cd.ToString("0.0") + " s" : "  prêt").Append('\n');
+            }
+            var text = _sb.ToString();
+            if (text != v.SpellsText.text) v.SpellsText.text = text;
+        }
+
         void UpdateScoresAndLoadouts()
         {
             for (int i = 0; i < _views.Length; i++)
             {
                 var v = _views[i];
+                UpdateSpells(v);
                 int score = _round.GetScore(v.Sim.Id);
                 if (score != v.ScoreSig)
                 {
@@ -391,9 +423,14 @@ namespace CanapRena.UI
                 if (!visible) continue;
                 if (timerText != null) v.DraftTimer.text = timerText;
                 var draft = _round.GetDraft(v.Sim.Id);
+                var step = draft != null ? draft.Step : DraftStep.Card;
+                bool question = draft != null && (step == DraftStep.Carrier || step == DraftStep.SpellSlot);
+                bool offers = draft != null && (step == DraftStep.Weapon || step == DraftStep.Spell);
+                int count = draft == null ? 0 : question ? 0 : offers ? draft.Offers.Count : draft.Cards.Count;
                 int sig = draft == null ? 0 : draft.ChosenIndex + 2;
                 sig = sig * 31 + v.Focus;
-                if (draft != null) for (int c = 0; c < draft.Cards.Count; c++) sig = sig * 31 + draft.Cards[c].GetInstanceID();
+                sig = sig * 31 + (int)step;
+                if (draft != null && !question) for (int c = 0; c < count; c++) sig = sig * 31 + ((offers || draft.Cards[c] == null) ? (draft.Offers[c].Id ?? "").GetHashCode() : draft.Cards[c].GetInstanceID());
                 if (sig == v.DraftSig) continue;
                 v.DraftSig = sig;
 
@@ -401,46 +438,95 @@ namespace CanapRena.UI
                 if (v.Sim.Id == _keyboardPlayerId) _sb.Append("  (").Append(UiStrings.KeyboardHint).Append(')');
                 v.DraftHeader.text = _sb.ToString();
 
+                v.KitText.gameObject.SetActive(question);
+                if (question)
+                {
+                    for (int c = 0; c < CardsPerRow; c++) if (v.Cards[c] != null) v.Cards[c].Border.gameObject.SetActive(false);
+                    v.KitText.text = QuestionText(v, draft);
+                    continue;
+                }
+
                 for (int c = 0; c < CardsPerRow; c++)
                 {
                     var cv = v.Cards[c];
-                    bool has = draft != null && c < draft.Cards.Count;
+                    bool has = draft != null && c < count;
                     cv.Border.gameObject.SetActive(has);
                     if (!has) continue;
                     // the visible cards (3 per round, 4 with a bonus) are centred in the quarter
                     float cardW = (UiStyle.QuadWidth - 2f * UiStyle.QuadPad - (CardsPerRow - 1) * UiStyle.CardGap) / CardsPerRow;
-                    float rowW = draft.Cards.Count * cardW + (draft.Cards.Count - 1) * UiStyle.CardGap;
+                    float rowW = count * cardW + (count - 1) * UiStyle.CardGap;
                     cv.Border.rectTransform.anchoredPosition = new Vector2((UiStyle.QuadWidth - rowW) * 0.5f + c * (cardW + UiStyle.CardGap), -UiStyle.QuadHeaderHeight);
-                    var def = draft.Cards[c];
+                    // a weapon or a spell offer (opening, or the spell among the cards) shows its own name and text, neutral
+                    string kitId = offers ? draft.Offers[c].Id : (c < draft.Offers.Count && draft.Offers[c].Spell != null ? draft.Offers[c].Id : null);
+                    var def = offers ? null : draft.Cards[c];
                     bool chosen = draft.ChosenIndex == c;
                     bool dimmed = draft.HasChosen && !chosen;
                     bool focused = !draft.HasChosen && v.Focus == c;
-                    // focused (aimed) and chosen (locked in) look the same for every player: white frame, same size; chosen also gets the lighter fill, the others are dimmed
-                    var border = focused || chosen ? UiStyle.Text : UiStyle.Frame(def.rarity, Time.unscaledTime);
+                    var rarity = def != null && kitId == null ? def.rarity : null;
+                    var border = focused || chosen ? UiStyle.Text : rarity != null ? UiStyle.Frame(rarity, Time.unscaledTime) : UiStyle.TextDim;
                     float inset = UiStyle.CardBorder;
-                    cv.FrameRarity = def.rarity;
+                    cv.FrameRarity = rarity;
                     cv.Lit = focused || chosen;
                     cv.Dimmed = dimmed;
                     cv.Border.color = dimmed ? border * UiStyle.Dimmed : border;
                     cv.Background.color = chosen ? UiStyle.CardChosen : UiStyle.Card;
                     cv.Background.rectTransform.offsetMin = new Vector2(inset, inset);
                     cv.Background.rectTransform.offsetMax = new Vector2(-inset, -inset);
+                    string nameId = kitId ?? def.id;
                     _sb.Clear();
-                    AugmentationTexts.AppendName(_sb, def.id);
+                    AugmentationTexts.AppendName(_sb, nameId);
                     cv.Label.text = _sb.ToString();
                     cv.Label.color = dimmed ? UiStyle.TextDim : v.Color;
+                    cv.Icon.sprite = def != null && kitId == null ? AugmentationIcons.Get(def.id, def) : AugmentationIcons.Get(nameId);
+                    cv.Icon.color = dimmed ? UiStyle.TextDim : v.Color;
                     _sb.Clear();
-                    AugmentationTexts.AppendRarityName(_sb, def.rarity);
-                    int owned = OwnedLevel(v.Sim, def);
-                    if (owned > 0) _sb.Append(UiStrings.RarityLevelSeparator).AppendFormat(UiStrings.LevelFormat, owned + 1);
+                    if (kitId != null) _sb.Append(nameId.StartsWith("WEAPON_") ? "Arme" : "Sort");
+                    else
+                    {
+                        AugmentationTexts.AppendRarityName(_sb, def.rarity);
+                        int owned = OwnedLevel(v.Sim, def);
+                        if (owned > 0) _sb.Append(UiStrings.RarityLevelSeparator).AppendFormat(UiStrings.LevelFormat, owned + 1);
+                    }
                     cv.Rarity.text = _sb.ToString();
                     _sb.Clear();
-                    AugmentationTexts.AppendDescription(_sb, def.id);
+                    AugmentationTexts.AppendDescription(_sb, nameId);
                     cv.Desc.text = _sb.ToString();
                     cv.Desc.color = dimmed ? UiStyle.TextDim : UiStyle.Text;
                     cv.Number.text = v.Sim.Id == _keyboardPlayerId ? (c + 1).ToString() : "";
                 }
             }
+        }
+
+        static readonly Carrier[] AllCarriers = { Carrier.Strike, Carrier.Dash, Carrier.Parry, Carrier.Spell1, Carrier.Spell2, Carrier.Spell3, Carrier.Spell4 };
+        static readonly string[] PadButtons = { "Carré", "Croix", "Rond", "L1", "R1", "L2", "R2" };
+        static readonly string[] KeyButtons = { "J", "Espace", "F", "K", "Q", "E", "R" };
+        static readonly string[] CarrierNames = { "Frappe", "Dash", "Parade", "Sort 1", "Sort 2", "Sort 3", "Sort 4" };
+
+        // "Sur quoi ?" (neutral, provisional): every action with its button, and whether the card can go there.
+        string QuestionText(PlayerView v, PlayerDraft draft)
+        {
+            var offer = draft.ChosenIndex >= 0 && draft.ChosenIndex < draft.Offers.Count ? draft.Offers[draft.ChosenIndex] : default;
+            _sb.Clear().Append("Sur quoi ?  ");
+            AugmentationTexts.AppendName(_sb, offer.Id ?? "");
+            _sb.Append('\n');
+            bool spell = draft.Step == DraftStep.SpellSlot;
+            for (int c = 0; c < AllCarriers.Length; c++)
+            {
+                var carrier = AllCarriers[c];
+                if (spell && !Carriers.IsSpell(carrier)) continue;
+                bool ok = spell ? true : v.Sim.Kit.CanPlace(offer.Card, carrier);
+                _sb.Append(PadButtons[c]).Append(" / ").Append(KeyButtons[c]).Append("  ").Append(CarrierNames[c]);
+                if (Carriers.IsSpell(carrier))
+                {
+                    var held = v.Sim.Kit.Spell(Carriers.SpellSlot(carrier));
+                    if (held != null) { _sb.Append(" ("); AugmentationTexts.AppendName(_sb, held.id); _sb.Append(')'); }
+                    else if (!spell) _sb.Append(" (vide)");
+                }
+                if (!ok) _sb.Append("   - impossible");
+                _sb.Append('\n');
+            }
+            _sb.Append("Triangle : retour");
+            return _sb.ToString();
         }
 
         void UpdateEnd()
@@ -555,6 +641,8 @@ namespace CanapRena.UI
                 AugmentationTexts.AppendName(_sb, id);
                 cv.Label.text = _sb.ToString();
                 cv.Label.color = malus ? UiStyle.MalusColor : UiStyle.Text;
+                cv.Icon.sprite = AugmentationIcons.Get(id, def);
+                cv.Icon.color = cv.Label.color;
                 _sb.Clear();
                 AugmentationTexts.AppendRarityName(_sb, rarity);
                 cv.Rarity.text = _sb.ToString();
@@ -634,6 +722,12 @@ namespace CanapRena.UI
             v.RerollText.color = count > 0 ? UiStyle.Text : UiStyle.TextDim;
         }
 
+        /// <summary>"A to replay" under the podium (hidden when the menu flow offers its own choices).</summary>
+        public void ShowReplayHint(bool visible)
+        {
+            if (_endHint != null) _endHint.gameObject.SetActive(visible);
+        }
+
         /// <summary>Banner of 1.5 s at the top of the screen ("Round prismatique !", "Prime !"); rainbow when <paramref name="prismatic"/>.</summary>
         public void ShowBanner(string text, bool prismatic)
         {
@@ -672,6 +766,15 @@ namespace CanapRena.UI
             _podium.gameObject.SetActive(false);
             _endScore.gameObject.SetActive(true);
             _endSig = int.MinValue;
+        }
+
+        // Shrinks a long text into its box instead of spilling out of the card.
+        static void BestFit(Text text, int min, int max)
+        {
+            text.verticalOverflow = VerticalWrapMode.Truncate;
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = min;
+            text.resizeTextMaxSize = max;
         }
 
         // ---- uGUI helpers --------------------------------------------------------------------------------------
