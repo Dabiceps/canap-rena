@@ -1,15 +1,18 @@
-# DA de l'interface : trois directions, le client choisit
+# DA de l'interface : deux directions, le client choisit
 
-Dernière mise à jour : 2026-12-21. Sources : `docs/art/ui/`. Page privée : https://claude.ai/artifact/PgFTXfhxwf29VTEd4mD94u (slug `b7a3f79c-aa2a-481d-8dcf-07aea23d6702`). Rien n'est codé dans Unity, rien n'est choisi.
+Dernière mise à jour : 2026-12-22. Sources : `docs/art/ui/`. Page privée : https://claude.ai/artifact/PgFTXfhxwf29VTEd4mD94u (slug `b7a3f79c-aa2a-481d-8dcf-07aea23d6702`). Rien n'est codé dans Unity, rien n'est choisi.
 
-Les choix du client sont dans la base de la page : collection `choix`, documents `A`, `B`, `C`, champs `choix` (oui, presque, non) et `note`.
+Les choix du client sont dans la base de la page : collection `choix`, documents `D` et `A`, champs `choix` (oui, presque, non) et `note`.
 
 ## Les directions
-- **A, La lame** (ma recommandation) : ce que tu vises devient une épée, l'acier sort d'une garde à ta couleur.
-- **B, L'anneau** : aucun panneau, ce que tu vises est posé au sol dans ton anneau.
-- **C, Le sort** : plaques d'encre calmes, ce que tu vises prend feu, gèle ou claque. Au titre, le menu suit l'élément du logo ; ailleurs c'est la foudre, le seul élément qui ne ressemble à la couleur d'aucun joueur.
+Retour du client, 2026-12-22 : L'anneau et Le sort refusés (« à chier »), trop de choses en combat, le perso pas beau de près, l'épée « pourquoi pas » mais il y aura beaucoup d'armes ; le podium de La lame lui plaît. Il demande une autre proposition.
+- **D, La coupe** (ma recommandation, nouvelle) : ce qui est visé est tranché comme le logo, haut os `#F4EFE6`, bas couleur du joueur, à la pente de la coupe du logo (`PENTE` = 0,0585). Aucune forme d'arme. Les persos ne sont montrés qu'en silhouette tranchée (lobby, podium). Code : `coupe.js`, CSS `[data-d=D]`, police Archivo (900 large penchée, 600 pour lire).
+- **A, La lame** : gardée, sans le gros perso au titre.
+- B et C : retirées du code (encore dans l'historique git, commit `1130e4c`).
 
-Communs aux trois : anneau au sol et barre au-dessus du perso, choix en 4 quarts, lobby à 4 places en bas, texte de 24 px minimum en 1080p.
+**Combat, commun** : barre de PV au-dessus du perso et 4 crans de recharge (dans l'ordre L2, L1, R1, R2), un chrono en haut. Plus d'icônes de sorts autour des persos, plus de score permanent. L'icône d'un sort ne sort que 0,6 s, avec ses secondes, quand on l'appuie pendant sa recharge. **Ça contredit `KIT.md` (« le HUD montre les 4 sorts sous chaque joueur ») : à valider par le game designer.**
+
+Communs : anneau au sol (celui du jeu) et barre au-dessus du perso, choix en 4 quarts, texte de 24 px minimum en 1080p.
 
 **Logo : « la coupe », choisi par le client.** L'écran titre rejoue l'animation validée (`da-identite.md`) en grand, attend la touche, puis le logo monte à sa place au menu en 0,42 s pendant que la transition de la direction passe. Places dans `LOGO` (`ecrans.js`). `logo-anim.js` est écrit par `node docs/art/ui/src/anim-logo.mjs` à partir de `docs/art/identite/src/` : le relancer si l'animation change.
 
@@ -27,26 +30,24 @@ Commun :
 - Icônes : tracés SVG de `IC` (cadre 64 x 64). Les exporter en PNG blanc et sombre, ou passer par le paquet Vector Graphics si le lead dev l'accepte.
 - `UiStyle` a aujourd'hui une seule police et deux sprites. Il faudra deux graisses, les sprites ci-dessous et les durées.
 
-| | A, La lame | B, L'anneau | C, Le sort |
-|---|---|---|---|
-| Polices (OFL, TTF à récupérer sur Google Fonts) | Alegreya Sans 900 et 800 | Gabarito 800 et 600 | Dela Gothic One, M PLUS 1 800 |
-| Titre, sous-titre, bouton | 104, 56, 46 | 96, 54, 44 | 92, 44, 38 |
-| Fond | nuit `#17152A` | voile `#100D1C` sur la map | encre `#1B1528` |
-| Visé | acier `#E6EDF4`, ombre `#BFCCDA`, texte `#1B1528` | anneau joueur à liseré blanc | plaque couleur de l'élément, flammes au-dessus |
-| Sprites | lame en 3 tranches (garde, corps, pointe non étirée), lame debout pour les cartes, garde teintable | anneau vide, anneau plein teintable, 4 versions de coupures (1 à 4) | plaque en 9 tranches, 6 images de flamme par élément |
-| Changement d'écran | la lame coupe l'écran, 0,23 s | l'anneau s'ouvre depuis le bouton, 0,32 s | la magie monte, 0,46 s à 12 images/s |
-| Validation | 0,14 s | 0,19 s | 0,19 s |
+| | D, La coupe | A, La lame |
+|---|---|---|
+| Polices (OFL, TTF à récupérer sur Google Fonts) | Archivo variable : 900 largeur 125 italique, 600 normal | Alegreya Sans 900 et 800 |
+| Titre, sous-titre, bouton | 96, 52, 44 | 104, 56, 46 |
+| Fond | nuit `#16122A`, fil de la couleur du logo le long de la coupe | nuit `#17152A` |
+| Visé | le texte se coupe en deux : haut `#F4EFE6`, bas couleur du joueur, moitiés écartées de 6 px ; cartes : plaque penchée coupée pareil | acier `#E6EDF4`, ombre `#BFCCDA`, texte `#1B1528` |
+| Sprites | aucun : plaques penchées en polygones (masques ou image 9 tranches), silhouettes des héros (`img/s-*.webp`) | lame en 3 tranches, lame debout pour les cartes, garde teintable |
+| Changement d'écran | un fil blanc tranche l'écran, puis les deux moitiés de l'ancien écran s'écartent, 0,42 s | la lame coupe l'écran, 0,23 s |
+| Validation | les moitiés s'écartent puis se recalent, 0,18 s | 0,14 s |
 
 Garder les transitions hors du temps de jeu, et ne jamais bloquer les quatre joueurs quand un seul valide.
 
 ## Vérifié
-- 27 captures regardées, plus les transitions et la vue daltonienne (deutéranopie seulement).
-- Parcours titre à podium au clavier, et quatre manettes simulées qui choisissent en même temps, dans les trois directions. Aucun texte sous 24 px (hors touches), aucun débordement détecté sur les 9 écrans.
-- Après le passage à « la coupe » : ouverture et titre dans les trois directions, armes dans les trois, cartes et planche de C regardés de nouveau ; parcours complet et quatre manettes simulées repassés.
+- 2026-12-22 : les 9 écrans de La coupe et le titre et le combat de La lame regardés en capture. Parcours titre à podium au clavier et quatre manettes simulées dans les deux directions : passent. Aucun texte sous 24 px hors touches, aucun débordement après correction de « Lancer ».
 
 ## Pas vérifié
 - De vraies manettes, une vraie télé à 3 m, l'enregistrement en ligne d'un choix depuis la page publiée.
-- Le rendu dans Unity et son coût, surtout les flammes de C à quatre joueurs.
+- Le rendu dans Unity et son coût. Les silhouettes tranchées demandent un masque ou un shader de découpe.
 
 ## Limites des images
 Le perso, les armes et la rue viennent du jeu. Les six autres maps sont des images de DA, avec d'anciens persos. Scores, noms et cartes sont des exemples. L'écran de vote n'est pas dessiné : il garde ses 4 cartes au centre et reprendra la carte de la direction choisie.

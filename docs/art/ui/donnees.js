@@ -45,7 +45,6 @@ cac:'<path class="a" d="M60 3L56 18L28 44L20 36L46 8Z"/><path class="b" d="M4 3L
 relais:'<circle class="a" cx="13" cy="45" r="12"/><path class="sb" d="M20 34L30 20"/><path class="a" d="M38 -1L22 20H34L28 36L52 12H39L46 -1Z"/><circle class="c" cx="53" cy="50" r="7"/><path class="sb" d="M44 30L50 40"/>'};
 const TX={bas:['Stick : choisir','Valider','Retour']};
 const DIR={
-A:{n:'La lame',p:'Tout ce que tu vises devient une épée : l’acier sort de la garde, et la garde est à ta couleur, comme dans le jeu.'},
-B:{n:'L’anneau',p:'Aucun panneau. Ce que tu vises est posé au sol dans ton anneau, le même que sous ton perso.'},
-C:{n:'Le sort',p:'Tout est calme et noir. Ce que tu vises prend feu, gèle ou claque, avec la magie peinte du jeu.'}};
+D:{n:'La coupe',p:'Ce que tu vises se fait trancher comme le logo : le haut reste clair, le bas prend ta couleur. Aucune forme d’arme, elle marche avec les 7.'},
+A:{n:'La lame',p:'Tout ce que tu vises devient une épée : l’acier sort de la garde, et la garde est à ta couleur, comme dans le jeu.'},};
 const ECR=['Titre','Lobby','La partie','Ton arme','Tes cartes','Combat','Pause','Podium','Planche'];
