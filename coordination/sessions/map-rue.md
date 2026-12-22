@@ -1,6 +1,6 @@
 # Conversation : la map rue dans Unity
 
-Responsable : conversation « map rue ». Branche `claude/map-rue-bd6357`, commits locaux. Dernière mise à jour : 2026-12-20.
+Responsable : conversation « map rue ». Branches `claude/map-rue-bd6357` puis `claude/maps-reste`, commits locaux. Dernière mise à jour : 2026-12-22.
 
 ## Tester dans Unity
 1. Ouvrir `Assets/_Project/Scenes/Dev/RueTest.unity`, puis Play.
@@ -86,3 +86,65 @@ Images par seconde, même méthode que plus haut, deux passes avant et deux apr�
 Pas de perte mesurable. En moyenne on reste au-dessus de 220 i/s, mais quelques images isolées dépassent 16,7 ms pendant la casse et la mort subite, avant comme après.
 
 À juger par le client : de loin, les petits toits bleus des lanternes de porte cachent une bonne part de leur lumière, et les fenêtres des maisons restent jaunes alors que les lanternes sont crème.
+
+## Les six autres maps, 2026-12-21 (branche `claude/maps-reste`)
+
+### Choisir une map
+- Les maps sont dans `Resources/Maps/`. `MatchHost` charge `Maps/<MatchSettings.MapId>` ; vide ou inconnu, la scène garde la sienne.
+- Identifiants : `RUE`, `BARRAGE`, `DRAGON`, `MAIN`, `RUCHE`, `EPAVE`, `CARRIERE`, et `ILOT` (tests, à ne pas proposer dans le menu).
+- **Champ qui manque pour le menu** : aucune vignette. Le JSON donne `id` et `name`. Proposition : l'interface charge une image `Resources/Maps/Vignettes/<id>`, à créer avec les captures larges.
+- `coordination/INTEGRATION.md` et le brief citent encore l'ancien dossier `Data/Maps`.
+
+### Un seul rendu, des données
+- `Code/MapArt/MapTheme.cs` : une entrée par map (couleurs, motifs du sol, lumière, décor de fond, couleurs des objets). La rue est une entrée comme les autres et n'a pas changé à l'image.
+- `MapScenery.cs` : les décors hors d'atteinte (lac, vallée, colline, forêt, tronc, avant-bras, nuages).
+- Les maps s'écrivent avec `node docs/level/src/maps.mjs [ID]`. Il refuse une map où un joueur peut rester piégé, y compris après la casse et à chaque étape de la mort subite. Format : `docs/level/FORMAT_MAP.md`.
+
+### Ce que fait chaque map
+| Map | Forme | Mort subite |
+|---|---|---|
+| Barrage | arc en terrasses, deux tours, bornes qui renvoient | les deux bouts d'abord, il reste le milieu |
+| Dragon | colline de terre et d'herbe, côtes et crâne, os qui renvoient les sorts | les bords, il reste la cage thoracique |
+| Main | paume et cinq doigts, trois bagues qui renvoient, jarres | les doigts un par un, puis le poignet |
+| Ruche | cire cassable partout, trois trous de miel, cocons qui renvoient | les alvéoles du tour |
+| Épave | pont, deux cales ouvertes, cabestans | les deux bouts, il reste une cale |
+| Carrière | trois anneaux qui descendent, cristaux qui renvoient | l'anneau du haut, puis celui du milieu |
+
+Toutes ont 4 départs, et la dernière zone tombe avant 84 s (le round est coupé à 90 s). Annonce : 3 s, ou 3,5 s sur le dragon, la main et l'épave, où la fuite est plus longue.
+
+La caméra recule maintenant jusqu'à montrer la tête d'un joueur au bout de la map quand les quatre sont très écartés. Ça vaut aussi pour la rue, l'écart y est petit.
+
+### Simplifié ou laissé de côté
+- **Barrage** : pas de courant ni de brèche. Le lac reste debout comme un mur quand le barrage tombe.
+- **Main** : aucun bloc d'argile détaché, et un doigt glisse d'un seul bloc comme les zones de la rue.
+- **Épave** : on descend dans les cales à ciel ouvert, on ne passe pas sous le pont.
+- **Ruche** : le miel est un simple trou, il ne ralentit pas.
+- **Mousse et veines** : leurs bords restent un peu en escalier vus de près.
+
+### Tests
+EditMode 482 réussis, 1 ignoré (l'Îlot n'a pas de look peint) ; PlayMode 28/28, lancés après le dernier changement de code.
+Un test par map : départs sur du sol plein, reliés à pied par la vraie simulation, encore reliés quand tout est cassé, match lancé depuis le lobby, mort subite jouée jusqu'au bout, map entière au round suivant.
+
+Captures relues : `docs/level/captures/<map>/` (large, proche, et la fin de la mort subite).
+
+### Images par seconde
+Méthode de la rue (`MapMatchTests.Perf_Map`, variable `RUE_PERF`) : éditeur en batch, 4 joueurs, 1920 × 1080, RTX 5060 Laptop et Ryzen 9 9955HX, deux passes. L'éditeur Unity du client était ouvert à côté (processeur à 19 et 27 % avant les passes), pas de Blender.
+
+| Map | Départ, moyenne | Casse, moyenne | Mort subite, moyenne | Pire image |
+|---|---|---|---|---|
+| Barrage | 2,69 et 2,95 ms | 3,17 et 3,22 ms | 3,09 et 2,91 ms | 18,3 ms |
+| Dragon | 3,57 et 2,92 ms | 4,06 et 3,10 ms | 3,60 et 2,85 ms | 54,9 ms |
+| Main | 4,19 et 3,09 ms | 4,25 et 3,44 ms | 4,19 et 3,12 ms | 10,2 ms |
+| Ruche | 4,24 et 3,10 ms | 4,22 et 3,33 ms | 4,20 et 3,04 ms | 16,4 ms |
+| Épave | 3,31 et 2,89 ms | 3,92 et 3,06 ms | 4,19 et 2,84 ms | 21,6 ms |
+| Carrière | 4,22 et 3,28 ms | 4,36 et 3,55 ms | 3,74 et 3,15 ms | 50,4 ms |
+| Rue | 4,24 et 3,66 ms | 4,59 et 3,94 ms | 4,23 et 4,33 ms | 40,7 ms |
+
+Moyennes entre 2,8 et 4,6 ms, soit plus de 210 images par seconde partout. Quelques images isolées dépassent 16,7 ms pendant la casse ou la mort subite (jusqu'à 55 ms sur le dragon dans une passe, 10,9 ms dans l'autre). Comme sur la rue, ce sont des pics rares, pas une tendance.
+
+### Pas testé
+- Une vraie partie manette en main : équilibre des départs, plaisir, lisibilité en mouvement.
+- Les vrais effets de sorts sur ces couleurs, les bots sur ces maps, un PC plus modeste, un build.
+
+### En attente du client
+Contour des objets : quelqu'un a fait remarquer au client que seuls les objets en ont un. Proposé : l'adoucir sur ce qui se casse ou renvoie, l'enlever sur la déco. Rien changé sans sa réponse.
