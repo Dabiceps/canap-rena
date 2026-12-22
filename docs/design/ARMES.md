@@ -131,7 +131,7 @@ Différence avec la carte Boomerang du GDD : elle fait revenir un sort tout seul
 - La variante prismatique reste quand on change d'arme (règle du client du 2026-12-22 : toute carte marche avec toute arme).
 
 ### Une variante prismatique par arme
-Proposée à partir du round 4 avec toute arme à laquelle elle est adaptée (au 2026-12-22 : Trio avec les 7 ; les six autres seulement avec leur arme d'origine, le reste est à faire), gardée au changement d'arme. Une seule à la fois. Elle ne prend pas de place et garde les transformations. Les ids commencent par `AUG_WEAPON_`.
+Proposée à partir du round 4 avec les 7 armes (règle du client), gardée au changement d'arme. Chaque case est mesurée par `WeaponMatrixTests` (tableau dans `docs/qa/COMBOS_ARMES.md`). Une seule à la fois. Elle ne prend pas de place et garde les transformations. Les ids commencent par `AUG_WEAPON_`.
 
 | Id | Arme | Carte | Effet | Tags | Image et son |
 |---|---|---|---|---|---|
@@ -142,6 +142,8 @@ Proposée à partir du round 4 avec toute arme à laquelle elle est adaptée (au
 | `BOW_TIGHTROPE` | Arc | **Fil tendu** | Une flèche à pleine charge reste plantée 3 s. Un fil te relie à elle et fait 8 dégâts à qui le touche, 2 fois par seconde maximum. Bouge pour balayer. | WEAPON, PROJ | fil lumineux à la couleur du joueur, vibration de corde |
 | `CROSSBOW_SPIN` | Arbalète | **Toupie** | Dasher recharge et tire 6 carreaux tout autour de toi. | WEAPON, PROJ, DASH | couronne de 6 traits, cliquetis rapide |
 | `DISC_TRIO` | Toutes | **Trio** | Disque : 3 disques, posés un par un, le 4e appui les rappelle tous. Arc et arbalète : 3 tirs en éventail (±15°), les côtés à 60 %. Mêlée : le coup part aussi à ±30°, à 60 %. | WEAPON, PROJ | 3 anneaux au sol, une note qui monte à chaque disque |
+
+**Toute carte de frappe marche avec les 7 armes** (2026-12-23) : le disque et les tirs d'arc et d'arbalète passent par les mêmes cartes que les sorts (au lancer : Salve, Traînée, Écho ; au toucher : Éclat, Charge creuse ; Gros calibre, Tout ou rien et les bonus de frappe lèvent leurs dégâts). Éventail : un arc plus large fait partir 3 tirs (±¼ des degrés en plus, côtés à 60 %), le disque a une portée de toucher plus grande. Reflet : le tir ou le disque renvoie les projectiles qu'il croise ; la lance renvoie dans une ligne. Troisième coup et Traversée comptent les coups sur une durée adaptée à l'arme (cycle de l'arme + 0,4 s, +1 s pour le disque). Tête chercheuse sur un coup de mêlée : le coup se tourne vers l'ennemi le plus proche dans le cône. Knockback (Batte) : aussi sur le disque.
 
 « Tout ou rien » sur une arme : dégâts ×2,5, mais tout le geste prend deux fois plus de temps, puisqu'une arme n'a pas de recharge.
 

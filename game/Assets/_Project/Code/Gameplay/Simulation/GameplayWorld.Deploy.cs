@@ -343,17 +343,19 @@ namespace CanapRena.Gameplay
         // ---- Renvoi ----
 
         /// <summary>Every enemy projectile inside the strike arc leaves again in the strike direction, as the striker's own.</summary>
-        void ReflectProjectiles(PlayerSimulation striker, float range, float halfArc)
+        void ReflectProjectiles(PlayerSimulation striker, float range, float halfArc, Vector3? around = null, Vector3 aim = default)
         {
+            Vector3 center = around ?? striker.Position;
+            Vector3 forward = around.HasValue ? aim : striker.ActionDirection;
             int count = _projectiles.Count;
             for (int i = 0; i < count; i++)
             {
                 var p = _projectiles[i];
                 if (!p.Alive || p.OwnerId == striker.Id) continue;
-                Vector3 offset = PlayerSimulation.Planar(p.Position - striker.Position);
+                Vector3 offset = PlayerSimulation.Planar(p.Position - center);
                 float distance = offset.magnitude;
                 if (distance > range + p.Radius) continue;
-                if (distance > Epsilon && Vector3.Angle(striker.ActionDirection, offset) > halfArc) continue;
+                if (distance > Epsilon && Vector3.Angle(forward, offset) > halfArc) continue;
                 p.Alive = false;
                 const AugTag tags = AugTag.PROJ;
                 var former = GetPlayer(p.OwnerId);
@@ -361,12 +363,12 @@ namespace CanapRena.Gameplay
                 // Keeps the strength of what was sent (a shard stays a shard) with the striker's modifiers.
                 float share = former != null ? p.Damage / Mathf.Max(0.01f, former.Stats.Get(StatIds.SpellDamage, tags)) : 1f;
                 Vector3 position = new Vector3(p.Position.x, striker.Position.y, p.Position.z);
-                var back = CreateProjectile(striker.Id, position, striker.ActionDirection, p.Tags | tags,
+                var back = CreateProjectile(striker.Id, position, forward, p.Tags | tags,
                     Mathf.Clamp(p.Generation, 1, striker.Tuning.maxOffensiveGeneration),
                     stats.Get(StatIds.SpellDamage, tags) * share, stats.Get(StatIds.SpellSpeed, tags), stats.Get(StatIds.SpellRadius, tags),
                     stats.Get(StatIds.SpellKnockback, tags) * stats.Get(StatIds.Knockback, tags), stats.Get(StatIds.SpellRange, tags));
                 back.CastPending = true;
-                Emit(new GameplayEvent(GameplayEventKind.Reflect, striker.Id, p.OwnerId, back.Id, back.Tags, position, striker.ActionDirection));
+                Emit(new GameplayEvent(GameplayEventKind.Reflect, striker.Id, p.OwnerId, back.Id, back.Tags, position, forward));
             }
         }
 

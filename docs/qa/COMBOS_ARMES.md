@@ -13,21 +13,21 @@
 | FUSE | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | GRAPPLE | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | KILL_FIREWORK | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| MELEE_ARC | ✔ | ✔ | ✔ | ✔ | ⚠ | ⚠ | ⚠ |
-| MELEE_BAT | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ |
-| MELEE_REFLECT | ✔ | ⚠ | ✔ | ⚠ | ⚠ | ⚠ | ⚠ |
-| MELEE_THIRD | ✔ | ⚠ | ✔ | ✔ | ✔ | ✔ | ⚠ |
+| MELEE_ARC | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| MELEE_BAT | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| MELEE_REFLECT | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| MELEE_THIRD | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | MELEE_WAVE | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | PRISM_CHAIN | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | PRISM_ECHO | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | PRISM_NOVA | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | PROJ_BIG | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| PROJ_BOOMERANG | ✔ | ✔ | ✔ | ✔ | ⚠ | ⚠ | ✔ |
-| PROJ_BOUNCE | ✔ | ✔ | ✔ | ✔ | ✔ | ⚠ | ✔ |
+| PROJ_BOOMERANG | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| PROJ_BOUNCE | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | PROJ_EXPLODE | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | PROJ_MULTI | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | PROJ_PIERCE | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| PROJ_SEEK | ✔ | ⚠ | ⚠ | ✔ | ✔ | ✔ | ✔ |
+| PROJ_SEEK | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | PROJ_SPLIT | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | PROJ_TRAIL | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | RELAY | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
@@ -35,30 +35,9 @@
 | WEAPON_BOW_TIGHTROPE (variante) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | WEAPON_CROSSBOW_SPIN (variante) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | WEAPON_DAGGER_SHADOW (variante) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| WEAPON_DISC_TRIO (variante) | ✔ | ⚠ | ⚠ | ⚠ | ✔ | ✔ | ✔ |
+| WEAPON_DISC_TRIO (variante) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | WEAPON_HEAVY_QUAKE (variante) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
-| WEAPON_LIGHT_THROUGH (variante) | ✔ | ⚠ | ✔ | ✔ | ✔ | ✔ | ⚠ |
+| WEAPON_LIGHT_THROUGH (variante) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | WEAPON_SPEAR_SKEWER (variante) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 
-21 cases sans effet mesurable sur 245 (à faire pour la règle du client) :
-- AUG_MELEE_ARC avec WEAPON_BOW
-- AUG_MELEE_ARC avec WEAPON_CROSSBOW
-- AUG_MELEE_ARC avec WEAPON_DISC
-- AUG_MELEE_BAT avec WEAPON_DISC
-- AUG_MELEE_REFLECT avec WEAPON_HEAVY
-- AUG_MELEE_REFLECT avec WEAPON_SPEAR
-- AUG_MELEE_REFLECT avec WEAPON_BOW
-- AUG_MELEE_REFLECT avec WEAPON_CROSSBOW
-- AUG_MELEE_REFLECT avec WEAPON_DISC
-- AUG_MELEE_THIRD avec WEAPON_HEAVY
-- AUG_MELEE_THIRD avec WEAPON_DISC
-- AUG_PROJ_BOOMERANG avec WEAPON_BOW
-- AUG_PROJ_BOOMERANG avec WEAPON_CROSSBOW
-- AUG_PROJ_BOUNCE avec WEAPON_CROSSBOW
-- AUG_PROJ_SEEK avec WEAPON_HEAVY
-- AUG_PROJ_SEEK avec WEAPON_DAGGER
-- AUG_WEAPON_DISC_TRIO avec WEAPON_HEAVY
-- AUG_WEAPON_DISC_TRIO avec WEAPON_DAGGER
-- AUG_WEAPON_DISC_TRIO avec WEAPON_SPEAR
-- AUG_WEAPON_LIGHT_THROUGH avec WEAPON_HEAVY
-- AUG_WEAPON_LIGHT_THROUGH avec WEAPON_DISC
+0 cases sans effet mesurable sur 245 (à faire pour la règle du client) :

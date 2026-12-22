@@ -613,6 +613,30 @@ namespace CanapRena.Gameplay
 
         const float DefaultReturnDamageFactor = 0.7f;
 
+        /// <summary>The direction of a blow turned by at most <paramref name="maxDegrees"/> toward the nearest living enemy that lies inside the cone and the reach.</summary>
+        internal Vector3 SeekDirection(PlayerSimulation striker, Vector3 direction, float cone, float maxDegrees, float reach)
+        {
+            Vector3 forward = PlayerSimulation.Planar(direction);
+            if (forward.sqrMagnitude < Epsilon) return direction;
+            forward.Normalize();
+            float bestSqr = reach * reach;
+            Vector3 best = Vector3.zero;
+            bool found = false;
+            for (int t = 0; t < _players.Count; t++)
+            {
+                var target = _players[t];
+                if (target == striker || target.State != PlayerLifeState.Alive) continue;
+                Vector3 to = PlayerSimulation.Planar(target.Position - striker.Position);
+                float sqr = to.sqrMagnitude;
+                if (sqr < Epsilon || sqr >= bestSqr || Vector3.Angle(forward, to) > cone) continue;
+                bestSqr = sqr;
+                best = to;
+                found = true;
+            }
+            if (!found) return direction;
+            return Vector3.RotateTowards(forward, best / Mathf.Sqrt(bestSqr), maxDegrees * Mathf.Deg2Rad, 0f).normalized;
+        }
+
         /// <summary>Turns the projectile toward the nearest living enemy inside its cone (AUG_PROJ_SEEK). Never its owner, never a target it already hit.</summary>
         void ApplySeek(ProjectileState p, float dt)
         {
@@ -1136,7 +1160,7 @@ namespace CanapRena.Gameplay
                 if (weapon != null && weapon.kind != WeaponKind.Melee) continue;
                 bool trio = CardOn(attacker.Loadout, DiscTrioId);
                 if (weapon != null && weapon.breaksBlocks) BreakBlocksInArc(attacker, range, halfArc);
-                if (stats.Get(StatIds.StrikeReflect, tags) > 0.5f) ReflectProjectiles(attacker, range, halfArc);
+                if (stats.Get(StatIds.StrikeReflect, tags) > 0.5f) ReflectProjectiles(attacker, range, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
                 Arena?.TryCatch(attacker, range, halfArc);
                 for (int t = 0; t < _players.Count; t++)
                 {
@@ -1193,6 +1217,12 @@ namespace CanapRena.Gameplay
                 var p = _projectiles[i];
                 if (!p.Alive) continue;
                 ApplyMagnets(p, dt);
+                if (p.Carrier == Carrier.Strike && p.Generation == 0) // a shot of the weapon that reflects (Reflet) sends back what it touches
+                {
+                    var shooter = GetPlayer(p.OwnerId);
+                    if (shooter != null && !shooter.IsRemoved && shooter.Kit.Stats(Carrier.Strike).Get(StatIds.StrikeReflect, AugTag.MELEE) > 0.5f)
+                        ReflectProjectiles(shooter, p.Radius + 0.5f + p.Speed * dt * 2f, 180f, p.Position, p.Direction); // wide enough for two fast shots that meet head-on
+                }
                 ApplySpellMagnet(p, dt);
                 if (p.Returning)
                 {

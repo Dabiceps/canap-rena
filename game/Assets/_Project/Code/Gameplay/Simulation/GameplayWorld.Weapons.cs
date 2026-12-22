@@ -56,9 +56,13 @@ namespace CanapRena.Gameplay
             _carrier = Carrier.Strike;
             Vector3 origin = shooter.Position + shooter.ActionDirection * (shooter.Tuning.bodyRadius + 0.1f);
             int shots = CardOn(shooter.Loadout, DiscTrioId) ? 3 : 1; // Trio: three shots in a fan, the two on the sides weaker (60 %)
+            // Wider arc (Éventail): the shot also leaves in a fan, a quarter of the extra degrees on each side, two more weaker shots
+            float extraArc = sheet.Get(StatIds.StrikeArc, AugTag.MELEE) - sheet.GetBase(StatIds.StrikeArc);
+            float fan = Mathf.Clamp(extraArc * 0.25f, 0f, 30f);
+            if (fan > 0f && shots == 1) shots = 3;
             for (int k = 0; k < shots; k++)
             {
-                float angle = k == 0 ? 0f : k == 1 ? -15f : 15f;
+                float angle = k == 0 ? 0f : k == 1 ? -(fan > 0f ? fan : 15f) : (fan > 0f ? fan : 15f);
                 Vector3 dir = k == 0 ? shooter.ActionDirection : Quaternion.Euler(0f, angle, 0f) * shooter.ActionDirection;
                 float dmg = k == 0 ? damage : damage * 0.6f;
                 _carrier = Carrier.Strike;
@@ -160,12 +164,14 @@ namespace CanapRena.Gameplay
             var sheet = owner.Kit.Stats(Carrier.Strike);
             float boost = sheet.Get(StatIds.StrikeDamage, AugTag.MELEE) / Mathf.Max(0.01f, sheet.GetBase(StatIds.StrikeDamage)); // the cards that raise the strike raise the disc
             float damage = (disc.Phase == DiscPhase.Out ? weapon.damage : weapon.discReturnDamage) * boost;
-            float knockback = disc.Phase == DiscPhase.Out ? weapon.knockback : weapon.knockback * 1.25f;
+            float knockback = (disc.Phase == DiscPhase.Out ? weapon.knockback : weapon.knockback * 1.25f) * sheet.Get(StatIds.Knockback, AugTag.MELEE);
+            float reach = 0.5f * sheet.Get(StatIds.StrikeRange, AugTag.MELEE) / Mathf.Max(0.01f, sheet.GetBase(StatIds.StrikeRange)); // a longer reach widens the disc
+            if (sheet.Get(StatIds.StrikeReflect, AugTag.MELEE) > 0.5f) ReflectProjectiles(owner, reach + 0.5f, 180f, disc.Position, disc.Direction);
             for (int t = 0; t < _players.Count; t++)
             {
                 var target = _players[t];
                 if (target == owner || target.State != PlayerLifeState.Alive || disc.HitIds.Contains(target.Id)) continue;
-                if (PlayerSimulation.Planar(target.Position - disc.Position).magnitude > 0.5f + target.HitRadius) continue;
+                if (PlayerSimulation.Planar(target.Position - disc.Position).magnitude > reach + target.HitRadius) continue;
                 var hit = new HitInfo
                 {
                     AttackerId = owner.Id, Carrier = Carrier.Strike, SubjectId = disc.Id, Tags = AugTag.PROJ | AugTag.MELEE,

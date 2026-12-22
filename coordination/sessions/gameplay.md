@@ -85,3 +85,4 @@ Provisoire : sons « corps », « chute », « prêt » et « toc » reprennent 
 - Tests changés : `CombosMatrixTests` (partenaire Multi pour l'aimant), `UiPlaceholderCaptureTests` (tirage raccourci en mémoire : le vrai dure 30 s).
 - Un PlayMode complet a planté 3 fois (Unity « IPC stream … Upm not connected », pas un test) ; passé en deux morceaux : tout sauf RueMatchTests, puis RueMatchTests seul (7/7).
 
+- 2026-12-23, cartes sur toutes les armes : 41 cases sans effet -> 0 sur 245 (`WeaponMatrixTests`, `docs/qa/COMBOS_ARMES.md`). Disque et tirs d'arc/arbalète passent par OnCast/OnImpact/bonus de frappe ; Éventail = 3 tirs ; Reflet par tir et disque (`ReflectProjectiles` avec centre) ; fenêtre de chaîne adaptée à l'arme (`PlayerSimulation`) ; Tête chercheuse en mêlée (`SeekDirection`). Tests changés : `WeaponCardTests` (Soulève-terre proposé avec toute arme).
