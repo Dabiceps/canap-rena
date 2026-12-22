@@ -74,6 +74,10 @@ for c, a, b in (('l', 1, .26), ('r', -1, 1.0)):
     for j, f in enumerate(('index', 'middle', 'ring', 'pinky')):
         for k, q in enumerate((52, 78, 48)): POSE[f'{f}_0{k + 1}_{c}'] = (0, a * q * (b + (.05 * j if b < 1 else 0)), 0)
     POSE[f'thumb_01_{c}'] = (0, a * 14 * b, a * 46 * b); POSE[f'thumb_02_{c}'] = (0, 0, a * 66 * b); POSE[f'thumb_03_{c}'] = (0, 0, a * 58 * b)
+if 'cuire' in args:                                                               # version jeu : pose neutre, celle du squelette
+    POSE = {k: tuple(a * .12 for a in v) if any(f in k for f in ('index', 'middle', 'ring', 'pinky', 'thumb')) else (0, 0, 0) for k, v in POSE.items()}
+    POSE.update(upperarm_l=(0, 48, 0), upperarm_r=(0, -48, 0), lowerarm_l=(0, 0, -10), lowerarm_r=(0, 0, 10), thigh_l=(-2, -6, 6), thigh_r=(-2, 6, -6), foot_l=(0, 6, 0), foot_r=(0, -6, 0))
+    for c in 'lr': POSE['pinky_01_' + c] = POSE['ring_01_' + c] = POSE['middle_01_' + c] = POSE['index_01_' + c]
 def mats(pose=None):
     pose = POSE if pose is None else pose; M = {}
     for n in NOMS:

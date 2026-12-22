@@ -23,7 +23,7 @@ namespace CanapRena.MapArt
         static GameObject _sword;
         static Material _steel;
         static readonly Material[] Guards = new Material[4];
-        static readonly Material[] Outlines = new Material[4];
+        static readonly Material[] Outlines = new Material[4], Skins = new Material[4];
         static GameObject _prefab;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -34,6 +34,7 @@ namespace CanapRena.MapArt
             _sword = null;
             _steel = null;
             System.Array.Clear(Guards, 0, 4);
+            System.Array.Clear(Skins, 0, 4);
             _prefab = null;
             System.Array.Clear(Outlines, 0, 4);
         }
@@ -50,9 +51,12 @@ namespace CanapRena.MapArt
             var go = Object.Instantiate(_prefab, agent, false);
             go.name = ObjectName;
             var skin = go.GetComponentInChildren<SkinnedMeshRenderer>();
-            skin.sharedMaterials = new[] { skin.sharedMaterial, Outline(id) }; // one sub mesh: the second material draws it again
+            var body = Skin(id, skin.sharedMaterial);
+            // sub meshes: the features of the face, then the rest. The extra material draws the last one again: no outline inside the face
+            skin.sharedMaterials = new[] { body, body, Outline(id) };
             var animator = go.GetComponent<Animator>();
             animator.Play("Garde", 0, id * 0.27f); // four players do not breathe in step
+            go.AddComponent<HeroCloth>(); // reads the bind pose: before the first frame of the animator
             go.AddComponent<HeroMotion>().Init(agent.GetComponent<PlayerAgent>());
             if (TrainingBlade) AddSword(go, id);
             return true;
@@ -92,6 +96,19 @@ namespace CanapRena.MapArt
                 if (r.name.EndsWith("_Contour")) { r.sharedMaterials = new[] { Outline(id) }; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
                 else r.sharedMaterials = new[] { _steel, Guards[id] };
             }
+        }
+
+        /// <summary>The albedo holds everything but the player colour: the tunic and its skirt take it from the palette.</summary>
+        static Material Skin(int id, Material source)
+        {
+            if (Skins[id] != null) return Skins[id];
+            var c = PlayerPalette.Get(id);
+            var skin = new Material(source) { name = "HerosHomme_Joueur" + id };
+            skin.SetColor("_TeamColor", c);
+            // golden trims get lost on a golden tunic: dark bronze there
+            Color.RGBToHSV(c, out float hue, out float saturation, out _);
+            if (saturation > 0.4f && hue > 0.08f && hue < 0.19f) skin.SetColor("_TrimTint", new Color32(0x86, 0x5C, 0x50, 0xFF));
+            return Skins[id] = skin;
         }
 
         static Material Outline(int id)

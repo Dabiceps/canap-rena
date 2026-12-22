@@ -209,3 +209,16 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - **Fichiers** : `docs/art/persos/blender/heros_v4.py` et `blender/v4/`, planches dans `docs/art/persos/planches-heros-v4/`. Options : `nu` (corps en argile), `torsenu`, `couleur=#hex`, `vite`, `blend`.
 - **Limites** : rendu Blender, contrôle à l'œil, pas dans Unity. Maillage d'affichage trop lourd pour le jeu, mais le corps d'origine ne fait qu'environ 6 300 faces. Pan, pantalon et bouts de ceinture n'ont pas encore de poids d'os. Col un peu irrégulier de très près.
 - **Suite si validé** : version légère, tenue liée au squelette, animations, test dans Unity.
+
+## Héros v4 en version jeu, dans Unity (2026-12-22)
+
+- **Décision du client** : « on peut partir sur ce perso ». Fait sur la branche `claude/heros-v4` (partie de main `cb6c367`), ni fusionnée ni poussée.
+- **Modèle** : 12 533 triangles, une texture 2048, 52 os (mêmes noms que l'ancien héros, plus 22 os de tissu), 4 os par point au plus. Au-dessus de la bible (12 000 triangles, texture 1024) : à accepter ou à réduire.
+- **Couleur du joueur** : masque dans l'alpha de la texture (1 = tunique et pan, 0,5 = bordures), multiplié par `_TeamColor` dans `LookB_Toon`. Bordures en bronze sombre pour le joueur jaune (`_TrimTint`). Un seul modèle et une seule texture pour les 4 joueurs.
+- **Animations** : garde, course, frappe, dash, sort, chute et mort refaites pour ce corps, mêmes durées. Règles, collisions et événements inchangés.
+- **Tissu** : `HeroCloth.cs` fait bouger la jupe et les bouts de ceinture (gravité, inertie, jambes qui poussent le tissu, gel pendant le hit-stop).
+- **Mesuré dans Unity** : jupe à 8,5 cm au moins de l'axe des cuisses ; épée à 24 cm au moins du centre de la tête ; pied au sol 0,29 m/s de glissement moyen ; dash 9 images, comme la simulation. Nouveau test : `HeroLookTests` (`HERO_LOOK=<dossier>` écrit des vues de près).
+- **Coût** : tissu mesuré à 0,1 ms par héros. L'écart total entre héros et blocs n'est pas fiable : deux séries sur une machine chargée donnent +2,4 ms puis -0,8 ms au départ. À refaire machine au repos.
+- **Limites** : couché (mort), le pantalon dépasse un peu de la jupe. De loin, l'épaule nue réduit la part de couleur du joueur, le cercle au sol aide. Pas essayé à la manette.
+- **Fichiers** : `docs/art/persos/blender/v4/jeu.py` (option `cuire` de `heros_v4.py`), `garde.py`, `mouvement.py`, `controle.py` ; images et vidéo dans `docs/art/persos/planches-jeu-v4/`.
+- **À faire à la fusion avec `claude/menus-reste`** : `HeroBody.CreatePuppet` pose 2 matières (corps, contour). Le nouveau modèle a 2 sous-maillages (traits du visage, puis le reste) et demande `{corps, corps, contour}`, avec `_TeamColor` sur le corps ; sinon le corps du lobby prend la matière du contour et la tunique reste grise. Le prefab `Resources/HerosHomme` et l'état `Garde` gardent leur nom.
