@@ -252,3 +252,11 @@ Constat fait avec `blender/constat.py`, puis corrigé. Planches `avant-apres-*.j
 
 - **Tests Unity** : `Hero_RunsAndStrikes`, `Hero_DashesCastsFallsAndDies`, `Hero_WearsThePlayerColour`, `Hero_Sounds` réussis. Dash : 9 images, comme avant.
 - **Restes** : en course, l'avant-bras frôle la cuisse sur 2 images ; après un arrêt complet, la course repart toujours du même pied.
+
+### Assemblage pour le client (2026-12-22)
+
+- Réunis sur `claude/gestes-armes` : `main`, `claude/retours-test`, `claude/sons-v2`, `claude/armes-v2`. Seul conflit : `MenuSoundTests.cs`, volume muet et vérifications des sons gardés.
+- Nouvelle dague et nouvel arc regardés avec les gestes : rien à corriger à la distance de jeu.
+- EditMode : 637 réussis, 1 ignoré. PlayMode complet : 47 sur 48. Lame au moment des dégâts : lourde 27°, lance 2°, légère 37°, dague 7°.
+- Rouge : `Title_Match_Podium_Title_WithGamepads`, 4 échecs sur 4 (série complète, puis 3 fois seul). Il attend 60 s le début du combat, alors que deux choix de 30 s sans réponse les prennent déjà. Attente passée à 90 s, pas encore relancé.
+- Vidéo : `docs/art/persos/planches-gestes/combat-7-armes.mp4` (20,5 s, sans son).

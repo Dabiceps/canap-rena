@@ -282,7 +282,7 @@ namespace CanapRena.Tests.PlayMode
             yield return Frames(10);
             Assert.AreEqual(MenuSession.MatchScene, SceneManager.GetActiveScene().name);
             var host = Object.FindFirstObjectByType<MatchHost>();
-            yield return WaitFor(() => host.Round != null && host.Round.Phase == RoundPhase.Active, 60f, "the match must start without a second lobby");
+            yield return WaitFor(() => host.Round != null && host.Round.Phase == RoundPhase.Active, 90f, "the match must start without a second lobby");
 
             // pause stops the game, resume restarts it
             yield return Tap(_second.startButton);
