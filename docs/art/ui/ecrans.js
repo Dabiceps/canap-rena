@@ -5,15 +5,13 @@ const PIED={rouge:.69,bleu:.7,jaune:.58,vert:.4,gagne:.58,perd:.72},heros=(n,x,y
 const T=(s,x,y,c='',st='')=>`<div class="t ${c}" style="${px(x,y)}${st}">${s}</div>`;
 const aide=(a,x=96,y=1000,st='')=>`<div class="aide" style="${px(x,y)}${st}">${a.map(([k,t])=>`<span>${k?key(k):''}${t}</span>`).join('')}</div>`;
 // place du logo animé au menu : milieu, pied des lettres, largeur ; à l'ouverture il est en grand (mêmes mesures que l'animation validée)
-const LOGO={A:{x:496,y:212,w:775},B:{x:960,y:172,w:775},C:{x:490,y:194,w:736},grand:{x:960,y:870,w:1560}};
+const LOGO={A:{x:496,y:212,w:775},D:{x:960,y:690,w:1100},grand:{x:960,y:870,w:1560}};
 const F=(o,inner,st='',c='')=>`<button class="f ${c} ${o.on?'on':''} ${o.ok?'ok':''} ${o.non?'non':''}" tabindex="-1" data-p="${o.p||0}" data-i="${o.i}" ${o.a?`data-a="${o.a}"`:''} ${o.v!=null?`data-v="${o.v}"`:''} style="--i:${o.i};--c:${PL[o.p||0].c};${st}" ${o.non?'aria-disabled="true"':''}>${inner}</button>`;
 const val=v=>v==null?'':`<span class="v"><u>‹</u><q>${v}</q><u>›</u></span>`;
 
 // ligne de menu
 function ligne(d,o,label,x,y,w,h=84,v){const p=o.p||0;
- if(d==='A')return F(o,`<span class="bl">${lame(w,h)}</span><span class="gg">${garde(h,p)}</span><b>${label}</b>${val(v)}`,px(x,y,w,h),'li');
- if(d==='B')return F(o,`<span class="r0">${anneau(96,{vide:1})}</span><span class="r1">${anneau(132,{p})}</span><b>${label}</b>${val(v)}`,px(x,y,w,h),'li');
- return F(o,`<span class="pz">${plaque(w,h)}</span>${fx(w-24,h*1.05,'menu',o.i+1,`left:12px;top:${-h*1.05+12}px`)}<span class="pz pon">${plaque(w,h,'var(--m3)','#1B1528')}</span><b>${label}</b>${val(v)}`,px(x,y,w,h),'li')}
+ return F(o,`<span class="bl">${lame(w,h)}</span><span class="gg">${garde(h,p)}</span><b>${label}</b>${val(v)}`,px(x,y,w,h),'li')}
 
 // grand tranchant de la lame, sépare l'image du fond nuit
 const tranchant=(pts,edge)=>svg(1920,1080,`<path d="${pts}" fill="#17152A"/><path d="${edge}" fill="${ST[0]}" stroke="${INK}" stroke-width="5"/>`,'plein tr');
@@ -23,50 +21,29 @@ const encre=(y,s=3)=>svg(1920,1080,`<path transform="translate(0 ${y-70}) scale(
 
 const E={
 titre(d){const L=['Jouer','Options','Quitter'],A=['go1','go6',''],s=S.sel.titre||0;if(S.intro)return img('titre','','plein')+'<div class="plein bas"></div>'+`<div class="appuie">Appuie sur ${key('croix')} pour te battre</div>`;const it=(i,...a)=>ligne(d,{i,on:i===s,a:A[i]},L[i],...a),pied=aide([['croix','Valider']],96,1000);
- if(d==='A')return img('titre','object-position:70% 50%','plein')+img('h-gagne','left:1300px;top:34px;height:1290px','heros')+FA()+L.map((_,i)=>it(i,196,452+i*122,[540,500,460][i],92)).join('')+pied;
- if(d==='B')return img('titre','','plein')+voile(.42)+`<div class="gr" style="${px(300,640)}">${anneau(1320,{vide:1,k:.3,sw:9})}</div>`+`<div class="tourne" data-n="3">${L.map((_,i)=>F({i,on:i===s,a:A[i]},`<span class="r0">${anneau(190,{vide:1})}</span><span class="r1">${anneau(300,{p:0,k:.4})}</span><b>${L[i]}</b>`,'','no pos'+((i-s+3)%3))).join('')}</div>`+heros('rouge',966,884,600)+pied;
- return img('titre','object-position:60% 40%','plein')+'<div class="plein haut"></div>'+encre(830,5)+img('h-rouge','left:1080px;top:70px;height:1190px','heros')+`<div class="mots">${L.map((l,i)=>F({i,on:i===s,a:A[i]},`${fx([560,640,640][i],150,'menu',i+2,'left:-16px;bottom:50%')}<b>${l}</b>`,'','mot')).join('')}</div>`+pied},
+ return img('titre','object-position:70% 50%','plein')+FA()+L.map((_,i)=>it(i,196,452+i*122,[540,500,460][i],92)).join('')+pied},
 
 lobby(d){const J=S.lobby,TY=['Manette PS5','Manette Xbox','Manette PS5','Libre'],et=i=>J[i]===2?'Prêt':J[i]===1?'Pas prêt':'Rejoins la partie',n=J.filter(x=>x).length,q=J.filter(x=>x===2).length;
  const tit=T('Qui se bat ?',96,64,'h1')+T(q===4?'Tout le monde est prêt.':`${q} ${q>1?'prêts':'prêt'} sur ${n}`,98,168,'h3');
  const slot=i=>{const x=72+i*456,on=J[i]>0,ok=J[i]===2,he=on?heros(PL[i].h,x+(d==='B'?205:215),d==='B'?800:856,[600,515,515,545][i]):'';
   const txt=`<b>${mark(i)}${PL[i].n}</b><small>${on?TY[i]:'Libre'}</small><em>${ok?'':key('croix',i===1?'xb':PAD)}${et(i)}</em>`,o={i,p:i,ok,on:on&&!ok};
-  if(d==='A')return he+`<div class="sl ${on?'':'vide'} ${ok?'ok':''}" style="${px(x,836,408,196)};--c:${PL[i].c}">${debout2(408,196,ok)}<div class="gs">${on?gardeH(428,i):''}</div>${txt}</div>`;
-  if(d==='B')return `<div class="gr" style="${px(x+(ok?0:36),ok?690:712)}">${on?anneau(ok?410:338,{p:i,fo:ok?.62:.12}):anneau(338,{vide:1})}</div>`+he+`<div class="sl ${on?'':'vide'} ${ok?'ok':''}" style="${px(x,880,408,170)};--c:${PL[i].c}">${txt}</div>`;
-  return (ok?fx(380,190,'menu',i+3,`left:${x+14}px;top:662px`):'')+he+`<div class="sl ${on?'':'vide'} ${ok?'ok':''}" style="${px(x,836,408,200)};--c:${PL[i].c}">${plaque(408,200,on?INK:'rgba(27,21,40,.82)')}<div class="bd"></div>${txt}</div>`};
+  return he+`<div class="sl ${on?'':'vide'} ${ok?'ok':''}" style="${px(x,836,408,196)};--c:${PL[i].c}">${debout2(408,196,ok)}<div class="gs">${on?gardeH(428,i):''}</div>${txt}</div>`};
  return img('titre','','plein')+voile(d==='B'?.45:.3)+(d==='A'?tranchant('M0 0H1920V96C1300 240 700 262 0 236Z','M0 226C700 254 1300 234 1920 84V100C1300 252 700 272 0 244Z'):d==='C'?encre(930,8):'')+tit+[0,1,2,3].map(slot).join('')+`<div class="aide" style="right:80px;top:72px">${`<span>${key('start')}Continuer</span><span>${key('rond')}Partir</span>`}</div>`},
 
 partie(d){const m=MAPS[S.reg[0]],s=S.sel.partie??4,rows=REG.map((r,i)=>[r[0],r[1][S.reg[i]]]),carte=`<div class="cn">${T(m[1],0,0,'h2')}${T(m[2],0,0,'p')}</div>`;
- if(d==='A')return img('m-'+m[0],'left:560px;width:1500px;height:1080px;object-fit:cover','mp')+FA()+T('La partie',96,64,'h1')+rows.map((r,i)=>ligne(d,{i,on:i===s,v:i},r[0],150,226+i*104,[700,690,670,650][i],80,r[1])).join('')+ligne(d,{i:4,on:s===4,a:'go3'},'Lancer',150,680,420,92)+`<div class="lg" style="${px(1080,856,790)}">${carte}</div>`+aide([['croix','Valider'],['rond','Retour']]);
- if(d==='B')return img('m-'+m[0],'filter:blur(14px) brightness(.5);transform:scale(1.05)','plein')+voile(.35)+`<div class="disque" style="${px(1030,90,740,740)}">${img('m-'+m[0],'','mp')}</div><div class="gr" style="${px(1008,68)}">${anneau(784,{p:0,k:1,sw:9,fo:0})}</div>`+`<div class="pts">${MAPS.map((_,i)=>`<i class="${i===S.reg[0]?'on':''}"></i>`).join('')}</div>`+T('La partie',96,64,'h1')+rows.map((r,i)=>ligne(d,{i,on:i===s,v:i},r[0],150,220+i*108,740,84,r[1])).join('')+ligne(d,{i:4,on:s===4,a:'go3'},'Lancer',150,690,520,96)+`<div class="lg" style="${px(1000,872,800)}">${carte}</div>`+aide([['croix','Valider'],['rond','Retour']]);
- const W=[520,250,330,360,260];let x=88;return img('m-'+m[0],'','plein mp')+encre(800,5)+T('La partie',88,56,'h1 om')+`<div class="lg" style="${px(1160,64,680)}">${carte}</div>`+[...rows,['Lancer']].map((r,i)=>{const w=W[i],q=F({i,on:i===s,...(i<4?{v:i}:{a:'go3'})},`${fx(w-20,150,'menu',i+2,'left:10px;top:-138px')}<span class="pz">${plaque(w,170,'#2A2338')}</span><span class="pz pon">${plaque(w,170,'var(--m3)','#1B1528')}</span>${i<4?`<small>${r[0]}</small><b>${r[1]}</b><u class="up">▲</u><u class="dn">▼</u>`:`<b class="ln">Lancer</b>`}`,px(x,790,w,170),'co');x+=w+12;return q}).join('')+aide([['croix','Valider'],['rond','Retour']],96,1000)},
+ return img('m-'+m[0],'left:560px;width:1500px;height:1080px;object-fit:cover','mp')+FA()+T('La partie',96,64,'h1')+rows.map((r,i)=>ligne(d,{i,on:i===s,v:i},r[0],150,226+i*104,[700,690,670,650][i],80,r[1])).join('')+ligne(d,{i:4,on:s===4,a:'go3'},'Lancer',150,680,420,92)+`<div class="lg" style="${px(1080,856,790)}">${carte}</div>`+aide([['croix','Valider'],['rond','Retour']])},
 
 arme(d){return quarts(d,'arme')},cartes(d){return quarts(d,'cartes')},
 
-combat(d){const Z=1920/1746,P=[[588,588,674,.42],[870,430,514,.86],[1126,396,486,.63],[1330,502,586,1]].map(([x,y,g,v])=>[Math.round((x-87)*Z),Math.round((y-98)*Z),Math.round((g-98)*Z),v]);
- const hp=(p,x,y,v)=>{const w=146,h=24,c=PL[p].c;if(d==='A'){const n=garde(h-4,p,0);return`<div class="hp" style="${px(x-w/2,y-10,w,h)}">${lame(w,h,{f:'#2B2A3A',g:'#232232',t:.55})}<span style="clip-path:inset(0 ${(1-v)*100}% 0 0)">${lame(w,h,{f:c,g:c})}</span></div>`}
-  if(d==='B')return`<div class="hp bb" style="${px(x-w/2,y-6,w,16)}"><span style="width:${v*100}%;background:${c}"></span></div>`;
-  return`<div class="hp bc" style="${px(x-w/2,y-8,w,20)}"><span style="width:${v*100}%;background:${c}"></span></div>`};
- const tile=(p,j,x,y)=>{const n=MAINS[p][j],e=SORTS[n][1],k=S.cd[p][j],s=50,off=k>0;const st=`${px(x-s/2,y-s/2,s,s)}${elv(e)};--k:${k};--c:${PL[p].c}`;
-  if(d==='A')return`<div class="sp sa1 ${off?'off':''}" data-cd="${p}-${j}" style="${st}">${svg(s,s,`<path d="M3 15L30 3L49 12V49H3Z" fill="${ST[0]}" stroke="${INK}" stroke-width="4"/>`)}<span class="cv"></span>${ico(n,38)}<q></q></div>`;
-  if(d==='B')return`<div class="sp sb1 ${off?'off':''}" data-cd="${p}-${j}" style="${st}"><span class="cv"></span>${ico(n,34)}<q></q></div>`;
-  return`<div class="sp sc1 ${off?'off':''}" data-cd="${p}-${j}" style="${st}">${ico(n,52)}<q></q></div>`};
- const sc=[3,2,2,1],top=d==='A'?`<div class="score" style="left:560px;top:0">${svg(800,96,`<path d="M0 0H800L752 78Q400 104 48 78Z" fill="#17152A"/><path d="M40 74Q400 100 760 74L752 86Q400 112 48 86Z" fill="${ST[0]}" stroke="${INK}" stroke-width="4"/>`)}`:d==='B'?`<div class="score" style="left:480px;top:14px;width:960px">`:`<div class="score" style="left:540px;top:0">${svg(840,104,`<path d="M0 0H840L828 70L800 62L770 92L730 74L640 96L560 82L470 100L380 82L300 98L210 78L120 94L70 72L36 84L10 60Z" fill="${INK}"/>`)}`;
- const pts=p=>`<div class="pt" style="--c:${PL[p].c}">${mark(p)}<b>${sc[p]}</b></div>`;
- return img('jeu','','plein')+P.map(([x,y,g,v],p)=>`<div class="gr" style="${px(x-65,g-34)}">${d==='B'?anneau(130,{p,k:.52,sw:5,fo:.35}):anneau(130,{p,k:.52,sw:4.4,g:0,fo:.25})}</div>`).join('')+P.map(([x,y,g],p)=>img('p'+p,`position:absolute;left:${x}px;top:${g-116}px;height:130px;transform:translateX(-50%)`)).join('')+P.map(([x,y,g,v],p)=>hp(p,x,y,v)+tile(p,0,x-98,g-34)+tile(p,2,x+98,g-34)+tile(p,1,x-86,g+20)+tile(p,3,x+86,g+20)).join('')+top+pts(0)+pts(1)+`<div class="rd"><b>Round 5</b><small>0:42</small></div>`+pts(2)+pts(3)+'</div>'+
- `<div class="aide fa" style="right:56px;top:984px"><span>${key('l2')}${key('l1')}${key('r1')}${key('r2')}lancer un sort</span></div>`},
+combat(d){return hudCombat(d)},
 
 pause(d){const L=['Reprendre','Options','Quitter vers le titre'],s=S.sel.pause??1,z=S.zone,li=(x,y,g,w)=>L.map((l,i)=>ligne(d,{i,on:!z&&i===s,ok:z&&i===1,a:['go5','opt','go0'][i]},l,x,y+i*g,w[i],80)).join(''),op=(x,y,g,w)=>OPT.map((r,i)=>ligne(d,{i:i+3,on:z&&i===S.sel.opt,v:'o'+i},r[0],x,y+i*g,w,76,r[1][S.opt[i]])).join('');
  const base=img('jeu','','plein')+voile(d==='B'?.8:.4),ai=aide([['croix','Valider'],['rond','Retour']]);
- if(d==='A')return base+tranchant('M0 0H1700C1660 380 1560 760 1390 1080H0Z','M1700 -10C1660 380 1560 760 1382 1090L1412 1090C1600 770 1692 390 1716 -10Z')+T('Pause',96,64,'h1')+T('Demandée par Rouge',98,172,'h3')+li(150,300,112,[430,400,540])+op(800,300,108,800)+ai;
- if(d==='B')return base+T('Pause',96,64,'h1')+T('Demandée par Rouge',98,172,'h3')+li(110,320,116,[460,460,620])+op(860,320,104,920)+ai;
- return base+svg(1920,1080,`<path d="M0 0H1740L1716 160L1750 300L1700 470L1734 640L1688 800L1716 940L1670 1080H0Z" fill="${INK}"/>`,'plein')+T('Pause',96,56,'h1')+T('Demandée par Rouge',98,186,'h3')+li(88,320,104,[470,470,590])+op(740,320,104,900)+ai},
+ return base+tranchant('M0 0H1700C1660 380 1560 760 1390 1080H0Z','M1700 -10C1660 380 1560 760 1382 1090L1412 1090C1600 770 1692 390 1716 -10Z')+T('Pause',96,64,'h1')+T('Demandée par Rouge',98,172,'h3')+li(150,300,112,[430,400,540])+op(800,300,108,800)+ai},
 
 podium(d){const L=['Rejouer','Changer de carte','Revenir au titre'],A=['go3','go2','go0'],W=d==='B'?[400,560,560]:[330,470,460],s=S.sel.podium||0,R=[[0,5],[1,3],[2,2],[3,1]],btn=(x,y)=>{let q=x;return L.map((l,i)=>{const r=ligne(d,{i,on:i===s,a:A[i]},l,q,y,W[i]-(d==='A'?120:20),80);q+=W[i];return r}).join('')};
  const phr=T('Vert dit que c’est la manette.',0,0,'p');
- if(d==='A')return img('titre','','plein')+img('h-gagne','left:1330px;top:20px;height:1240px','heros')+tranchant('M0 0H1240C1200 380 1130 760 1000 1080H0Z','M1240 -10C1200 380 1130 760 992 1090L1024 1090C1170 770 1240 390 1256 -10Z')+T('Rouge est le meilleur.',96,64,'h1')+R.map(([p,n],i)=>`<div class="rg" style="${px(196,212+i*98,320+n*92,80)};--c:${PL[p].c};--i:${i}"><span class="bl">${lame(320+n*92,80,i?{f:ST[1],g:ST[2]}:{})}</span><span class="gg">${garde(80,p)}</span><b>${PL[p].n}</b><em>${n}</em></div>`).join('')+`<div class="lg" style="${px(98,612,900)}">${phr}</div>`+L.map((l,i)=>ligne(d,{i,on:i===s,a:A[i]},l,196,712+i*108,[400,560,520][i],84)).join('');
- if(d==='B'){const Q=[[1040,650,540,'gagne',800],[500,716,350,'bleu',410],[1430,716,330,'jaune',400],[1735,752,270,'perd',330]];return img('titre','','plein')+voile(.5)+Q.map(([x,y,w,f,h],i)=>`<div class="gr" style="${px(x-w/2,y-w*.21)}">${anneau(w,{p:i,fo:i?.2:.62})}</div>`+heros(f,x,y+22,h)+T(`${mark(i)}${PL[i].n} <b>${[5,3,2,1][i]}</b>`,x-150,y+w*.2,'pd'+(i?'':' g'),'width:300px')).join('')+T('Rouge est<br>le meilleur.',96,56,'h1')+`<div class="lg" style="${px(100,256,900)}">${phr}</div>`+btn(80,930)}
- return img('titre','object-position:50% 30%','plein')+encre(730,9)+img('h-gagne','left:1330px;top:20px;height:1240px','heros')+fx(900,210,'menu',4,'left:84px;top:156px')+T('Rouge',88,300,'geant')+T('est le meilleur.',100,590,'h1 om')+`<div class="rl">${R.slice(1).map(([p,n])=>`<span>${mark(p)}${PL[p].n}<b>${n}</b></span>`).join('')}</div><div class="lg" style="${px(100,806,900)}">${phr}</div>`+btn(96,900)},
+ return img('titre','','plein')+img('h-gagne','left:1330px;top:20px;height:1240px','heros')+tranchant('M0 0H1240C1200 380 1130 760 1000 1080H0Z','M1240 -10C1200 380 1130 760 992 1090L1024 1090C1170 770 1240 390 1256 -10Z')+T('Rouge est le meilleur.',96,64,'h1')+R.map(([p,n],i)=>`<div class="rg" style="${px(196,212+i*98,320+n*92,80)};--c:${PL[p].c};--i:${i}"><span class="bl">${lame(320+n*92,80,i?{f:ST[1],g:ST[2]}:{})}</span><span class="gg">${garde(80,p)}</span><b>${PL[p].n}</b><em>${n}</em></div>`).join('')+`<div class="lg" style="${px(98,612,900)}">${phr}</div>`+L.map((l,i)=>ligne(d,{i,on:i===s,a:A[i]},l,196,712+i*108,[400,560,520][i],84)).join('')},
 
 planche(d){const P={A:['Alegreya Sans','Black 900 pour les titres, ExtraBold 800 pour le reste',['#17152A','#EEF3F8','#CBD6E2','#93A4B8','#1B1528','#F4EFE6']],B:['Gabarito','ExtraBold 800 pour les titres, SemiBold 600 pour le reste',['#100D1C','#FFFFFF','#D5CEE4']],C:['Dela Gothic One et M PLUS 1','Dela pour les titres, M PLUS 1 ExtraBold pour lire',['#1B1528','#F4EFE6',...EL[CALME].slice(1,4)]]}[d];
  const sec=(t,x,y,h)=>`<section style="${px(x,y)}"><h3>${t}</h3>${h}</section>`,by=(i,on,ok,t,y)=>`<div style="position:relative;height:104px;width:420px">${ligne(d,{i,on,ok},t,d==='A'?96:0,8,d==='A'?330:400,78)}</div>`;
@@ -81,7 +58,7 @@ planche(d){const P={A:['Alegreya Sans','Black 900 pour les titres, ExtraBold 800
 const debout2=(w,h,on)=>svg(w,h,`<path d="M3 30L${w*.6} 3L${w-3} 22V${h}H3Z" fill="${on?ST[0]:'#17152A'}" stroke="${INK}" stroke-width="5"/>`,'pa1');
 
 // ---- choix à 4 : chaque joueur a son quart d'écran
-function quarts(d,k){const bg=img('titre',d==='B'?'filter:blur(8px)':'','plein')+voile({A:.6,B:.72,C:.8}[d]);return bg+(d==='A'?croixA():'')+[0,1,2,3].map(p=>`<section class="q" data-q="${p}" style="${px((p%2)*960,p>1?540:0,960,540)};--c:${PL[p].c}">${quart(d,k,p)}</section>`).join('')+(d==='B'?'<div class="cx"></div><div class="cx cy"></div>':'')}
+function quarts(d,k){if(d==='D')return quartsD(k);const bg=img('titre',d==='B'?'filter:blur(8px)':'','plein')+voile({A:.6,B:.72,C:.8}[d]);return bg+(d==='A'?croixA():'')+[0,1,2,3].map(p=>`<section class="q" data-q="${p}" style="${px((p%2)*960,p>1?540:0,960,540)};--c:${PL[p].c}">${quart(d,k,p)}</section>`).join('')+(d==='B'?'<div class="cx"></div><div class="cx cy"></div>':'')}
 const croixA=()=>svg(1920,1080,`<path d="M0 0H946L952 530L946 526H0ZM974 0H1920V526H974L968 530ZM0 554H946L952 550L946 1080H0ZM974 554H1920V1080H974L968 550Z" fill="#17152A"/><path d="M954 0H966L963 1080H957ZM0 535L1920 537V543L0 545Z" fill="${ST[0]}"/>`,'plein');
 function quart(d,k,p){const Q=S[k][p],W=284,H=364,done=Q.st==='fait',N=k==='arme'?'Choisis ton arme':Q.st==='pose'?'Sur quoi ?':'Choisis une carte';
  const tete=`<header>${mark(p)}<b>${PL[p].n}</b><span>${done?'C’est choisi':N}</span>${done?'':`<time>${[8,8,8,8][p]-(k==='cartes'?3:2)}</time>`}</header>`;
@@ -89,12 +66,10 @@ function quart(d,k,p){const Q=S[k][p],W=284,H=364,done=Q.st==='fait',N=k==='arme
  if(Q.st==='pose')return tete+pose(d,p,Q)+pied([['tri','Reprendre la carte']]);
  const C=k==='arme'?CHOIXA[p].map(w=>({im:`w${w}-${p}`,w,n:ARM[w][0],t:ARM[w][1],e:'rien'})):CARTES[p].map((c,i)=>({ic:c[0],n:c[1],g:c[2],t:c[3],e:c[4],r:i}));
  return tete+C.map((c,i)=>carte(d,{p,i,on:i===Q.i&&!done,ok:done&&i===Q.i,non:done&&i!==Q.i},c,36+i*302,88,W,H)).join('')+(done?`<div class="aide"><span>${k==='cartes'&&Q.s!=null?`${CARTES[p][Q.i][1]} sur ${(PORT[Q.s]||[])[2]}. `:''}On attend les autres.</span></div>`:pied(k==='arme'?[['croix','Prendre']]:[['croix','Prendre'],['tri','Relancer (1)']]))}
-function carte(d,o,c,x,y,w,h){const vis=c.im?`<div class="vi arm a${c.w}">${img(c.im)}</div>`:`<div class="vi">${ico(c.ic,d==='B'?70:104)}</div>`,
+function carte(d,o,c,x,y,w,h){if(d==='D')return carteD(o,c,x,y,w,h);const vis=c.im?`<div class="vi arm a${c.w}">${img(c.im)}</div>`:`<div class="vi">${ico(c.ic,d==='B'?70:104)}</div>`,
  tx=`<div class="tx"><b>${c.n}</b>${c.g?`<small><span class="pp">${[0,1,2].map(i=>`<i class="${i<=c.r?'x':''}"></i>`).join('')}</span>${c.g}</small>`:''}<p>${c.t}</p></div>`,st=px(x,y,w,h)+elv(c.e);
- if(d==='A')return F(o,debout(w,h,0)+debout(w,h,1)+`<span class="gb">${gardeH(w+24,o.p)}</span>`+vis+tx,st,'ca');
- if(d==='B')return F(o,(c.im?`<span class="r0">${anneau(190,{vide:1})}</span><span class="r1">${anneau(236,{p:o.p})}</span>`:`<span class="dq"></span><span class="r1">${anneau(168,{p:o.p,k:1,sw:5.5,fo:0})}</span>`)+vis+tx,st,'ca'+(c.im?' ar':''));
- return F(o,fx(w-26,60,c.e==='rien'?'menu':c.e,o.i+o.p*3+1,'left:13px;top:-46px')+plaque(w,h,INK)+`<span class="ch">${svg(w-22,142,`<path d="M0 3L${w-22} 0L${w-26} 112L${w*.7} 128L${w*.42} 112L${w*.2} 136L2 118Z" fill="var(--f)"/>`)}</span>`+vis+tx,st,'ca')}
-function pose(d,p,Q){const c=CARTES[p][Q.i],at=[[262,84,328,84],[600,84,328,84],[262,178,328,84],[600,178,328,84],[262,284,216,150],[487,284,216,150],[712,284,216,150]],e=c[4];
+ return F(o,debout(w,h,0)+debout(w,h,1)+`<span class="gb">${gardeH(w+24,o.p)}</span>`+vis+tx,st,'ca')}
+function pose(d,p,Q){if(d==='D')return poseD(p,Q);const c=CARTES[p][Q.i],at=[[262,84,328,84],[600,84,328,84],[262,178,328,84],[600,178,328,84],[262,284,216,150],[487,284,216,150],[712,284,216,150]],e=c[4];
  const g=`<div class="ga1" style="${px(30,84,214,350)}${elv(e)}">${d==='A'?debout(214,350,1)+`<span class="gb">${gardeH(234,p)}</span>`:d==='B'?`<span class="dq"></span><span class="r1">${anneau(168,{p,k:1,sw:5.5,fo:0})}</span>`:fx(190,70,'menu',7,'left:12px;top:-56px')+plaque(214,350,'var(--m3)')}<div class="vi">${ico(c[0],d==='B'?70:104)}</div><div class="tx"><b>${c[1]}</b><p>Va dans une place libre.</p></div></div>`;
  return g+PORT.map((b,i)=>{const[x,y,w,h]=at[i],pl=b[3]>=b[4],v=b[4]===0,big=i>3,o={p,i,on:i===Q.s,non:pl};
   const pip=v?'<small>pas de sort</small>':`<small>${pl?'plein ':''}<span class="pp">${Array.from({length:b[4]},(_,k)=>`<i class="${k<b[3]?'x':k===b[3]&&i===Q.s?'new':''}"></i>`).join('')}</span></small>`;
