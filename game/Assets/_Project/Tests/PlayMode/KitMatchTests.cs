@@ -245,6 +245,81 @@ namespace CanapRena.Tests.PlayMode
         }
 
         /// <summary>
+        /// The seven weapons in a fight, seen by the camera of the game: runs in, strikes, is struck back, dashes away.
+        /// Only with KIT_VIDEO = folder of the images (30 per second).
+        /// </summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator Kit_SevenWeapons_InAFight_Video()
+        {
+            string folder = System.Environment.GetEnvironmentVariable("KIT_VIDEO");
+            if (string.IsNullOrEmpty(folder)) Assert.Ignore("KIT_VIDEO is not set");
+            System.IO.Directory.CreateDirectory(folder);
+            var pads = new Gamepad[3];
+            yield return Join(pads);
+            var host = Object.FindFirstObjectByType<MatchHost>();
+            yield return Until(() => host.Round != null && host.Round.Phase == RoundPhase.Draft, 40f);
+            for (int step = 0; step < 2; step++)
+            {
+                for (int id = 0; id < 4; id++) Assert.IsTrue(host.Round.ChooseDraftCard(id, 0));
+                yield return null;
+            }
+            yield return Until(() => host.Round.Phase == RoundPhase.Active, 20f);
+            var world = GameplayWorldHost.Instance.World;
+            var weapons = KitCatalog.Weapons();
+            var hero = world.GetPlayer(1);
+            Vector3 camRight = Camera.main.transform.right, camUp = Vector3.Cross(camRight, Vector3.up);
+            var east = new Vector2(Vector3.Dot(Vector3.right, camRight), Vector3.Dot(Vector3.right, camUp)).normalized;
+            var texture = new Texture2D(1600, 900, TextureFormat.RGB24, false);
+            int image = 0;
+            IEnumerator Frames(int count)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    yield return null;
+                    if (image++ % 2 != 0) continue;
+                    var cam = Camera.main;
+                    var rt = RenderTexture.GetTemporary(1600, 900, 24, RenderTextureFormat.ARGB32);
+                    cam.targetTexture = rt; cam.Render(); cam.targetTexture = null;
+                    RenderTexture.active = rt;
+                    texture.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0);
+                    RenderTexture.active = null;
+                    RenderTexture.ReleaseTemporary(rt);
+                    System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, $"{image / 2:0000}.jpg"), texture.EncodeToJPG(90));
+                }
+            }
+            try
+            {
+                Time.captureFramerate = 60;
+                for (int i = 0; i < weapons.Length; i++)
+                {
+                    var weapon = weapons[i];
+                    int foe = i % 2 == 0 ? 3 : 2;
+                    var foePad = pads[foe - 1];
+                    var target = world.GetPlayer(foe);
+                    bool far = weapon.kind != WeaponKind.Melee;
+                    hero.Kit.SetWeapon(weapon);
+                    hero.Teleport(new Vector3(8f, 1f, 7.4f));
+                    target.Teleport(new Vector3(far ? 13f : 9.8f + Mathf.Max(0.95f, weapon.range * 0.7f), 1f, 7.4f));
+                    world.GetPlayer(0).Teleport(new Vector3(7.5f, 1f, 9.8f));
+                    world.GetPlayer(5 - foe).Teleport(new Vector3(9.5f, 1f, 9.8f));
+                    Set(foePad.leftStick, -east * 0.5f); yield return Frames(2); Set(foePad.leftStick, Vector2.zero);
+                    Set(pads[0].leftStick, east); yield return Frames(18); Set(pads[0].leftStick, Vector2.zero);
+                    for (int blow = 0; blow < 2; blow++)
+                    {
+                        Press(pads[0].buttonWest); yield return Frames(weapon.kind == WeaponKind.Bow ? 46 : 3); Release(pads[0].buttonWest);
+                        yield return Frames(Mathf.CeilToInt((weapon.startup + weapon.active + weapon.recovery) * 60f) + (weapon.kind == WeaponKind.Disc ? 40 : 8));
+                    }
+                    Press(foePad.buttonWest); yield return Frames(3); Release(foePad.buttonWest); yield return Frames(24);
+                    Set(pads[0].leftStick, -east); yield return Frames(2); Press(pads[0].buttonSouth); yield return Frames(3); Release(pads[0].buttonSouth);
+                    yield return Frames(14); Set(pads[0].leftStick, Vector2.zero); yield return Frames(16);
+                    Debug.Log($"[KitVideo] {weapon.id} until image {image / 2}, target {target.Health:0} hero {hero.Health:0}");
+                }
+            }
+            finally { Time.captureFramerate = 0; Object.Destroy(texture); }
+            yield return Unload();
+        }
+
+        /// <summary>
         /// What the player sees is what hurts: on the image of the damage the blade is in front, it crosses the front once, during the blow,
         /// and neither the startup nor the recovery looks like a blow. Standing, against a player who does not move.
         /// </summary>
