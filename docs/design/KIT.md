@@ -121,4 +121,4 @@ Principe : reprendre les bonnes **mécaniques du genre** (roguelites, modes d'ar
 - Un build cassé de temps en temps, c'est voulu. Mourir en un coup sans pouvoir réagir, non.
 
 ## 9. Le choix à l'écran
-Une carte à poser se valide avec Croix, puis l'écran demande « Sur quoi ? » : on **appuie sur le bouton de l'action** voulue (L1, R1, L2, R2, Carré, Croix, Rond). Rond ne sert de retour que sur les cartes sans parade ; sinon le retour est Triangle. Le HUD montre les 4 sorts et leurs recharges sous chaque joueur, dans la même disposition que la manette.
+Une carte à poser se valide avec Croix, puis l'écran demande « Sur quoi ? » : on **appuie sur le bouton de l'action** voulue (L1, R1, L2, R2, Carré, Croix, Rond). Rond ne sert de retour que sur les cartes sans parade ; sinon le retour est Triangle. En combat, le HUD reste minimal (demande du client du 2026-12-22, « bcp trop de trucs à l’écran ») : la barre de vie au-dessus du perso, 4 petits crans de recharge dans l’ordre L2, L1, R1, R2, et un chrono. L’icône d’un sort n’apparaît que 0,6 s, quand on l’appuie pendant sa recharge.
