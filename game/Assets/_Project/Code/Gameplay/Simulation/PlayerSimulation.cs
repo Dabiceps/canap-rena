@@ -709,6 +709,9 @@ namespace CanapRena.Gameplay
         float _plannedDash;
 
         /// <summary>Share of the dash distance covered after <paramref name="t"/> seconds: the profile is constant per step, so any step length gives the same total.</summary>
+        /// <summary>The same share, for the dash animation to follow the movement (it starts fast and slows down).</summary>
+        public float DashProgress(float t) => Mathf.Clamp01(DashCurve(t));
+
         float DashCurve(float t)
         {
             var profile = Tuning.dashProfile;

@@ -24,6 +24,9 @@ namespace CanapRena.Presentation
             _fader = gameObject.AddComponent<OcclusionFader>();
         }
 
+        /// <summary>An elimination: the strongest shake there is (0.12 m), once.</summary>
+        public void OnElimination() => _shaker.Add(_tuning.shakeCapDamage);
+
         /// <summary>Hit: <paramref name="damage"/> dealt by <paramref name="attacker"/> to <paramref name="target"/> (either may be null).</summary>
         public void OnHit(float damage, PlayerAgent attacker, PlayerAgent target)
         {

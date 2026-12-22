@@ -117,7 +117,7 @@ namespace CanapRena.MapArt
                     _legYaw = _dashYaw; // at once: the dash is a flash
                 }
                 float t = sim.ActionTime + Mathf.Clamp(Time.time - Time.fixedTime, 0f, Time.fixedDeltaTime);
-                _dashTime = Mathf.Min(DashPart * t / Mathf.Max(sim.Tuning.dashDuration, 1e-4f), DashPart);
+                _dashTime = DashPart * sim.DashProgress(t); // follows the real distance covered, whatever dashDuration is
                 DashWeight = Mathf.MoveTowards(DashWeight, 1f, dt / DashIn);
                 return;
             }

@@ -6,13 +6,16 @@ namespace CanapRena.Presentation
     public static class ShakeMath
     {
         /// <summary>Amplitude (m) of a hit: 0 if the shake is disabled or the hit is too weak, else shakeMin..shakeMax at the cap damage.</summary>
-        public static float Amplitude(float damage, FeelTuning t)
+        public static float Amplitude(float damage, FeelTuning t) => Amplitude(damage, t, 1f);
+
+        /// <summary><paramref name="scale"/>: the player's option, 0 / 0.5 / 1 (0 = nothing moves).</summary>
+        public static float Amplitude(float damage, FeelTuning t, float scale)
         {
-            if (t == null || !t.shakeEnabled || damage <= 0f || damage < t.shakeMinDamage) return 0f;
+            if (t == null || !t.shakeEnabled || scale <= 0f || damage <= 0f || damage < t.shakeMinDamage) return 0f;
             float max = Mathf.Max(t.shakeMax, 0f);
             float min = Mathf.Min(Mathf.Max(t.shakeMin, 0f), max);
             float k = Mathf.Clamp01(damage / Mathf.Max(t.shakeCapDamage, 0.01f));
-            return Mathf.Min(Mathf.Lerp(min, max, k), max);
+            return Mathf.Min(Mathf.Lerp(min, max, k), max) * Mathf.Clamp01(scale);
         }
 
         /// <summary>Cumulates a new shake on the current amplitude; the cap shakeMax is never exceeded.</summary>

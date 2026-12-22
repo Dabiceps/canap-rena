@@ -173,7 +173,7 @@ namespace CanapRena.Presentation
                     if (!TryAgentPosition(e.OtherId, out pos)) pos = e.Position;
                     pos += up;
                     if (e.Continuous) { _pool.Burst(pos, TagColor(e.Tags, SparkColor), 1, 0.6f, 0.1f, 0.2f); break; } // a zone tick: a glint on the victim, no shake, no stop
-                    _pool.Flash(pos, FlashColor, 1.3f, 0.1f);
+                    if (!CanapRena.Core.FeelOptions.ReducedFlashes) _pool.Flash(pos, FlashColor, 1.3f, 0.1f);
                     _pool.Burst(pos, SparkColor, 6, 3f, 0.12f, 0.3f);
                     _agents.TryGetValue(e.PlayerId, out var attacker);
                     _agents.TryGetValue(e.OtherId, out var victim);
@@ -191,7 +191,8 @@ namespace CanapRena.Presentation
                     if (!TryAgentPosition(e.PlayerId, out pos)) pos = e.Position;
                     pos += up;
                     var c = PlayerPalette.Get(e.PlayerId);
-                    _pool.Ring(pos, c, 2.2f, 0.15f);
+                    if (!CanapRena.Core.FeelOptions.ReducedFlashes) _pool.Ring(pos, c, 2.2f, 0.15f);
+                    _feel.OnElimination();
                     _pool.Burst(pos, c, 16, 5f, 0.25f, 0.6f);
                     _pool.Burst(pos, SparkColor, 8, 6f, 0.15f, 0.5f);
                     break;
