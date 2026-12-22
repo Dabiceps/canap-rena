@@ -37,6 +37,7 @@ namespace CanapRena.Tests.PlayMode
         string _video;
         int _image;
         float _clock;
+        MusicPlayer _music;
 
         [TearDown]
         public void Forget()
@@ -44,6 +45,7 @@ namespace CanapRena.Tests.PlayMode
             SfxPlayer.Started -= OnSound;
             foreach (var p in Object.FindObjectsByType<SfxPlayer>(FindObjectsSortMode.None)) Object.Destroy(p.gameObject);
             AudioListener.volume = CanapRena.Core.GameOptions.Heard(1f);
+            if (_music != null) Object.Destroy(_music.gameObject);
             Time.timeScale = 1f;
             ScreenCut.Skip = false;
             MenuSession.Clear();
@@ -151,6 +153,8 @@ namespace CanapRena.Tests.PlayMode
             SfxPlayer.Started += OnSound;
             var sfx = new GameObject("SfxPlayer (test)").AddComponent<SfxPlayer>();
             Object.DontDestroyOnLoad(sfx.gameObject);
+            Assert.IsNull(GameOptions.HasMusic ? null : Object.FindFirstObjectByType<MusicPlayer>(), "no file, no music player");
+            _music = MusicPlayer.Create(AudioClip.Create("menu (test)", 48000, 1, 48000, false), AudioClip.Create("combat (test)", 48000, 1, 48000, false));
             MatchSettings.KitEnabled = true;
             BootMenu.ResetIntro();
             for (int i = 0; i < 4; i++) _pads[i] = InputSystem.AddDevice<Gamepad>();
@@ -160,6 +164,7 @@ namespace CanapRena.Tests.PlayMode
             var menu = Object.FindFirstObjectByType<BootMenu>();
             yield return Wait(2.2f);
             Assert.AreEqual(1, Listeners(), "the menu has its own listener");
+            Assert.IsTrue(_music.MenuSource.volume > 0f && _music.FightSource.volume == 0f, "the menu theme alone");
 
             yield return TapUntil(_pads[0].buttonSouth, () => menu.Current == BootMenu.Page.Title);
             yield return Wait(1f);
@@ -191,6 +196,7 @@ namespace CanapRena.Tests.PlayMode
             if (round.Phase == RoundPhase.Draft) yield return Choose(round, true);
             yield return Until(round, RoundPhase.Active, true);
             yield return Wait(0.5f);
+            Assert.IsTrue(_music.FightSource.volume > 0f && _music.MenuSource.volume == 0f, "the fight theme alone");
             yield return TapUntil(_pads[2].startButton, () => Time.timeScale == 0f);
             yield return Wait(0.7f);
             yield return TapUntil(_pads[2].buttonEast, () => Time.timeScale == 1f);
@@ -232,13 +238,15 @@ namespace CanapRena.Tests.PlayMode
             KillAllBut(0);
             yield return Until(round, RoundPhase.MatchEnd, true);
             yield return Wait(3f);
+            Assert.IsTrue(_music.MenuSource.volume > 0f && _music.FightSource.volume == 0f, "the calm theme comes back on the podium");
             Task.WaitAll(_writes.ToArray());
             if (_video != null) File.WriteAllLines(Path.Combine(_video, "journal.txt"), _log);
             Debug.Log("[MenuSound] heard: " + string.Join(" ", _heard.OrderBy(n => n)));
 
             foreach (string name in new[] { "logo_arrivee", "logo_coupe", "ui_valider", "ui_retour", "ui_entree", "ui_pret", "ui_lancement", "ui_pause", "ui_choisie", "ui_pose",
-                "ui_vote", "ui_resultat", "ui_score", "ui_podium", "corps", "compte", "depart" })
+                "ui_vote", "ui_resultat", "ui_score", "ui_podium", "compte", "depart" })
                 Assert.IsTrue(_heard.Contains(name), name + " was never heard");
+            Assert.GreaterOrEqual(_heard.Count(n => n.StartsWith("corps_")), 2, "the body has variants");
             Assert.GreaterOrEqual(_heard.Count(n => n.StartsWith("ui_lame")), 2, "the move has variants");
             Assert.GreaterOrEqual(_heard.Count(n => n.StartsWith("ui_carte")), 2, "the aim has variants");
             yield return Unload();

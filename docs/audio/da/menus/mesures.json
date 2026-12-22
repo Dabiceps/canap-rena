@@ -1,36 +1,36 @@
 {
  "ui_lame_1": {
-  "duree_s": 0.1,
-  "debut_ms": 6,
-  "pic_ms": 33,
-  "volume_200ms_lufs": -35.0,
-  "crete_dbtp": -16.4,
-  "centre_hz": 1166.0,
-  "sous_150hz_pct": 5.0,
-  "au_dessus_4khz_pct": 1.0,
-  "85pct_sous_hz": 2110.0
- },
- "ui_lame_2": {
-  "duree_s": 0.1,
-  "debut_ms": 1,
+  "duree_s": 0.11,
+  "debut_ms": 7,
   "pic_ms": 42,
   "volume_200ms_lufs": -35.0,
-  "crete_dbtp": -20.7,
-  "centre_hz": 1880.0,
-  "sous_150hz_pct": 2.0,
-  "au_dessus_4khz_pct": 8.8,
-  "85pct_sous_hz": 3650.0
+  "crete_dbtp": -20.8,
+  "centre_hz": 1376.0,
+  "sous_150hz_pct": 1.0,
+  "au_dessus_4khz_pct": 5.5,
+  "85pct_sous_hz": 3163.0
+ },
+ "ui_lame_2": {
+  "duree_s": 0.11,
+  "debut_ms": 3,
+  "pic_ms": 41,
+  "volume_200ms_lufs": -35.0,
+  "crete_dbtp": -21.6,
+  "centre_hz": 1327.0,
+  "sous_150hz_pct": 1.0,
+  "au_dessus_4khz_pct": 7.6,
+  "85pct_sous_hz": 3127.0
  },
  "ui_lame_3": {
-  "duree_s": 0.1,
-  "debut_ms": 0,
-  "pic_ms": 6,
+  "duree_s": 0.11,
+  "debut_ms": 4,
+  "pic_ms": 41,
   "volume_200ms_lufs": -35.0,
-  "crete_dbtp": -21.4,
-  "centre_hz": 2344.0,
+  "crete_dbtp": -21.5,
+  "centre_hz": 1133.0,
   "sous_150hz_pct": 0.0,
-  "au_dessus_4khz_pct": 7.9,
-  "85pct_sous_hz": 3440.0
+  "au_dessus_4khz_pct": 2.7,
+  "85pct_sous_hz": 3127.0
  },
  "ui_valider": {
   "duree_s": 0.22,
@@ -208,16 +208,137 @@
   "au_dessus_4khz_pct": 12.6,
   "85pct_sous_hz": 3255.0
  },
- "corps": {
+ "corps_1": {
   "duree_s": 0.2,
   "debut_ms": 1,
   "pic_ms": 11,
   "volume_200ms_lufs": -20.0,
   "crete_dbtp": -5.8,
-  "centre_hz": 474.0,
-  "sous_150hz_pct": 14.0,
+  "centre_hz": 477.0,
+  "sous_150hz_pct": 13.0,
   "au_dessus_4khz_pct": 1.1,
   "85pct_sous_hz": 440.0
+ },
+ "corps_2": {
+  "duree_s": 0.2,
+  "debut_ms": 1,
+  "pic_ms": 21,
+  "volume_200ms_lufs": -20.0,
+  "crete_dbtp": -6.4,
+  "centre_hz": 285.0,
+  "sous_150hz_pct": 16.0,
+  "au_dessus_4khz_pct": 0.1,
+  "85pct_sous_hz": 400.0
+ },
+ "corps_3": {
+  "duree_s": 0.2,
+  "debut_ms": 2,
+  "pic_ms": 9,
+  "volume_200ms_lufs": -20.0,
+  "crete_dbtp": -6.9,
+  "centre_hz": 297.0,
+  "sous_150hz_pct": 8.0,
+  "au_dessus_4khz_pct": 0.1,
+  "85pct_sous_hz": 320.0
+ },
+ "pas_1": {
+  "duree_s": 0.13,
+  "debut_ms": 2,
+  "pic_ms": 7,
+  "volume_200ms_lufs": -34.0,
+  "crete_dbtp": -13.4,
+  "centre_hz": 319.0,
+  "sous_150hz_pct": 4.0,
+  "au_dessus_4khz_pct": 0.1,
+  "85pct_sous_hz": 430.0
+ },
+ "pas_2": {
+  "duree_s": 0.13,
+  "debut_ms": 2,
+  "pic_ms": 6,
+  "volume_200ms_lufs": -34.0,
+  "crete_dbtp": -14.3,
+  "centre_hz": 358.0,
+  "sous_150hz_pct": 2.0,
+  "au_dessus_4khz_pct": 0.0,
+  "85pct_sous_hz": 538.0
+ },
+ "pas_3": {
+  "duree_s": 0.13,
+  "debut_ms": 2,
+  "pic_ms": 13,
+  "volume_200ms_lufs": -34.0,
+  "crete_dbtp": -18.6,
+  "centre_hz": 418.0,
+  "sous_150hz_pct": 2.0,
+  "au_dessus_4khz_pct": 0.4,
+  "85pct_sous_hz": 492.0
+ },
+ "pas_4": {
+  "duree_s": 0.13,
+  "debut_ms": 2,
+  "pic_ms": 7,
+  "volume_200ms_lufs": -34.0,
+  "crete_dbtp": -16.1,
+  "centre_hz": 422.0,
+  "sous_150hz_pct": 10.0,
+  "au_dessus_4khz_pct": 0.6,
+  "85pct_sous_hz": 492.0
+ },
+ "pas_5": {
+  "duree_s": 0.13,
+  "debut_ms": 1,
+  "pic_ms": 7,
+  "volume_200ms_lufs": -34.0,
+  "crete_dbtp": -15.4,
+  "centre_hz": 403.0,
+  "sous_150hz_pct": 2.0,
+  "au_dessus_4khz_pct": 0.1,
+  "85pct_sous_hz": 607.0
+ },
+ "levee": {
+  "duree_s": 0.3,
+  "debut_ms": 42,
+  "pic_ms": 151,
+  "volume_200ms_lufs": -31.0,
+  "crete_dbtp": -17.1,
+  "centre_hz": 1198.0,
+  "sous_150hz_pct": 0.0,
+  "au_dessus_4khz_pct": 2.1,
+  "85pct_sous_hz": 1966.0
+ },
+ "tir_1": {
+  "duree_s": 0.24,
+  "debut_ms": 2,
+  "pic_ms": 8,
+  "volume_200ms_lufs": -20.0,
+  "crete_dbtp": -8.9,
+  "centre_hz": 2684.0,
+  "sous_150hz_pct": 1.0,
+  "au_dessus_4khz_pct": 16.7,
+  "85pct_sous_hz": 4187.0
+ },
+ "tir_2": {
+  "duree_s": 0.24,
+  "debut_ms": 2,
+  "pic_ms": 8,
+  "volume_200ms_lufs": -20.0,
+  "crete_dbtp": -8.9,
+  "centre_hz": 2670.0,
+  "sous_150hz_pct": 1.0,
+  "au_dessus_4khz_pct": 16.5,
+  "85pct_sous_hz": 4183.0
+ },
+ "tir_3": {
+  "duree_s": 0.24,
+  "debut_ms": 2,
+  "pic_ms": 8,
+  "volume_200ms_lufs": -20.0,
+  "crete_dbtp": -8.6,
+  "centre_hz": 2620.0,
+  "sous_150hz_pct": 1.0,
+  "au_dessus_4khz_pct": 16.0,
+  "85pct_sous_hz": 4116.0
  },
  "pret_dash": {
   "duree_s": 0.16,
