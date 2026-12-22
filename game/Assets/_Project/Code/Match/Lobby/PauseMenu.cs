@@ -47,6 +47,7 @@ namespace CanapRena.Match.Lobby
                 Time.timeScale = 0f;
                 _panel.Show(true);
                 OpenRoot(ResumeRow);
+                UiCue.Raise(Cue.Pause);
                 return true;
             }
             if (_options)
@@ -54,10 +55,11 @@ namespace CanapRena.Match.Lobby
                 if (_optionsMenu.Tick(_input)) OpenRoot(OptionsRow);
                 return true;
             }
-            if (toggle || _input.Back) { Resume(); return true; }
+            if (toggle || _input.Back) { UiCue.Raise(Cue.Back); Resume(); return true; }
             if (ScreenCut.Busy) return true;
-            if (_input.Vertical != 0) _panel.Focus += _input.Vertical;
+            if (_input.Vertical != 0) { _panel.Focus += _input.Vertical; UiCue.Raise(Cue.Move); }
             if (!_input.Confirm) return true;
+            UiCue.Raise(_panel.Focus == ResumeRow ? Cue.Back : Cue.Confirm);
             if (_panel.Focus == ResumeRow) Resume();
             else if (_panel.Focus == OptionsRow) { _options = true; _optionsMenu.Open(); _panel.SetStandardHint(_input.Family); }
             else if (_panel.Focus == QuitRow)
