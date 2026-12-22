@@ -786,7 +786,7 @@ namespace CanapRena.Gameplay
                 var target = GetPlayer(d.TargetId);
                 var attacker = GetPlayer(d.OwnerId);
                 if (target == null || d.Amount <= 0f) continue;
-                Emit(new GameplayEvent(GameplayEventKind.Hit, d.OwnerId, target.Id, d.GroupId, d.Tags, target.Position, Vector3.zero, d.Amount));
+                Emit(new GameplayEvent(GameplayEventKind.Hit, d.OwnerId, target.Id, d.GroupId, d.Tags, target.Position, Vector3.zero, d.Amount, continuous: true));
                 if (attacker != null) Trigger(attacker, TriggerKind.OnHit, d.Carrier, new TriggerArgs
                 {
                     SubjectTags = d.Tags, SubjectId = d.GroupId, TargetId = target.Id, Generation = d.Generation,

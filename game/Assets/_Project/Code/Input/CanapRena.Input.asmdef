@@ -2,6 +2,7 @@
     "name": "CanapRena.Input",
     "rootNamespace": "CanapRena.Input",
     "references": [
+        "CanapRena.Core",
         "CanapRena.Gameplay",
         "Unity.InputSystem"
     ],

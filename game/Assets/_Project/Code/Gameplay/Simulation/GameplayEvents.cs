@@ -83,10 +83,13 @@ namespace CanapRena.Gameplay
         /// <summary>Hit: damage dealt. Others: 0.</summary>
         public readonly float Amount;
         public readonly DeathCause Cause;
+        /// <summary>A Hit that is one tick of a zone, not a blow: no stop, no flash, no shake for it (FEEL §4).</summary>
+        public readonly bool Continuous;
 
         public GameplayEvent(GameplayEventKind kind, int playerId, int otherId, int subjectId, AugTag tags,
-            Vector3 position, Vector3 direction, float amount = 0f, DeathCause cause = DeathCause.None)
+            Vector3 position, Vector3 direction, float amount = 0f, DeathCause cause = DeathCause.None, bool continuous = false)
         {
+            Continuous = continuous;
             Kind = kind;
             PlayerId = playerId;
             OtherId = otherId;

@@ -18,6 +18,7 @@ namespace CanapRena.Gameplay
         [SerializeField, Min(0f)] float turnSmoothing = 0.05f;
 
         public PlayerSimulation Simulation { get; private set; }
+        public PlayerCommandSource CommandSource => commandSource;
 
         // Visual hit-stop (presentation hook): freezes the displayed pose, never the simulation.
         float _freezeUntil;

@@ -62,6 +62,9 @@ namespace CanapRena.Input
             }
         }
 
+        /// <summary>The gamepad this player uses, null for keyboard and mouse.</summary>
+        public Gamepad BoundGamepad => _boundPad;
+
         Camera Cam => viewCamera != null ? viewCamera : Camera.main;
 
         // KIT §1: the four spells on the triggers and bumpers (keyboard: right click, A, E, R in AZERTY), parry on B / F.
