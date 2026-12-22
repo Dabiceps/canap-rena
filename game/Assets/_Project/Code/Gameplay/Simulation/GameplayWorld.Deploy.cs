@@ -326,7 +326,7 @@ namespace CanapRena.Gameplay
                 float k = Mathf.Clamp(Vector3.Dot(offset, dir), 0f, length);
                 float reach = halfWidth + target.HitRadius;
                 if ((offset - dir * k).sqrMagnitude > reach * reach) continue;
-                ApplyHit(owner, target, new HitInfo { AttackerId = ownerId, Tags = tags, Generation = generation, Damage = damage, Direction = dir });
+                ApplyHit(owner, target, new HitInfo { AttackerId = ownerId, Carrier = _carrier, Tags = tags, Generation = generation, Damage = damage, Direction = dir });
             }
         }
 

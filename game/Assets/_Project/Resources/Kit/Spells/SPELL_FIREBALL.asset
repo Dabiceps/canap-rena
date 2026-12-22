@@ -15,6 +15,7 @@ MonoBehaviour:
   id: SPELL_FIREBALL
   nameKey: SPELL_FIREBALL.name
   descKey: SPELL_FIREBALL.desc
+  form: 1
   element: 1024
   cooldown: 0.7
   damage: 14

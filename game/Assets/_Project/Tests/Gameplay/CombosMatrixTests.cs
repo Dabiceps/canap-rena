@@ -1,0 +1,236 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using CanapRena.Core;
+using CanapRena.Core.Augmentations;
+using CanapRena.Gameplay;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace CanapRena.Tests.Gameplay
+{
+    /// <summary>
+    /// Every transformation on every carrier (KIT §4): either it changes what happens in a scripted exchange, or the card
+    /// says it does not accept that carrier (and the kit refuses it). Writes docs/qa/COMBOS.md.
+    /// </summary>
+    public sealed class CombosMatrixTests
+    {
+        const float Dt = GameplayTestFactory.Dt;
+        const int Steps = 700;
+
+        struct Context
+        {
+            public string Name;
+            public Carrier Carrier;
+            public string Spell;
+        }
+
+        static readonly Context[] Contexts =
+        {
+            new Context { Name = "Frappe", Carrier = Carrier.Strike },
+            new Context { Name = "Dash", Carrier = Carrier.Dash },
+            new Context { Name = "Parade", Carrier = Carrier.Parry },
+            new Context { Name = "Boule de feu", Carrier = Carrier.Spell1, Spell = "SPELL_FIREBALL" },
+            new Context { Name = "Souffle", Carrier = Carrier.Spell1, Spell = "SPELL_BREATH" },
+            new Context { Name = "Braises", Carrier = Carrier.Spell1, Spell = "SPELL_EMBERS" },
+            new Context { Name = "Pique", Carrier = Carrier.Spell1, Spell = "SPELL_ICE_SPIKE" },
+            new Context { Name = "Mur", Carrier = Carrier.Spell1, Spell = "SPELL_FROST_WALL" },
+            new Context { Name = "Cercle", Carrier = Carrier.Spell1, Spell = "SPELL_COLD_CIRCLE" },
+            new Context { Name = "Éclair", Carrier = Carrier.Spell1, Spell = "SPELL_LIGHTNING" },
+            new Context { Name = "Orbe", Carrier = Carrier.Spell1, Spell = "SPELL_STORM_ORB" },
+            new Context { Name = "Poteau", Carrier = Carrier.Spell1, Spell = "SPELL_POLE" },
+            new Context { Name = "Onde", Carrier = Carrier.Spell1, Spell = "SPELL_WAVE" },
+            new Context { Name = "Puits", Carrier = Carrier.Spell1, Spell = "SPELL_WELL" },
+            new Context { Name = "Doublure", Carrier = Carrier.Spell1, Spell = "SPELL_DOUBLE" },
+        };
+
+        static RecordingGameplaySink LastSink;
+        static bool DebugTrace;
+        static string TraceLine = "";
+        static AugmentationRegistry _registry;
+
+        static AugmentationRegistry Registry => _registry = _registry ?? AugmentationRegistry.Discover();
+
+        static T Find<T>(IEnumerable<T> all, System.Func<T, bool> match) where T : class
+        {
+            foreach (var x in all) if (match(x)) return x;
+            return null;
+        }
+
+        /// <summary>Plays the scripted exchange and returns what happened as a signature, one part per aspect.</summary>
+        static string[] Play(Context context, AugmentationDefinition card, bool withCard = true, bool withWeak = false)
+        {
+            var sink = new RecordingGameplaySink();
+            LastSink = sink;
+            var world = GameplayTestFactory.World(null, sink);
+            // A 15 x 15 floor with a wall of blocks across the north (shots bounce, terrain cards have ground to work on).
+            const int size = 25;
+            var cells = new TerrainCellKind[size * size];
+            var heights = new float[size * size];
+            var bouncy = new bool[size * size];
+            for (int z = 0; z < size; z++)
+                for (int x = 0; x < size; x++)
+                {
+                    bool wall = (z == 20 && x >= 8 && x <= 15) || x == 15;
+                    bool gap = (z >= 16 && z <= 19) && x >= 8 && x <= 15; // a strip of void across the way (ice bridge)
+                    cells[z * size + x] = wall ? TerrainCellKind.Block : gap ? TerrainCellKind.Void : TerrainCellKind.Floor;
+                    heights[z * size + x] = wall ? 3f : 0f;
+                    bouncy[z * size + x] = wall;
+                }
+            world.Terrain = new GridTerrain(size, size, cells, new int[size * size], heights, bouncy);
+            var origin = new Vector3(12.5f, 0f, 10.5f);
+            var heroTuning = GameplayTestFactory.Tuning();
+            heroTuning.maxHealth = 1000f;
+            var hero = world.AddPlayer(heroTuning, origin);
+            hero.Kit.SetWeapon(Find(KitCatalog.Weapons(), w => w.id == "WEAPON_LIGHT"));
+            hero.Kit.SetSpell(0, Find(KitCatalog.Spells(), s => s.id == (context.Spell ?? "SPELL_FIREBALL")));
+            var tough = GameplayTestFactory.Tuning();
+            tough.maxHealth = 1000f;
+            var enemy = world.AddPlayer(tough, origin + new Vector3(0f, 0f, 1.2f));      // in front, hits back
+            var far = world.AddPlayer(tough, origin + new Vector3(context.Carrier == Carrier.Dash ? 1.3f : 0f, 0f, 4f));          // further in line
+            var side = world.AddPlayer(tough, origin + new Vector3(-1.16f, 0f, -0.55f));   // 75 degrees to the side, 1.2 m
+            var behind = world.AddPlayer(tough, origin + new Vector3(1.2f, 0f, -2f));
+            var diagonal = world.AddPlayer(tough, origin + new Vector3(-3.2f, 0f, 5f));  // off the line of fire
+            if (withWeak)
+            {
+                var weak = GameplayTestFactory.Tuning();
+                weak.maxHealth = 5f;
+                world.AddPlayer(weak, origin + new Vector3(-0.1f, 0f, 0.9f));         // dies from any hit: kills happen
+            }
+            if (card != null)
+            {
+                // A card that reacts to another effect (an explosion, a bounce) gets that effect beside it, on the same carrier.
+                foreach (var binding in card.effects)
+                {
+                    string partner = binding.trigger == TriggerKind.OnExplosion ? "AUG_PROJ_EXPLODE" : binding.trigger == TriggerKind.OnBounce ? "AUG_PROJ_BOUNCE" : null;
+                    if (partner != null && partner != card.id && Registry.TryGet(partner, out var other)) { hero.Kit.Place(other, context.Carrier); break; }
+                }
+                if (withCard) Assert.IsTrue(hero.Kit.Place(card, context.Carrier), card.id + " on " + context.Name);
+            }
+
+            for (int t = 0; t < Steps; t++)
+            {
+                float time = t * Dt;
+                var c = new PlayerCommand { Aim = context.Carrier >= Carrier.Spell1 ? (at(1.8f) ? new Vector2(1f, 0f) : at(2.6f) ? new Vector2(-0.35f, 1f).normalized : at(6.1f) ? new Vector2(0f, -1f) : new Vector2(0f, 1f)) : new Vector2(0f, 1f) };
+                bool at(float s) => t == Mathf.RoundToInt(s / Dt);
+                switch (context.Carrier)
+                {
+                    case Carrier.Strike: c.Strike = at(0.05f) || at(0.45f) || at(0.85f) || at(1.25f); break;
+                    case Carrier.Dash: c.Dash = at(0.05f) || at(0.25f) || at(2.0f) || at(2.2f) || at(4.0f) || at(4.2f) || at(6.0f); c.Move = c.Dash ? new Vector2(0f, 1f) : Vector2.zero; break;
+                    case Carrier.Parry: c.Parry = at(0.1f) || at(0.95f); break;
+                    default: c.Spell = at(0.05f) || at(1.0f) || at(1.8f) || at(2.6f) || at(6.1f); break;
+                }
+                world.SetCommand(hero.Id, c);
+                world.SetCommand(enemy.Id, new PlayerCommand { Strike = context.Carrier == Carrier.Parry ? at(0.15f) || at(1.0f) : context.Carrier == Carrier.Dash && (at(0.9f) || at(2.3f) || at(4.3f)), Spell = at(0.83f), Aim = new Vector2(0f, -1f) });
+                // The world hurts the hero twice: first to give lifesteal something to heal, later to meet a shield.
+                bool hurt = context.Carrier == Carrier.Dash ? t % 25 == 2
+                    : context.Carrier >= Carrier.Spell1 ? at(0.02f) || at(1.4f) || at(2.2f) : at(0.02f) || at(0.6f) || at(1.0f);
+                if (hurt) world.ApplyHit(behind, hero, new HitInfo { AttackerId = behind.Id, Damage = 15f, Direction = Vector3.forward });
+                world.Step(Dt);
+                if (DebugTrace && t >= 600 && t % 10 == 0) TraceLine += t + ":" + world.Projectiles.Count + "/" + hero.Position.x.ToString("0.0") + "/" + sink.Count(GameplayEventKind.Cast) + " ";
+            }
+
+            var sb = new StringBuilder();
+            foreach (var p in world.Players) sb.Append(Mathf.Round(p.Health * 10f)).Append(',');
+            string health = sb.ToString();
+            sb.Clear();
+            foreach (var p in world.Players) sb.Append(Mathf.Round(p.Position.x * 20f)).Append(':').Append(Mathf.Round(p.Position.z * 20f)).Append(',');
+            string position = sb.ToString();
+            sb.Clear();
+            foreach (var p in world.Players)
+            {
+                sb.Append(p.Statuses.All.Count).Append(p.Statuses.IsLocked ? "L" : "").Append(Mathf.Round(p.Statuses.SpeedMultiplier * 100f)).Append(',');
+            }
+            string status = sb.ToString();
+            sb.Clear();
+            var kinds = new SortedDictionary<int, int>();
+            foreach (var e in sink.Events) { kinds.TryGetValue((int)e.Kind, out int n); kinds[(int)e.Kind] = n + 1; }
+            foreach (var kv in kinds) sb.Append(kv.Key).Append('x').Append(kv.Value).Append(',');
+            return new[] { health, position, status, sb.ToString(), world.Projectiles.Count.ToString() };
+        }
+
+        [Test]
+        public void EveryTransformation_OnEveryCarrier_DoesSomethingOrIsRefused()
+        {
+            var cards = new List<AugmentationDefinition>();
+            foreach (var d in Registry.All) if (d.transformation) cards.Add(d);
+            cards.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
+            Assert.Greater(cards.Count, 20);
+
+
+            var md = new StringBuilder();
+            md.AppendLine("# Matrice des combos");
+            md.AppendLine();
+            md.AppendLine("Écrit par `CombosMatrixTests` (ne pas modifier à la main). Chaque transformation est posée seule sur chaque porteur, puis on joue le même échange de 7 s contre 5 cibles (devant, loin, de côté, derrière, en diagonale) sur une arène avec murs qui rebondissent, un vide à traverser et un ennemi qui frappe en retour, et on compare avec le même échange sans carte. Sur un sort, la carte dit aussi quelles formes de sort elle accepte (`spellForms` : projectile, zone, mur, puits, doublure, projectile perforant).");
+            md.AppendLine();
+            md.AppendLine("- **✔** : la carte change l'échange (H = PV, P = positions, S = états, E = événements).");
+            md.AppendLine("- **✖** : la carte déclare qu'elle n'accepte pas ce porteur (`accepts`), le kit refuse de la poser.");
+            md.AppendLine("- **⚠** : acceptée mais sans effet mesurable : c'est un défaut, le test échoue.");
+            md.AppendLine();
+            md.Append("| Carte |");
+            foreach (var c in Contexts) md.Append(' ').Append(c.Name).Append(" |");
+            md.AppendLine();
+            md.Append("|---|");
+            foreach (var c in Contexts) md.Append("---|");
+            md.AppendLine();
+
+            var nothing = new List<string>();
+            int shown = 0, refused = 0;
+            foreach (var card in cards)
+            {
+                md.Append("| ").Append(card.id.Replace("AUG_", "")).Append(" |");
+                for (int i = 0; i < Contexts.Length; i++)
+                {
+                    var context = Contexts[i];
+                    bool accepts = (card.accepts & Carriers.MaskOf(context.Carrier)) != 0;
+                    SpellDefinition spellHere = context.Spell != null ? Find(KitCatalog.Spells(), x => x.id == context.Spell) : null;
+                    if (accepts && spellHere != null && ((int)spellHere.form & card.spellForms) == 0) accepts = false;
+                    if (!accepts)
+                    {
+                        var world = GameplayTestFactory.World();
+                        var p = world.AddPlayer(GameplayTestFactory.Tuning(), Vector3.zero);
+                        if (spellHere != null) p.Kit.SetSpell(0, spellHere);
+                        Assert.IsFalse(p.Kit.Place(card, context.Carrier), card.id + " must be refused on " + context.Name);
+                        md.Append(" ✖ |");
+                        refused++;
+                        continue;
+                    }
+                    var what = new StringBuilder();
+                    string[] letters = { "H", "P", "S", "E", "O" };
+                    foreach (bool weak in new[] { false, true })
+                    {
+                        var played = Play(context, card, true, weak);
+                        var baseline = Play(context, card, false, weak);
+                        for (int k = 0; k < played.Length; k++) if (played[k] != baseline[k] && what.ToString().IndexOf(letters[k]) < 0) what.Append(letters[k]);
+                    }
+                    if (what.Length == 0)
+                    {
+                        nothing.Add(card.id + " on " + context.Name);
+                        md.Append(" ⚠ |");
+                    }
+                    else
+                    {
+                        md.Append(" ✔ ").Append(what).Append(" |");
+                        shown++;
+                    }
+                }
+                md.AppendLine();
+            }
+            md.AppendLine();
+            md.AppendLine($"{cards.Count} transformations, {Contexts.Length} contextes : {shown} combinaisons lisibles, {refused} refusées par la carte, {nothing.Count} sans effet.");
+            md.AppendLine();
+            md.AppendLine("Les cartes globales (survie, stats, règles) ne sont pas dans la matrice : elles s'appliquent au joueur, sans porteur.");
+            if (nothing.Count > 0)
+            {
+                md.AppendLine();
+                md.AppendLine("## Sans effet (à corriger)");
+                foreach (var n in nothing) md.AppendLine("- " + n);
+            }
+
+            string path = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "docs", "qa", "COMBOS.md"));
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.WriteAllText(path, md.ToString().Replace("\r\n", "\n"), new UTF8Encoding(false));
+            Assert.IsEmpty(nothing, "accepted combinations that change nothing:\n" + string.Join("\n", nothing));
+        }
+    }
+}

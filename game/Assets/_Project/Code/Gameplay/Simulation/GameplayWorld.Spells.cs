@@ -74,7 +74,7 @@ namespace CanapRena.Gameplay
                 var h = hit;
                 h.Direction = circle || distance < Epsilon ? (distance < Epsilon ? aim : offset / distance) : aim;
                 if (!circle && distance > Epsilon && Vector3.Angle(aim, offset) > half) continue;
-                ApplyHit(caster, target, h);
+                if (ApplyHit(caster, target, h)) DispatchCarrierImpact(caster, carrier, tags, hit.SubjectId, target.Id, target.Position, h.Direction, hit.Damage);
             }
             EndSpell(caster, carrier, tags, aim, hit.Damage);
             Emit(new GameplayEvent(GameplayEventKind.Explosion, caster.Id, -1, 0, tags, caster.Position + (circle ? Vector3.zero : aim * (range * 0.5f)), aim, circle ? radius : range * 0.5f));
@@ -87,8 +87,12 @@ namespace CanapRena.Gameplay
             float range = stats.Get(StatIds.SpellRange, tags);
             float damage = stats.Get(StatIds.SpellDamage, tags);
             float half = Mathf.Max(0.1f, stats.Get(StatIds.SpellRadius, tags));
+            var before = new List<float>(_players.Count);
+            for (int i = 0; i < _players.Count; i++) before.Add(_players[i].Health);
             LineStrike(caster.Id, caster.Position, caster.Position + aim * range, half, damage, tags, 0);
             EndSpell(caster, carrier, tags, aim, damage);
+            for (int i = 0; i < _players.Count; i++)
+                if (_players[i].Health < before[i]) DispatchCarrierImpact(caster, carrier, tags, -1, _players[i].Id, _players[i].Position, aim, damage);
         }
 
         internal void CastZone(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
@@ -97,14 +101,14 @@ namespace CanapRena.Gameplay
             var stats = caster.Kit.Stats(carrier);
             var spell = caster.Kit.Spell(Carriers.SpellSlot(carrier));
             float range = stats.Get(StatIds.SpellRange, tags);
-            Vector3 at = caster.Position + aim * range;
-            if (Terrain != null && !Terrain.TryGetGroundHeight(at.x, at.z, out _)) at = caster.Position + aim * (range * 0.5f);
+            Vector3 at = AimPoint(caster, aim, range);
             Spawn(new SpawnRequest
             {
                 OwnerId = caster.Id, Kind = OffensiveKind.Zone, Carrier = carrier, Tags = tags, Position = at,
                 Duration = spell != null ? spell.duration : 4f, Damage = stats.Get(StatIds.SpellDamage, tags), Radius = stats.Get(StatIds.SpellRadius, tags),
             });
             EndSpell(caster, carrier, tags, aim, stats.Get(StatIds.SpellDamage, tags));
+            DispatchCarrierImpact(caster, carrier, tags, -1, -1, at, aim, 0f);
         }
 
         internal void CastWall(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
@@ -118,6 +122,7 @@ namespace CanapRena.Gameplay
             PlaceTerrain(caster.Id, start, side, TemporaryKind.Pillar, spell != null ? spell.duration : 6f, 3, width);
             EndSpell(caster, carrier, tags, aim, 0f);
             Emit(new GameplayEvent(GameplayEventKind.ZoneStarted, caster.Id, -1, 0, tags, caster.Position + aim * 2.2f, aim, width * 0.5f));
+            DispatchCarrierImpact(caster, carrier, tags, -1, -1, caster.Position + aim * 2.2f, aim, 0f);
         }
 
         internal void CastWell(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
@@ -125,8 +130,7 @@ namespace CanapRena.Gameplay
             BeginSpell(carrier, out _);
             var stats = caster.Kit.Stats(carrier);
             var spell = caster.Kit.Spell(Carriers.SpellSlot(carrier));
-            Vector3 at = caster.Position + aim * Mathf.Min(stats.Get(StatIds.SpellRange, tags), 6f);
-            if (Terrain != null && !Terrain.TryGetGroundHeight(at.x, at.z, out _)) at = caster.Position + aim * 2f;
+            Vector3 at = AimPoint(caster, aim, Mathf.Min(stats.Get(StatIds.SpellRange, tags), 6f));
             _wells.Add(new WellState
             {
                 Id = NextObjectId(), OwnerId = caster.Id, Carrier = carrier, Position = at,
@@ -135,6 +139,7 @@ namespace CanapRena.Gameplay
             });
             EndSpell(caster, carrier, tags, aim, 0f);
             Emit(new GameplayEvent(GameplayEventKind.ZoneStarted, caster.Id, -1, 0, tags, at, aim, stats.Get(StatIds.SpellRadius, tags)));
+            DispatchCarrierImpact(caster, carrier, tags, -1, -1, at, aim, 0f);
         }
 
         internal void CastDouble(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
@@ -150,6 +155,28 @@ namespace CanapRena.Gameplay
             SpawnDecoy(caster.Id, caster.Position + aim * 1.5f, aim, spell != null ? spell.duration : 5f, 0.5f, 1, 0);
             _carrier = carrier;
             EndSpell(caster, carrier, tags, aim, 0f);
+            DispatchCarrierImpact(caster, carrier, tags, -1, -1, caster.Position + aim * 1.5f, aim, 0f);
+        }
+
+        /// <summary>Where a thrown zone or a well lands: on the nearest enemy roughly along the aim and in range, else at the end of the range.</summary>
+        Vector3 AimPoint(PlayerSimulation caster, Vector3 aim, float range)
+        {
+            PlayerSimulation best = null;
+            float bestDistance = range + 1f;
+            for (int i = 0; i < _players.Count; i++)
+            {
+                var p = _players[i];
+                if (p == caster || p.State != PlayerLifeState.Alive) continue;
+                Vector3 offset = PlayerSimulation.Planar(p.Position - caster.Position);
+                float distance = offset.magnitude;
+                if (distance > range || distance < Epsilon || Vector3.Angle(aim, offset) > 20f || distance >= bestDistance) continue;
+                best = p;
+                bestDistance = distance;
+            }
+            if (best != null) return PlayerSimulation.Planar(best.Position);
+            Vector3 at = caster.Position + aim * range;
+            if (Terrain != null && !Terrain.TryGetGroundHeight(at.x, at.z, out _)) at = caster.Position + aim * (range * 0.5f);
+            return at;
         }
 
         /// <summary>Wells pull every body and every shot toward their centre, then let them go when they end.</summary>

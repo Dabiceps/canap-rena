@@ -12,6 +12,7 @@ namespace CanapRena.Gameplay
         public string descKey;
         [Tooltip("FIRE, FROST, SHOCK or none (pure magic).")]
         public AugTag element;
+        public SpellForm form = SpellForm.Projectile;
         public float cooldown = 0.7f;
         public float damage = 15f;
         public float speed = 14f;

@@ -15,6 +15,7 @@ MonoBehaviour:
   id: SPELL_WAVE
   nameKey: SPELL_WAVE.name
   descKey: SPELL_WAVE.desc
+  form: 2
   element: 0
   cooldown: 3.5
   damage: 5

@@ -15,6 +15,7 @@ MonoBehaviour:
   id: SPELL_BREATH
   nameKey: SPELL_BREATH.name
   descKey: SPELL_BREATH.desc
+  form: 2
   element: 1024
   cooldown: 0.7
   damage: 7

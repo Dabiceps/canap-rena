@@ -15,6 +15,7 @@ MonoBehaviour:
   id: SPELL_POLE
   nameKey: SPELL_POLE.name
   descKey: SPELL_POLE.desc
+  form: 4
   element: 4096
   cooldown: 7
   damage: 7

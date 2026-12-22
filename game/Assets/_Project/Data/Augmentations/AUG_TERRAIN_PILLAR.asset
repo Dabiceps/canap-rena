@@ -20,7 +20,8 @@ MonoBehaviour:
   tags: 8193
   maxLevel: 3
   transformation: 1
-  accepts: 15
+  accepts: 8
+  spellForms: 1
   values:
   - entries:
     - key: kind

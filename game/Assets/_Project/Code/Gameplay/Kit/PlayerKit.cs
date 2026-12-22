@@ -94,7 +94,14 @@ namespace CanapRena.Gameplay
         public bool CanPlace(AugmentationDefinition card, Carrier carrier)
         {
             if (card == null || !card.transformation || (card.accepts & Carriers.MaskOf(carrier)) == 0) return false;
-            if (Carriers.IsSpell(carrier) && !HasSpell(Carriers.SpellSlot(carrier))) return false;
+            if (Carriers.IsSpell(carrier))
+            {
+                int slot = Carriers.SpellSlot(carrier);
+                if (!HasSpell(slot)) return false;
+                var spell = Spell(slot);
+                var form = spell != null ? spell.form : SpellForm.Projectile; // the base projectile before a spell is chosen
+                if (((int)form & card.spellForms) == 0) return false;
+            }
             var owned = _loadouts[(int)carrier]?.Find(card);
             if (owned != null) return !owned.IsMaxLevel;
             return PlacesUsed(carrier) < Carriers.Places(carrier);

@@ -15,6 +15,7 @@ MonoBehaviour:
   id: SPELL_STORM_ORB
   nameKey: SPELL_STORM_ORB.name
   descKey: SPELL_STORM_ORB.desc
+  form: 64
   element: 4096
   cooldown: 5
   damage: 8

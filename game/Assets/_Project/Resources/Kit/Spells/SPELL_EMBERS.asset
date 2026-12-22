@@ -15,6 +15,7 @@ MonoBehaviour:
   id: SPELL_EMBERS
   nameKey: SPELL_EMBERS.name
   descKey: SPELL_EMBERS.desc
+  form: 4
   element: 1024
   cooldown: 5
   damage: 6

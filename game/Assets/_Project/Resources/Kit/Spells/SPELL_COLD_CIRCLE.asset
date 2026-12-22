@@ -15,6 +15,7 @@ MonoBehaviour:
   id: SPELL_COLD_CIRCLE
   nameKey: SPELL_COLD_CIRCLE.name
   descKey: SPELL_COLD_CIRCLE.desc
+  form: 2
   element: 2048
   cooldown: 4.5
   damage: 8

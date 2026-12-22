@@ -15,6 +15,7 @@ MonoBehaviour:
   id: SPELL_LIGHTNING
   nameKey: SPELL_LIGHTNING.name
   descKey: SPELL_LIGHTNING.desc
+  form: 2
   element: 4096
   cooldown: 3
   damage: 16

@@ -67,10 +67,10 @@ namespace CanapRena.Tests.Gameplay
         {
             var world = GameplayTestFactory.World();
             var a = world.AddPlayer(GameplayTestFactory.Tuning(), Vector3.zero);
-            Assert.IsTrue(a.Kit.Place(Aug("AUG_ELEM_FIRE"), Carrier.Dash));
-            Assert.IsTrue(a.Kit.Place(Aug("AUG_ELEM_FROST"), Carrier.Dash));
-            Assert.IsFalse(a.Kit.Place(Aug("AUG_ELEM_SHOCK"), Carrier.Dash), "2 places on the dash");
-            Assert.IsTrue(a.Kit.Place(Aug("AUG_ELEM_FIRE"), Carrier.Dash), "a level up is free");
+            Assert.IsTrue(a.Kit.Place(Aug("AUG_DASH_TRAIL"), Carrier.Dash));
+            Assert.IsTrue(a.Kit.Place(Aug("AUG_DASH_MINE"), Carrier.Dash));
+            Assert.IsFalse(a.Kit.Place(Aug("AUG_DASH_IMPACT"), Carrier.Dash), "2 places on the dash");
+            Assert.IsTrue(a.Kit.Place(Aug("AUG_DASH_TRAIL"), Carrier.Dash), "a level up is free");
             Assert.AreEqual(2, a.Kit.PlacesUsed(Carrier.Dash));
         }
 
@@ -91,9 +91,9 @@ namespace CanapRena.Tests.Gameplay
         {
             var world = GameplayTestFactory.World();
             var a = world.AddPlayer(GameplayTestFactory.Tuning(), Vector3.zero);
-            var fire = Aug("AUG_ELEM_FIRE");
-            Assert.IsTrue(a.Kit.Place(fire, Carrier.Dash));
-            Assert.AreEqual(Carrier.Dash, a.Kit.FirstFree(fire));
+            var trail = Aug("AUG_DASH_TRAIL");
+            Assert.IsTrue(a.Kit.Place(trail, Carrier.Dash));
+            Assert.AreEqual(Carrier.Dash, a.Kit.FirstFree(trail));
         }
     }
 }

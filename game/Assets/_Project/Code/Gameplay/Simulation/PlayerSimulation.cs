@@ -169,7 +169,7 @@ namespace CanapRena.Gameplay
         public float DashCooldownRemaining { get; private set; }
         /// <summary>Dashes available now (several with AUG_DASH_DOUBLE); DashCooldownRemaining is the recharge of the next one.</summary>
         public int DashChargesLeft => Mathf.Max(0, MaxDashCharges - _dashSpent);
-        public int MaxDashCharges => Mathf.Max(1, Mathf.RoundToInt(Stats.Get(StatIds.DashCharges, AugTag.DASH)));
+        public int MaxDashCharges => Mathf.Max(1, Mathf.RoundToInt(Kit.Stats(Carrier.Dash).Get(StatIds.DashCharges, AugTag.DASH)));
         /// <summary>Damage the shield can still absorb (AUG_DASH_GUARD), 0 = none.</summary>
         public float Shield => ShieldRemaining > 0f ? _shield : 0f;
         public float ShieldRemaining { get; private set; }
@@ -190,7 +190,7 @@ namespace CanapRena.Gameplay
         public float MaxHealth => Stats.Get(StatIds.MaxHealth);
         /// <summary>GDD §2.3: 1 + (health lost / 100) x 1.2.</summary>
         public float KnockbackMultiplier => 1f + Mathf.Max(0f, MaxHealth - Health) / 100f * Tuning.knockbackGrowth;
-        public float DashSpeed => Stats.Get(StatIds.DashDistance, AugTag.DASH) / Tuning.dashDuration;
+        public float DashSpeed => Kit.Stats(Carrier.Dash).Get(StatIds.DashDistance, AugTag.DASH) / Tuning.dashDuration;
         public bool IsStriking => Action == PlayerAction.StrikeStartup || Action == PlayerAction.StrikeActive || Action == PlayerAction.StrikeRecovery;
 
         internal PlayerSimulation(int id, PlayerTuning tuning, Vector3 position, GameplayWorld world, ResolutionOrder order)
@@ -332,7 +332,7 @@ namespace CanapRena.Gameplay
             if (DashCooldownRemaining <= 0f && _dashSpent > 0)
             {
                 _dashSpent--;
-                if (_dashSpent > 0) DashCooldownRemaining = Stats.Get(StatIds.DashCooldown, AugTag.DASH);
+                if (_dashSpent > 0) DashCooldownRemaining = Kit.Stats(Carrier.Dash).Get(StatIds.DashCooldown, AugTag.DASH);
             }
             ShieldRemaining = Mathf.Max(0f, ShieldRemaining - dt);
             InvulnerableRemaining = Mathf.Max(0f, InvulnerableRemaining - dt);
@@ -371,7 +371,7 @@ namespace CanapRena.Gameplay
             Vector3 displacement;
             if (Action == PlayerAction.Dash)
             {
-                float reach = Stats.Get(StatIds.DashDistance, AugTag.DASH);
+                float reach = Kit.Stats(Carrier.Dash).Get(StatIds.DashDistance, AugTag.DASH);
                 float speed = DashSpeed;
                 float travelled = DashCurve(ActionTime + dt) - DashCurve(ActionTime);
                 displacement = _blinking ? Vector3.zero : ActionDirection * (reach * travelled);
@@ -816,8 +816,8 @@ namespace CanapRena.Gameplay
             _dashSpent = Mathf.Min(_dashSpent + 1, MaxDashCharges);
             // One recharge runs at a time; a single charge (and a forced dash) restarts it in full.
             if (DashCooldownRemaining <= 0f || MaxDashCharges == 1) DashCooldownRemaining = Kit.Stats(Carrier.Dash).Get(StatIds.DashCooldown, AugTag.DASH);
-            _blinking = Stats.Get(StatIds.DashBlink, AugTag.DASH) > 0.5f;
-            InvulnerableRemaining = Stats.Get(StatIds.DashInvulnerability, AugTag.DASH);
+            _blinking = Kit.Stats(Carrier.Dash).Get(StatIds.DashBlink, AugTag.DASH) > 0.5f;
+            InvulnerableRemaining = Kit.Stats(Carrier.Dash).Get(StatIds.DashInvulnerability, AugTag.DASH);
             _world.Emit(new GameplayEvent(GameplayEventKind.Dash, Id, -1, Id, AugTag.DASH, Position, ActionDirection));
             _world.Trigger(this, TriggerKind.OnDash, Carrier.Dash, new TriggerArgs
             {
@@ -831,7 +831,7 @@ namespace CanapRena.Gameplay
         void Blink()
         {
             Vector3 from = Position;
-            float reach = Stats.Get(StatIds.DashDistance, AugTag.DASH);
+            float reach = Kit.Stats(Carrier.Dash).Get(StatIds.DashDistance, AugTag.DASH);
             float spacing = Mathf.Max(0.02f, Tuning.blinkProbeSpacing);
             int n = Mathf.CeilToInt(reach / spacing);
             Vector3 best = from;
