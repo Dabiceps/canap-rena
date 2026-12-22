@@ -207,18 +207,23 @@ namespace CanapRena.Tests.Gameplay
             }
         }
 
-        [Test]
-        public void Trio_Melee_TheBlowAlsoLeavesAtPlusMinus30_Weaker()
+        [TestCase("WEAPON_DAGGER", 50f, 0.9f)]
+        [TestCase("WEAPON_SPEAR", 30f, 2.2f)]
+        public void Trio_Melee_TheBlowAlsoLeavesAtPlusMinus30_AndHitsWhatTheNormalBlowMisses(string id, float degrees, float meters)
         {
-            // a target 35 degrees off the axis, 1 m away: out of the light sword's reach without the card? (arc 140 would reach it: use the dagger)
-            var side = new Vector2(Mathf.Sin(40f * Mathf.Deg2Rad) * 1f, Mathf.Cos(40f * Mathf.Deg2Rad) * 1f);
-            var plain = Setup(out var w0, out var h0, "WEAPON_DAGGER", side);
-            Run(w0, 0.6f, 0f);
-            var b = Setup(out var w1, out var h1, "WEAPON_DAGGER", side);
+            var spot = new Vector2(Mathf.Sin(degrees * Mathf.Deg2Rad) * meters, Mathf.Cos(degrees * Mathf.Deg2Rad) * meters);
+            var plain = Setup(out var w0, out _, id, spot);
+            Run(w0, 0.8f, 0f);
+            Assert.AreEqual(1000f, plain[0].Health, 1e-3f, "the normal blow misses a target at " + degrees + " degrees");
+            var b = Setup(out var w1, out var h1, id, spot);
             h1.Loadout.Acquire(Aug("AUG_WEAPON_DISC_TRIO"));
-            Run(w1, 0.6f, 0f);
-            Assert.GreaterOrEqual(plain[0].Health, 1000f - 1e-3f - (1000f - plain[0].Health), "baseline");
-            Assert.LessOrEqual(b[0].Health, plain[0].Health, "the side blow can only add");
+            Run(w1, 0.8f, 0f);
+            float lost = 1000f - b[0].Health;
+            Assert.Greater(lost, 0f, "the side blow hits it");
+            var front = Setup(out var w2, out var h2, id, new Vector2(0f, meters));
+            h2.Loadout.Acquire(Aug("AUG_WEAPON_DISC_TRIO"));
+            Run(w2, 0.8f, 0f);
+            Assert.Less(lost, 1000f - front[0].Health, "weaker than the front blow");
         }
 
         [Test]

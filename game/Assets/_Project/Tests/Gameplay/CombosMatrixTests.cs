@@ -18,7 +18,7 @@ namespace CanapRena.Tests.Gameplay
         const float Dt = GameplayTestFactory.Dt;
         const int Steps = 700;
 
-        struct Context
+        internal struct Context
         {
             public string Name;
             public Carrier Carrier;
@@ -58,7 +58,7 @@ namespace CanapRena.Tests.Gameplay
         }
 
         /// <summary>Plays the scripted exchange and returns what happened as a signature, one part per aspect.</summary>
-        static string[] Play(Context context, AugmentationDefinition card, bool withCard = true, bool withWeak = false, bool offAxis = false)
+        internal static string[] Play(Context context, AugmentationDefinition card, bool withCard = true, bool withWeak = false, bool offAxis = false, string weaponId = "WEAPON_LIGHT")
         {
             var sink = new RecordingGameplaySink();
             LastSink = sink;
@@ -82,7 +82,7 @@ namespace CanapRena.Tests.Gameplay
             var heroTuning = GameplayTestFactory.Tuning();
             heroTuning.maxHealth = 1000f;
             var hero = world.AddPlayer(heroTuning, origin);
-            hero.Kit.SetWeapon(Find(KitCatalog.Weapons(), w => w.id == "WEAPON_LIGHT"));
+            hero.Kit.SetWeapon(Find(KitCatalog.Weapons(), w => w.id == weaponId));
             hero.Kit.SetSpell(0, Find(KitCatalog.Spells(), s => s.id == (context.Spell ?? "SPELL_FIREBALL")));
             var tough = GameplayTestFactory.Tuning();
             tough.maxHealth = 1000f;
@@ -108,7 +108,8 @@ namespace CanapRena.Tests.Gameplay
                     string partner = binding.trigger == TriggerKind.OnExplosion ? "AUG_PROJ_EXPLODE" : binding.trigger == TriggerKind.OnBounce ? "AUG_PROJ_BOUNCE" : null;
                     if (partner != null && partner != card.id && Registry.TryGet(partner, out var other)) { hero.Kit.Place(other, context.Carrier); break; }
                 }
-                if (withCard) Assert.IsTrue(hero.Kit.Place(card, context.Carrier), card.id + " on " + context.Name);
+                if (withCard && !string.IsNullOrEmpty(card.weaponId) && string.IsNullOrEmpty(card.grantsWeaponId)) hero.Loadout.Acquire(card); // a weapon variant takes no place
+                else if (withCard) Assert.IsTrue(hero.Kit.Place(card, context.Carrier), card.id + " on " + context.Name);
             }
 
             for (int t = 0; t < Steps; t++)
