@@ -26,7 +26,7 @@ def matrice(n):
     par = PAR.get(b)
     if b == 'Foot': q = matrice('LowerLeg.' + c) @ p; m = Matrix.Translation(q) @ Matrix.Rotation(radians(POSE[n][2]), 4, 'Z') @ Matrix.Translation(-p); MAT[n] = m; return m   # semelle a plat
     m = Matrix.Translation(p) @ R_ @ Matrix.Translation(-p)
-    if b == 'Head': m = Matrix.Translation((0, 0, -.020)) @ m                  # cou plus court
+    if b == 'Head': m = Matrix.Translation((0, 0, -.020)) @ m @ Matrix.Translation(p) @ Matrix.Scale(1.05, 4) @ Matrix.Translation(-p)                  # cou plus court
     if par: m = matrice(par + ('.' + c if c and par in ('UpperArm', 'LowerArm', 'UpperLeg', 'LowerLeg') else '')) @ m
     MAT[n] = m; return m
 # la jambe d'appui plie jusqu'a ce que les deux chevilles soient a la meme hauteur
@@ -138,7 +138,7 @@ class Champ:
         if os_: P = dire(os_, R_)
         elif zone: R_ = zone(P.astype(F))
         pose_co(ob, P); a = me.attributes.new('repos', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', R_.ravel().astype(F)); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); OBJ.append(ob); log(nom, len(P)); return ob
-OBJ = []; M.update(
+TETE = 'tete-seule' in args; OBJ = []; M.update(
     peau=peint('Peau', '#4a1d24', '#96503f', '#d3956a', '#f4c696', .04, .25, .86, .75, .50, rim=.6),
     lin_=peint('Lin', '#4a4152', '#94889b', '#d8cab4', '#f8efdc', .05, .32, .92, 1.0, 1.0),
     toile=peint('Toile', '#161628', '#2c3050', '#48557c', '#7488b0', .05, .27, .84, 1.0, 1.0),
@@ -146,7 +146,9 @@ OBJ = []; M.update(
     cuir=peint('Cuir', '#1c0f12', '#472620', '#7e4a2e', '#c0854f', .07, .28, .80, 1.0, 1.1),
     bande=peint('Bandes', '#4b3a40', '#93827b', '#cdbb9f', '#f2e6cb', .05, .28, .86, 1.1, 1.0),
     biais=peint('Biais', '#2a1614', '#6a3a28', '#b0743c', '#e8b26a', .05, .26, .80, .9, .9),
-    cheveu=peint('Cheveux', '#1c0a10', '#431a1c', '#83351f', '#d67a3e', .07, .30, .80, .9, 1.0)); M['toile2'] = peint('Echarpe', '#1a1626', '#3a3550', '#5f5a78', '#938fae', .05, .28, .85, 1.1, 1.1, rim=.4)
+    cheveu=peint('Cheveux', '#0d0a1c', '#1d1838', '#352d5e', '#6a62a4', .07, .30, .86, .8, .8),
+    coupe=peint('Pointes', '#17406e', '#2f8fc4', '#6fd6f5', '#d6f8ff', .05, .28, .88, .8, .8)); M['toile2'] = peint('Echarpe', '#1a1626', '#3a3550', '#5f5a78', '#938fae', .05, .28, .85, 1.1, 1.1, rim=.4)
 exec(open(os.path.join(ICI, 'sculpte_corps.py'), encoding='utf8').read())
-exec(open(os.path.join(ICI, 'sculpte_tenue.py'), encoding='utf8').read())
+exec(open(os.path.join(ICI, 'sculpte_tete.py'), encoding='utf8').read())
+if not TETE: exec(open(os.path.join(ICI, 'sculpte_tenue.py'), encoding='utf8').read())
 exec(open(os.path.join(ICI, 'sculpte_rendu.py'), encoding='utf8').read())
