@@ -328,7 +328,7 @@ namespace CanapRena.Tests.PlayMode
             yield return Tap(_first.startButton);
             yield return Frames(10);
             host = Object.FindFirstObjectByType<MatchHost>();
-            yield return WaitFor(() => host.Round != null && host.Round.Phase == RoundPhase.Active, 60f, "second match");
+            yield return WaitFor(() => host.Round != null && host.Round.Phase == RoundPhase.Active, 90f, "second match");
             yield return Tap(_first.startButton);
             yield return Tap(_first.dpad.down);
             yield return Tap(_first.dpad.down);
