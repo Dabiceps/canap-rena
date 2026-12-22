@@ -27,8 +27,8 @@ namespace CanapRena.UI
         const float GuardOffset = 128f, ValueRowWidth = 900f, LabelPad = 34f, TipPad = 104f, SlideIn = 46f;
 
         readonly List<Row> _rows = new List<Row>();
-        RectTransform _root, _rowsRoot, _pageSlab;
-        Image _backdrop;
+        RectTransform _root, _rowsRoot;
+        MenuDecor _decor;
         Text _title, _note;
         HintBar _hint;
         Layout _layout;
@@ -158,24 +158,8 @@ namespace CanapRena.UI
         /// <summary>X of the title, note and hint: follows the rows so the whole page can sit in the middle of the screen.</summary>
         float LeftX => _layout == Layout.Page ? RowX - 54f : 96f;
 
-        /// <summary>Picture of a map behind the page, under the night slab whose edge crosses the middle of the screen at <paramref name="edgeX"/>.</summary>
-        public void SetBackdrop(string mapId, float edgeX)
-        {
-            if (_backdrop == null) return;
-            var sprite = MapBackdrop.Get(mapId);
-            _backdrop.sprite = sprite;
-            _backdrop.enabled = sprite != null;
-            _pageSlab.anchoredPosition = new Vector2(edgeX, 0f);
-            _backdrop.gameObject.SetActive(true);
-            _pageSlab.gameObject.SetActive(true);
-        }
-
-        public void HideBackdrop()
-        {
-            if (_backdrop == null) return;
-            _backdrop.gameObject.SetActive(false);
-            _pageSlab.gameObject.SetActive(false);
-        }
+        /// <summary>The floor, the rings and the heroes behind the page (null for the bottom column, which has none).</summary>
+        public MenuDecor Decor => _decor;
 
         void PlaceChrome()
         {
@@ -282,17 +266,7 @@ namespace CanapRena.UI
             _root.anchorMax = Vector2.one;
             _root.offsetMin = _root.offsetMax = Vector2.zero;
 
-            if (_layout == Layout.Page)
-            {
-                _backdrop = MakeImage(_root, "Backdrop");
-                var br = _backdrop.rectTransform;
-                br.anchorMin = Vector2.zero;
-                br.anchorMax = Vector2.one;
-                br.offsetMin = br.offsetMax = Vector2.zero;
-                _pageSlab = UiSlab.Create(_root, "PageSlab", 3000f, 3200f, true, false);
-                _backdrop.gameObject.SetActive(false);
-                _pageSlab.gameObject.SetActive(false);
-            }
+            if (_layout == Layout.Page) _decor = MenuDecor.Create(_root);
             if (_layout == Layout.Pause)
             {
                 var veil = MakeImage(_root, "Veil");
@@ -303,6 +277,9 @@ namespace CanapRena.UI
                 var slab = UiSlab.Create(_root, "Slab", 2800f, 3000f, true, false);
                 slab.anchoredPosition = new Vector2(1545f, 0f);
                 slab.anchorMin = slab.anchorMax = new Vector2(0f, 0.5f);
+                // the floor lines stay on the plain night plate: they fade out before its edge so the game behind is never crossed
+                _decor = MenuDecor.Create(_root, false);
+                _decor.SetFloor(500f, 600f, 760f);
             }
 
             var rows = new GameObject("Rows", typeof(RectTransform));

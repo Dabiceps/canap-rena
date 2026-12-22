@@ -5,19 +5,23 @@ using UnityEngine.UI;
 namespace CanapRena.UI
 {
     /// <summary>
-    /// "Who fights" screen in the La lame style (uGUI built in code): a title and a count at the top left, a hint line at the top
-    /// right, and 4 slots at the bottom. A free slot invites to join (with the key of the device in use), a taken slot is steel and
-    /// shows the colour name, the device and "Prêt". Texts change only when the value changes.
+    /// "Who fights" screen (uGUI built in code) on the floor: a title and a count at the top left, a hint line at the top right, and
+    /// 4 seats standing on the floor. A taken seat has its ring in the player colour with the 3D hero in it, the colour name and "Prêt"
+    /// under it; a free seat has a dashed ring, no hero, and the key that joins. Under each name two lines are kept free (colour and
+    /// skin to choose later, see <see cref="SetDetails"/>): nothing is shown in them yet. Texts change only when the value changes.
     /// </summary>
     public sealed class LobbyScreen : MonoBehaviour
     {
         public const int SlotCount = 4;
-        const float SlotWidth = 408f, SlotHeight = 196f, SlotStep = 456f, SlotLeft = 72f, SlotTop = 836f;
+        // the seats: ring centres on the 1080p canvas (the floor of docs/art/ui/fonds.js, "sol"), 130 px half width
+        static readonly Vector2[] Rings = { new Vector2(390f, 720f), new Vector2(770f, 720f), new Vector2(1150f, 720f), new Vector2(1530f, 720f) };
+        const int RingRx = 130;
+        const float NameTop = 800f, StatusTop = 868f, DetailTop = 922f, DetailStep = 44f, HeroScale = 180f;
 
         sealed class SlotView
         {
-            public Image Plate, Mark;
-            public Text Name, Device, Status, MarkNumber;
+            public Image Mark;
+            public Text Name, Status, MarkNumber, Detail1, Detail2;
             public HintBar Join;
             public bool Joined = true;
             public string DeviceLabel = "\u0001";
@@ -28,12 +32,15 @@ namespace CanapRena.UI
         Text _title, _sub;
         HintBar _hint;
         GameObject _root;
+        MenuDecor _decor;
         int _ready = -1;
         InputFamily _family;
         HintItem[] _hintItems;
 
         public string Subtitle => _sub.text;
         public string HintText => _hint.Plain;
+        /// <summary>The floor, rings and heroes of this screen.</summary>
+        public MenuDecor Decor => _decor;
 
         /// <summary>Creates the (hidden) lobby under <paramref name="parent"/>. Solid = night background (menu flow); otherwise a veil over the game.</summary>
         public static LobbyScreen Create(Transform parent, bool solid = false)
@@ -64,15 +71,26 @@ namespace CanapRena.UI
             v.DeviceLabel = label;
             v.Family = family;
             var color = PlayerPalette.Get(slot);
-            v.Plate.sprite = UiShapes.SlotPlate(Mathf.RoundToInt(SlotWidth), Mathf.RoundToInt(SlotHeight), joined);
-            v.Name.color = joined ? UiStyle.Ink : UiStyle.Bone;
-            v.Device.color = joined ? UiStyle.Ink : UiStyle.SteelDeep;
-            v.Device.text = joined ? label : UiStrings.LobbyFree;
+            _decor.SetSeat(slot, Rings[slot], RingRx, joined ? color : (Color?)null, joined ? SeatLook.Of(slot) : (SeatLook?)null);
+            v.Name.color = joined ? UiStyle.Bone : UiStyle.SteelDeep;
             v.Status.gameObject.SetActive(joined);
             v.Status.text = UiStrings.LobbyReady;
             v.Join.gameObject.SetActive(!joined);
-            if (!joined) v.Join.Set(family, new HintItem(HintAction.Confirm, UiStrings.LobbyJoinLine));
+            if (!joined)
+            {
+                v.Join.Set(family, new HintItem(HintAction.Confirm, UiStrings.LobbyJoinLine));
+                v.Join.AlignCentre(Rings[slot].x);
+            }
             v.Mark.color = color;
+        }
+
+        /// <summary>The two lines kept under the name of a seat (colour and skin, later). Empty text hides a line. Not used yet.</summary>
+        public void SetDetails(int slot, string line1, string line2)
+        {
+            if (slot < 0 || slot >= SlotCount) return;
+            var v = _slots[slot];
+            v.Detail1.text = line1 ?? "";
+            v.Detail2.text = line2 ?? "";
         }
 
         /// <summary>Title and count of the page (menu flow).</summary>
@@ -127,6 +145,10 @@ namespace CanapRena.UI
             bg.color = solid ? UiStyle.Night : UiStyle.LobbyDim;
             bg.raycastTarget = false;
 
+            _decor = MenuDecor.Create(rootRt);
+            _decor.SetFloor(960f, 720f, 1100f);
+            _decor.SetScale(HeroScale);
+
             _title = MakeText(rootRt, "Title", UiStyle.SizeMenuTitle, TextAnchor.MiddleLeft, UiStyle.Bone, 96f, 64f, 1400f, 124f);
             _title.font = UiStyle.TitleFont;
             _title.fontStyle = UiStyle.TitleStyle;
@@ -137,26 +159,29 @@ namespace CanapRena.UI
             for (int i = 0; i < SlotCount; i++)
             {
                 var v = new SlotView();
-                float x = SlotLeft + i * SlotStep;
-                var plate = new GameObject("Slot" + i, typeof(RectTransform), typeof(Image));
-                plate.transform.SetParent(rootRt, false);
-                Place((RectTransform)plate.transform, x, SlotTop, SlotWidth, SlotHeight);
-                v.Plate = plate.GetComponent<Image>();
-                v.Plate.raycastTarget = false;
-                var parent = plate.transform;
+                float cx = Rings[i].x;
+                var seat = new GameObject("Seat" + i, typeof(RectTransform));
+                seat.transform.SetParent(rootRt, false);
+                var seatRt = (RectTransform)seat.transform;
+                Place(seatRt, cx - 190f, NameTop, 380f, 300f);
+                var parent = seat.transform;
 
+                // the name is centred under the ring, its number plate sits just before it
+                v.Name = MakeText(parent, "Name", 52, TextAnchor.MiddleCenter, UiStyle.Bone, 0f, 0f, 380f, 60f);
+                v.Name.text = PlayerPalette.Name(i);
                 var mark = new GameObject("Mark", typeof(RectTransform), typeof(Image));
                 mark.transform.SetParent(parent, false);
-                Place((RectTransform)mark.transform, 28f, 52f, 40f, 40f);
+                float markX = 190f - v.Name.preferredWidth * 0.5f - 52f;
+                Place((RectTransform)mark.transform, markX, 10f, 40f, 40f);
                 v.Mark = mark.GetComponent<Image>();
                 v.Mark.raycastTarget = false;
                 v.MarkNumber = MakeText(mark.transform, "N", 26, TextAnchor.MiddleCenter, UiStyle.Ink, 0f, 0f, 40f, 40f);
                 v.MarkNumber.text = (i + 1).ToString();
-                v.Name = MakeText(parent, "Name", UiStyle.SizeSlotName, TextAnchor.MiddleLeft, UiStyle.Bone, 82f, 46f, 310f, 52f);
-                v.Name.text = PlayerPalette.Name(i);
-                v.Device = MakeText(parent, "Device", UiStyle.SizeSlotDevice - 4, TextAnchor.MiddleLeft, UiStyle.SteelDeep, 28f, 104f, 360f, 36f);
-                v.Status = MakeText(parent, "Status", 32, TextAnchor.MiddleLeft, UiStyle.Ink, 28f, 142f, 360f, 44f);
-                v.Join = HintBar.Create(parent, new Vector2(28f, 164f));
+                // "Prêt" is centred under the name (the mockup had it on the left)
+                v.Status = MakeText(parent, "Status", 34, TextAnchor.MiddleCenter, UiStyle.Bone, 0f, StatusTop - NameTop, 380f, 44f);
+                v.Join = HintBar.Create(rootRt, new Vector2(cx, StatusTop + 26f));
+                v.Detail1 = MakeText(parent, "Detail1", 30, TextAnchor.MiddleCenter, UiStyle.SteelDeep, 0f, DetailTop - NameTop, 380f, 40f);
+                v.Detail2 = MakeText(parent, "Detail2", 30, TextAnchor.MiddleCenter, UiStyle.SteelDeep, 0f, DetailTop - NameTop + DetailStep, 380f, 40f);
                 _slots[i] = v;
                 SetSlot(i, false, "", InputFamily.Keyboard);
             }

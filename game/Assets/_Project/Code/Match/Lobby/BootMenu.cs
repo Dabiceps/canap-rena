@@ -1,4 +1,5 @@
 using System;
+using CanapRena.Core;
 using CanapRena.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -89,7 +90,7 @@ namespace CanapRena.Match.Lobby
         void OpenIntro()
         {
             Current = Page.Intro;
-            _panel.HideBackdrop();
+            _panel.Decor.HideAll();
             _lobby.Show(false);
             _panel.Show(true);
             _panel.SetTitle("");
@@ -113,7 +114,7 @@ namespace CanapRena.Match.Lobby
             _panel.SetTitle("");
             _panel.SetNote("");
             _panel.RowX = 196f;
-            _panel.SetBackdrop("RUE", 850f);
+            ShowTitleFloor();
             _panel.RowTop = 452f;
             _panel.RowStep = 122f;
             _panel.RowHeight = 92f;
@@ -128,12 +129,48 @@ namespace CanapRena.Match.Lobby
             _introHint.gameObject.SetActive(false);
             _logo.gameObject.SetActive(false);
             _panel.RowX = 150f;
-            _panel.SetBackdrop("RUE", 1250f);
+            _panel.Decor.HideSeats();
+            _panel.Decor.SetFloor(1300f, 620f, 760f);
             _panel.RowTop = 250f;
             _panel.RowStep = UiStyle.MenuRowStep;
             _panel.RowHeight = UiStyle.MenuRowHeight;
             _panel.RowFont = UiStyle.SizeMenuRow;
             _panel.SetNote("");
+        }
+
+        // The four rings of the title: the colour of the player once a gamepad is plugged in for them, dashed grey otherwise.
+        static readonly Vector2[] TitleRings = { new Vector2(1340f, 560f), new Vector2(1640f, 710f), new Vector2(1340f, 860f), new Vector2(1040f, 710f) };
+        int _titlePads = -1;
+
+        void ShowTitleFloor()
+        {
+            _panel.Decor.HideSeats();
+            _panel.Decor.SetFloor(1340f, 710f, 760f);
+            _titlePads = -1;
+            RefreshTitleRings();
+        }
+
+        void RefreshTitleRings()
+        {
+            int pads = Mathf.Min(Gamepad.all.Count, MenuDecor.Seats);
+            if (pads == _titlePads) return;
+            _titlePads = pads;
+            for (int i = 0; i < MenuDecor.Seats; i++)
+                _panel.Decor.SetSeat(i, TitleRings[i], 92, i < pads ? PlayerPalette.Get(i) : (Color?)null, null);
+        }
+
+        // The settings: the players who joined stand in their rings, small; the other seats are free. Bots are not shown.
+        static readonly Vector2[] SetupRings = { new Vector2(1400f, 520f), new Vector2(1660f, 650f), new Vector2(1400f, 780f), new Vector2(1140f, 650f) };
+
+        void ShowSetupFloor()
+        {
+            _panel.Decor.SetFloor(1400f, 650f, 700f);
+            _panel.Decor.SetScale(109f);
+            for (int i = 0; i < MenuDecor.Seats; i++)
+            {
+                bool joined = _roster != null && _roster.IsSlotJoined(i);
+                _panel.Decor.SetSeat(i, SetupRings[i], 84, joined ? PlayerPalette.Get(i) : (Color?)null, joined ? SeatLook.Of(i) : (SeatLook?)null);
+            }
         }
 
         void OpenOptions()
@@ -149,7 +186,7 @@ namespace CanapRena.Match.Lobby
         void OpenLobby(bool keepPlayers)
         {
             Current = Page.Lobby;
-            _panel.HideBackdrop();
+            _panel.Decor.HideAll();
             if (!keepPlayers || _roster == null)
             {
                 _roster = new LobbyRoster();
@@ -186,7 +223,7 @@ namespace CanapRena.Match.Lobby
             PagedPanel();
             _panel.RowTop = 226f;
             _panel.SetTitle(UiStrings.SetupTitle);
-            _panel.SetBackdrop(_setup.MapId, 1250f);
+            ShowSetupFloor();
             _panel.SetRows(UiStrings.SetupMap, UiStrings.SetupBots, UiStrings.SetupEvents, UiStrings.SetupScore, UiStrings.SetupStart, UiStrings.MenuBack);
             _panel.SetStandardHint(_input.Family);
             _panel.Focus = StartRow;
@@ -196,7 +233,6 @@ namespace CanapRena.Match.Lobby
         void RefreshSetup()
         {
             _panel.SetValue(MapRow, _setup.MapLabel);
-            _panel.SetBackdrop(_setup.MapId, 1250f);
             _panel.SetValue(BotsRow, _setup.Bots.ToString());
             _panel.SetValue(EventsRow, _setup.Events ? UiStrings.Yes : UiStrings.No);
             _panel.SetValue(ScoreRow, _setup.Score == 0 ? string.Format(UiStrings.ScoreDefaultFormat, DefaultRoundsToWin) : _setup.Score.ToString());
@@ -219,7 +255,7 @@ namespace CanapRena.Match.Lobby
             switch (Current)
             {
                 case Page.Intro: TickIntro(); break;
-                case Page.Title: TickTitle(); break;
+                case Page.Title: RefreshTitleRings(); TickTitle(); break;
                 case Page.Options: if (_options.Tick(_input)) Go(() => OpenTitle(OptionsRow)); break;
                 case Page.Lobby: TickLobby(); break;
                 case Page.Setup: TickSetup(); break;

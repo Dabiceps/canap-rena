@@ -100,6 +100,52 @@ namespace CanapRena.Tests.PlayMode
             yield return UiPlaceholderCaptureTests.Shot("options-ps");
         }
 
+        [UnityTest, Timeout(300000)]
+        public IEnumerator Lobby_FourPlayers_HeroesStandInTheirRings()
+        {
+            ScreenCut.Skip = true;
+            BootMenu.ResetIntro();
+            var pads = new Gamepad[4];
+            for (int i = 0; i < 4; i++) pads[i] = InputSystem.AddDevice<Gamepad>();
+#if UNITY_EDITOR
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(BootPath, new LoadSceneParameters(LoadSceneMode.Single));
+#endif
+            yield return Frames(5);
+            var menu = Object.FindFirstObjectByType<BootMenu>();
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Tap(pads[0].buttonSouth);
+            yield return Frames(3);
+            yield return UiPlaceholderCaptureTests.Shot("menu-titre-4");
+            yield return Tap(pads[0].buttonSouth);
+            Assert.AreEqual(BootMenu.Page.Lobby, menu.Current);
+            for (int i = 0; i < 4; i++) yield return Tap(pads[i].buttonSouth);
+            var stage = menu.Lobby.Decor.Stage;
+            Assert.AreEqual(4, stage.HeroCount);
+            Assert.IsTrue(stage.Rendering, "the camera of the heroes is on in the lobby");
+            for (int i = 0; i < 4; i++) Assert.IsNotNull(stage.HeroOf(i), "a hero in seat " + i);
+            Assert.IsNull(stage.HeroOf(0).GetComponentInChildren<Transform>().Find("EpeeLegere"), "no weapon");
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return UiPlaceholderCaptureTests.Shot("menu-lobby-4");
+            // frame time of the lobby with four heroes (CPU side of the batch run, indicative)
+            float sum = 0f; int n = 0, worst = 0;
+            float worstDt = 0f;
+            for (int i = 0; i < 120; i++) { yield return null; float dt = Time.unscaledDeltaTime; sum += dt; n++; if (dt > worstDt) { worstDt = dt; worst = i; } }
+            Debug.Log($"LOBBY_FRAMETIME 4 heroes: mean {sum / n * 1000f:F2} ms ({n / sum:F0} fps), worst {worstDt * 1000f:F1} ms at frame {worst}");
+            // leaving removes the hero of that seat
+            yield return Tap(pads[3].buttonEast);
+            Assert.AreEqual(3, stage.HeroCount);
+            // the menu hides the camera when the page changes
+            yield return Tap(pads[0].buttonEast);
+            yield return Tap(pads[1].buttonEast);
+            yield return Tap(pads[2].buttonEast);
+            yield return Tap(pads[0].buttonEast);
+            Assert.AreEqual(BootMenu.Page.Title, menu.Current);
+            Assert.IsFalse(stage.Rendering, "the camera of the heroes is off outside the lobby");
+            var boot = SceneManager.GetActiveScene();
+            SceneManager.SetActiveScene(SceneManager.CreateScene("EmptyFour"));
+            yield return SceneManager.UnloadSceneAsync(boot);
+        }
+
         [UnityTest, Timeout(600000)]
         public IEnumerator Title_Match_Podium_Title_WithGamepads()
         {
@@ -140,11 +186,18 @@ namespace CanapRena.Tests.PlayMode
             yield return Tap(_first.dpad.up);
             yield return Tap(_first.buttonSouth);
             Assert.AreEqual(BootMenu.Page.Lobby, menu.Current);
+            Assert.AreEqual(0, menu.Lobby.Decor.Stage.HeroCount, "nobody has joined: rings only");
+            yield return Frames(3);
+            yield return UiPlaceholderCaptureTests.Shot("menu-lobby-0");
             yield return Tap(_first.buttonSouth);
             yield return Tap(_second.buttonSouth);
+            Assert.AreEqual(2, menu.Lobby.Decor.Stage.HeroCount, "a hero stands in the ring of each player who joined");
+            yield return Frames(3);
             yield return UiPlaceholderCaptureTests.Shot("menu-lobby");
             yield return Tap(_first.startButton);
             Assert.AreEqual(BootMenu.Page.Setup, menu.Current);
+            Assert.AreEqual(2, menu.Panel.Decor.Stage.HeroCount, "the settings show the players, small");
+            yield return Frames(3);
             yield return UiPlaceholderCaptureTests.Shot("menu-reglages");
 
             // events on, launch
