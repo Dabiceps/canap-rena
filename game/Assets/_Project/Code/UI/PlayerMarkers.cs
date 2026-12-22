@@ -38,12 +38,22 @@ namespace CanapRena.UI
             public float PopUntil;
             public int SeenRefused, PopSlot, PopSeconds = -1;
             public float Shown = -1f;
+            public float HurtAt = -10f;
         }
 
         Marker[] _markers;
         RectTransform _canvasRect;
         Canvas _canvas;
         Material _material;
+
+        void OnEnable() => HitReact.Hurt += OnHurt;
+        void OnDisable() => HitReact.Hurt -= OnHurt;
+
+        void OnHurt(int victimId)
+        {
+            if (_markers == null) return;
+            for (int i = 0; i < _markers.Length; i++) if (_markers[i].Sim != null && _markers[i].Sim.Id == victimId) _markers[i].HurtAt = Time.unscaledTime;
+        }
 
         public static PlayerMarkers Create(Canvas canvas, PlayerSimulation[] players)
         {
@@ -201,6 +211,9 @@ namespace CanapRena.UI
 
                 var feet = m.Sim.Position;
                 m.Root.position = new Vector3(feet.x, feet.y + UiStyle.RingLift, feet.z);
+                float sinceHurt = Time.unscaledTime - m.HurtAt;
+                float ringScale = sinceHurt >= 0f && sinceHurt < HitReact.RingSeconds ? HitReact.RingScale : 1f; // x1.5 for 150 ms
+                m.Root.localScale = new Vector3(ringScale, 1f, ringScale);
                 float max = Mathf.Max(1f, m.Sim.MaxHealth);
                 float fraction = Mathf.Clamp01(m.Sim.Health / max);
                 if (!Mathf.Approximately(fraction, m.Shown))
@@ -213,7 +226,9 @@ namespace CanapRena.UI
                 UpdatePop(m);
                 if (cam == null) continue;
                 Vector3 s = cam.WorldToScreenPoint(feet + Vector3.up * UiStyle.BarHeadHeight);
-                m.Bar.anchoredPosition = new Vector2(s.x, s.y) / scale;
+                var barAt = new Vector2(s.x, s.y) / scale;
+                if (sinceHurt >= 0f && sinceHurt < HitReact.BarShakeSeconds) barAt += Random.insideUnitCircle * (6f * (1f - sinceHurt / HitReact.BarShakeSeconds)); // the bar shakes
+                m.Bar.anchoredPosition = barAt;
             }
         }
 

@@ -7,7 +7,7 @@ namespace CanapRena.MapArt
 {
     /// <summary>
     /// Puts the hero model (Resources/HerosHomme) on an agent in place of its placeholder block. Looks only: the collisions and
-    /// the hit boxes stay those of the simulation. The sword goes on the bone "Weapon.R".
+    /// the hit boxes stay those of the simulation. The weapon goes on the bone "Weapon.R".
     /// </summary>
     public static class HeroBody
     {
@@ -16,13 +16,9 @@ namespace CanapRena.MapArt
         /// <summary>One bit per player: who wears the hero model (all of them by default; a capture can compare with the block).</summary>
         public static int Mask = ~0;
 
-        /// <summary>The light sword (weapons art, style "Large") in the hand. Looks only: the reach stays the simulation's.</summary>
-        public static bool TrainingBlade = true;
-        public const string SwordName = "EpeeLegere";
+        /// <summary>The model of the light sword, the weapon of a player without a kit.</summary>
+        public const string SwordName = WeaponModels.Light;
 
-        static GameObject _sword;
-        static Material _steel;
-        static readonly Material[] Guards = new Material[4];
         static readonly Material[] Outlines = new Material[4], Skins = new Material[4];
         static GameObject _prefab;
 
@@ -30,10 +26,6 @@ namespace CanapRena.MapArt
         static void ResetStatics()
         {
             Mask = ~0;
-            TrainingBlade = true;
-            _sword = null;
-            _steel = null;
-            System.Array.Clear(Guards, 0, 4);
             System.Array.Clear(Skins, 0, 4);
             _prefab = null;
             System.Array.Clear(Outlines, 0, 4);
@@ -58,7 +50,7 @@ namespace CanapRena.MapArt
             animator.Play("Garde", 0, id * 0.27f); // four players do not breathe in step
             go.AddComponent<HeroCloth>(); // reads the bind pose: before the first frame of the animator
             go.AddComponent<HeroMotion>().Init(agent.GetComponent<PlayerAgent>());
-            if (TrainingBlade) AddSword(go, id);
+            AddWeapon(go, agent.GetComponent<PlayerAgent>(), id);
             return true;
         }
 
@@ -100,40 +92,11 @@ namespace CanapRena.MapArt
             return PuppetOutlines[c] = m;
         }
 
-        /// <summary>
-        /// Resources/EpeeLegere (docs/art/armes/blender/epee.py): the sword, origin in the grip, blade along the Y axis of the bone, already
-        /// tilted in the hand so that it clears the head on the run. Two parts: "EpeeLegere" (steel and leather, then the player colour on
-        /// the guard plate and the laces) and "EpeeLegere_Contour", the same shape with smoothed normals, drawn only as the outline.
-        /// </summary>
-        static void AddSword(GameObject hero, int id)
+        /// <summary>The weapon of the player on the bone of the hand (HeroWeapon keeps it the one of the simulation).</summary>
+        static void AddWeapon(GameObject hero, PlayerAgent agent, int id)
         {
             var bone = hero.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == WeaponBone);
-            if (bone == null) return;
-            if (_sword == null) _sword = Resources.Load<GameObject>(SwordName);
-            if (_sword == null) return;
-            if (_steel == null)
-            {
-                _steel = new Material(Resources.Load<Material>("LookTestShader_B").shader) { name = "EpeeLegere_Acier" };
-                _steel.SetTexture("_BaseMap", Resources.Load<Texture2D>("EpeeLegereCouleurs"));
-                _steel.SetColor("_BaseColor", Color.white);
-                _steel.SetColor("_ShadowTint", new Color(0.70f, 0.72f, 0.95f));
-                _steel.SetFloat("_SideDarken", 0f);
-            }
-            if (Guards[id] == null)
-            {
-                Guards[id] = new Material(_steel) { name = "EpeeLegere_Joueur" + id };
-                Guards[id].SetColor("_BaseColor", PlayerPalette.Get(id));
-            }
-            var go = Object.Instantiate(_sword, bone, false);
-            go.name = SwordName;
-            go.transform.localPosition = Vector3.zero;
-            go.transform.localRotation = Quaternion.identity;
-            foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
-            {
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-                if (r.name.EndsWith("_Contour")) { r.sharedMaterials = new[] { Outline(id) }; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
-                else r.sharedMaterials = new[] { _steel, Guards[id] };
-            }
+            if (bone != null) hero.AddComponent<HeroWeapon>().Init(agent, id, bone);
         }
 
         /// <summary>The albedo holds everything but the player colour: the tunic and its skirt take it from the palette.</summary>
@@ -153,7 +116,7 @@ namespace CanapRena.MapArt
             return skin;
         }
 
-        static Material Outline(int id)
+        internal static Material Outline(int id)
         {
             if (Outlines[id] != null) return Outlines[id];
             var c = PlayerPalette.Get(id);

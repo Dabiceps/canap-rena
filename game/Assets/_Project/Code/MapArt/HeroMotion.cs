@@ -38,7 +38,7 @@ namespace CanapRena.MapArt
         Transform _spine, _chest, _head, _armL, _handL;
         float _phase, _legYaw, _strikeTime, _dashTime = DashClip, _dashYaw, _spellTime = SpellClip, _fallTime, _deathTime;
         int _spells = -1;
-        bool _fell, _down;
+        bool _fell, _down, _throwing;
 
         /// <summary>How much of the run is shown (0 = guard, 1 = run), and of the strike.</summary>
         public float RunWeight { get; private set; }
@@ -63,23 +63,65 @@ namespace CanapRena.MapArt
             }
         }
 
-        Transform _blade;
+        // The body goes white for 50 ms when this player is hit (FEEL §1); the victim only, never the attacker.
+        static readonly int FlashId = Shader.PropertyToID("_HitFlash");
+        SkinnedMeshRenderer[] _skins;
+        MaterialPropertyBlock _flash;
+        float _whiteUntil;
+        bool _white;
 
-        // The modelled blade is the light sword; any other weapon is drawn by the placeholder view (provisional) instead.
-        void ShowBladeForTheWeapon(PlayerSimulation sim)
+        MeshRenderer[] _weaponParts;
+        float _weaponWhiteUntil;
+        bool _weaponWhite;
+
+        void OnEnable() { CanapRena.Core.HitReact.Hurt += OnHurt; CanapRena.Core.HitReact.Parried += OnParried; }
+        void OnDisable() { CanapRena.Core.HitReact.Hurt -= OnHurt; CanapRena.Core.HitReact.Parried -= OnParried; }
+
+        void OnParried(int id)
         {
-            if (_blade == null)
-                foreach (var t in GetComponentsInChildren<Transform>(true)) if (t.name == HeroBody.SwordName) { _blade = t; break; }
-            if (_blade == null) return;
-            var weapon = sim.Kit != null ? sim.Kit.Weapon : null;
-            bool show = weapon == null || weapon.id == "WEAPON_LIGHT";
-            if (_blade.gameObject.activeSelf != show) _blade.gameObject.SetActive(show);
+            if (_agent == null || _agent.Simulation == null || _agent.Simulation.Id != id) return;
+            _weaponWhiteUntil = Time.time + CanapRena.Core.HitReact.ParrySeconds;
+        }
+
+        // The weapon in hand (the meshes under the hero, not the body) goes white for a parry.
+        void UpdateWeaponWhite()
+        {
+            bool on = Time.time < _weaponWhiteUntil;
+            if (on == _weaponWhite) return;
+            _weaponWhite = on;
+            var parts = GetComponentsInChildren<MeshRenderer>(false);
+            if (_flash == null) _flash = new MaterialPropertyBlock();
+            foreach (var m in parts)
+            {
+                if (on) { m.GetPropertyBlock(_flash); _flash.SetFloat(FlashId, 1f); m.SetPropertyBlock(_flash); }
+                else m.SetPropertyBlock(null);
+            }
+        }
+
+        void OnHurt(int id)
+        {
+            if (_agent == null || _agent.Simulation == null || _agent.Simulation.Id != id) return;
+            _whiteUntil = Time.unscaledTime + CanapRena.Core.HitReact.WhiteSeconds;
+        }
+
+        void UpdateWhite()
+        {
+            bool on = Time.unscaledTime < _whiteUntil;
+            if (on == _white) return;
+            _white = on;
+            if (_skins == null) { _skins = GetComponentsInChildren<SkinnedMeshRenderer>(); _flash = new MaterialPropertyBlock(); }
+            foreach (var s in _skins)
+            {
+                if (on) { s.GetPropertyBlock(_flash); _flash.SetFloat(FlashId, 1f); s.SetPropertyBlock(_flash); }
+                else s.SetPropertyBlock(null);
+            }
         }
 
         void Update()
         {
+            UpdateWhite();
+            UpdateWeaponWhite();
             var sim = _agent != null ? _agent.Simulation : null;
-            if (sim != null) ShowBladeForTheWeapon(sim);
             if (sim == null || _animator.speed == 0f) return; // speed 0: hit-stop, the pose is frozen
             float dt = Time.deltaTime;
             StepDown(sim, dt);
@@ -188,21 +230,37 @@ namespace CanapRena.MapArt
 
         void StepStrike(PlayerSimulation sim, float dt)
         {
-            if (!sim.IsStriking)
+            var weapon = sim.Kit != null ? sim.Kit.Weapon : null;
+            // a bow or a crossbow is aimed, not swung: the guard stays, HeroWeapon points the weapon
+            bool shoots = weapon != null && (weapon.kind == WeaponKind.Bow || weapon.kind == WeaponKind.Crossbow);
+            // the disc is gone long before the arm has finished: the throw goes on by itself
+            bool throws = weapon != null && weapon.kind == WeaponKind.Disc;
+            if (throws && !sim.IsStriking && _throwing && sim.State == PlayerLifeState.Alive && sim.Action != PlayerAction.Dash && _strikeTime < ClipLength * 0.99f)
+            {
+                _strikeTime = Mathf.Min(_strikeTime + dt, ClipLength * 0.999f);
+                StrikeWeight = Mathf.Min(StrikeWeight, Shown(_strikeTime));
+                return;
+            }
+            _throwing = throws && sim.IsStriking;
+            if (!sim.IsStriking || shoots)
             {
                 StrikeWeight = Mathf.MoveTowards(StrikeWeight, 0f, dt / StrikeOut);
                 return;
             }
             // The three phases of the clip are stretched on those of the simulation, whatever the tuning.
-            var tuning = sim.Tuning;
+            float startup = weapon != null ? weapon.startup : sim.Tuning.strikeStartup, active = weapon != null ? weapon.active : sim.Tuning.strikeActive,
+                recovery = weapon != null ? weapon.recovery : sim.Tuning.strikeRecovery;
             float t = sim.ActionTime + Mathf.Clamp(Time.time - Time.fixedTime, 0f, Time.fixedDeltaTime);
-            if (t < tuning.strikeStartup) _strikeTime = ClipStartup * t / tuning.strikeStartup;
-            else if (t < tuning.strikeStartup + tuning.strikeActive) _strikeTime = ClipStartup + ClipActive * (t - tuning.strikeStartup) / Mathf.Max(tuning.strikeActive, 1e-4f);
-            else _strikeTime = ClipStartup + ClipActive + ClipRecovery * Mathf.Clamp01((t - tuning.strikeStartup - tuning.strikeActive) / Mathf.Max(tuning.strikeRecovery, 1e-4f));
+            if (t < startup) _strikeTime = ClipStartup * t / startup;
+            else if (throws) _strikeTime = ClipStartup + t - startup;
+            else if (t < startup + active) _strikeTime = ClipStartup + ClipActive * (t - startup) / Mathf.Max(active, 1e-4f);
+            else _strikeTime = ClipStartup + ClipActive + ClipRecovery * Mathf.Clamp01((t - startup - active) / Mathf.Max(recovery, 1e-4f));
             _strikeTime = Mathf.Min(_strikeTime, ClipLength * 0.999f);
-            float target = 1f - Mathf.SmoothStep(0f, 1f, (_strikeTime - HoldUntil) / (ClipLength - HoldUntil));
-            StrikeWeight = Mathf.Min(Mathf.MoveTowards(StrikeWeight, 1f, dt / StrikeIn), target);
+            StrikeWeight = Mathf.Min(Mathf.MoveTowards(StrikeWeight, 1f, dt / StrikeIn), Shown(_strikeTime));
         }
+
+        /// <summary>How much of the strike is shown at this time of its clip: it hands over to the guard at the end.</summary>
+        static float Shown(float clipTime) => 1f - Mathf.SmoothStep(0f, 1f, (clipTime - HoldUntil) / (ClipLength - HoldUntil));
 
         void LateUpdate()
         {

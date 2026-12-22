@@ -44,14 +44,15 @@ namespace CanapRena.Match.Lobby
         /// <summary>Applies this frame's input; true when the player leaves the options.</summary>
         public bool Tick(MenuInput input)
         {
-            if (input.Vertical != 0) _panel.Focus += input.Vertical;
+            if (input.Vertical != 0) { _panel.Focus += input.Vertical; UiCue.Raise(Cue.Move); }
             if (_rumblePage) return TickRumble(input);
             if (input.Back || (input.Confirm && _panel.Focus == BackRow))
             {
                 GameOptions.Save();
+                UiCue.Raise(Cue.Back);
                 return true;
             }
-            if (input.Confirm && _panel.Focus == RumbleRow) { OpenRumble(); return false; }
+            if (input.Confirm && _panel.Focus == RumbleRow) { UiCue.Raise(Cue.Confirm); OpenRumble(); return false; }
             int step = input.Horizontal != 0 ? input.Horizontal : input.Confirm ? 1 : 0;
             if (step == 0) return false;
             switch (_panel.Focus)
@@ -68,6 +69,7 @@ namespace CanapRena.Match.Lobby
                 default: return false;
             }
             _panel.Hit();
+            UiCue.Raise(Cue.Move);
             Refresh();
             return false;
         }
@@ -76,6 +78,7 @@ namespace CanapRena.Match.Lobby
         {
             if (input.Back || (input.Confirm && _panel.Focus == 4))
             {
+                UiCue.Raise(Cue.Back);
                 Open();
                 _panel.Focus = RumbleRow;
                 return false;
@@ -87,6 +90,7 @@ namespace CanapRena.Match.Lobby
             bool wrap = input.Horizontal == 0 && v > 0.95f;
             GameOptions.SetRumbleScale(p, wrap ? 0f : Mathf.Round((v + step * RumbleStep) / RumbleStep) * RumbleStep);
             _panel.Hit();
+            UiCue.Raise(Cue.Move);
             RefreshRumble();
             return false;
         }

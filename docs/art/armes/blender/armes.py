@@ -197,7 +197,7 @@ def arc():
     for zz in (-.088, -.07, .092, .11): a.bague(zz, .034, .012, PL, 10, x=.018)
     c.barre(lambda t: bouts[1].lerp(bouts[0], t), .0042, .0042, CREME, 2, 4)
     f = Arme(); fleche(f, -.2, .72, .03, .0); return a, c, f
-a, c, f = arc(); M = tourne('arc'); LOT['arc'] = a.fini('Arc', M) + c.fini('Arc_Corde', M, False) + f.fini('Arc_Fleche', M)
+a, c, f = arc(); M = tourne('arc') @ Matrix.Scale(.85, 4); LOT['arc'] = a.fini('Arc', M) + c.fini('Arc_Corde', M, False) + f.fini('Arc_Fleche', M)          # 1,25 m : plus grand, il traverse les jambes
 
 # ---- arbalete : tenue par la poignee-pistolet (le long de Z), fut vers +X, arc a plat suivant Y
 a = Arme(); zf = .135
@@ -215,9 +215,8 @@ for S in (1, -1):
     bouts.append(Vector(P(.95)))
 m = Vector((.1, 0, zf + .045))                    # corde tendue jusqu'a la noix
 for b in bouts: c.barre(lambda t, b=b: b.lerp(m, t), .0045, .0045, CREME, 1, 4, N=(0, 0, 1))
-f = Arme()
-for y, x1 in ((-.046, .8), (0, .88), (.046, .8)): fleche(f, .12 if y == 0 else .16, x1, y, zf + .056, .03)
-M = tourne('arbalete'); LOT['arbalete'] = a.fini('Arbalete', M) + c.fini('Arbalete_Corde', M, False) + f.fini('Arbalete_Carreaux', M)
+M = tourne('arbalete'); LOT['arbalete'] = a.fini('Arbalete', M) + c.fini('Arbalete_Corde', M, False)
+for i, (y, x0, x1) in enumerate(((0, .12, .88), (-.046, .16, .8), (.046, .16, .8))): f = Arme(); fleche(f, x0, x1, y, zf + .056, .03); LOT['arbalete'] += f.fini(f'Arbalete_Carreau{i}', M)     # un objet par carreau : le chargeur se lit
 
 # ---- disque : 1 m de large, poignee droite, tranchant dehors
 R, al = .445, .46; cx, Y = R * math.cos(al), R * math.sin(al); dz = .015; a = Arme()

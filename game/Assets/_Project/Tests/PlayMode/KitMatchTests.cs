@@ -4,6 +4,7 @@ using System.IO;
 using CanapRena.Core;
 using CanapRena.Core.Augmentations;
 using CanapRena.Gameplay;
+using CanapRena.MapArt;
 using CanapRena.Match;
 using NUnit.Framework;
 using UnityEngine;
@@ -154,17 +155,45 @@ namespace CanapRena.Tests.PlayMode
             var other = world.GetPlayer(0);
             var hero = world.GetPlayer(1);
             Time.timeScale = 1f;
+            HeroWeapon InHand(int id)
+            {
+                foreach (var w in Object.FindObjectsByType<HeroWeapon>(FindObjectsSortMode.None)) if (w.GetComponentInParent<PlayerAgent>().Simulation.Id == id) return w;
+                return null;
+            }
+            yield return Until(() => InHand(hero.Id) != null, 4f);
+            var carried = InHand(hero.Id);
+            var names = new System.Collections.Generic.HashSet<string>();
+            var home = hero.Position;
+            Vector3 camRight = Camera.main.transform.right, camUp = Vector3.Cross(camRight, Vector3.up);
             foreach (var weapon in weapons)
             {
                 hero.Kit.SetWeapon(weapon);
                 var cam = CloseCamera(hero);
-                for (int i = 0; i < 20; i++) yield return null;
+                for (float t = Time.time + 0.3f; Time.time < t;) yield return null;
                 yield return Close(cam, weapon.id + "-a-en-main");
+                Assert.AreEqual(WeaponModels.NameOf(weapon), carried.Model, "the hero carries the weapon of the simulation");
+                Assert.IsTrue(carried.InHand && names.Add(carried.Model), weapon.id + ": its own model, in the hand");
+                int triangles = 0;
+                foreach (var f in carried.GetComponentsInChildren<MeshFilter>())
+                    if (!f.name.EndsWith(WeaponModels.OutlineSuffix)) for (int m = 0; m < f.sharedMesh.subMeshCount; m++) triangles += (int)f.sharedMesh.GetIndexCount(m) / 3;
+                Debug.Log($"[Weapon] {carried.Model}: {triangles} triangles in hand");
+                Assert.That(triangles, Is.InRange(300, 1500), "a light game model");
+                yield return Near(hero, weapon.id + "-pres-1-garde");
+                hero.Teleport(new Vector3(9.2f, 1f, 7.4f)); // nothing in the way along the street
+                Set(pads[0].leftStick, new Vector2(Vector3.Dot(Vector3.right, camRight), Vector3.Dot(Vector3.right, camUp)).normalized);
+                for (float t = Time.time + 0.45f; Time.time < t;) yield return null;
+                yield return Near(hero, weapon.id + "-pres-2-course");
+                Set(pads[0].leftStick, Vector2.zero);
+                for (float t = Time.time + 0.3f; Time.time < t;) yield return null;
+                hero.Teleport(home);
+                for (float t = Time.time + 0.3f; Time.time < t;) yield return null;
                 Press(pads[0].buttonWest);
                 float wait = weapon.kind == WeaponKind.Bow ? 0.35f : weapon.kind == WeaponKind.Disc ? 0.2f : weapon.startup + 0.04f;
                 for (float t = Time.realtimeSinceStartup + wait; Time.realtimeSinceStartup < t;) yield return null;
                 if (weapon.kind != WeaponKind.Bow) Release(pads[0].buttonWest);
                 yield return Close(cam, weapon.id + "-b-coup");
+                yield return Near(hero, weapon.id + "-pres-3-coup");
+                if (weapon.kind == WeaponKind.Disc) Assert.IsFalse(carried.InHand, "the disc has left the hand");
                 if (weapon.kind == WeaponKind.Bow)
                 {
                     for (float t = Time.realtimeSinceStartup + 0.5f; Time.realtimeSinceStartup < t;) yield return null;
@@ -177,6 +206,7 @@ namespace CanapRena.Tests.PlayMode
                         seen = world.Projectiles.Count > 0;
                         if (!seen) yield return null;
                     }
+                    if (seen) { yield return null; Assert.IsNotNull(GameObject.Find(WeaponModels.Arrow + "/" + WeaponModels.Bow), "an arrow flies with its model"); }
                     if (!seen) Assert.Fail(hero.BowCharge > 0f
                         ? weapon.id + ": the hero still charges 2 s after the release (charge " + hero.BowCharge.ToString("F2") + "): the release never reached the game, simulated-input defect, not the arrow"
                         : weapon.id + ": the bow was released, the charge is spent, and no arrow ever appeared: real defect");
@@ -189,11 +219,41 @@ namespace CanapRena.Tests.PlayMode
                     yield return Close(cam, weapon.id + "-c-plante");
                     Press(pads[0].buttonWest); yield return null; Release(pads[0].buttonWest);
                     yield return Until(() => world.DiscOf(hero.Id) == null, 4f);
+                    yield return null; yield return null;
+                    Assert.IsTrue(carried.InHand, "the disc is back in the hand");
                 }
                 Object.Destroy(cam.gameObject);
-                for (int i = 0; i < 40; i++) yield return null;
+                for (float t = Time.time + 1f; Time.time < t;) yield return null; // the longest strike is over
             }
+            if (CaptureFolder != null) // the seven weapons at the distance of the game
+                for (int shot = 0; shot < 2; shot++)
+                {
+                    for (int id = 0; id < 4; id++)
+                    {
+                        world.GetPlayer(id).Kit.SetWeapon(weapons[(shot * 4 + id) % weapons.Length]);
+                        world.GetPlayer(id).Teleport(new Vector3(9f + id * 2f, 1f, 7.4f));
+                    }
+                    foreach (var pad in pads) Set(pad.leftStick, new Vector2(0.3f, -0.9f)); // toward the camera
+                    Press(Keyboard.current.sKey);
+                    for (float t = Time.time + 0.12f; Time.time < t;) yield return null;
+                    foreach (var pad in pads) Set(pad.leftStick, Vector2.zero);
+                    Release(Keyboard.current.sKey);
+                    for (float t = Time.time + 1.5f; Time.time < t;) yield return null;
+                    yield return Shot("armes-jeu-" + (shot + 1));
+                }
             yield return Unload();
+        }
+
+        /// <summary>The hero alone, from the front and a little above.</summary>
+        IEnumerator Near(PlayerSimulation hero, string name)
+        {
+            if (CaptureFolder == null) yield break;
+            var cam = CloseCamera(hero);
+            Vector3 dir = hero.Facing.normalized, side = Vector3.Cross(Vector3.up, dir), focus = hero.Position + Vector3.up * 1.05f + dir * 0.2f;
+            cam.transform.position = focus + dir * 3.4f + side * 2.6f + Vector3.up * 1.9f;
+            cam.transform.LookAt(focus);
+            yield return Close(cam, name);
+            Object.Destroy(cam.gameObject);
         }
 
         static Camera CloseCamera(PlayerSimulation hero)

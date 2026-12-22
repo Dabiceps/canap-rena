@@ -175,11 +175,24 @@ namespace CanapRena.Presentation
                     if (!TryAgentPosition(e.OtherId, out pos)) pos = e.Position;
                     pos += up;
                     if (e.Continuous) { _pool.Burst(pos, TagColor(e.Tags, SparkColor), 1, 0.6f, 0.1f, 0.2f); break; } // a zone tick: a glint on the victim, no shake, no stop
-                    if (!CanapRena.Core.FeelOptions.ReducedFlashes) _pool.Flash(pos, FlashColor, 1.3f, 0.1f);
+                    if (!CanapRena.Core.FeelOptions.ReducedFlashes) _pool.Flash(pos, FlashColor, 0.7f, 0.05f); // small: the white of the body (HitReact) is the real flash
                     _pool.Burst(pos, SparkColor, 6, 3f, 0.12f, 0.3f);
                     _agents.TryGetValue(e.PlayerId, out var attacker);
                     _agents.TryGetValue(e.OtherId, out var victim);
                     _feel.OnHit(e.Amount, attacker, victim);
+                    CanapRena.Core.HitReact.Raise(e.OtherId);
+                    break;
+                }
+                case GameplayEventKind.Parried:
+                {
+                    // a white flash at the weapon of the parrier, in front of the body
+                    if (!TryAgentPosition(e.PlayerId, out pos)) pos = e.Position;
+                    var toward = new Vector3(e.Direction.x, 0f, e.Direction.z);
+                    CanapRena.Core.HitReact.RaiseParry(e.PlayerId); // the weapon itself flashes; only a small spark at the contact
+                    if (!CanapRena.Core.FeelOptions.ReducedFlashes) _pool.Flash(pos + up + toward.normalized * 0.8f, FlashColor, 0.25f, 0.06f);
+                    _agents.TryGetValue(e.PlayerId, out var parrier);
+                    _agents.TryGetValue(e.OtherId, out var struck);
+                    _feel.OnParry(parrier, struck);
                     break;
                 }
                 case GameplayEventKind.Fall:

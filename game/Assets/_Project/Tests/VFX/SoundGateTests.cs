@@ -29,5 +29,17 @@ namespace CanapRena.Tests.VFX
             Assert.IsTrue(gate.Allow(0, 1, 1f));
             Assert.IsTrue(gate.Allow(1, 1, 1f));
         }
+
+        [Test]
+        public void CueMix_FourPlayersChoosingTogether_DoNotStack()
+        {
+            var mix = new CueMix(3);
+            Assert.AreEqual(1f, mix.Volume(0, 1f), 1e-4f);
+            Assert.AreEqual(0f, mix.Volume(0, 1.02f), "same sound, same moment: once");
+            float second = mix.Volume(1, 1.05f), third = mix.Volume(2, 1.1f);
+            Assert.Less(second, 1f);
+            Assert.Less(third, second, "each one makes room for the others");
+            Assert.AreEqual(1f, mix.Volume(0, 2f), 1e-4f, "alone again: full volume");
+        }
     }
 }
