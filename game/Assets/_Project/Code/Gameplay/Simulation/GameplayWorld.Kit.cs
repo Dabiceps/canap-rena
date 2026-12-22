@@ -39,6 +39,56 @@ namespace CanapRena.Gameplay
             });
         }
 
+        // ---- Melee shapes (ARMES §3) ----
+
+        bool StrikeReaches(PlayerSimulation attacker, PlayerSimulation target, WeaponDefinition weapon, float range, float halfArc,
+            Vector3 offset, float distance, ref float multiplier, ref Vector3 pushDirection)
+        {
+            Vector3 forward = attacker.ActionDirection;
+            if (weapon != null && weapon.lineWidth > 0f)
+            {
+                float along = Vector3.Dot(offset, forward);
+                float side = Mathf.Abs(offset.x * forward.z - offset.z * forward.x);
+                if (along < -0.2f || along > range + target.HitRadius || side > weapon.lineWidth * 0.5f + target.HitRadius) return false;
+                if (weapon.tipLength > 0f)
+                {
+                    if (along >= range - weapon.tipLength) multiplier = weapon.tipMultiplier;
+                    else
+                    {
+                        // The shaft pulls toward the tip: the target slides to where the point is.
+                        Vector3 tip = forward * range - offset;
+                        if (tip.sqrMagnitude > Epsilon * Epsilon) pushDirection = tip.normalized;
+                    }
+                }
+            }
+            else
+            {
+                if (distance > range + target.HitRadius) return false;
+                if (distance > Epsilon && Vector3.Angle(forward, offset) > halfArc) return false;
+            }
+            if (weapon != null && weapon.backMultiplier > 1f && distance > Epsilon && Vector3.Dot(target.Facing, offset / distance) > 0.5f)
+                multiplier *= weapon.backMultiplier;
+            return true;
+        }
+
+        void BreakBlocksInArc(PlayerSimulation attacker, float range, float halfArc)
+        {
+            var terrain = Terrain;
+            if (terrain == null) return;
+            int x0 = Mathf.Max(0, Mathf.FloorToInt(attacker.Position.x - range)), x1 = Mathf.Min(terrain.Width - 1, Mathf.FloorToInt(attacker.Position.x + range));
+            int z0 = Mathf.Max(0, Mathf.FloorToInt(attacker.Position.z - range)), z1 = Mathf.Min(terrain.Depth - 1, Mathf.FloorToInt(attacker.Position.z + range));
+            for (int cz = z0; cz <= z1; cz++)
+                for (int cx = x0; cx <= x1; cx++)
+                {
+                    Vector3 offset = new Vector3(cx + 0.5f - attacker.Position.x, 0f, cz + 0.5f - attacker.Position.z);
+                    float d = offset.magnitude;
+                    if (d > range + 0.5f || (d > 0.7f && Vector3.Angle(attacker.ActionDirection, offset) > halfArc)) continue;
+                    if (!terrain.DestroyBlock(cx, cz)) continue;
+                    ForgetTemporary(cx, cz);
+                    EmitTerrainChanged(terrain, attacker.Id, cx, cz, 0);
+                }
+        }
+
         // ---- Parry (KIT §1) ----
 
         /// <summary>A parried spell flies back at its caster and becomes the parrier's.</summary>

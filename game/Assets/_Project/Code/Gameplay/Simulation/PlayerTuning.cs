@@ -54,6 +54,12 @@ namespace CanapRena.Gameplay
         [Min(0f)] public float dashInvulnerability = 0.12f;
         [Min(0f)] public float dashCooldown = 1.2f;
 
+        [Header("Hits")]
+        [Tooltip("No single hit goes above this (ARMES §3).")]
+        [Min(1f)] public float maxHitDamage = 60f;
+        [Tooltip("Damage of a blow that gives the reference strength of a status or an effect (ARMES §3: effects follow the strength of the blow).")]
+        [Min(1f)] public float referenceStrikeDamage = 12f;
+
         [Header("Parry (KIT §1)")]
         [Min(0.01f)] public float parryWindow = 0.2f;
         [Min(0f)] public float parryCooldown = 1.5f;

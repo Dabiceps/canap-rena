@@ -24,14 +24,16 @@ namespace CanapRena.Core.Augmentations
             if (world == null || string.IsNullOrEmpty(statusId) || context.Args.TargetId < 0) return;
             if (context.Args.TargetId == context.OwnerId) return;
             if (context.Args.SubjectTags.HasAny(AugTag.REACTION)) return; // reaction-born hits apply no status (no cascade)
+            // The effect follows the strength of the blow (ARMES §3): a 5-damage dagger stab applies less than a 12-damage sword cut.
+            float strength = context.Args.Strength > 0f ? Math.Min(3f, context.Args.Strength) : 1f;
             var request = new StatusRequest
             {
                 SourceId = context.OwnerId,
                 TargetId = context.Args.TargetId,
                 StatusId = statusId,
                 Tags = tags,
-                Duration = Read(context, durationKey),
-                DamagePerSecond = Read(context, damagePerSecondKey),
+                Duration = Read(context, durationKey) * strength,
+                DamagePerSecond = Read(context, damagePerSecondKey) * strength,
                 SlowPerStack = Read(context, slowPerStackKey),
                 MaxStacks = (int)Math.Round(Read(context, maxStacksKey)),
                 LockDuration = Read(context, lockDurationKey),

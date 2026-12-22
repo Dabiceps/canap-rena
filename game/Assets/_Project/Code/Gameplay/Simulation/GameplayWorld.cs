@@ -239,6 +239,7 @@ namespace CanapRena.Gameplay
             {
                 SubjectTags = hit.Tags, SubjectId = hit.SubjectId, TargetId = target.Id, Generation = hit.Generation,
                 Position = target.Position, Direction = hit.Direction, Amount = hit.Damage,
+                Strength = hit.Tags.HasAny(AugTag.MELEE) && attacker.Kit.Weapon != null ? hit.Damage / attacker.Tuning.referenceStrikeDamage : 0f,
             });
             if (attacker != null && attacker != target && target.Health > 0f) // a killing blow throws nothing back (review J2-3 point 3)
                 target.Loadout.Dispatch(TriggerKind.OnHurt, new TriggerArgs
@@ -1101,6 +1102,8 @@ namespace CanapRena.Gameplay
                 var stats = attacker.Kit.Stats(Carrier.Strike);
                 float range = stats.Get(StatIds.StrikeRange, tags);
                 float halfArc = stats.Get(StatIds.StrikeArc, tags) * 0.5f;
+                var weapon = attacker.Kit.Weapon;
+                if (weapon != null && weapon.breaksBlocks) BreakBlocksInArc(attacker, range, halfArc);
                 if (stats.Get(StatIds.StrikeReflect, tags) > 0.5f) ReflectProjectiles(attacker, range, halfArc);
                 Arena?.TryCatch(attacker, range, halfArc);
                 for (int t = 0; t < _players.Count; t++)
@@ -1110,8 +1113,9 @@ namespace CanapRena.Gameplay
                     if (target == attacker || target.State != PlayerLifeState.Alive || attacker.HasStrikeHit(target.Id)) continue;
                     Vector3 offset = PlayerSimulation.Planar(target.Position - attacker.Position);
                     float distance = offset.magnitude;
-                    if (distance > range + target.HitRadius) continue;
-                    if (distance > Epsilon && Vector3.Angle(attacker.ActionDirection, offset) > halfArc) continue;
+                    float multiplier = 1f;
+                    Vector3 pushDirection = distance > Epsilon ? offset / distance : attacker.ActionDirection;
+                    if (!StrikeReaches(attacker, target, weapon, range, halfArc, offset, distance, ref multiplier, ref pushDirection)) continue;
                     if (!HasLineOfSight(attacker, target)) continue;
                     if (target.IsParrying && !target.IsInvulnerable)
                     {
@@ -1123,9 +1127,10 @@ namespace CanapRena.Gameplay
                     {
                         Carrier = Carrier.Strike,
                         AttackerId = attacker.Id, SubjectId = attacker.CurrentStrikeId, Tags = tags, Generation = 0,
-                        Damage = stats.Get(StatIds.StrikeDamage, tags),
-                        Knockback = stats.Get(StatIds.StrikeKnockback, tags) * stats.Get(StatIds.Knockback, tags),
-                        Direction = distance > Epsilon ? offset / distance : attacker.ActionDirection,
+                        Damage = Mathf.Min(stats.Get(StatIds.StrikeDamage, tags) * multiplier, attacker.Tuning.maxHitDamage),
+                        Knockback = (weapon != null && weapon.thirdKnockback > 0f && attacker.StrikeChain % 3 == 0
+                            ? weapon.thirdKnockback : stats.Get(StatIds.StrikeKnockback, tags)) * stats.Get(StatIds.Knockback, tags),
+                        Direction = pushDirection,
                     };
                     if (ApplyHit(attacker, target, hit)) attacker.RegisterStrikeHit(target.Id);
                 }

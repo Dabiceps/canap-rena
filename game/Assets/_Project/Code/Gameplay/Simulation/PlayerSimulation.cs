@@ -434,7 +434,8 @@ namespace CanapRena.Gameplay
             dir = dir.sqrMagnitude > Epsilon ? dir.normalized : -Facing;
             // Multiplier computed after the damage (the blow that brings you low sends you far).
             // A hit without knockback (zone tick, status) leaves the current knockback alone.
-            if (hit.Knockback > 0f) KnockbackVelocity = dir * (hit.Knockback * KnockbackMultiplier * Stats.Get(StatIds.KnockbackTaken));
+            bool braced = Kit.Weapon != null && Kit.Weapon.uninterruptible && (Action == PlayerAction.StrikeStartup || Action == PlayerAction.StrikeActive);
+            if (hit.Knockback > 0f && !braced) KnockbackVelocity = dir * (hit.Knockback * KnockbackMultiplier * Stats.Get(StatIds.KnockbackTaken));
             return true;
         }
 
@@ -566,7 +567,7 @@ namespace CanapRena.Gameplay
             }
             if (_dashBuffer > 0f && DashChargesLeft > 0) StartDash(move);
             else if (_parryBuffer > 0f && ParryCooldownRemaining <= 0f) StartParry();
-            else if (_strikeBuffer > 0f) StartStrike();
+            else if (_strikeBuffer > 0f || (StrikeHeld && Kit.Weapon != null && Kit.Weapon.autoRepeat)) StartStrike();
             else
                 for (int i = 0; i < Carriers.SpellSlots; i++)
                 {
@@ -778,6 +779,8 @@ namespace CanapRena.Gameplay
                 _strikeActiveFired = true;
                 StrikeChain = StrikeChain > 0 && _sinceLastStrike < Tuning.strikeChainWindow ? StrikeChain + 1 : 1;
                 _sinceLastStrike = 0f;
+                if (weapon != null && weapon.thirdAdvance > 0f && StrikeChain % 3 == 0)
+                    KnockbackVelocity += ActionDirection * Mathf.Sqrt(2f * Tuning.knockbackDeceleration * weapon.thirdAdvance);
                 _world.Trigger(this, TriggerKind.OnStrike, Carrier.Strike, new TriggerArgs
                 {
                     SubjectTags = AugTag.MELEE, SubjectId = CurrentStrikeId, TargetId = -1, Position = Position, Direction = ActionDirection,

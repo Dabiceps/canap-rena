@@ -1,5 +1,13 @@
 {
   "entries": [
+    { "key": "WEAPON_LIGHT.name", "value": "Épée légère" },
+    { "key": "WEAPON_LIGHT.desc", "value": "Tu colles et tu enchaînes. Le 3e coup avance et envoie valser." },
+    { "key": "WEAPON_HEAVY.name", "value": "Épée lourde" },
+    { "key": "WEAPON_HEAVY.desc", "value": "Lente, personne ne peut te repousser pendant le coup. Casse les caisses." },
+    { "key": "WEAPON_DAGGER.name", "value": "Dague" },
+    { "key": "WEAPON_DAGGER.desc", "value": "Très courte et rapide, ×2 dans le dos. Reste appuyé pour piquer." },
+    { "key": "WEAPON_SPEAR.name", "value": "Lance" },
+    { "key": "WEAPON_SPEAR.desc", "value": "Ligne étroite de 3 m : la pointe fait ×2, le manche ramène vers la pointe." },
     { "key": "AUG_PROJ_BOUNCE.name", "value": "Ricochet" },
     { "key": "AUG_PROJ_BOUNCE.desc", "value": "Le projectile rebondit 2 fois, -10 % dégâts par rebond" },
     { "key": "AUG_PROJ_EXPLODE.name", "value": "Charge creuse" },

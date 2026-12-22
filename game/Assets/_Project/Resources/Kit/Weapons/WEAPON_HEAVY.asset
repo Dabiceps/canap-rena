@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cbda8b0fd1efbfc4990f93bd59b76b64, type: 3}
+  m_Name: WEAPON_HEAVY
+  m_EditorClassIdentifier: 
+  id: WEAPON_HEAVY
+  nameKey: WEAPON_HEAVY.name
+  descKey: WEAPON_HEAVY.desc
+  damage: 26
+  arc: 160
+  range: 2.2
+  knockback: 10
+  startup: 0.32
+  active: 0.14
+  recovery: 0.44
+  moveSpeedFactor: 0.3
+  lineWidth: 0
+  tipLength: 0
+  tipMultiplier: 2
+  backMultiplier: 1
+  thirdKnockback: 0
+  thirdAdvance: 0
+  autoRepeat: 0
+  breaksBlocks: 1
+  uninterruptible: 1
+  dashCancelRecoveryFrom: 0.22

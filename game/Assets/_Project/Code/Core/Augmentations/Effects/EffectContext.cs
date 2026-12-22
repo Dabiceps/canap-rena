@@ -34,6 +34,8 @@ namespace CanapRena.Core.Augmentations
         public int Generation;
         /// <summary>Magnitude of the subject: damage of the projectile / strike / hit that fired the trigger (0 if none).</summary>
         public float Amount;
+        /// <summary>Strength of a weapon blow relative to the reference one (effects follow it, ARMES §3). 0 = not a weapon blow: 1.</summary>
+        public float Strength;
         /// <summary>Radius of the subject when it has one (OnExplosion), else 0.</summary>
         public float Radius;
         public Vector3 Position;

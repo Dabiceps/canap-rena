@@ -20,6 +20,8 @@ namespace CanapRena.Match
         [SerializeField, Range(0, 3)] int debugBots = 0;
         [Tooltip("Test tool: random map events even when MatchSettings.EventsEnabled is off.")]
         [SerializeField] bool debugEvents = false;
+        [Tooltip("Weapon and spell choices at the start (KIT §2). Off until the choice screens exist; the keys of the debug draft still work.")]
+        [SerializeField] bool useKit = false;
 
         int _botMask; // bit i = players[i] is a bot
 
