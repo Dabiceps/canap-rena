@@ -10,7 +10,6 @@ namespace CanapRena.Presentation
     {
         const int ParticleCount = 96;
         const int FlashCount = 16;
-        const int ArcCount = 8;
         const float Gravity = 9f;
 
         struct Item
@@ -24,24 +23,20 @@ namespace CanapRena.Presentation
 
         readonly Item[] _particles = new Item[ParticleCount];
         readonly Item[] _flashes = new Item[FlashCount];
-        readonly Item[] _arcs = new Item[ArcCount];
         uint _seed = 12345u;
 
         public FxPool(Transform parent)
         {
-            for (int i = 0; i < ParticleCount; i++) _particles[i] = Make(PrimitiveType.Cube, parent, null);
-            for (int i = 0; i < FlashCount; i++) _flashes[i] = Make(PrimitiveType.Sphere, parent, null);
-            var arc = BuildArcMesh();
-            for (int i = 0; i < ArcCount; i++) _arcs[i] = Make(PrimitiveType.Quad, parent, arc);
+            for (int i = 0; i < ParticleCount; i++) _particles[i] = Make(PrimitiveType.Cube, parent);
+            for (int i = 0; i < FlashCount; i++) _flashes[i] = Make(PrimitiveType.Sphere, parent);
         }
 
-        static Item Make(PrimitiveType type, Transform parent, Mesh mesh)
+        static Item Make(PrimitiveType type, Transform parent)
         {
             var go = GameObject.CreatePrimitive(type);
             var col = go.GetComponent<Collider>();
             if (col != null) Object.Destroy(col);
             go.transform.SetParent(parent, false);
-            if (mesh != null) go.GetComponent<MeshFilter>().sharedMesh = mesh;
             go.SetActive(false);
             return new Item { T = go.transform, R = go.GetComponent<Renderer>() };
         }
@@ -102,24 +97,10 @@ namespace CanapRena.Presentation
             _flashes[i].Vel = Vector3.zero;
         }
 
-        /// <summary>Flat sword arc in front of <paramref name="pos"/>, facing <paramref name="dir"/>, in the player's colour.</summary>
-        public void Arc(Vector3 pos, Vector3 dir, Color color, float reach = 1.6f)
-        {
-            int i = Free(_arcs);
-            if (i < 0) return;
-            dir.y = 0f;
-            if (dir.sqrMagnitude < 1e-6f) dir = Vector3.forward;
-            float k = Mathf.Max(0.3f, reach / 1.6f); // the real reach of the weapon (the light sword = 1)
-            Activate(ref _arcs[i], pos, color, 0.10f, new Vector3(0.8f, 1f, 0.8f) * k, new Vector3(1.4f, 1f, 1.4f) * k);
-            _arcs[i].T.rotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
-            _arcs[i].Vel = Vector3.zero;
-        }
-
         public void Tick(float dt)
         {
             Tick(_particles, dt, true);
             Tick(_flashes, dt, false);
-            Tick(_arcs, dt, false);
         }
 
         static void Tick(Item[] items, float dt, bool ballistic)
@@ -168,9 +149,6 @@ namespace CanapRena.Presentation
             _ring = SectorMesh(0.55f, 0.78f, 0f, 360f, 32, "PlayerRing");
             return _ring;
         }
-
-        // Quad primitive is replaced by an arc mesh: 130 degrees, radius 0.5..1 in local space, centred on +Z.
-        static Mesh BuildArcMesh() => SectorMesh(0.9f, 1f, -65f, 65f, 12, "SwordArc"); // a thin line at the end of the reach: the weapon and the legs stay visible;
 
         static Mesh SectorMesh(float r0, float r1, float a0, float a1, int segs, string name)
         {

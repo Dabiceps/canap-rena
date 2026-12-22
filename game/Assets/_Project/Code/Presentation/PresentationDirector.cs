@@ -29,7 +29,6 @@ namespace CanapRena.Presentation
         readonly Dictionary<int, PlayerAgent> _agents = new Dictionary<int, PlayerAgent>();
         readonly HashSet<PlayerAgent> _decorated = new HashSet<PlayerAgent>();
         readonly List<PlayerAgent> _stale = new List<PlayerAgent>();
-        readonly List<GameplayEvent> _strikes = new List<GameplayEvent>();
         readonly Dictionary<int, Material> _playerMaterials = new Dictionary<int, Material>();
         FxPool _pool;
         PlaceholderView _placeholders;
@@ -69,7 +68,6 @@ namespace CanapRena.Presentation
                 _nextScan = Time.unscaledTime + ScanInterval;
                 Scan();
             }
-            StepStrikes();
             _pool.Tick(Time.deltaTime);
             _placeholders.Tick(_host != null ? _host.World : null, Time.deltaTime);
         }
@@ -157,34 +155,9 @@ namespace CanapRena.Presentation
             return fallback;
         }
 
-        /// <summary>The mark of a strike comes with the blow, not with the button: shown during the startup, it reads as the blow itself.</summary>
-        void StepStrikes()
-        {
-            var world = _host != null ? _host.World : null;
-            for (int i = _strikes.Count - 1; i >= 0; i--)
-            {
-                var e = _strikes[i];
-                var p = world?.GetPlayer(e.PlayerId);
-                bool same = p != null && p.IsStriking && p.CurrentStrikeId == e.SubjectId;
-                if (same && p.Action == PlayerAction.StrikeStartup) continue;
-                _strikes.RemoveAt(i);
-                if (same) ShowStrike(new GameplayEvent(e.Kind, e.PlayerId, e.OtherId, e.SubjectId, e.Tags, p.Position, p.ActionDirection), world); // cancelled by a dash: no mark
-            }
-        }
-
-        void ShowStrike(GameplayEvent e, GameplayWorld world)
-        {
-            _placeholders.OnEvent(e, world);
-            if (!TryAgentPosition(e.PlayerId, out var pos)) pos = e.Position;
-            var striker = world.GetPlayer(e.PlayerId);
-            var weapon = striker != null && striker.Kit != null ? striker.Kit.Weapon : null;
-            if (weapon != null && (weapon.kind != WeaponKind.Melee || weapon.lineWidth > 0f)) return; // a shot or a spear has its own shape
-            _pool.Arc(pos + new Vector3(0f, TorsoHeight, 0f), e.Direction, PlayerPalette.Get(e.PlayerId), weapon != null ? weapon.range : 1.6f);
-        }
-
         void OnEvent(GameplayEvent e)
         {
-            if (e.Kind == GameplayEventKind.Strike) { _strikes.Add(e); return; }
+            if (e.Kind == GameplayEventKind.Strike) return; // the gesture shows the blow: no mark of the hit zone (client, 2026-12-22)
             _placeholders.OnEvent(e, _host != null ? _host.World : null);
             var up = new Vector3(0f, TorsoHeight, 0f);
             Vector3 pos;

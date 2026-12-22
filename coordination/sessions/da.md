@@ -260,3 +260,8 @@ Constat fait avec `blender/constat.py`, puis corrigé. Planches `avant-apres-*.j
 - EditMode : 637 réussis, 1 ignoré. PlayMode complet : 47 sur 48. Lame au moment des dégâts : lourde 27°, lance 2°, légère 37°, dague 7°.
 - Rouge : `Title_Match_Podium_Title_WithGamepads`, 4 échecs sur 4 (série complète, puis 3 fois seul). Il attend 60 s le début du combat, alors que deux choix de 30 s sans réponse les prennent déjà. Attente passée à 90 s, pas encore relancé.
 - Vidéo : `docs/art/persos/planches-gestes/combat-7-armes.mp4` (20,5 s, sans son).
+
+### Marque des frappes retirée (2026-12-22, demande du client)
+
+- Plus de secteur bleu au sol, ni de trait de la lance, ni d'arc à la couleur du joueur : le geste montre le coup. Dégâts et portée inchangés.
+- EditMode : 637 réussis, 1 ignoré. PlayMode : seulement les 3 tests d'armes, réussis. Vidéo `combat-7-armes.mp4` refaite.
