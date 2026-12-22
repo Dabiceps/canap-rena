@@ -112,7 +112,8 @@ namespace CanapRena.UI
             var pixels = new Color32[Size * Size];
             for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color32(255, 255, 255, 0);
             string family = Families[FamilyOf(id, def)];
-            if (Badges.TryGetValue(id, out var badge))
+            string badge;
+            if (Badges.TryGetValue(id, out badge) || (id.Length > 0 && (badge = GeneratedBadge(id)) != null))
             {
                 Draw(pixels, family, new Vector2(-2.2f, 2.2f), 0.74f, false);
                 Draw(pixels, "d 0 0 13", new Vector2(4.6f, -4.6f), 0.45f, true); // cut a gap around the badge
@@ -128,6 +129,21 @@ namespace CanapRena.UI
             sprite.hideFlags = HideFlags.DontSave;
             Cache[id] = sprite;
             return sprite;
+        }
+
+        // Provisional badge for a card nobody drew yet: dots and a line placed from the id, so two cards never look the same.
+        static string GeneratedBadge(string id)
+        {
+            uint h = 2166136261u;
+            foreach (char c in id) h = (h ^ c) * 16777619u;
+            string result = "";
+            for (int i = 0; i < 4; i++)
+            {
+                h = h * 1664525u + 1013904223u;
+                int x = (int)((h >> 8) % 15u) - 7, y = (int)((h >> 16) % 15u) - 7;
+                result += (i > 0 ? ";" : "") + (i % 2 == 0 ? "d " + x + " " + y + " " + (int)(2 + (h >> 28) % 3u) : "l " + x + " " + y + " " + -y + " " + x);
+            }
+            return result;
         }
 
         static void Draw(Color32[] pixels, string drawing, Vector2 offset, float scale, bool erase)

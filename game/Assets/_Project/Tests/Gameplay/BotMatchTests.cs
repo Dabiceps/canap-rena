@@ -61,7 +61,7 @@ namespace CanapRena.Tests.Gameplay
 
         static Match Play(int seed)
         {
-            var map = ArenaMap.Parse(File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Data/Maps/RUE.json")));
+            var map = ArenaMap.Parse(File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Resources/Maps/RUE.json")));
             var roundTuning = Object.Instantiate(AssetDatabase.LoadAssetAtPath<RoundTuning>("Assets/_Project/Data/Gameplay/ROUND_TUNING_DEFAULT.asset"));
             var tuning = AssetDatabase.LoadAssetAtPath<PlayerTuning>("Assets/_Project/Data/Gameplay/PLAYER_TUNING_DEFAULT.asset");
             if (!float.IsNaN(map.CollapseInterval)) roundTuning.ringInterval = map.CollapseInterval;
