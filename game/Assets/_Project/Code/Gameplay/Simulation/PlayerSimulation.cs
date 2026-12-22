@@ -85,6 +85,8 @@ namespace CanapRena.Gameplay
 
         public PlayerLifeState State { get; private set; }
         public Vector3 Position { get; private set; }
+        /// <summary>Where the current or last dash began.</summary>
+        public Vector3 DashStart { get; private set; }
         /// <summary>Position at the start of the last Step (equal to Position after Teleport / Respawn). Presentation interpolates between the two.</summary>
         public Vector3 PreviousPosition { get; private set; }
         /// <summary>True once removed from the world (RemovePlayer): the id is never reused, the player is ignored by everything.</summary>
@@ -429,6 +431,7 @@ namespace CanapRena.Gameplay
                 {
                     SubjectTags = AugTag.DASH, SubjectId = Id, TargetId = -1, Position = Position, Direction = ActionDirection,
                 });
+                if (State == PlayerLifeState.Alive && hasGround) _world.ContactHits(this, Carrier.Dash, AugTag.DASH, DashStart, Position, 0.9f);
                 if (State == PlayerLifeState.Alive && hasGround)
                     _world.DispatchCarrierImpact(this, Carrier.Dash, AugTag.DASH, Id, -1, Position, ActionDirection, 0f);
             }
@@ -781,6 +784,7 @@ namespace CanapRena.Gameplay
             {
                 SubjectTags = tags, SubjectId = subjectId, TargetId = other, Position = Position, Direction = ActionDirection,
             });
+            _world.ContactHits(this, Carrier.Parry, AugTag.DEF, Position, Position, 1.8f);
             _world.DispatchCarrierImpact(this, Carrier.Parry, AugTag.DEF, subjectId, other, Position, ActionDirection, 0f);
         }
 
@@ -813,6 +817,7 @@ namespace CanapRena.Gameplay
             if (Ammo >= 0 && Kit.Weapon != null) { Ammo = Kit.Weapon.ammo; ReloadRemaining = 0f; } // dashing reloads the crossbow
             Action = PlayerAction.Dash;
             ActionTime = 0f;
+            DashStart = Position;
             ActionDirection = _world.AssistedAim(this, move.sqrMagnitude > 0f ? move.normalized : Facing, Carrier.Dash);
             _dashSpent = Mathf.Min(_dashSpent + 1, MaxDashCharges);
             // One recharge runs at a time; a single charge (and a forced dash) restarts it in full.

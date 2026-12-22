@@ -22,6 +22,7 @@ MonoBehaviour:
   transformation: 1
   accepts: 8
   spellForms: 1
+  refusalNote: 'Le pilier se pose là où un tir s''arrête, jamais sur un joueur : sur une frappe, un dash, une parade ou un sort sans projectile, l''impact est sur un joueur et rien ne pousserait. Ne vaut que sur les sorts à projectile simple.'
   values:
   - entries:
     - key: kind

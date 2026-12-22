@@ -22,6 +22,7 @@ MonoBehaviour:
   transformation: 1
   accepts: 15
   spellForms: 223
+  refusalNote: 'Refuse la doublure : elle n''a ni taille ni dégâts à elle.'
   values:
   - entries:
     - key: radiusFactor

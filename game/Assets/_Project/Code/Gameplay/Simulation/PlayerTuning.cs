@@ -70,6 +70,8 @@ namespace CanapRena.Gameplay
         public float baseBurnSeconds = 2f;
         public float baseBurnPerSecond = 3f;
         public float baseFrostSeconds = 2f;
+        [Tooltip("Damage of the light touch a dash, a parry or a well gives when a card on it needs a hit (element, lifesteal, kill).")]
+        [Min(0f)] public float contactDamage = 6f;
         public float baseFrostSlow = 0.12f;
         public int baseFrostStacks = 3;
         public float baseFrostLock = 0.8f;

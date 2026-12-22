@@ -10,7 +10,7 @@ namespace CanapRena.Gameplay
         public int Id, OwnerId;
         public Carrier Carrier;
         public Vector3 Position;
-        public float Radius, Remaining, Pull;
+        public float Radius, Remaining, Pull, Touch;
     }
 
     /// <summary>The shapes of the 12 base spells (KIT §5) built on the objects the world already has.</summary>
@@ -187,6 +187,12 @@ namespace CanapRena.Gameplay
                 var well = _wells[i];
                 well.Remaining -= dt;
                 if (well.Remaining <= 0f) { _wells.RemoveAt(i); continue; }
+                well.Touch -= dt;
+                if (well.Touch <= 0f)
+                {
+                    well.Touch = 0.5f;
+                    ContactHits(GetPlayer(well.OwnerId), well.Carrier, AugTag.PROJ, well.Position, well.Position, well.Radius);
+                }
                 for (int t = 0; t < _players.Count; t++)
                 {
                     var p = _players[t];

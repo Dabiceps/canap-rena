@@ -21,6 +21,7 @@ MonoBehaviour:
   maxLevel: 1
   transformation: 1
   accepts: 11
+  refusalNote: 'Refuse la parade : une parade ne déclenche aucune explosion, et elle n''a qu''une place, alors que la carte en demande deux avec une explosion.'
   values:
   - entries:
     - key: distance

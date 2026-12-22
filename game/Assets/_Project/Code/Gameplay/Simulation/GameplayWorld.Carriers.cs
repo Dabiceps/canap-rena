@@ -95,6 +95,31 @@ namespace CanapRena.Gameplay
             return best == null ? aim : PlayerSimulation.Planar(best.Position - player.Position).normalized;
         }
 
+        /// <summary>
+        /// The light touch of a dash (along its path), a parry (around the parrier) or a well (bodies inside), when a card of
+        /// that carrier needs a hit to act (element, lifesteal, kill). Nothing happens without such a card.
+        /// </summary>
+        internal void ContactHits(PlayerSimulation owner, Carrier carrier, AugTag tags, Vector3 from, Vector3 to, float radius)
+        {
+            if (owner == null || owner.IsRemoved || !owner.Kit.HasContact(carrier)) return;
+            Vector3 segment = PlayerSimulation.Planar(to - from);
+            float lengthSqr = segment.sqrMagnitude;
+            var previous = _carrier;
+            _carrier = carrier;
+            for (int t = 0; t < _players.Count; t++)
+            {
+                var target = _players[t];
+                if (target == owner || target.State != PlayerLifeState.Alive) continue;
+                Vector3 offset = PlayerSimulation.Planar(target.Position - from);
+                float k = lengthSqr > Epsilon ? Mathf.Clamp01(Vector3.Dot(offset, segment) / lengthSqr) : 0f;
+                Vector3 away = offset - segment * k;
+                if (away.magnitude > radius + target.HitRadius) continue;
+                Vector3 direction = lengthSqr > Epsilon ? segment.normalized : (away.sqrMagnitude > Epsilon ? away.normalized : owner.Facing);
+                ApplyHit(owner, target, new HitInfo { AttackerId = owner.Id, Carrier = carrier, Tags = tags, Generation = 0, Damage = owner.Tuning.contactDamage, Direction = direction, Knockback = 1f });
+            }
+            _carrier = previous;
+        }
+
         public int HitNearest(int ownerId, Carrier carrier, AugTag tags, Vector3 from, int excludeId, float radius, float damage, int generation)
         {
             var owner = GetPlayer(ownerId);

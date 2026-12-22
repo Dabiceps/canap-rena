@@ -88,6 +88,15 @@ namespace CanapRena.Gameplay
         }
 
         /// <summary>Places taken on a carrier (a level up takes none).</summary>
+        /// <summary>True when a card of this carrier needs to touch (element, lifesteal, kill): see AugmentationDefinition.contact.</summary>
+        public bool HasContact(Carrier carrier)
+        {
+            var instances = Loadout(carrier)?.Instances;
+            if (instances == null) return false;
+            for (int i = 0; i < instances.Count; i++) if (instances[i].Definition != null && instances[i].Definition.contact) return true;
+            return false;
+        }
+
         public int PlacesUsed(Carrier carrier) => carrier == Carrier.None ? 0 : _loadouts[(int)carrier]?.Instances.Count ?? 0;
 
         /// <summary>True when the card can go there: right kind of carrier, spell present, a free place or a level to gain.</summary>

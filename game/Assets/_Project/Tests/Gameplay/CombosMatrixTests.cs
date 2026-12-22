@@ -172,7 +172,7 @@ namespace CanapRena.Tests.Gameplay
             md.AppendLine();
             md.AppendLine("Écrit par `CombosMatrixTests` (ne pas modifier à la main). Chaque transformation est posée seule sur chaque porteur, puis on joue le même échange de 7 s contre 5 cibles (devant, loin, de côté, derrière, en diagonale) sur une arène avec murs qui rebondissent, un vide à traverser et un ennemi qui frappe en retour, et on compare avec le même échange sans carte. Sur un sort, la carte dit aussi quelles formes de sort elle accepte (`spellForms` : projectile, zone, mur, puits, doublure, projectile perforant).");
             md.AppendLine();
-            md.AppendLine("- **✔** : la carte change l'échange (H = PV, P = positions, S = états, E = événements).");
+            md.AppendLine("- **✔** : la carte change l'échange (la lettre dit ce qui change : H = les PV de quelqu'un, P = les positions, S = les états comme brûlure ou gel, E = les événements du jeu, dont la durée de la fenêtre de parade, O = le nombre de projectiles encore en vol à la fin de l'échange).");
             md.AppendLine("- **✖** : la carte déclare qu'elle n'accepte pas ce porteur (`accepts`), le kit refuse de la poser.");
             md.AppendLine("- **⚠** : acceptée mais sans effet mesurable : c'est un défaut, le test échoue.");
             md.AppendLine();
@@ -184,9 +184,13 @@ namespace CanapRena.Tests.Gameplay
             md.AppendLine();
 
             var nothing = new List<string>();
-            int shown = 0, refused = 0;
+            int shown = 0, refused = 0, generalShown = 0, generalCells = 0;
+            var noNote = new List<string>();
+            var notes = new StringBuilder();
             foreach (var card in cards)
             {
+                bool identity = card.accepts == CarrierMask.Strike || card.accepts == CarrierMask.Dash; // a weapon card, a dash card: its carrier is its identity
+                bool anyRefusal = false;
                 md.Append("| ").Append(card.id.Replace("AUG_", "")).Append(" |");
                 for (int i = 0; i < Contexts.Length; i++)
                 {
@@ -202,6 +206,8 @@ namespace CanapRena.Tests.Gameplay
                         Assert.IsFalse(p.Kit.Place(card, context.Carrier), card.id + " must be refused on " + context.Name);
                         md.Append(" ✖ |");
                         refused++;
+                        anyRefusal = true;
+                        if (!identity) generalCells++;
                         continue;
                     }
                     var what = new StringBuilder();
@@ -221,12 +227,24 @@ namespace CanapRena.Tests.Gameplay
                     {
                         md.Append(" ✔ ").Append(what).Append(" |");
                         shown++;
+                        if (!identity) { generalShown++; generalCells++; }
                     }
                 }
                 md.AppendLine();
+                if (anyRefusal)
+                {
+                    if (string.IsNullOrWhiteSpace(card.refusalNote)) noNote.Add(card.id);
+                    else notes.AppendLine("- **" + card.id.Replace("AUG_", "") + "** : " + card.refusalNote);
+                }
             }
             md.AppendLine();
             md.AppendLine($"{cards.Count} transformations, {Contexts.Length} contextes : {shown} combinaisons lisibles, {refused} refusées par la carte, {nothing.Count} sans effet.");
+            md.AppendLine();
+            md.AppendLine($"Cartes générales (hors cartes d'arme et de dash, qui restent propres à leur porteur) : {generalShown} lisibles sur {generalCells + 0} cases, soit {(generalCells > 0 ? 100 * generalShown / generalCells : 0)} %.");
+            md.AppendLine();
+            md.AppendLine("## Pourquoi un ✖");
+            md.AppendLine();
+            md.Append(notes);
             md.AppendLine();
             md.AppendLine("Les cartes globales (survie, stats, règles) ne sont pas dans la matrice : elles s'appliquent au joueur, sans porteur.");
             if (nothing.Count > 0)
@@ -239,6 +257,8 @@ namespace CanapRena.Tests.Gameplay
             string path = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "docs", "qa", "COMBOS.md"));
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllText(path, md.ToString().Replace("\r\n", "\n"), new UTF8Encoding(false));
+            Assert.IsEmpty(noNote, "a card that refuses a carrier must say why (refusalNote): " + string.Join(", ", noNote));
+            Assert.GreaterOrEqual(generalShown * 100, generalCells * 75, "at least 75 % of the cells of the general cards must do something");
             Assert.IsEmpty(nothing, "accepted combinations that change nothing:\n" + string.Join("\n", nothing));
         }
     }

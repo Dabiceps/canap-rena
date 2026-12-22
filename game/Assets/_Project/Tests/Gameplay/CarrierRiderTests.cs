@@ -125,5 +125,50 @@ namespace CanapRena.Tests.Gameplay
             }
             Assert.Greater(Window("AUG_PROJ_BIG"), Window(null) * 1.4f);
         }
+
+        [Test]
+        public void Fire_OnTheDash_BurnsWhoIsOnThePath()
+        {
+            int Burning(string card)
+            {
+                var world = GameplayTestFactory.World();
+                var hero = world.AddPlayer(GameplayTestFactory.Tuning(), Vector3.zero);
+                var tough = GameplayTestFactory.Tuning();
+                tough.maxHealth = 1000f;
+                var onPath = world.AddPlayer(tough, new Vector3(0.3f, 0f, 2f));
+                if (card != null) Assert.IsTrue(hero.Kit.Place(Aug(card), Carrier.Dash), card);
+                for (int t = 0; t < 60; t++)
+                {
+                    world.SetCommand(0, new PlayerCommand { Dash = t == 0, Move = new Vector2(0f, 1f), Aim = new Vector2(0f, 1f) });
+                    world.Step(Dt);
+                }
+                return onPath.Statuses.All.Count;
+            }
+            Assert.AreEqual(0, Burning(null));
+            Assert.Greater(Burning("AUG_ELEM_FIRE"), 0);
+        }
+
+        [Test]
+        public void Frost_OnTheWell_ChillsWhatItPulls()
+        {
+            int Chilled(string card)
+            {
+                var world = GameplayTestFactory.World();
+                var hero = world.AddPlayer(GameplayTestFactory.Tuning(), Vector3.zero);
+                foreach (var sp in KitCatalog.Spells()) if (sp.id == "SPELL_WELL") hero.Kit.SetSpell(0, sp);
+                var tough = GameplayTestFactory.Tuning();
+                tough.maxHealth = 1000f;
+                var other = world.AddPlayer(tough, new Vector3(0f, 0f, 3f));
+                if (card != null) Assert.IsTrue(hero.Kit.Place(Aug(card), Carrier.Spell1), card);
+                for (int t = 0; t < 120; t++)
+                {
+                    world.SetCommand(0, new PlayerCommand { Spell = t == 0, Aim = new Vector2(0f, 1f) });
+                    world.Step(Dt);
+                }
+                return other.Statuses.All.Count;
+            }
+            Assert.AreEqual(0, Chilled(null));
+            Assert.Greater(Chilled("AUG_ELEM_FROST"), 0);
+        }
     }
 }

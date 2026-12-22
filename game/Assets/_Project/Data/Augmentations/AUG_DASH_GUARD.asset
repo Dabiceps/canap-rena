@@ -21,6 +21,7 @@ MonoBehaviour:
   maxLevel: 3
   transformation: 1
   accepts: 2
+  refusalNote: 'Carte de dash : elle change le dash, elle ne vaut que sur le dash.'
   values:
   - entries:
     - key: invulnerability

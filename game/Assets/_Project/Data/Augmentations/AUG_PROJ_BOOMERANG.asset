@@ -22,6 +22,7 @@ MonoBehaviour:
   transformation: 1
   accepts: 15
   spellForms: 191
+  refusalNote: 'Refuse la Pique et l''Orbe : ils perforent déjà, le rebond ou le retour d''un tir qui traverse ne se lit pas.'
   values:
   - entries:
     - key: boomerang

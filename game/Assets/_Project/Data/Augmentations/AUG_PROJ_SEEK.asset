@@ -22,6 +22,7 @@ MonoBehaviour:
   transformation: 1
   accepts: 11
   spellForms: 63
+  refusalNote: 'Refuse la parade (elle renvoie déjà vers le tireur), le cercle (autour de toi, sans direction), la Pique et l''Orbe (perforants : le virage ne se lit pas).'
   values:
   - entries:
     - key: seekCone

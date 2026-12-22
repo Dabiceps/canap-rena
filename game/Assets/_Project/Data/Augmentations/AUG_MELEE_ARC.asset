@@ -21,6 +21,7 @@ MonoBehaviour:
   maxLevel: 3
   transformation: 1
   accepts: 1
+  refusalNote: 'Carte d''arme : elle change la frappe, elle ne vaut que sur la frappe.'
   values:
   - entries:
     - key: arcBonus

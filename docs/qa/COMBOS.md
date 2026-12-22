@@ -2,7 +2,7 @@
 
 Écrit par `CombosMatrixTests` (ne pas modifier à la main). Chaque transformation est posée seule sur chaque porteur, puis on joue le même échange de 7 s contre 5 cibles (devant, loin, de côté, derrière, en diagonale) sur une arène avec murs qui rebondissent, un vide à traverser et un ennemi qui frappe en retour, et on compare avec le même échange sans carte. Sur un sort, la carte dit aussi quelles formes de sort elle accepte (`spellForms` : projectile, zone, mur, puits, doublure, projectile perforant).
 
-- **✔** : la carte change l'échange (H = PV, P = positions, S = états, E = événements).
+- **✔** : la carte change l'échange (la lettre dit ce qui change : H = les PV de quelqu'un, P = les positions, S = les états comme brûlure ou gel, E = les événements du jeu, dont la durée de la fenêtre de parade, O = le nombre de projectiles encore en vol à la fin de l'échange).
 - **✖** : la carte déclare qu'elle n'accepte pas ce porteur (`accepts`), le kit refuse de la poser.
 - **⚠** : acceptée mais sans effet mesurable : c'est un défaut, le test échoue.
 
@@ -15,11 +15,11 @@
 | DASH_IMPACT | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | DASH_MINE | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | DASH_TRAIL | ✖ | ✔ HE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
-| DEF_VAMP | ✔ HPE | ✖ | ✖ | ✔ HEP | ✔ HEP | ✔ HE | ✔ HEP | ✖ | ✔ HPSE | ✔ HPE | ✔ HEP | ✔ HEP | ✔ HE | ✖ | ✖ |
-| ELEM_FIRE | ✔ HE | ✖ | ✖ | ✔ HE | ✔ HE | ✔ HSEP | ✔ HE | ✖ | ✔ HPSE | ✔ HE | ✔ HSEP | ✔ HSE | ✔ HSE | ✖ | ✖ |
-| ELEM_FROST | ✔ E | ✖ | ✖ | ✔ E | ✔ E | ✔ HPE | ✔ E | ✖ | ✔ SE | ✔ E | ✔ SE | ✔ HPSE | ✔ SE | ✖ | ✖ |
-| ELEM_SHOCK | ✔ HE | ✖ | ✖ | ✔ HEP | ✔ HE | ✔ HSEP | ✔ HPE | ✖ | ✔ HPSE | ✔ HE | ✔ HEP | ✔ HSE | ✔ HPSE | ✖ | ✖ |
-| KILL_FIREWORK | ✔ HPE | ✖ | ✖ | ✔ HPE | ✔ O | ✖ | ✔ HPE | ✖ | ✔ HPSE | ✔ HE | ✔ HPSE | ✖ | ✔ O | ✖ | ✖ |
+| DEF_VAMP | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HEP | ✔ HEP | ✔ HE | ✔ HEP | ✖ | ✔ HPSE | ✔ HPE | ✔ HEP | ✔ HEP | ✔ HE | ✔ HEP | ✖ |
+| ELEM_FIRE | ✔ HE | ✔ HPE | ✔ HPE | ✔ HE | ✔ HE | ✔ HSEP | ✔ HE | ✖ | ✔ HPSE | ✔ HE | ✔ HSEP | ✔ HSE | ✔ HSE | ✔ HEP | ✖ |
+| ELEM_FROST | ✔ E | ✔ HPE | ✔ HPE | ✔ E | ✔ E | ✔ HPE | ✔ E | ✖ | ✔ SE | ✔ E | ✔ SE | ✔ HPSE | ✔ SE | ✔ HEP | ✖ |
+| ELEM_SHOCK | ✔ HE | ✔ HPE | ✔ HPE | ✔ HEP | ✔ HE | ✔ HSEP | ✔ HPE | ✖ | ✔ HPSE | ✔ HE | ✔ HEP | ✔ HSE | ✔ HPSE | ✔ HEP | ✖ |
+| KILL_FIREWORK | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ O | ✖ | ✔ HPE | ✖ | ✔ HPSE | ✔ HE | ✔ HPSE | ✖ | ✔ O | ✔ HEP | ✖ |
 | MELEE_ARC | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | MELEE_BAT | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | MELEE_REFLECT | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
@@ -40,6 +40,36 @@
 | TERRAIN_ICEBRIDGE | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | TERRAIN_PILLAR | ✖ | ✖ | ✖ | ✔ EP | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 
-31 transformations, 15 contextes : 230 combinaisons lisibles, 235 refusées par la carte, 0 sans effet.
+31 transformations, 15 contextes : 245 combinaisons lisibles, 220 refusées par la carte, 0 sans effet.
+
+Cartes générales (hors cartes d'arme et de dash, qui restent propres à leur porteur) : 232 lisibles sur 270 cases, soit 85 %.
+
+## Pourquoi un ✖
+
+- **DASH_BLINK** : Carte de dash : elle change le dash, elle ne vaut que sur le dash.
+- **DASH_DECOY** : Carte de dash : elle change le dash, elle ne vaut que sur le dash.
+- **DASH_DOUBLE** : Carte de dash : elle change le dash, elle ne vaut que sur le dash.
+- **DASH_GUARD** : Carte de dash : elle change le dash, elle ne vaut que sur le dash.
+- **DASH_IMPACT** : Carte de dash : elle change le dash, elle ne vaut que sur le dash.
+- **DASH_MINE** : Carte de dash : elle change le dash, elle ne vaut que sur le dash.
+- **DASH_TRAIL** : Carte de dash : elle change le dash, elle ne vaut que sur le dash.
+- **DEF_VAMP** : Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là).
+- **ELEM_FIRE** : Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là).
+- **ELEM_FROST** : Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là).
+- **ELEM_SHOCK** : Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là).
+- **KILL_FIREWORK** : Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là). Refuse aussi les sorts de zone : une zone ne transmet pas l'élimination à la carte (à reprendre).
+- **MELEE_ARC** : Carte d'arme : elle change la frappe, elle ne vaut que sur la frappe.
+- **MELEE_BAT** : Carte d'arme : elle change la frappe, elle ne vaut que sur la frappe.
+- **MELEE_REFLECT** : Carte d'arme : elle change la frappe, elle ne vaut que sur la frappe.
+- **MELEE_THIRD** : Carte d'arme : elle change la frappe, elle ne vaut que sur la frappe.
+- **MELEE_WAVE** : Carte d'arme : elle change la frappe, elle ne vaut que sur la frappe.
+- **PRISM_CHAIN** : Refuse la parade : une parade ne déclenche aucune explosion, et elle n'a qu'une place, alors que la carte en demande deux avec une explosion.
+- **PROJ_BIG** : Refuse la doublure : elle n'a ni taille ni dégâts à elle.
+- **PROJ_BOOMERANG** : Refuse la Pique et l'Orbe : ils perforent déjà, le rebond ou le retour d'un tir qui traverse ne se lit pas.
+- **PROJ_BOUNCE** : Refuse la Pique et l'Orbe : ils perforent déjà, le rebond ou le retour d'un tir qui traverse ne se lit pas.
+- **PROJ_PIERCE** : Refuse la Pique et l'Orbe : ils perforent déjà.
+- **PROJ_SEEK** : Refuse la parade (elle renvoie déjà vers le tireur), le cercle (autour de toi, sans direction), la Pique et l'Orbe (perforants : le virage ne se lit pas).
+- **TERRAIN_ICEBRIDGE** : Le pont de glace se pose sur le trajet d'un dash : il ne vaut que sur le dash.
+- **TERRAIN_PILLAR** : Le pilier se pose là où un tir s'arrête, jamais sur un joueur : sur une frappe, un dash, une parade ou un sort sans projectile, l'impact est sur un joueur et rien ne pousserait. Ne vaut que sur les sorts à projectile simple.
 
 Les cartes globales (survie, stats, règles) ne sont pas dans la matrice : elles s'appliquent au joueur, sans porteur.
