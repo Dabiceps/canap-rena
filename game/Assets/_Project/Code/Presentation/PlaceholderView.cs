@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using CanapRena.Core;
 using CanapRena.Core.Augmentations;
 using CanapRena.Gameplay;
+using CanapRena.MapArt;
 using UnityEngine;
 
 namespace CanapRena.Presentation
@@ -58,6 +59,7 @@ namespace CanapRena.Presentation
         }
 
         readonly Transform _root;
+        readonly WeaponFlight _flight;
         readonly List<Item>[] _pools;
         readonly int[] _used;
         readonly List<Mark> _marks = new List<Mark>(32);
@@ -74,6 +76,7 @@ namespace CanapRena.Presentation
         {
             _root = new GameObject("Placeholders").transform;
             _root.SetParent(parent, false);
+            _flight = new WeaponFlight(_root);
             int shapes = System.Enum.GetValues(typeof(Shape)).Length;
             _pools = new List<Item>[shapes];
             _used = new int[shapes];
@@ -85,6 +88,7 @@ namespace CanapRena.Presentation
         {
             _time += dt;
             for (int i = 0; i < _used.Length; i++) _used[i] = 0;
+            _flight.Begin();
             if (world != null)
             {
                 DrawProjectiles(world);
@@ -97,6 +101,7 @@ namespace CanapRena.Presentation
                 DrawMarks(dt);
             }
             else _marks.Clear();
+            _flight.End();
             SetBlackout(world != null && world.Arena != null && world.Arena.Running && world.Arena.Kind == ArenaEventKind.Blackout);
             for (int s = 0; s < _pools.Length; s++)
                 for (int i = _used[s]; i < _pools[s].Count; i++)
@@ -117,22 +122,14 @@ namespace CanapRena.Presentation
                 float d = p.Radius * 2f;
                 var shooter = p.Carrier == Carrier.Strike ? world.GetPlayer(p.OwnerId) : null;
                 var shooterWeapon = shooter != null && shooter.Kit != null ? shooter.Kit.Weapon : null;
-                if (shooterWeapon != null && (shooterWeapon.kind == WeaponKind.Bow || shooterWeapon.kind == WeaponKind.Crossbow))
-                {
-                    // arrow: long and thin; bolt: short and thick; both point along their flight
-                    bool bow = shooterWeapon.kind == WeaponKind.Bow;
-                    var look = Quaternion.LookRotation(Planar(p.Direction), Vector3.up);
-                    Draw(Shape.Cube, pos, look, bow ? new Vector3(0.08f, 0.08f, 1.1f) : new Vector3(0.14f, 0.14f, 0.55f), bow ? White : Gold);
-                    Draw(Shape.Cube, pos + Planar(p.Direction) * (bow ? 0.55f : 0.3f), look, new Vector3(0.2f, 0.2f, 0.18f), Dark);
-                    continue;
-                }
+                if (_flight.Shot(p, shooterWeapon, pos, Planar(p.Direction))) continue; // an arrow or a bolt
                 Draw(Shape.Sphere, pos, Quaternion.identity, Vector3.one * d, color);
                 Draw(Shape.Sphere, pos - p.Direction * d * 0.8f, Quaternion.identity, Vector3.one * (d * 0.55f), color);
                 Draw(Shape.Ring, Ground(p.Position), Quaternion.identity, Flat(p.Radius), color);
             }
         }
 
-        // The disc of a disc wielder: flat, thrown out, planted in the ground (with a ring), or coming back.
+        // The disc of a disc wielder: thrown out, planted in the ground (with a ring), or coming back.
         void DrawDiscs(GameplayWorld world)
         {
             var discs = world.Discs;
@@ -140,16 +137,15 @@ namespace CanapRena.Presentation
             {
                 var d = discs[i];
                 bool planted = d.Phase == DiscPhase.Planted;
-                var pos = d.Position + Vector3.up * (planted ? 0.12f : BodyHeight);
-                var tilt = planted ? Quaternion.Euler(0f, 0f, 0f) : Quaternion.Euler(0f, _time * 720f, 0f);
-                Draw(Shape.Cylinder, pos, tilt, new Vector3(0.7f, 0.04f, 0.7f), planted ? Gold : White);
+                _flight.Disc(d, d.Position + Vector3.up * BodyHeight, _time);
                 if (planted) Draw(Shape.Ring, Ground(d.Position), Quaternion.identity, Flat(0.65f + 0.08f * Mathf.Sin(_time * 6f)), Gold);
             }
         }
 
-        // The weapon in hand: a simple shape per kind, in front of the body, along the look direction.
+        // The weapon in hand when the player has no hero model: a simple shape per kind, along the look direction.
         void DrawHeldWeapon(GameplayWorld world, PlayerSimulation p)
         {
+            if (HeroWeapon.Carries(p.Id)) return;
             var weapon = p.Kit != null ? p.Kit.Weapon : null;
             var dir = Planar(p.LookDirection);
             if (dir.sqrMagnitude < 0.01f) dir = Vector3.forward;

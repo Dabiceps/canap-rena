@@ -1,5 +1,5 @@
-# arme, degres autour de X, degres autour de Y : inclinaison dans la main, mesuree par controle_armes.py (mode cherche, lance avec ce fichier vide)
-epee-lourde 20 -10
-dague 15 0
-lance -25 15
-arc 15 -10
+# arme, degres autour de X, degres autour de Y : inclinaison dans la main, mesuree sur le heros v4 par controle_armes.py (mode cherche, lance avec ce fichier vide)
+epee-lourde -30 10
+dague 0 10
+lance -30 10
+# arc -30 30 et disque 10 -30 : appliques dans Unity (HeroWeapon.cs), parce que ces modeles servent aussi autrement (visee, vol)

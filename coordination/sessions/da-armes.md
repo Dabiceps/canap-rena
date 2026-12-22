@@ -9,6 +9,15 @@ Responsable : conversation « DA : les armes ». Dernière mise à jour : 2026-1
 - **Style choisi : `E`, Large** (« elle est vraiment bien, pile comme je pensais »). `D` et `F` ne sont pas gardés.
 - Il se garde le droit d'ajuster après ses playtests.
 
+## 2026-12-22 : les 7 armes dans Unity (branche `claude/armes-unity`, pas fusionnée, à montrer au client)
+- Planches : `docs/art/armes/planches-unity/armes-de-pres.png` (garde, course, coup), `armes-en-jeu.png` (distance de jeu), `armes-en-vol.png`.
+- `MapArt/WeaponModels.cs` : modèles et matières. `MapArt/HeroWeapon.cs` : arme en main, toujours celle de `Kit.Weapon`. `Presentation/WeaponFlight.cs` : flèche, carreau, disque. Les formes provisoires en main ne servent plus que sans héros.
+- Le tranchant a son matériau par joueur (`<texture>_Tranchant<id>`, créé dans `WeaponModels.Dress`), neutre : c'est lui qu'il faudra allumer à la couleur de l'élément.
+- L'arc et l'arbalète pointent vers la visée au repos et au tir, sans geste d'épée. L'arc montre sa flèche et sa corde tendue, l'arbalète les carreaux qui restent. Arc réduit à 1,25 m.
+- `HeroMotion` : le geste de frappe suit maintenant les durées de l'arme (avant, celles de l'épée de base pour toutes). Visuel seulement.
+- Inclinaisons refaites sur le héros v4 (`penche.txt`, `HeroWeapon.cs`) : elles remplacent celles du tableau ci-dessous.
+- **Animations qui manquent** : estoc de la lance, frappe à deux mains de l'épée lourde, tir à l'arc (la main libre ne tire pas la corde), tir et rechargement de l'arbalète, lancer et rattrapage du disque.
+
 ## 2026-12-22 : les 7 armes sont modélisées (feu vert du client : « Oui, modélise-les »)
 - **Script** : `docs/art/armes/blender/armes.py` (les 6 armes) et `epee.py` (épée légère). Exports `docs/art/armes/export/*.fbx`, texture `armes-couleurs.png` (`epee-couleurs.png` pour l'épée légère). Images : `planches-blender/armes.png` et `armes-en-main.png`.
 - **Repère commun** : main à l'origine, axe du poing = axe Y de l'os `Weapon.R`, avant (tranchant, tir) vers +X dans Blender. L'inclinaison dans la main est déjà dans le modèle (`penche.txt`) : poser à zéro sous l'os.
