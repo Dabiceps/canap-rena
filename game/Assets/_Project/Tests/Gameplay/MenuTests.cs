@@ -104,6 +104,50 @@ namespace CanapRena.Tests.Gameplay
             Assert.IsNotNull(AugmentationIcons.Get("AUG_PROJ_NEW_ONE"));
         }
 
+        [Test]
+        public void Shapes_BladeIsDrawnAndInkEdged()
+        {
+            var sprite = UiShapes.Blade(500, 84);
+            Assert.AreEqual(500, (int)sprite.rect.width);
+            var tex = sprite.texture;
+            var middle = tex.GetPixel(250, 42);
+            Assert.Greater(middle.a, 0.99f, "inside the blade");
+            Assert.Greater(middle.r, 0.5f, "steel, not ink");
+            Assert.AreEqual(0f, tex.GetPixel(499, 83).a, 0.01f, "outside the blade (cut tip, top right)");
+            Assert.AreSame(sprite, UiShapes.Blade(500, 84), "cached");
+        }
+
+        [Test]
+        public void Shapes_HiltIsInThePlayerColour()
+        {
+            var sprite = UiShapes.Guard(80, PlayerPalette.Get(1));
+            Assert.AreEqual(136, (int)sprite.rect.width);
+            Assert.AreEqual(116, (int)sprite.rect.height);
+        }
+
+        [Test]
+        public void Hints_NamesFollowTheDevice()
+        {
+            Assert.AreEqual("Croix", HintBar.KeyName(InputFamily.PlayStation, HintAction.Confirm));
+            Assert.AreEqual("A", HintBar.KeyName(InputFamily.Xbox, HintAction.Confirm));
+            Assert.AreEqual("Entrée", HintBar.KeyName(InputFamily.Keyboard, HintAction.Confirm));
+            Assert.AreEqual("Échap", HintBar.KeyName(InputFamily.Keyboard, HintAction.Back));
+        }
+
+        [Test]
+        public void Options_RumbleAndFlashesAreStoredPerPlayer()
+        {
+            float old = GameOptions.RumbleScale(2);
+            bool oldFlash = GameOptions.ReducedFlashes;
+            GameOptions.SetRumbleScale(2, 0.5f);
+            GameOptions.ReducedFlashes = true;
+            Assert.AreEqual(0.5f, GameOptions.RumbleScale(2), 0.001f);
+            Assert.AreEqual(1f, GameOptions.RumbleScale(1), 0.001f, "other players keep their own value");
+            Assert.IsTrue(GameOptions.ReducedFlashes);
+            GameOptions.SetRumbleScale(2, old);
+            GameOptions.ReducedFlashes = oldFlash;
+        }
+
         static string Hash128Of(UnityEngine.Texture2D texture)
         {
             var hash = new UnityEngine.Hash128();

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO;
+using CanapRena.Core;
 using CanapRena.Core.Augmentations;
 using CanapRena.Gameplay;
 using CanapRena.Match;
@@ -122,7 +123,13 @@ namespace CanapRena.Tests.PlayMode
                 canvas.renderMode = RenderMode.ScreenSpaceCamera;
                 canvas.worldCamera = cam;
                 canvas.planeDistance = cam.nearClipPlane + 0.5f;
+                // the batch game view is small: draw at exactly 1 canvas unit = 1 pixel of the 1920 x 1080 target (sharp text)
+                var scaler = canvas.GetComponent<UnityEngine.UI.CanvasScaler>();
+                if (scaler != null) { scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ConstantPixelSize; scaler.scaleFactor = 1f; }
             }
+            // glyphs made at the old scale are made again at 1:1
+            foreach (var text in Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) text.SetAllDirty();
+            Canvas.ForceUpdateCanvases();
             var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32);
             var old = cam.targetTexture;
             cam.targetTexture = rt; // the markers project through the camera: let them see the 1920 x 1080 target

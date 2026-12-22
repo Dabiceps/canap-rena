@@ -60,10 +60,54 @@ namespace CanapRena.UI
         // ---- lobby: 4 slots at the bottom ----------------------------------------------------------------------------
         public const float SlotWidth = 420f, SlotHeight = 280f, SlotGap = 30f, SlotBottom = 90f;
 
-        // ---- menus (title, settings, pause, options, end of match) ---------------------------------------------------
-        public const float MenuRowWidth = 820f, MenuRowHeight = 72f, MenuRowGap = 12f, EndMenuBottom = 8f;
-        public static readonly Color MenuBack = new Color(0.11f, 0.11f, 0.12f, 1f);
-        public const int SizeMenuRow = 36;
+        // ---- menus (title, settings, pause, options, end of match) : "La lame" ---------------------------------------
+        public const float MenuRowWidth = 820f, MenuRowHeight = 84f, MenuRowStep = 104f, EndMenuBottom = 8f;
+        public static readonly Color MenuBack = Night;
+        public const int SizeMenuTitle = 104, SizeMenuSub = 56, SizeMenuRow = 46, SizeTitleRow = 62, SizeMenuValue = 36, SizeHint = 26;
+
+        // ---- "La lame" palette (docs/art/ui) -------------------------------------------------------------------------
+        public static readonly Color Night = new Color32(0x17, 0x15, 0x2A, 255);
+        public static readonly Color Steel = new Color32(0xE6, 0xED, 0xF4, 255);
+        public static readonly Color SteelShade = new Color32(0xBF, 0xCC, 0xDA, 255);
+        public static readonly Color SteelDeep = new Color32(0x8F, 0xA1, 0xB6, 255);
+        public static readonly Color Ink = new Color32(0x1B, 0x15, 0x28, 255);
+        public static readonly Color Bone = new Color32(0xF4, 0xEF, 0xE6, 255);
+        public static readonly Color KeyPlate = new Color32(0xCB, 0xD6, 0xE2, 255);
+        public static readonly Color Grip = new Color32(0x4C, 0x2B, 0x31, 255);
+        public static readonly Color CardOff = new Color32(0x2B, 0x2A, 0x3A, 255);
+        public static readonly Color CardOffShade = new Color32(0x23, 0x22, 0x32, 255);
+        public static readonly Color Cooling = new Color32(0x8E, 0x84, 0xA6, 255);
+
+        // ---- durations (seconds, real time: menus also run while the game is paused) ---------------------------------
+        public const float CutTime = 0.23f, HitTime = 0.14f, BladeRevealTime = 0.13f, LogoMoveTime = 0.42f;
+
+        // The two weights: Alegreya Sans Black (titles) and ExtraBold (the rest), SIL OFL, in Resources/Fonts. If a font is missing or
+        // lacks a character the card texts use, the old font (bold) is used instead.
+        const string Needed = "àâäéèêëîïôöùûüçÀÉÈÊŒœ«»×’…–°";
+        static Font _title, _body;
+        static bool _fontsChecked, _custom;
+
+        static void CheckFonts()
+        {
+            if (_fontsChecked) return;
+            _fontsChecked = true;
+            _title = Resources.Load<Font>("Fonts/AlegreyaSans-Black");
+            _body = Resources.Load<Font>("Fonts/AlegreyaSans-ExtraBold");
+            _custom = _title != null && _body != null && Covers(_title) && Covers(_body);
+        }
+
+        static bool Covers(Font f)
+        {
+            f.RequestCharactersInTexture(Needed, 24, FontStyle.Normal);
+            foreach (char c in Needed) if (!f.HasCharacter(c)) return false;
+            return true;
+        }
+
+        public static bool UsesCustomFont { get { CheckFonts(); return _custom; } }
+        public static Font TitleFont { get { CheckFonts(); return _custom ? _title : Font; } }
+        public static FontStyle TitleStyle => UsesCustomFont ? FontStyle.Normal : FontStyle.Bold;
+        public static Font BodyFont { get { CheckFonts(); return _custom ? _body : Font; } }
+        public static FontStyle BodyStyle => UsesCustomFont ? FontStyle.Normal : FontStyle.Bold;
 
         // ---- in-world markers (ring on the ground + bar above the head) -----------------------------------------------
         public const float RingRadius = 0.85f, RingWidth = 0.14f, RingLift = 0.04f;

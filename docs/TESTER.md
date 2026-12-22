@@ -9,12 +9,13 @@
 ## Menus
 Tout se fait à la manette ou au clavier, sans souris : haut/bas pour choisir, gauche/droite pour changer une valeur, A / Entrée pour valider, B / Échap pour revenir.
 
-1. **Titre** : Jouer, Options, Quitter.
+0. **Au lancement** : le logo arrive, se fait couper, puis attend une touche (A / Entrée). Il monte alors à sa place et le menu apparaît.
+1. **Titre** : Jouer, Options, Quitter. Chaque changement d'écran passe par la lame qui coupe l'écran.
 2. **Lobby** : A / Entrée pour rejoindre (chacun prend une couleur), B / Échap pour quitter, puis Start / Entrée pour continuer (1 joueur suffit).
 3. **Réglages** : carte (ou « au hasard »), nombre de bots, événements, rounds à gagner, puis « Lancer ». Seul, il faut au moins 1 bot.
 4. **Match**, puis **podium** : Rejouer, Changer de carte, Revenir au titre.
 - **Pause** (Start / Échap en match) : Reprendre, Options, Quitter vers le titre.
-- **Options** : volume, tremblement de caméra, rotation de caméra, plein écran (gardées d'un lancement à l'autre).
+- **Options** : volume, tremblement de caméra, rotation de caméra, flashs réduits, plein écran, et les vibrations de chaque joueur (page à part, pas de 25 %), gardés d'un lancement à l'autre. Les touches affichées en bas suivent la manette (PS, Xbox) ou le clavier utilisé en dernier.
 
 Les réglages (carte, bots, événements, rounds à gagner) sont lus par le match. Les 8 cartes sont dans la liste ; seul, mets au moins 1 bot.
 

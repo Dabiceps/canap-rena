@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using CanapRena.UI;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.DualShock;
 
 namespace CanapRena.Match.Lobby
 {
@@ -13,6 +15,10 @@ namespace CanapRena.Match.Lobby
         public bool Confirm { get; private set; }
         public bool Back { get; private set; }
         public bool Start { get; private set; }
+        /// <summary>Which keys to show: the kind of device used last (keyboard until a pad is touched).</summary>
+        public InputFamily Family { get; private set; }
+
+        public static InputFamily FamilyOf(Gamepad pad) => pad is DualShockGamepad ? InputFamily.PlayStation : InputFamily.Xbox;
 
         public void Read()
         {
@@ -27,6 +33,7 @@ namespace CanapRena.Match.Lobby
                 if (k.rightArrowKey.wasPressedThisFrame) Horizontal = 1;
                 Confirm |= k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame;
                 Back |= k.escapeKey.wasPressedThisFrame;
+                if (k.anyKey.wasPressedThisFrame) Family = InputFamily.Keyboard;
             }
             var pads = Gamepad.all;
             for (int i = 0; i < pads.Count; i++)
@@ -45,6 +52,7 @@ namespace CanapRena.Match.Lobby
                 Confirm |= pad.buttonSouth.wasPressedThisFrame;
                 Back |= pad.buttonEast.wasPressedThisFrame;
                 Start |= pad.startButton.wasPressedThisFrame;
+                if (pad.wasUpdatedThisFrame && (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame || y != 0 || x != 0)) Family = FamilyOf(pad);
             }
         }
     }

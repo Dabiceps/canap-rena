@@ -32,13 +32,15 @@ namespace CanapRena.Match.Lobby
             if (_input.Vertical != 0) _panel.Focus += _input.Vertical;
             if (!_input.Confirm) return;
             _left = true;
+            _panel.Hit();
             if (_panel.Focus == ReplayRow)
             {
-                SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+                string scene = SceneManager.GetActiveScene().name;
+                ScreenCut.Run(() => SceneManager.LoadScene(scene));
                 return;
             }
             MenuSession.ReturnTo = _panel.Focus == MapRow ? MenuSession.Entry.Setup : MenuSession.Entry.Title;
-            SceneManager.LoadScene(MenuSession.BootScene);
+            ScreenCut.Run(() => SceneManager.LoadScene(MenuSession.BootScene));
         }
     }
 }
