@@ -25,7 +25,7 @@ namespace CanapRena.Tests.Gameplay
             public readonly StringBuilder Log = new StringBuilder();
             public readonly List<float> Durations = new List<float>();
             public readonly int[] Wins = new int[4];
-            public int Steps, Hits, Falls, HealthDeaths, FallsAlone, Draws, Cards, Votes, Dashes;
+            public int Casts, Steps, Hits, Falls, HealthDeaths, FallsAlone, Draws, Cards, Votes, Dashes;
             readonly bool[] _hurt = new bool[4];
             readonly System.Random _votes = new System.Random(7);
 
@@ -33,6 +33,7 @@ namespace CanapRena.Tests.Gameplay
             {
                 if (e.Kind == GameplayEventKind.Hit) { Hits++; if (e.PlayerId != e.OtherId) _hurt[e.OtherId] = true; }
                 if (e.Kind == GameplayEventKind.Dash) Dashes++;
+                if (e.Kind == GameplayEventKind.Cast) Casts++;
                 if (e.Kind != GameplayEventKind.Death) return;
                 if (e.Cause == DeathCause.Fall)
                 {
@@ -59,9 +60,9 @@ namespace CanapRena.Tests.Gameplay
             }
         }
 
-        static Match Play(int seed)
+        static Match Play(int seed, string mapId = "RUE", bool kit = false)
         {
-            var map = ArenaMap.Parse(File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Resources/Maps/RUE.json")));
+            var map = ArenaMap.Parse(File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Resources/Maps/" + mapId + ".json")));
             var roundTuning = Object.Instantiate(AssetDatabase.LoadAssetAtPath<RoundTuning>("Assets/_Project/Data/Gameplay/ROUND_TUNING_DEFAULT.asset"));
             var tuning = AssetDatabase.LoadAssetAtPath<PlayerTuning>("Assets/_Project/Data/Gameplay/PLAYER_TUNING_DEFAULT.asset");
             if (!float.IsNaN(map.CollapseInterval)) roundTuning.ringInterval = map.CollapseInterval;
@@ -75,6 +76,7 @@ namespace CanapRena.Tests.Gameplay
             var rules = AssetDiscovery.FindAll<SynergyRule>();
             match.Round.ConfigureDraft(AugmentationRegistry.Discover().All, seed, new SeededRandomDraftChooser(seed), rules);
 
+            if (kit) match.Round.ConfigureKit(KitCatalog.Weapons(), KitCatalog.Spells());
             var spawns = new List<Vector3>();
             var yaws = new List<float>();
             var ids = new List<int>();
@@ -122,6 +124,27 @@ namespace CanapRena.Tests.Gameplay
                 Assert.AreEqual(RoundPhase.MatchEnd, match.Round.Phase, "the match ends, seed " + seed);
                 Assert.GreaterOrEqual(match.Round.MatchWinnerId, 0);
                 Assert.Greater(match.Hits, 20, "bots fight");
+            }
+        }
+
+        [Test]
+        public void FourBots_WithTheKit_PlayWholeMatches_OnThreeMaps([Values("RUE", "ILOT", "DRAGON")] string mapId)
+        {
+            var report = new StringBuilder();
+            foreach (int seed in new[] { 21, 22 })
+            {
+                var match = Play(seed, mapId, kit: true);
+                report.AppendLine($"== {mapId} seed {seed}: winner {match.Round.MatchWinnerId}, {match.Durations.Count} rounds, hits {match.Hits}, casts {match.Casts}, cards {match.Cards}");
+                var weapons = new List<string>();
+                for (int i = 0; i < 4; i++) weapons.Add(match.World.GetPlayer(i).Kit.Weapon != null ? match.World.GetPlayer(i).Kit.Weapon.id : "none");
+                report.AppendLine("weapons: " + string.Join(", ", weapons));
+                Directory.CreateDirectory("Logs");
+                File.WriteAllText("Logs/bot-matches-kit-" + mapId + ".txt", report.ToString());
+                Assert.AreEqual(RoundPhase.MatchEnd, match.Round.Phase, "the match ends, " + mapId + " seed " + seed);
+                Assert.GreaterOrEqual(match.Round.MatchWinnerId, 0);
+                Assert.Greater(match.Hits, 20, "bots fight");
+                Assert.Greater(match.Casts, 10, "bots cast and shoot");
+                for (int i = 0; i < 4; i++) Assert.IsNotNull(match.World.GetPlayer(i).Kit.Weapon, "every bot picked a weapon");
             }
         }
 

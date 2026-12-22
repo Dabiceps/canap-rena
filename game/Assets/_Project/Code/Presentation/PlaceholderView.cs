@@ -88,6 +88,7 @@ namespace CanapRena.Presentation
             if (world != null)
             {
                 DrawProjectiles(world);
+                DrawDiscs(world);
                 DrawZones(world);
                 DrawDeployed(world);
                 DrawPlayers(world, dt);
@@ -114,9 +115,78 @@ namespace CanapRena.Presentation
                 var pos = p.Position + Vector3.up * BodyHeight;
                 var color = Element(p.Tags);
                 float d = p.Radius * 2f;
+                var shooter = p.Carrier == Carrier.Strike ? world.GetPlayer(p.OwnerId) : null;
+                var shooterWeapon = shooter != null && shooter.Kit != null ? shooter.Kit.Weapon : null;
+                if (shooterWeapon != null && (shooterWeapon.kind == WeaponKind.Bow || shooterWeapon.kind == WeaponKind.Crossbow))
+                {
+                    // arrow: long and thin; bolt: short and thick; both point along their flight
+                    bool bow = shooterWeapon.kind == WeaponKind.Bow;
+                    var look = Quaternion.LookRotation(Planar(p.Direction), Vector3.up);
+                    Draw(Shape.Cube, pos, look, bow ? new Vector3(0.08f, 0.08f, 1.1f) : new Vector3(0.14f, 0.14f, 0.55f), bow ? White : Gold);
+                    Draw(Shape.Cube, pos + Planar(p.Direction) * (bow ? 0.55f : 0.3f), look, new Vector3(0.2f, 0.2f, 0.18f), Dark);
+                    continue;
+                }
                 Draw(Shape.Sphere, pos, Quaternion.identity, Vector3.one * d, color);
                 Draw(Shape.Sphere, pos - p.Direction * d * 0.8f, Quaternion.identity, Vector3.one * (d * 0.55f), color);
                 Draw(Shape.Ring, Ground(p.Position), Quaternion.identity, Flat(p.Radius), color);
+            }
+        }
+
+        // The disc of a disc wielder: flat, thrown out, planted in the ground (with a ring), or coming back.
+        void DrawDiscs(GameplayWorld world)
+        {
+            var discs = world.Discs;
+            for (int i = 0; i < discs.Count; i++)
+            {
+                var d = discs[i];
+                bool planted = d.Phase == DiscPhase.Planted;
+                var pos = d.Position + Vector3.up * (planted ? 0.12f : BodyHeight);
+                var tilt = planted ? Quaternion.Euler(0f, 0f, 0f) : Quaternion.Euler(0f, _time * 720f, 0f);
+                Draw(Shape.Cylinder, pos, tilt, new Vector3(0.7f, 0.04f, 0.7f), planted ? Gold : White);
+                if (planted) Draw(Shape.Ring, Ground(d.Position), Quaternion.identity, Flat(0.65f + 0.08f * Mathf.Sin(_time * 6f)), Gold);
+            }
+        }
+
+        // The weapon in hand: a simple shape per kind, in front of the body, along the look direction.
+        void DrawHeldWeapon(GameplayWorld world, PlayerSimulation p)
+        {
+            var weapon = p.Kit != null ? p.Kit.Weapon : null;
+            var dir = Planar(p.LookDirection);
+            if (dir.sqrMagnitude < 0.01f) dir = Vector3.forward;
+            dir.Normalize();
+            var look = Quaternion.LookRotation(dir, Vector3.up);
+            var hand = p.Position + Vector3.up * 0.85f;
+            if (weapon == null)
+            {
+                Draw(Shape.Cube, hand + dir * 0.55f, look, new Vector3(0.08f, 0.08f, 0.9f), White);
+                return;
+            }
+            switch (weapon.kind)
+            {
+                case WeaponKind.Melee:
+                {
+                    float length = weapon.lineWidth > 0f ? weapon.range * 0.9f : weapon.autoRepeat ? 0.45f : weapon.uninterruptible ? 1.25f : 0.95f;
+                    float thick = weapon.lineWidth > 0f ? 0.06f : weapon.autoRepeat ? 0.07f : weapon.uninterruptible ? 0.2f : 0.09f;
+                    Draw(Shape.Cube, hand + dir * (0.3f + length * 0.5f), look, new Vector3(thick, thick, length), White);
+                    Draw(Shape.Cube, hand + dir * 0.3f, look, new Vector3(0.3f, 0.08f, 0.08f), Gold); // guard
+                    break;
+                }
+                case WeaponKind.Crossbow:
+                    Draw(Shape.Cube, hand + dir * 0.5f, look, new Vector3(0.1f, 0.1f, 0.6f), Terrain);
+                    Draw(Shape.Cube, hand + dir * 0.75f, look, new Vector3(0.7f, 0.06f, 0.08f), Gold);
+                    if (p.Ammo != 0) Draw(Shape.Cube, hand + dir * 0.7f + Vector3.up * 0.08f, look, new Vector3(0.07f, 0.07f, 0.45f), White);
+                    break;
+                case WeaponKind.Bow:
+                {
+                    float pull = Mathf.Clamp01(p.BowCharge / Mathf.Max(0.01f, weapon.chargeSeconds));
+                    Draw(Shape.Cube, hand + dir * 0.6f, look, new Vector3(0.9f, 0.07f, 0.07f), Terrain);
+                    Draw(Shape.Cube, hand + dir * (0.6f - pull * 0.35f), look, new Vector3(0.9f, 0.02f, 0.02f), White);
+                    if (pull > 0f) Draw(Shape.Cube, hand + dir * (0.6f - pull * 0.1f), look, new Vector3(0.06f, 0.06f, 0.8f), pull >= 1f ? Gold : White);
+                    break;
+                }
+                case WeaponKind.Disc:
+                    if (world.DiscOf(p.Id) == null) Draw(Shape.Cylinder, hand + dir * 0.55f, Quaternion.identity, new Vector3(0.6f, 0.04f, 0.6f), White);
+                    break;
             }
         }
 
@@ -210,6 +280,7 @@ namespace CanapRena.Presentation
                     }
                 }
 
+                DrawHeldWeapon(world, p);
                 DrawSigns(p, feet, head);
             }
         }
@@ -384,6 +455,16 @@ namespace CanapRena.Presentation
                 {
                     var p = world?.GetPlayer(e.PlayerId);
                     if (p == null) return;
+                    var held = p.Kit != null ? p.Kit.Weapon : null;
+                    if (held != null && held.kind != WeaponKind.Melee) return; // the shot has its own shape
+                    if (held != null && held.lineWidth > 0f)
+                    {
+                        // spear: a straight line of the real length and width
+                        float length = p.Stats.Get(StatIds.StrikeRange, AugTag.MELEE);
+                        Add(Shape.Cube, Ground(e.Position + Planar(e.Direction) * (length * 0.5f)), Quaternion.LookRotation(Planar(e.Direction), Vector3.up),
+                            new Vector3(held.lineWidth, 0.03f, length), Dim(Magic), 0.18f);
+                        return;
+                    }
                     // The real sector: range from the body, half angle of the strike arc.
                     float range = p.Stats.Get(StatIds.StrikeRange, AugTag.MELEE);
                     float arc = p.Stats.Get(StatIds.StrikeArc, AugTag.MELEE);

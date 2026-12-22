@@ -30,7 +30,7 @@ namespace CanapRena.AI
         static readonly float[] Detours = { 0f, 40f, -40f, 80f, -80f, 130f, -130f };
 
         DraftRandom _rng;
-        float _time, _nextStrike, _nextSpell, _nextDash, _nextMood, _nextStuck, _escapeUntil;
+        float _holdUntil, _time, _nextStrike, _nextSpell, _nextDash, _nextMood, _nextStuck, _escapeUntil;
         bool _rush, _wantsMove;
         float _side = 1f;
         Vector3 _lastPosition;
@@ -53,6 +53,7 @@ namespace CanapRena.AI
             _nextSpell = 0.6f + Random(0.8f);
             _nextDash = 1f + Random(DashJitter);
             _nextMood = 0f;
+            _holdUntil = -1f;
             _nextStuck = StuckCheck;
             _escapeUntil = -1f;
             _wantsMove = false;
@@ -82,6 +83,14 @@ namespace CanapRena.AI
                 if (_rng.NextInt(2) == 0) _side = -_side;
             }
 
+            // The weapon decides how far the bot strikes from and whether it keeps its distance.
+            var weapon = self.Kit != null ? self.Kit.Weapon : null;
+            bool ranged = weapon != null && weapon.kind != WeaponKind.Melee;
+            float strikeDistance = StrikeDistance;
+            if (ranged) strikeDistance = Mathf.Clamp(weapon.kind == WeaponKind.Bow ? weapon.fullRange * 0.8f : weapon.range * 0.85f, 4f, 10f);
+            else if (weapon != null) strikeDistance = Mathf.Max(1.2f, weapon.range + 0.2f);
+            float approach = ranged ? strikeDistance * 0.9f : ApproachDistance;
+
             Vector3 toTarget = target != null ? Planar(target.Position - position) : Vector3.zero;
             float distance = toTarget.magnitude;
             var aim = distance > 1e-3f ? new Vector2(toTarget.x, toTarget.z) / distance : new Vector2(self.Facing.x, self.Facing.z);
@@ -109,9 +118,9 @@ namespace CanapRena.AI
                     _nextStrike = _time + StrikePeriod;
                 }
             }
-            else if (target != null && (distance > ApproachDistance || (_rush && distance > StrikeDistance * 0.7f))) move = Path(grid, round, position, target.Position);
+            else if (target != null && (distance > approach || (_rush && !ranged && distance > strikeDistance * 0.7f))) move = Path(grid, round, position, target.Position);
             else if (target != null)
-                move = distance < 1.2f ? -aim : new Vector2(-aim.y, aim.x) * _side;
+                move = distance < (ranged ? 3f : 1.2f) ? -aim : new Vector2(-aim.y, aim.x) * _side;
 
             if (_time >= _nextStuck)
             {
@@ -145,17 +154,32 @@ namespace CanapRena.AI
                 float error = Random(AimErrorDegrees * 2f) - AimErrorDegrees;
                 var shot = Turn(aim, error);
                 command.Aim = shot;
-                if (distance <= StrikeDistance && Mathf.Abs(target.Position.y - position.y) < 1f && _time >= _nextStrike)
+                if (distance <= strikeDistance && Mathf.Abs(target.Position.y - position.y) < 1f && _time >= _nextStrike
+                    && !(weapon != null && weapon.kind == WeaponKind.Disc && world.DiscOf(self.Id) != null))
                 {
                     command.Strike = true;
                     command.Aim = aim;
-                    _nextStrike = _time + StrikePeriod + Random(StrikeJitter);
+                    // bow: keep the button down for a full draw, then let go
+                    if (weapon != null && weapon.kind == WeaponKind.Bow) _holdUntil = _time + weapon.startup + weapon.chargeSeconds + 0.05f;
+                    _nextStrike = _time + (weapon != null && weapon.kind == WeaponKind.Bow ? weapon.chargeSeconds + 0.8f : StrikePeriod + Random(StrikeJitter));
                 }
                 else if (distance <= SpellDistance && _time >= _nextSpell)
                 {
-                    command.Spell = true;
-                    _nextSpell = _time + SpellPeriod + Random(SpellJitter);
+                    int slot = ReadySpell(self);
+                    if (slot >= 0)
+                    {
+                        if (slot == 0) command.Spell = true; else if (slot == 1) command.Spell2 = true; else if (slot == 2) command.Spell3 = true; else command.Spell4 = true;
+                        _nextSpell = _time + SpellPeriod + Random(SpellJitter);
+                    }
+                    else _nextSpell = _time + 0.3f;
                 }
+            }
+            if (weapon != null && weapon.kind == WeaponKind.Bow && _time < _holdUntil) command.StrikeHeld = true;
+            // Disc: once planted, call it back (hands free).
+            if (weapon != null && weapon.kind == WeaponKind.Disc && !command.Strike)
+            {
+                var disc = world.DiscOf(self.Id);
+                if (disc != null && disc.Phase == DiscPhase.Planted && disc.PlantedFor > 0.5f) command.Strike = true;
             }
 
             // ---- dash ----
@@ -196,6 +220,21 @@ namespace CanapRena.AI
                 if (Planar(position - m.Position).magnitude < ArenaEventDirector.MeteorRadius + 0.5f) return m.Position;
             }
             return null;
+        }
+
+        int _spellTurn;
+
+        // The next spell slot that is equipped and recharged, round robin so every spell gets used. -1 = none ready.
+        int ReadySpell(PlayerSimulation self)
+        {
+            for (int i = 0; i < Carriers.SpellSlots; i++)
+            {
+                int slot = (_spellTurn + i) % Carriers.SpellSlots;
+                if (!self.Kit.HasSpell(slot) || self.SpellCooldown(slot) > 0f) continue;
+                _spellTurn = slot + 1;
+                return slot;
+            }
+            return -1;
         }
 
         static PlayerSimulation NearestEnemy(GameplayWorld world, PlayerSimulation self)
