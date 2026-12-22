@@ -11,6 +11,7 @@ namespace CanapRena.Gameplay
         public Carrier Carrier;
         public Vector3 Position;
         public float Radius, Remaining, Pull, Touch;
+        public AugTag Tags;
     }
 
     /// <summary>The shapes of the 12 base spells (KIT §5) built on the objects the world already has.</summary>
@@ -77,6 +78,7 @@ namespace CanapRena.Gameplay
                 if (ApplyHit(caster, target, h)) DispatchCarrierImpact(caster, carrier, tags, hit.SubjectId, target.Id, target.Position, h.Direction, hit.Damage);
             }
             EndSpell(caster, carrier, tags, aim, hit.Damage);
+            if (circle) LeaveGround(caster, tags, caster.Position, radius);
             Emit(new GameplayEvent(GameplayEventKind.Explosion, caster.Id, -1, 0, tags, caster.Position + (circle ? Vector3.zero : aim * (range * 0.5f)), aim, circle ? radius : range * 0.5f));
         }
 
@@ -119,7 +121,9 @@ namespace CanapRena.Gameplay
             Vector3 side = new Vector3(-aim.z, 0f, aim.x);
             float width = 3f * (spell != null && spell.radius > 0f ? stats.Get(StatIds.SpellRadius, tags) / spell.radius : 1f);
             Vector3 start = caster.Position + aim * 2.2f - side * (width * 0.5f);
+            _placeTags = tags & ElementMix.Elements;
             PlaceTerrain(caster.Id, start, side, TemporaryKind.Pillar, spell != null ? spell.duration : 6f, 3, width);
+            _placeTags = AugTag.None;
             EndSpell(caster, carrier, tags, aim, 0f);
             Emit(new GameplayEvent(GameplayEventKind.ZoneStarted, caster.Id, -1, 0, tags, caster.Position + aim * 2.2f, aim, width * 0.5f));
             DispatchCarrierImpact(caster, carrier, tags, -1, -1, caster.Position + aim * 2.2f, aim, 0f);
@@ -133,7 +137,7 @@ namespace CanapRena.Gameplay
             Vector3 at = AimPoint(caster, aim, Mathf.Min(stats.Get(StatIds.SpellRange, tags), 6f));
             _wells.Add(new WellState
             {
-                Id = NextObjectId(), OwnerId = caster.Id, Carrier = carrier, Position = at,
+                Id = NextObjectId(), OwnerId = caster.Id, Carrier = carrier, Position = at, Tags = tags & ElementMix.Elements,
                 Radius = stats.Get(StatIds.SpellRadius, tags), Remaining = spell != null ? spell.duration : 4f,
                 Pull = Mathf.Max(0.5f, stats.Get(StatIds.SpellKnockback, tags)),
             });

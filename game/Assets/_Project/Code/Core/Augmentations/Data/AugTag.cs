@@ -31,6 +31,9 @@ namespace CanapRena.Core.Augmentations
         CARRIERHIT = 1 << 19,
         /// <summary>Weapon cards (ARMES §7): weapon swaps and weapon variants.</summary>
         WEAPON = 1 << 20,
+        /// <summary>Map reactions (KIT §6.2): steam (fire + frost on the ground) and the puddle a melted frost wall leaves.</summary>
+        STEAM = 1 << 21,
+        PUDDLE = 1 << 22,
     }
 
     public static class AugTagExtensions

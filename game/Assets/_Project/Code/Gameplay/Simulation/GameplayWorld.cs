@@ -25,6 +25,7 @@ namespace CanapRena.Gameplay
             public bool Used;
             public int Cx, Cz, OwnerId, Sequence;
             public TemporaryKind Kind;
+            public AugTag Tags;
             public double Expiry;
         }
 
@@ -203,6 +204,7 @@ namespace CanapRena.Gameplay
             StepDashTrails();
             Settle();
             ResolveStrikes();
+            StepMix(dt);
             StepProjectiles(dt);
             Settle();
             StepOrbs(dt);
@@ -939,6 +941,7 @@ namespace CanapRena.Gameplay
                     ref var t = ref _temporaries[i];
                     if (!t.Used || t.Cx != cx || t.Cz != cz || t.Kind != kind) continue;
                     t.Expiry = _simTime + seconds;
+                    t.Tags = _placeTags;
                     t.Sequence = _temporarySequence++;
                     t.OwnerId = ownerId;
                     return true;
@@ -971,7 +974,7 @@ namespace CanapRena.Gameplay
             }
             _temporaries[slot] = new TemporaryCell
             {
-                Used = true, Cx = cx, Cz = cz, OwnerId = ownerId, Kind = kind, Sequence = _temporarySequence++, Expiry = _simTime + seconds,
+                Used = true, Cx = cx, Cz = cz, OwnerId = ownerId, Kind = kind, Tags = _placeTags, Sequence = _temporarySequence++, Expiry = _simTime + seconds,
             };
             EmitTerrainChanged(terrain, ownerId, cx, cz, 1);
             return true;
