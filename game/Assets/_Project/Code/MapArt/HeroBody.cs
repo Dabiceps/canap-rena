@@ -96,6 +96,7 @@ namespace CanapRena.MapArt
             m.SetColor("_OutlineColor", Color.Lerp(new Color(c.r * 0.3f, c.g * 0.3f, c.b * 0.3f), new Color32(0x1A, 0x14, 0x20, 0xFF), 0.5f));
             m.SetFloat("_OutlineWidth", 1.1f);
             m.SetFloat("_Radial", 0f);
+            m.SetFloat("_Behind", 0.04f);
             return PuppetOutlines[c] = m;
         }
 
@@ -160,6 +161,7 @@ namespace CanapRena.MapArt
             line.SetColor("_OutlineColor", Color.Lerp(new Color(c.r * 0.3f, c.g * 0.3f, c.b * 0.3f), new Color32(0x1A, 0x14, 0x20, 0xFF), 0.5f));
             line.SetFloat("_OutlineWidth", 1.1f); // thinner than the objects (1.7): from far, a thick line eats the small shapes
             line.SetFloat("_Radial", 0f);
+            line.SetFloat("_Behind", 0.04f); // seen small, the line came through the lips and the nose
             return Outlines[id] = line;
         }
     }
