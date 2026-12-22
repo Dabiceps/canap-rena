@@ -51,6 +51,8 @@ namespace CanapRena.MapArt
         struct Chunk { public Transform T; public Vector3 Velocity, Spin; public float Life; }
 
         ArenaMap _map;
+        /// <summary>The map drawn here (the sound of the steps reads its floors).</summary>
+        public ArenaMap Map => _map;
         GridTerrain _terrain;
         StreetMeshes _meshes;
         MapTheme _theme;

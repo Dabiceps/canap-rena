@@ -10,7 +10,7 @@ from gen import FS, SK, SR, audio_io, bands, finish, loudness, moment   # noqa: 
 from foudre import filtre                                                # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[4]; JEU = ROOT / "game/Assets/_Project/Resources/Sfx"; OUT = ROOT / "docs/audio/da/menus"
-K = "rpg_"; TISSU = 494795; TISSU2 = 494790; TAMPON = 470710; DEGAINE = 788532; FOURREAU = 107590; TIRE = 666580; AIR = 733890; HALL = 103997; LAME = 320521; CHAIR = 779805
+K = "rpg_"; TISSU = 494795; TISSU2 = 494790; TAMPON = 470710; DEGAINE = 788532; FOURREAU = 107590; TIRE = 666580; AIR = 733890; HALL = 103997; LAME = 320521; CHAIR = 779805; COLLE = 451416
 def c(src, a, d, db, t=0, bas=140, haut=7000, fi=.002): return (src, a, d, db, t, bas, haut, fi)
 # nom : (duree, volume sur 200 ms, couches (source, debut, duree, volume relatif, decalage, coupe-bas, coupe-haut, entree))
 SONS = {
@@ -39,6 +39,12 @@ SONS = {
  "corps_2": (.20, -20, [c("impact_impactPunch_medium_004", 0, .2, 0, bas=100), c(K+"dropLeather", .10, .13, -4, bas=200, haut=3500)]),
  "corps_3": (.20, -20, [c("impact_impactPunch_medium_003", 0, .2, 0, bas=100), c(K+"bookClose", .06, .12, -4, bas=200, haut=3500)]),
  **{f"pas_{i + 1}": (.13, -34, [c(f"rpg_footstep{n}", 0, .16, 0, bas=150, haut=2500)]) for i, n in enumerate(["05", "07", "08", "01", "06"])},
+ # un jeu de pas par sol (StepGround) ; pas_1..5 = la pierre. Terre : grain sourd ; herbe : pied doux et brins ; bois : planche creuse ; argile : coup mat et sec ; cire : pied mou qui se decolle
+ **{f"pas_terre_{i + 1}": (.17, -34, [c(f"impact_footstep_snow_00{i}", 0, .16, 0, bas=110, haut=1800, fi=.004), c(f"impact_footstep_carpet_00{n}", 0, .1, -4, bas=90, haut=1200)]) for i, n in enumerate([0, 1, 3, 0, 1])},
+ **{f"pas_herbe_{i + 1}": (.18, -35, [c(f"impact_footstep_grass_00{i}", 0, .12, -2, bas=140, haut=2500), c(TISSU, a, .13, 0, .01, 500, 5000, .02)]) for i, a in enumerate([.24, .28, .32, .36, .40])},
+ **{f"pas_bois_{i + 1}": (.17, -34, [c(f"impact_impactPlank_medium_00{i}", 0, .15, 0, bas=170, haut=2500), c(f"rpg_footstep{n}", 0, .1, -6, bas=300, haut=2500)]) for i, n in enumerate(["05", "07", "08", "06", "09"])},
+ **{f"pas_argile_{i + 1}": (.10, -34, [c(f"impact_footstep_concrete_00{i}", 0, .09, 0, bas=220, haut=2500), c(K+"bookPlace1", .04 + .002 * i, .06, -7, bas=500, haut=2500)]) for i in range(5)},
+ **{f"pas_cire_{i + 1}": (.22, -34, [c(f"impact_footstep_carpet_00{n}", 0, .12, 0, bas=110, haut=1200), c(COLLE, a, .10, -5, .075, 500, 3000, .02)]) for i, (n, a) in enumerate([(0, 1.95), (1, 2.45), (3, 4.8), (0, 5.2), (1, 11.0)])},
  # preparation de l'epee lourde (0,32 s) : le tissu et le fer qu'on souleve ; depart d'un tir : le bois qui lache, puis l'air
  "levee": (.30, -31, [c(TISSU, .24, .26, 0, bas=200, haut=4000, fi=.06), c(FOURREAU, .06, .24, -5, .02, 300, 3500, .06)]),
  **{f"tir_{i + 1}": (.24, -20, [c(K+"chop", .045, .12, 0, haut=5000), c(475132, a, .2, -1, 0, 200, 2500, .008), c(K+"drawKnife3", .10, .1, -13, 0, 300, 3000, .004)]) for i, a in enumerate([.075, .085, .095])},

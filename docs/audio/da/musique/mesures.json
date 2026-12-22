@@ -1,0 +1,149 @@
+{
+ "m1": {
+  "fichier": "menu.ogg",
+  "titre": "Ishikari Lore",
+  "debut_s": 0.565,
+  "fin_s": 70.809,
+  "boucle_s": 70.244,
+  "ressemblance_au_raccord": 1.0,
+  "echantillons_perdus": 0,
+  "volume_lufs": -23.5,
+  "crete_dbtp": -1.2,
+  "gain_db": -1.1,
+  "poids_mo": 1.14,
+  "saut_au_raccord": 0.0004,
+  "saut_max_autour": 0.0147,
+  "creux_au_raccord_db": -29.799999237060547,
+  "creux_5pct_morceau_db": -35.4,
+  "avant_apres_db": [
+   -26.5,
+   -25.299999237060547
+  ]
+ },
+ "c1": {
+  "fichier": "combat/perigrine_grandeur.ogg",
+  "titre": "Perigrine Grandeur",
+  "debut_s": 1.75,
+  "fin_s": 206.34,
+  "boucle_s": 204.59,
+  "ressemblance_au_raccord": 1.0,
+  "echantillons_perdus": 0,
+  "volume_lufs": -23.5,
+  "crete_dbtp": -6.2,
+  "gain_db": -5.1,
+  "poids_mo": 3.04,
+  "saut_au_raccord": 0.0004,
+  "saut_max_autour": 0.0209,
+  "creux_au_raccord_db": -31.799999237060547,
+  "creux_5pct_morceau_db": -32.7,
+  "avant_apres_db": [
+   -25.5,
+   -23.899999618530273
+  ]
+ },
+ "c4": {
+  "fichier": "combat/big_mojo.ogg",
+  "titre": "Big Mojo",
+  "debut_s": 35.815,
+  "fin_s": 122.832,
+  "boucle_s": 87.017,
+  "ressemblance_au_raccord": 0.57,
+  "echantillons_perdus": 0,
+  "volume_lufs": -23.5,
+  "crete_dbtp": -4.1,
+  "gain_db": -2.8,
+  "poids_mo": 1.3,
+  "saut_au_raccord": 0.0061,
+  "saut_max_autour": 0.0396,
+  "creux_au_raccord_db": -37.400001525878906,
+  "creux_5pct_morceau_db": -41.2,
+  "avant_apres_db": [
+   -25.200000762939453,
+   -21.299999237060547
+  ]
+ },
+ "c5": {
+  "fichier": "combat/blue_scorpion.ogg",
+  "titre": "Blue Scorpion",
+  "debut_s": 28.055,
+  "fin_s": 146.209,
+  "boucle_s": 118.154,
+  "ressemblance_au_raccord": 0.99,
+  "echantillons_perdus": 0,
+  "volume_lufs": -23.6,
+  "crete_dbtp": -10.0,
+  "gain_db": -11.0,
+  "poids_mo": 1.85,
+  "saut_au_raccord": 0.0014,
+  "saut_max_autour": 0.0124,
+  "creux_au_raccord_db": -33.20000076293945,
+  "creux_5pct_morceau_db": -34.1,
+  "avant_apres_db": [
+   -29.5,
+   -29.600000381469727
+  ]
+ },
+ "c6": {
+  "fichier": "combat/celtic_impulse.ogg",
+  "titre": "Celtic Impulse",
+  "debut_s": 32.515,
+  "fin_s": 112.515,
+  "boucle_s": 80.0,
+  "ressemblance_au_raccord": 1.0,
+  "echantillons_perdus": 0,
+  "volume_lufs": -23.5,
+  "crete_dbtp": -6.8,
+  "gain_db": -6.6,
+  "poids_mo": 1.46,
+  "saut_au_raccord": 0.0028,
+  "saut_max_autour": 0.0149,
+  "creux_au_raccord_db": -34.5,
+  "creux_5pct_morceau_db": -34.3,
+  "avant_apres_db": [
+   -26.100000381469727,
+   -23.700000762939453
+  ]
+ },
+ "c7": {
+  "fichier": "combat/ibn_al_noor.ogg",
+  "titre": "Ibn Al-Noor",
+  "debut_s": 38.835,
+  "fin_s": 198.34,
+  "boucle_s": 159.505,
+  "ressemblance_au_raccord": 0.28,
+  "echantillons_perdus": 0,
+  "volume_lufs": -23.6,
+  "crete_dbtp": -12.6,
+  "gain_db": -12.4,
+  "poids_mo": 2.47,
+  "saut_au_raccord": 0.0022,
+  "saut_max_autour": 0.0274,
+  "creux_au_raccord_db": -25.5,
+  "creux_5pct_morceau_db": -28.3,
+  "avant_apres_db": [
+   -24.0,
+   -24.399999618530273
+  ]
+ },
+ "c8": {
+  "fichier": "combat/mountain_emperor.ogg",
+  "titre": "Mountain Emperor",
+  "debut_s": 20.4,
+  "fin_s": 164.4,
+  "boucle_s": 144.0,
+  "ressemblance_au_raccord": 0.96,
+  "echantillons_perdus": 0,
+  "volume_lufs": -23.6,
+  "crete_dbtp": -6.2,
+  "gain_db": -6.2,
+  "poids_mo": 2.01,
+  "saut_au_raccord": 0.0021,
+  "saut_max_autour": 0.007,
+  "creux_au_raccord_db": -29.5,
+  "creux_5pct_morceau_db": -32.7,
+  "avant_apres_db": [
+   -22.100000381469727,
+   -24.700000762939453
+  ]
+ }
+}

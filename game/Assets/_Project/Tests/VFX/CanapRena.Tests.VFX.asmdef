@@ -4,6 +4,7 @@
     "references": [
         "CanapRena.Core",
         "CanapRena.Gameplay",
+        "CanapRena.Level",
         "CanapRena.Presentation",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
