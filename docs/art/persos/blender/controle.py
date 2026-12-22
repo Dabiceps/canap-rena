@@ -24,7 +24,9 @@ m = bpy.data.materials.new('toon'); m.use_nodes = True; nt = m.node_tree; nt.nod
 t = N('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(EXP, 'heros-homme-couleur.png')); d = N('ShaderNodeBsdfDiffuse'); d.inputs[0].default_value = (1, 1, 1, 1); s = N('ShaderNodeShaderToRGB'); r = N('ShaderNodeValToRGB'); r.color_ramp.interpolation = 'CONSTANT'
 r.color_ramp.elements[0].color = (.40, .38, .55, 1); r.color_ramp.elements[1].position = .12; r.color_ramp.elements[1].color = (.72, .68, .74, 1); q = r.color_ramp.elements.new(.45); q.color = (1.05, 1, .95, 1)
 mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; i = [x for x in mx.inputs if x.enabled]; i[0].default_value = 1; e = N('ShaderNodeEmission'); o = N('ShaderNodeOutputMaterial')
-L(d.outputs[0], s.inputs[0]); L(s.outputs[0], r.inputs[0]); L(t.outputs[0], i[1]); L(r.outputs[0], i[2]); L([x for x in mx.outputs if x.enabled][0], e.inputs[0]); L(e.outputs[0], o.inputs[0]); m.use_backface_culling = True
+L(d.outputs[0], s.inputs[0]); L(s.outputs[0], r.inputs[0]); 
+eq = N('ShaderNodeMix'); eq.data_type = 'RGBA'; eq.blend_type = 'MULTIPLY'; j_ = [x for x in eq.inputs if x.enabled]; t.image.alpha_mode = 'CHANNEL_PACKED'; mr = N('ShaderNodeMapRange'); mr.inputs[1].default_value = .5; L(t.outputs[1], mr.inputs[0]); L(mr.outputs[0], j_[0]); L(t.outputs[0], j_[1]); j_[2].default_value = (.028, .212, .745, 1)   # couleur du joueur 2
+L([x for x in eq.outputs if x.enabled][0], i[1]); L(r.outputs[0], i[2]); L([x for x in mx.outputs if x.enabled][0], e.inputs[0]); L(e.outputs[0], o.inputs[0]); m.use_backface_culling = True
 c = bpy.data.materials.new('contour'); c.use_nodes = True; nt = c.node_tree; nt.nodes.clear(); g = nt.nodes.new('ShaderNodeNewGeometry'); tr = nt.nodes.new('ShaderNodeBsdfTransparent'); em = nt.nodes.new('ShaderNodeEmission'); em.inputs[0].default_value = (.01, .008, .015, 1); w = nt.nodes.new('ShaderNodeMixShader'); ou = nt.nodes.new('ShaderNodeOutputMaterial')
 nt.links.new(g.outputs['Backfacing'], w.inputs[0]); nt.links.new(em.outputs[0], w.inputs[1]); nt.links.new(tr.outputs[0], w.inputs[2]); nt.links.new(w.outputs[0], ou.inputs[0]); c.use_backface_culling_shadow = True
 H.data.materials.clear(); H.data.materials.append(m); H.data.materials.append(c); k = H.modifiers.new('c', 'SOLIDIFY'); k.thickness = .005; k.offset = 1; k.use_flip_normals = True; k.material_offset = 1; k.use_rim = False
@@ -46,4 +48,4 @@ for n, L_ in P.items():
     z = pts(H)[:, 2].min(); cz = .95 + z
     rendu('j_' + n, 30, 8, (0, 0, cz), 110)
     if n in ('repos', 'course', 'accroupi'): rendu('j_' + n + '_dos', 205, 25, (0, 0, cz), 110)
-    if n == 'repos': rendu('j_tete', 18, 4, (0, 0, 1.72), 150, 3)
+    if n == 'repos': rendu('j_tete', 18, 4, (0, 0, 1.76), 190, 3)

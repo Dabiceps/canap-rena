@@ -9,6 +9,7 @@ Shader "CanapRena/LookTest/B Outline"
         [MainColor] _OutlineColor ("Outline colour (dark, tinted)", Color) = (0.12, 0.10, 0.16, 1)
         _OutlineWidth ("Width (pixels)", Range(0.5, 8)) = 2.5
         _Radial ("Radial push (primitives)", Range(0, 1)) = 1
+        _Behind ("Pushed away from the camera (metres): only the silhouette keeps its line", Range(0, 0.1)) = 0
     }
 
     SubShader
@@ -22,6 +23,7 @@ Shader "CanapRena/LookTest/B Outline"
             half4 _OutlineColor;
             half _OutlineWidth;
             half _Radial;
+            half _Behind;
         CBUFFER_END
 
         struct Attributes
@@ -44,7 +46,9 @@ Shader "CanapRena/LookTest/B Outline"
             float3 dirOS = lerp(input.normalOS, radialOS, _Radial);
             dirOS = dirOS * rsqrt(max(dot(dirOS, dirOS), 1e-8));
             float3 dirWS = TransformObjectToWorldDir(dirOS, true);
-            float4 positionCS = TransformObjectToHClip(input.positionOS.xyz);
+            float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+            float3 away = unity_OrthoParams.w > 0.5 ? -UNITY_MATRIX_V[2].xyz : normalize(positionWS - _WorldSpaceCameraPos);
+            float4 positionCS = TransformWorldToHClip(positionWS + away * _Behind);
             float2 dirCS = mul((float3x3)UNITY_MATRIX_VP, dirWS).xy;
             dirCS = dirCS * rsqrt(max(dot(dirCS, dirCS), 1e-8));
             positionCS.xy += dirCS * (_OutlineWidth * 2.0 / _ScreenParams.xy) * positionCS.w;

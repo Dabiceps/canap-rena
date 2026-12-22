@@ -34,15 +34,17 @@ Material:
     - _Gloss: 40
     - _LookFade: 1
     - _RimCut: 0.65
-    - _RimStrength: 0.3
+    - _RimStrength: 0
     - _SideDarken: 0
     - _SpecCut: 0.9
     - _SpecStrength: 0
     m_Colors:
-    - _BaseColor: {r: 1.3, g: 1.3, b: 1.3, a: 1}
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _RimColor: {r: 1, g: 0.78039217, b: 0.47843137, a: 1}
-    - _ShadowTint: {r: 0.74, g: 0.72, b: 0.92, a: 1}
+    - _ShadowTint: {r: 0.7, g: 0.66, b: 0.88, a: 1}
     - _SideTint: {r: 0.72, g: 0.74, b: 0.88, a: 1}
     - _SpecTint: {r: 1, g: 0.93, b: 0.78, a: 1}
+    - _TeamColor: {r: 1, g: 1, b: 1, a: 1}
+    - _TrimTint: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

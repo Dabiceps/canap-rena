@@ -91,4 +91,5 @@ def vise(n):
 def rend(n, f): vise(n); sc.render.filepath = f'{OUT}/{f}.png'; bpy.ops.render.render(write_still=True)
 if 'blend' in args: bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'heros-v4.blend'), compress=True)
 print('triangles', sum(len(o.data.polygons) * 2 for o in OB.values()), flush=True)
-for n in VUES: rend(n, n)
+for n in VUES:
+    if n in VUE: rend(n, n)

@@ -19,7 +19,7 @@ COR = [('Hips', 'pelvis'), ('Spine', 'spine_02'), ('Chest', 'spine_03'), ('Neck'
 for c, s in (('.L', '_l'), ('.R', '_r')):
     COR += [('Shoulder' + c, 'clavicle' + s), ('UpperArm' + c, 'upperarm' + s, 'lowerarm' + s, 'LowerArm' + c), ('LowerArm' + c, 'lowerarm' + s, 'hand' + s, 'Hand' + c), ('Hand' + c, 'hand' + s, 'middle_01' + s, 'Fingers1' + c),
             ('UpperLeg' + c, 'thigh' + s, 'calf' + s, 'LowerLeg' + c), ('LowerLeg' + c, 'calf' + s, 'foot' + s, 'Foot' + c), ('Foot' + c, 'foot' + s), ('Toes' + c, 'ball' + s)]
-E_ = (.960 - .105) / (.932 - .104)                                             # nos jambes / les leurs
+HC_, CH_ = (RIG.data.bones[n].head_local.z for n in ('UpperLeg.L', 'Foot.L')); E_ = (HC_ - CH_) / (.932 - .104)                                             # nos jambes / les leurs
 def lire(S, clip, images):
     """Pour chaque image source (a 24 i/s) : rotations monde voulues, bassin, chevilles, genoux, sans le deplacement de la racine."""
     a = bpy.data.actions[next(n for n in bpy.data.actions.keys() if n == clip)]; S.animation_data_create(); S.animation_data.action = a; S.animation_data.action_slot = a.slots[0]
@@ -35,7 +35,7 @@ def lire(S, clip, images):
         T.append(dict(r={l[0]: q(W @ S.pose.bones[l[1]].matrix) @ R0[l[0]] for l in COR}, h=(P('pelvis') - ra - h('pelvis')) * E_,
             **{k + c: (P(n + s) - ra) * E_ for k, n in (('p', 'foot'), ('g', 'calf')) for c, s in (('.L', '_l'), ('.R', '_r'))}))
     for t in T:
-        for c in ('.L', '.R'): t['p' + c].z += .105 - .104 * E_
+        for c in ('.L', '.R'): t['p' + c].z += CH_ - .104 * E_
     return T
 def moyenne(Q):
     m = Q[0].copy()
@@ -150,11 +150,15 @@ if 'sort' in QUOI:                                                             #
     cuire('Sort', T); sc.frame_set(0); print('VERIF sort : images', len(T), ', main gauche / droite en avant (m)', round(-(RIG.matrix_world @ rep('Hand.L').head).y, 2), round(-(RIG.matrix_world @ rep('Hand.R').head).y, 2))
     planche('sort', [0, 4, 8, 12, 18, 24], False)
 if 'chute' in QUOI:                                                            # perd pied : bras en l'air, puis tient la pose
-    tps, T = tire('UAL1_Standard_RM.glb', 'Hit_Knockback', [(0, 0), (.12, .2), (.3, .4), (.5, .45)], .5)
+    tps, T = tire('UAL2_Standard_RM.glb', 'Hit_Knockback', [(0, 0), (.12, .2), (.3, .4), (.5, .45)], .5)
     for x, t in zip(tps, T): t['h'].z += .15 * ss(x, .05, .3)                  # les pieds quittent le sol
     cuire('Chute', T); print('VERIF chute : images', len(T)); planche('chute', [0, 6, 12, 18, 24, 30], True)
 if 'mort' in QUOI:                                                             # tombe sur le dos, reste au sol
     tps, T = tire('UAL1_Standard_RM.glb', 'Death01', [(0, 0), (.1, .1), (.35, .3), (.6, .45), (1.0, .6)], 1.0)
+    cuire('Mort', T); z = bas(len(T))
+    for i, t in enumerate(T): t['h'].z += max(0, -.012 - z[i])                  # le dos se pose sur le sol, il ne s'y enfonce pas
+    for i, t in enumerate(T):
+        for c in ('.L', '.R'): t['p' + c].z += max(0, -.012 - z[i])
     cuire('Mort', T); z = bas(len(T)); print('VERIF mort : images', len(T), ', point le plus bas a la fin', round(z[-1], 3), ', hauteur du corps a la fin', round(max(co_(CH.evaluated_get(bpy.context.evaluated_depsgraph_get()))[:, 2]), 2))
     planche('mort', [0, 6, 15, 24, 36, 60], True)
 # ------------------------------------------------------------------ essai brut : VOIR=fichier:clip,... montre 8 poses sans retouche

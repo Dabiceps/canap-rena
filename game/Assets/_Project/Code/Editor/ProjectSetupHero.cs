@@ -35,10 +35,11 @@ namespace CanapRena.EditorTools
         {
             AssetDatabase.Refresh();
             var tex = (TextureImporter)AssetImporter.GetAtPath(Albedo);
-            tex.maxTextureSize = 1024;
+            tex.maxTextureSize = 2048; // one texture for the four players, and the lobby shows the face up close
             tex.sRGBTexture = true;
             tex.mipmapEnabled = true;
-            tex.alphaSource = TextureImporterAlphaSource.None;
+            tex.alphaSource = TextureImporterAlphaSource.FromInput; // mask of the player colour: 1 cloth, 0.5 trims, 0 the rest
+            tex.alphaIsTransparency = false;
             tex.SaveAndReimport();
 
             var model = Importer(Model);
@@ -94,10 +95,10 @@ namespace CanapRena.EditorTools
                 AssetDatabase.CreateAsset(material, materialPath);
             }
             material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Albedo));
-            material.SetColor("_BaseColor", new Color(1.3f, 1.3f, 1.3f)); // the albedo already holds painted shadows
-            material.SetColor("_ShadowTint", new Color(0.74f, 0.72f, 0.92f)); // readable in the shade, from far
+            material.SetColor("_BaseColor", Color.white);
+            material.SetColor("_ShadowTint", new Color(0.70f, 0.66f, 0.88f)); // readable in the shade, from far
             material.SetFloat("_SideDarken", 0f);
-            material.SetFloat("_RimStrength", 0.3f);
+            material.SetFloat("_RimStrength", 0f);
             material.SetColor("_RimColor", new Color32(0xFF, 0xC7, 0x7A, 0xFF));
             material.SetFloat("_SpecStrength", 0f);
             EditorUtility.SetDirty(material);
@@ -105,7 +106,8 @@ namespace CanapRena.EditorTools
             var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Model));
             go.name = "HerosHomme";
             var skin = go.GetComponentInChildren<SkinnedMeshRenderer>();
-            skin.sharedMaterial = material;
+            if (skin.sharedMesh.subMeshCount != 2) Debug.LogError("[Hero] two sub meshes expected: the face, then the rest.");
+            skin.sharedMaterials = new[] { material, material };
             skin.quality = SkinQuality.Bone4;
             var animator = go.GetComponent<Animator>();
             animator.avatar = avatar;

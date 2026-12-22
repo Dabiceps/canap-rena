@@ -6,6 +6,8 @@ Shader "CanapRena/LookTest/B Toon"
     {
         [MainTexture] _BaseMap ("Flat albedo (joints, cracks, rims only)", 2D) = "white" {}
         [MainColor] _BaseColor ("Tint", Color) = (1, 1, 1, 1)
+        [HideInInspector] _TeamColor ("Player colour, where the albedo alpha is 1 (white: no effect)", Color) = (1, 1, 1, 1)
+        [HideInInspector] _TrimTint ("Tint of the trims, where the albedo alpha is 0.5 (white: no effect)", Color) = (1, 1, 1, 1)
         _ShadowTint ("Cold shadow tint", Color) = (0.50, 0.48, 0.70, 1)
         _Band1 ("Band 1 threshold (shadow / mid)", Range(0, 1)) = 0.15
         _Band2 ("Band 2 threshold (mid / lit)", Range(0, 1)) = 0.5
@@ -31,6 +33,8 @@ Shader "CanapRena/LookTest/B Toon"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             half4 _BaseColor;
+            half4 _TeamColor;
+            half4 _TrimTint;
             half4 _ShadowTint;
             half4 _SideTint;
             half _LookFade;
@@ -121,6 +125,8 @@ Shader "CanapRena/LookTest/B Toon"
                 LookFadeClip(input.positionCS.xy, _BaseColor.a);
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                 half3 albedo = tex.rgb * _BaseColor.rgb;
+                half team = tex.a * 2.0h - 1.0h;
+                albedo *= lerp(half3(1, 1, 1), _TeamColor.rgb, saturate(team)) * lerp(_TrimTint.rgb, half3(1, 1, 1), abs(team));
 
                 half3 N = normalize(input.normalWS);
                 half3 V = (half3)GetWorldSpaceNormalizeViewDir(input.positionWS);

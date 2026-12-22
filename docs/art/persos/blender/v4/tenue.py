@@ -1,6 +1,6 @@
 """Tenue : coques tirees du corps, tissus tombes par simulation, bottes fondues autour du pied."""
 import hashlib, tempfile
-JOUEUR = next((a.split('=')[1] for a in args if a.startswith('couleur=')), '#2a62c4'); LINGE, INDIGO, CUIRC = '#e2cfae', '#33304f', '#6b4336'
+JOUEUR = next((a.split('=')[1] for a in args if a.startswith('couleur=')), '#e6e6e6' if 'cuire' in args else '#2a62c4'); DEDANS = '#7d7d8c' if 'cuire' in args else '#26305e'; BOUTS = []; LINGE, INDIGO, CUIRC = '#e2cfae', '#33304f', '#6b4336'
 CO = dense(PCS['SuperHero_Male'], 1); BP, BN = PO.P, normales(PO.P, PO.F); BF = np.asarray(PO.F); COP = pose(CO.P, CO.W)
 from mathutils.kdtree import KDTree
 def arbre(P):
@@ -55,7 +55,7 @@ def plis_tun(P):
     r = 0
     for a, b, am, w in (((.17, 1.50), (-.10, 1.30), .0045, .016), ((.18, 1.46), (-.02, 1.24), .0040, .015), ((.17, 1.41), (.06, 1.20), .0035, .013), ((-.15, 1.33), (.02, 1.22), .0035, .012), ((-.12, 1.16), (-.11, 1.29), .0030, .012), ((-.05, 1.16), (-.06, 1.25), .0026, .011), ((.03, 1.16), (.035, 1.27), .0030, .012), ((.10, 1.16), (.115, 1.31), .0032, .012)): r = r + pli(P, a, b, am, w) + pli(P, (-a[0] * .9, a[1]) if a[1] < 1.2 else a, b, am, w, 1)
     x, z = P[:, 0], P[:, 2]; return r + .003 * np.sin((x - .20) * 95 + 14 * (z - 1.5)) * sst(x, .20, .25) * (1 - sst(x, .30, .34))
-TU = coque('Tunique', f_tun, lambda P: .009 + .013 * sst(P[:, 0], .27, .36), JOUEUR, 45, .016, .0026, .004, .005, plis_tun, dedans='#26305e')
+TU = coque('Tunique', f_tun, lambda P: .009 + .013 * sst(P[:, 0], .27, .36), JOUEUR, 45, .016, .0026, .004, .005, plis_tun, dedans=DEDANS)
 _b = biais(TU.P); TU.bande = np.where(np.arange(len(_b)) < len(_b) // 2, np.minimum.reduce([_b - .027, .037 - _b, -.003 - TU.filet]), -1)                  # filet sombre parallele au biais
 # --- ceinture d'etoffe : trois tours en biais
 def f_cei(P): return np.minimum(P[:, 2] - (1.070 - .10 * P[:, 0]), (1.190 - .10 * P[:, 0]) - P[:, 2]) - 10 * (np.abs(P[:, 0]) > .25)
@@ -65,7 +65,7 @@ coque('Ceinture', f_cei, lambda P: .026 + .015 * sst(P[:, 1], -.02, .05) * (1 - 
 def f_pan(P): return np.minimum(P[:, 2] - .345, 1.115 - P[:, 2]) - 10 * (np.abs(P[:, 0]) > .30)
 v = f_pan(CO.P); CF = np.asarray(CO.F); m = v[CF].min(1) > 0; F = CF[m]; u = np.unique(F); mp = np.full(len(v), -1); mp[u] = np.arange(len(u)); F = mp[F]; P = CO.P[u]; N = normales(CO.P, CF)[u]; z = P[:, 2]; am = .010 + .024 * sst(z, .36, .47) * (1 - sst(z, .62, 1.0)) + .006 * sst(z, .6, .9)
 N = N / 1; ent = (np.abs(P[:, 0]) < .035) & (z < .90); am = np.where(ent, .006, am); P2 = lisse(P + N * am[:, None], F.tolist(), 1 - (z < .37), 12, .5); PS = pose(P2, CO.W[u]); pin = np.where((z > 1.06) | (z < .372), 1., 0.); Q = simule('pantalon', PS, F, pin, None, 40, .3, 6, .15, .07, .006, False)
-JAMBES = (Q, F)                                                                   # le pan tombe sur le pantalon, sans s'accrocher aux mains
+JAMBES = (Q, F); JAMBES_W = CO.W[u]                                                                   # le pan tombe sur le pantalon, sans s'accrocher aux mains
 n_ = len(Q); Q, F2, R = raffine(Q, F, 2, {'z': z}); p = Piece(Q, F2, None, 'tissu', posee=1); p.T = coul(len(Q), INDIGO); SCN['Pantalon'] = p
 # --- pan : une seule nappe fendue sur la cuisse gauche, ourlet en diagonale
 M0 = MP[IX['pelvis']]; nu_, nv_ = 150, 34; ph = np.radians(np.linspace(48, 372, nu_)); s_ = np.linspace(0, 1, nu_); LG = np.interp(s_, [0, .06, .30, .55, .80, 1], [.40, .40, .33, .26, .27, .41])
@@ -76,7 +76,7 @@ for i, a in enumerate(ph):
 PP = np.array(PP); PP = (PP @ M0[:3, :3].T) + M0[:3, 3]; FF = np.array([(i * nv_ + j, i * nv_ + j + 1, (i + 1) * nv_ + j + 1, (i + 1) * nv_ + j) for i in range(nu_ - 1) for j in range(nv_ - 1)])
 pin = np.tile((t_ < .04) * 1., nu_); Q = simule('pan', PP, FF, pin, JAMBES, 60, .3, 10, .8, 0, .020, False)
 _l = np.repeat(LG, nv_) * np.tile(t_, nu_); _q = (Q - M0[:3, 3]) @ M0[:3, :3]; _r = _q[:, :2] - (cx, cy); _q[:, :2] -= _r / np.linalg.norm(_r, axis=1)[:, None] * (.022 * (1 - sst(_l, .040, .095)))[:, None]; Q = _q @ M0[:3, :3].T + M0[:3, 3]      # le haut du pan rentre sous la ceinture
-Q0 = (Q, FF); lon = np.repeat(LG, nv_) * (1 - np.tile(t_, nu_)); arc = np.minimum(np.repeat(s_, nv_), 1 - np.repeat(s_, nv_)) * 1.35; nappe('Pan', Q, FF, None, np.minimum(lon, arc), JOUEUR, '#26305e', .016)
+Q0 = (Q, FF); lon = np.repeat(LG, nv_) * (1 - np.tile(t_, nu_)); arc = np.minimum(np.repeat(s_, nv_), 1 - np.repeat(s_, nv_)) * 1.35; nappe('Pan', Q, FF, None, np.minimum(lon, arc), JOUEUR, DEDANS, .016)
 # --- bottes : tige et pied fondus d'un bloc
 def bottes():
     hb = lambda P: .395 + .10 * np.clip(-P[:, 1] - .02, -.1, .08) - P[:, 2]
@@ -101,7 +101,7 @@ def pelvis(P): return np.asarray(P) @ M0[:3, :3].T + M0[:3, 3]
 for i, (a0, larg, L, ec) in enumerate(((27, .060, .50, .0), (36, .054, .36, .012))):
     nu, nv = 9, 40; P = np.array([sur_hanche(a0 + (u - .5) * np.degrees(larg / ra) * (.55 + .45 * min(1, t * 5)) + (6 - 14 * i) * t, zt - .015 - L * t * .97, .020 + ec + .10 * t + .004 * math.cos(u * 9 + 2 * i) * min(1, t * 6)) for u in np.linspace(0, 1, nu) for t in np.linspace(0, 1, nv)]); P[:, 2] -= np.repeat(np.linspace(0, 1, nu), nv) * np.tile(np.linspace(0, 1, nv), nu) ** 6 * .045 * (1 - 2 * i)
     F = np.array([(u * nv + t, u * nv + t + 1, (u + 1) * nv + t + 1, (u + 1) * nv + t) for u in range(nu - 1) for t in range(nv - 1)]); pin = np.tile((np.linspace(0, 1, nv) < .05) * 1., nu); PQ, PF = SCN['Pan'].P, SCN['Pan'].F; QJ = (np.concatenate([JAMBES[0], Q0[0]]), np.concatenate([JAMBES[1], np.asarray(Q0[1]) + len(JAMBES[0])]))
-    R_ = simule(f'bout{i}', pelvis(P), F, pin, QJ, 40, .3, 14, 1.2, 0, .008, False); b = np.tile(L * (1 - np.linspace(0, 1, nv)), nu); nappe(f'Bout{i}', R_, F, None, b, LINGE, '#a99878', .018, .004)
+    R_ = simule(f'bout{i}', pelvis(P), F, pin, QJ, 40, .3, 14, 1.2, 0, .008, False); BOUTS.append((R_, nu, nv, L)); b = np.tile(L * (1 - np.linspace(0, 1, nv)), nu); nappe(f'Bout{i}', R_, F, None, b, LINGE, '#a99878', .018, .004)
 def boule(nom, c, r, rot, couleur, sillon=5):
     u, w = np.meshgrid(np.linspace(0, 2 * np.pi, 48, endpoint=False), np.linspace(.02, np.pi - .02, 28), indexing='ij'); S = np.stack([np.cos(u) * np.sin(w), np.sin(u) * np.sin(w), np.cos(w)], -1).reshape(-1, 3); k = 1 + .07 * np.abs(np.sin(sillon * S[:, 0] + 2 * S[:, 2])) ** .5 ; P = S * k[:, None] * np.array(r); a = D(rot[0]); Rz = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]]); b = D(rot[1]); Ry = np.array([[math.cos(b), 0, math.sin(b)], [0, 1, 0], [-math.sin(b), 0, math.cos(b)]]); P = P @ Ry.T @ Rz.T + c
     F = np.array([(i * 28 + j, i * 28 + j + 1, (i + 1) % 48 * 28 + j + 1, (i + 1) % 48 * 28 + j) for i in range(48) for j in range(27)]); p = Piece(pelvis(P), F, None, 'tissu', posee=1); p.T = coul(len(P), couleur); SCN[nom] = p

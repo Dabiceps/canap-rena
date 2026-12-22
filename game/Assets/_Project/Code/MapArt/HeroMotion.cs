@@ -14,7 +14,7 @@ namespace CanapRena.MapArt
     public sealed class HeroMotion : MonoBehaviour
     {
         /// <summary>Speed of the planted foot in the run clip (m/s) and length of its cycle (s), measured by mouvement.py.</summary>
-        public const float RunSpeed = 5.97f, RunCycle = 22.4f / 24f;
+        public const float RunSpeed = 6.36f, RunCycle = 22.4f / 24f;
         /// <summary>Timing of the strike clip: startup, active, recovery (s).</summary>
         const float ClipStartup = 0.06f, ClipActive = 0.10f, ClipRecovery = 0.20f, ClipLength = ClipStartup + ClipActive + ClipRecovery;
         const float StartTime = 0.08f, StopTime = 0.06f, StrikeIn = 0.03f, StrikeOut = 0.08f, HoldUntil = 0.24f;
