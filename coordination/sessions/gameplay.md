@@ -36,3 +36,13 @@
 - Leurre : couleur du joueur. Orbes : 0,5 s, 200°/s. Blink : ne traverse pas le vide. Les éclats du Glacier ne relèvent pas de pilier (sinon boucle sans fin, trouvée par les matchs de bots).
 - Événements : météores sur des cases au hasard, blocs montants = ligne de piliers temporaires, coupure = lumières baissées (la variante émissive peut manquer dans un build), bannière `OnGUI`.
 - Bots : le vote du malus pèse 3 fois plus contre le porteur de la Couronne.
+
+## Passe FEEL 1-2 et armes (2026-12-22)
+
+**FEEL lots 1 et 2** (commit `14b3f16`) : temps écrits = temps réels (le pas de départ ne compte plus ; légère 0,04 / 0,10 / 0,22, dégâts au bon pas) ; tampon 0,16 s ; le dash annule préparation et retour d'un coup, jamais le coup (lourde : seulement après 0,22 s de retour) ; dash en 8 pas, `PlayerTuning.dashProfile` (30 m/s × 5, 24, 16, 10 = 4,00 m, exact quel que soit le pas) ; il va au bout au-dessus du vide puis on tombe tout de suite ; contre un mur de face (80 % bloqué pendant 2 pas) il s'arrête, i-frames coupées, recharge payée, événement `DashBlocked` ; sortie à 10 m/s stick poussé. Test existant modifié : `Dash_CoversItsDistanceInItsDuration` (0,15 → 0,16 s).
+Tests : `FeelTests`. **Pas fait** : le saut visuel du dash côté présentation (HeroMotion lit encore `dashDuration`).
+
+**Armes** (commits `5935b94`, `8fa84ab`) : assets `Resources/Kit/Weapons/WEAPON_*` (légère, lourde, dague, lance, arbalète, arc, disque), `KitCatalog`, `WeaponKind`. Plafond `PlayerTuning.maxHitDamage = 60` sur les coups d'arme (les tests qui tuent d'un coup `ApplyHit` restent valables). Les états suivent la force du coup d'arme (`TriggerArgs.Strength`). `MatchHost.useKit` (désactivé : activer quand l'écran de choix existe ; les touches debug du tirage marchent déjà).
+Tests : `WeaponTests` (15).
+Provisoire : recul de la lance 5 m/s pour la pointe et le manche (ARMES : 4 et 6) ; l'arc ralentit de 40 % sans différence de charge ; disque paré : pas encore de blocage de rappel ; disque et arc n'ont pas de modèle (formes simples côté présentation : **rien dessiné** pour les nouvelles armes, ni les carreaux, ni le disque).
+**Pas fait** : cartes « changer d'arme », variantes prismatiques, « casse les caisses » vérifié seulement par code (pas de test), vibrations et lots FEEL 3 à 8, tir de l'arme par les bots (ils tapent seulement : l'arc fait des tirs rapides, le disque se rappelle au hasard).
