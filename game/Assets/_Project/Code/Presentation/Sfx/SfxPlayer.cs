@@ -12,17 +12,17 @@ namespace CanapRena.Presentation
     /// </summary>
     public sealed class SfxPlayer : MonoBehaviour
     {
-        const int PoolSize = 8;
+        const int PoolSize = 16; // FEEL §4: 16 voices, the impacts first
         const float MasterVolume = 0.6f;
         const float PitchSpread = 0.05f;
         const float ScanInterval = 0.4f;
         const float MinRepeat = 0.04f; // same clip, same moment: one play only (no stacking on multi-hits)
         const int MaxPlayers = 4;
 
-        enum Id { Strike, Hit, Dash, Spell, Death, Explosion, Countdown, Pick, Count }
+        enum Id { Strike, Hit, Dash, Spell, Death, Explosion, Countdown, Pick, Body, Count }
 
-        static readonly string[] ClipNames = { "strike", "hit", "dash", "spell", "death", "explosion", "countdown", "pick" };
-        static readonly float[] ClipVolumes = { 0.8f, 1f, 0.6f, 0.8f, 1f, 1f, 0.7f, 0.8f };
+        static readonly string[] ClipNames = { "strike", "hit", "dash", "spell", "death", "explosion", "countdown", "pick", "hit" };
+        static readonly float[] ClipVolumes = { 0.8f, 1f, 0.6f, 0.8f, 1f, 1f, 0.7f, 0.8f, 0.7f };
 
         readonly AudioClip[] _clips = new AudioClip[(int)Id.Count];
         readonly float[] _lastPlayed = new float[(int)Id.Count];
@@ -34,6 +34,7 @@ namespace CanapRena.Presentation
         RoundPhase _phase = RoundPhase.Idle;
         int _lastTick = -1;
         System.Random _rng;
+        readonly SoundGate _gate = new SoundGate((int)Id.Count, MaxPlayers);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -95,7 +96,7 @@ namespace CanapRena.Presentation
             switch (e.Kind)
             {
                 case GameplayEventKind.Strike: Play(Id.Strike); break;
-                case GameplayEventKind.Hit: Play(Id.Hit); break;
+                case GameplayEventKind.Hit: OnHit(in e); break;
                 case GameplayEventKind.Dash: Play(Id.Dash); break;
                 case GameplayEventKind.Cast: Play(Id.Spell); break;
                 case GameplayEventKind.Death: Play(Id.Death); break;
@@ -148,18 +149,28 @@ namespace CanapRena.Presentation
             }
         }
 
+        // The weapon says "it hit", the body says "it is him": two sounds, the body lower, one pitch per player.
+        void OnHit(in GameplayEvent e)
+        {
+            if (e.Continuous || e.PlayerId == e.OtherId) return; // zones and burns: nothing here
+            float now = Time.unscaledTime;
+            if (!_gate.Allow((int)Id.Hit, e.OtherId, now)) return;
+            PlayPitched(Id.Hit, 1f + ((float)_rng.NextDouble() * 2f - 1f) * PitchSpread, gated: true);
+            PlayPitched(Id.Body, 0.75f - 0.07f * Mathf.Clamp(e.OtherId, 0, MaxPlayers - 1), gated: true);
+        }
+
         void Play(Id id)
         {
             float pitch = 1f + ((float)_rng.NextDouble() * 2f - 1f) * PitchSpread;
             PlayPitched(id, pitch);
         }
 
-        void PlayPitched(Id id, float pitch)
+        void PlayPitched(Id id, float pitch, bool gated = false)
         {
             var clip = _clips[(int)id];
             if (clip == null || _sources == null) return;
             float now = Time.unscaledTime;
-            if (now - _lastPlayed[(int)id] < MinRepeat) return;
+            if (!gated && now - _lastPlayed[(int)id] < MinRepeat) return;
             _lastPlayed[(int)id] = now;
 
             var s = _sources[_next];

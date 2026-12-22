@@ -172,6 +172,7 @@ namespace CanapRena.Presentation
                 {
                     if (!TryAgentPosition(e.OtherId, out pos)) pos = e.Position;
                     pos += up;
+                    if (e.Continuous) { _pool.Burst(pos, TagColor(e.Tags, SparkColor), 1, 0.6f, 0.1f, 0.2f); break; } // a zone tick: a glint on the victim, no shake, no stop
                     _pool.Flash(pos, FlashColor, 1.3f, 0.1f);
                     _pool.Burst(pos, SparkColor, 6, 3f, 0.12f, 0.3f);
                     _agents.TryGetValue(e.PlayerId, out var attacker);
