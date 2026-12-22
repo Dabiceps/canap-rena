@@ -98,6 +98,8 @@ namespace CanapRena.Gameplay
         /// <summary>Effect spawns of kinds not simulated yet (Strike, Summon). Projectiles, zones and explosions are simulated. Cleared each step.</summary>
         public IReadOnlyList<SpawnRequest> UnhandledSpawns => _unhandledSpawns;
         public int TickCount { get; private set; }
+        /// <summary>Seconds of simulated time (sum of the steps).</summary>
+        public float Clock { get; private set; }
 
         /// <param name="ground">Null = ground everywhere.</param>
         /// <param name="order">Resolution order of the stat sheets; null = the project's (ResolutionPhaseService.Current).</param>
@@ -217,6 +219,7 @@ namespace CanapRena.Gameplay
             Settle();
             StepTemporaryTerrain(dt);
             TickCount++;
+            Clock += dt;
         }
 
         /// <summary>Flushes spawned projectiles (firing their OnCast) and resolves queued explosions until nothing is left. Bounded by the generation cap.</summary>
@@ -235,6 +238,15 @@ namespace CanapRena.Gameplay
         {
             if (target == null || !target.ReceiveHit(hit)) return false;
             int attackerId = attacker != null ? attacker.Id : -1;
+            if (attacker != null && attacker != target)
+            {
+                var t = target.Tuning;
+                float k = Mathf.Clamp01(hit.Damage / Mathf.Max(0.01f, t.hitStopCapDamage));
+                float wanted = hit.Damage > 0f ? Mathf.Lerp(t.hitStopMin, t.hitStopMax, k) : 0f;
+                float clock = Clock;
+                attacker.Freeze(wanted, clock);
+                target.Freeze(wanted, clock);
+            }
             Emit(new GameplayEvent(GameplayEventKind.Hit, attackerId, target.Id, hit.SubjectId, hit.Tags, target.Position, hit.Direction, hit.Damage));
             if (attacker != null) Trigger(attacker, TriggerKind.OnHit, hit.Carrier, new TriggerArgs
             {

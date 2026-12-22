@@ -54,6 +54,17 @@ namespace CanapRena.Gameplay
         [Min(0f)] public float dashInvulnerability = 0.12f;
         [Min(0f)] public float dashCooldown = 1.2f;
 
+        [Header("Hit-stop (FEEL §3): the two players of a blow freeze, nobody else)")]
+        [Tooltip("Freeze (s) of a blow that deals little damage.")]
+        [Min(0f)] public float hitStopMin = 0.03f;
+        [Tooltip("Freeze (s) at hitStopCapDamage.")]
+        [Min(0f)] public float hitStopMax = 0.08f;
+        [Min(0.01f)] public float hitStopCapDamage = 30f;
+        [Tooltip("Sliding window (s) over which one player's total freeze is capped.")]
+        [Min(0.01f)] public float hitStopWindow = 0.3f;
+        [Tooltip("Most freeze (s) one player can take within the window, whoever hits them and however often.")]
+        [Min(0f)] public float hitStopBudget = 0.08f;
+
         [Header("Hits")]
         [Tooltip("No single hit goes above this (ARMES §3).")]
         [Min(1f)] public float maxHitDamage = 60f;

@@ -55,7 +55,7 @@ namespace CanapRena.Tests.Gameplay
             {
                 b.Teleport(new Vector3(0f, 0f, a.Position.z + 1.2f));
                 float peak = 0f;
-                for (int i = 0; i < 17; i++)
+                for (int i = 0; i < 26; i++) // the hit-stop of each blow lengthens it a little
                 {
                     world.SetCommand(0, new PlayerCommand { Strike = i == 0, Aim = North });
                     world.Step(Dt);

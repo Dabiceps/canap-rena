@@ -124,6 +124,27 @@ namespace CanapRena.Gameplay
         public float ParryCooldownRemaining { get; private set; }
         public bool IsParrying => State == PlayerLifeState.Alive && Action == PlayerAction.Parry;
         /// <summary>Bolts left (crossbow); -1 when the weapon has no ammunition.</summary>
+        /// <summary>Seconds of hit-stop left: the whole simulation of this player waits (inputs stay buffered).</summary>
+        public float FreezeRemaining { get; private set; }
+        readonly List<Vector2> _freezes = new List<Vector2>(4); // x = world clock when granted, y = amount
+
+        /// <summary>Grants hit-stop within the sliding budget. Returns what was really granted.</summary>
+        internal float Freeze(float seconds, float clock)
+        {
+            if (seconds <= 0f || State != PlayerLifeState.Alive) return 0f;
+            float used = 0f;
+            for (int i = _freezes.Count - 1; i >= 0; i--)
+            {
+                if (clock - _freezes[i].x >= Tuning.hitStopWindow - Epsilon) _freezes.RemoveAt(i);
+                else used += _freezes[i].y;
+            }
+            float granted = Mathf.Min(seconds, Mathf.Max(0f, Tuning.hitStopBudget - used));
+            if (granted <= Epsilon) return 0f;
+            _freezes.Add(new Vector2(clock, granted));
+            FreezeRemaining += granted;
+            return granted;
+        }
+
         public int Ammo { get; private set; } = -1;
         public float ReloadRemaining { get; private set; }
         /// <summary>Seconds the bow has been drawn beyond its startup.</summary>
@@ -276,6 +297,20 @@ namespace CanapRena.Gameplay
                 StepFalling(dt);
                 return;
             }
+
+            if (FreezeRemaining > Epsilon)
+            {
+                FreezeRemaining = Mathf.Max(0f, FreezeRemaining - dt);
+                if (_world.HazardsEnabled) StepStatuses(dt); // burns go on ticking: only the actions wait
+                if (State != PlayerLifeState.Alive) return;
+                float hold = Mathf.Max(Tuning.inputBuffer, Epsilon);
+                if (rawCommand.Strike) _strikeBuffer = hold;
+                if (rawCommand.Dash) _dashBuffer = hold;
+                if (rawCommand.Parry) _parryBuffer = hold;
+                for (int i = 0; i < Carriers.SpellSlots; i++) if (rawCommand.SpellPressed(i)) _spellBuffers[i] = hold;
+                return;
+            }
+            FreezeRemaining = 0f;
 
             // Statuses first: damage over time may kill, a lock (freeze) takes the commands away.
             if (_world.HazardsEnabled) StepStatuses(dt);
