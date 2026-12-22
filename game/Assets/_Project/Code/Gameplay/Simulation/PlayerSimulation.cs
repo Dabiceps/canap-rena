@@ -608,6 +608,7 @@ namespace CanapRena.Gameplay
             State = PlayerLifeState.Dead;
             DeathStamp = _world.NextDeathStamp();
             _world.ClearRecasts(Id);
+            _world.ClearPulses(Id);
             _dashEnded = false;
             _forcedDashPending = false;
             Statuses.Clear();

@@ -20,14 +20,18 @@ MonoBehaviour:
   tags: 33
   maxLevel: 3
   transformation: 1
-  accepts: 8
-  spellForms: 1
+  accepts: 15
+  spellForms: 63
   values:
   - entries:
     - key: bounces
       value: 2
     - key: bounceDamageFalloff
       value: 0.1
+    - key: jumpRadius
+      value: 3.5
+    - key: jumpFactor
+      value: 0.6
   - entries:
     - key: bounces
       value: 3
@@ -49,6 +53,11 @@ MonoBehaviour:
     period: 0
     effect:
       rid: 1001
+  - trigger: 7
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1002
   references:
     version: 2
     RefIds:
@@ -68,3 +77,16 @@ MonoBehaviour:
         phase: {fileID: 11400000, guid: f6000000000000000000000000000001, type: 2}
         valueKey: bounceDamageFalloff
         scope: 1
+    - rid: 1002
+      type: {class: OnCarrierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        carriers: 15
+        inner:
+          rid: 1003
+    - rid: 1003
+      type: {class: HitNearestEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        radiusKey: jumpRadius
+        damageFactorKey: jumpFactor
+        fallbackDamage: 8
+        tags: 0

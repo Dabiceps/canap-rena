@@ -50,7 +50,7 @@ namespace CanapRena.Gameplay
             int explosions = _pendingExplosions.Count;
             Trigger(owner, TriggerKind.OnImpact, carrier, new TriggerArgs
             {
-                SubjectTags = tags | AugTag.PROJ, SubjectId = subjectId, TargetId = hitTargetId, Generation = 0,
+                SubjectTags = tags | AugTag.PROJ | AugTag.CARRIERHIT, SubjectId = subjectId, TargetId = hitTargetId, Generation = 0,
                 Position = position, Direction = direction, Amount = amount,
             });
             _impactTargetId = -1;

@@ -10,7 +10,7 @@ namespace CanapRena.Gameplay
     /// (lists iterated in order, no randomness, no Unity time). Implements IEffectWorld for augmentation effects.
     /// Usage: AddPlayer, then each fixed step SetCommand for every player and Step(dt).
     /// </summary>
-    public sealed partial class GameplayWorld : IEffectWorld, IStatusWorld, IPlayerControlWorld, ITerrainWorld, IChainWorld, IDeployWorld
+    public sealed partial class GameplayWorld : IEffectWorld, IStatusWorld, IPlayerControlWorld, ITerrainWorld, IChainWorld, IDeployWorld, ICarrierWorld
     {
         const float Epsilon = 1e-4f;
         /// <summary>An explosion whose centre is this close to a destructible block (plan distance to the cell) destroys it.</summary>
@@ -166,6 +166,7 @@ namespace CanapRena.Gameplay
             for (int i = 0; i < _dashTrails.Count; i++) _dashTrails[i] = default;
             _zoneDamage.Clear();
             ClearRecasts(-1);
+            ClearPulses(-1);
             ClearDeployed();
             _zoneTimer = 0f;
         }
@@ -190,6 +191,7 @@ namespace CanapRena.Gameplay
         {
             _unhandledSpawns.Clear();
             StepRecasts(dt);
+            StepPulses(dt);
             for (int i = 0; i < _players.Count; i++)
             {
                 _players[i].Step(_commands[i], dt);

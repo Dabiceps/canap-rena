@@ -26,20 +26,20 @@
 | MELEE_THIRD | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | MELEE_WAVE | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | PRISM_CHAIN | ✔ E | ✔ HPE | ✖ | ✔ HPSE | ✔ E | ✔ E | ✔ E | ✔ E | ✔ HPE | ✔ EHPS | ✔ E | ✔ E | ✔ EHP | ✔ E | ✔ EHP |
-| PRISM_ECHO | ✖ | ✖ | ✖ | ✔ HPEO | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✔ HPEO | ✖ | ✖ | ✖ | ✖ |
+| PRISM_ECHO | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPSE | ✔ HPE | ✔ HPEO | ✔ HPE | ✔ HPE | ✔ HEP | ✔ HPE |
 | PRISM_NOVA | ✖ | ✖ | ✖ | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ PE | ✔ HPSE | ✔ HPE | ✔ HPSE | ✔ HPE | ✔ HPE | ✔ PE | ✔ PE |
 | PROJ_BIG | ✖ | ✖ | ✖ | ✔ HP | ✔ HP | ✔ HEP | ✔ H | ✖ | ✔ HPES | ✔ H | ✔ H | ✔ HE | ✔ HP | ✖ | ✖ |
-| PROJ_BOOMERANG | ✖ | ✖ | ✖ | ✔ O | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
-| PROJ_BOUNCE | ✖ | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
+| PROJ_BOOMERANG | ✔ HPE | ✔ HPE | ✔ HPE | ✔ O | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✔ E | ✔ HPE | ✖ | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPEO |
+| PROJ_BOUNCE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
 | PROJ_EXPLODE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPSE | ✔ HPES | ✔ HPE | ✔ EHP | ✔ HPE | ✔ HPES | ✔ HPE | ✔ E | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
 | PROJ_MULTI | ✖ | ✖ | ✖ | ✔ HPE | ✔ O | ✔ HE | ✔ HPE | ✔ O | ✔ HPSE | ✔ O | ✔ HPEO | ✔ HE | ✔ O | ✔ PEH | ✔ HE |
-| PROJ_PIERCE | ✖ | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
+| PROJ_PIERCE | ✔ HPE | ✔ E | ✔ HE | ✔ HPE | ✔ HPE | ✔ HEP | ✖ | ✔ HE | ✔ HPE | ✔ HE | ✖ | ✔ HE | ✔ HPE | ✔ HE | ✔ HE |
 | PROJ_SEEK | ✖ | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | PROJ_SPLIT | ✔ HPE | ✔ E | ✔ PE | ✔ HPEO | ✔ O | ✔ EO | ✔ HPEO | ✔ EO | ✔ HPSE | ✔ OHE | ✔ HPE | ✔ E | ✔ HPEO | ✔ PE | ✔ E |
-| PROJ_TRAIL | ✖ | ✖ | ✖ | ✔ HE | ✖ | ✖ | ✔ HE | ✖ | ✖ | ✖ | ✔ HE | ✖ | ✖ | ✖ | ✖ |
+| PROJ_TRAIL | ✔ HPE | ✔ HE | ✔ E | ✔ HE | ✔ HPE | ✔ HEP | ✔ HE | ✔ EH | ✔ HPE | ✔ HE | ✔ HE | ✔ HE | ✔ HE | ✔ HEP | ✔ HEP |
 | TERRAIN_ICEBRIDGE | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | TERRAIN_PILLAR | ✖ | ✖ | ✖ | ✔ E | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 
-31 transformations, 15 contextes : 149 combinaisons lisibles, 316 refusées par la carte, 0 sans effet.
+31 transformations, 15 contextes : 209 combinaisons lisibles, 256 refusées par la carte, 0 sans effet.
 
 Les cartes globales (survie, stats, règles) ne sont pas dans la matrice : elles s'appliquent au joueur, sans porteur.

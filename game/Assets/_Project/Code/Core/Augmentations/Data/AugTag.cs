@@ -27,6 +27,8 @@ namespace CanapRena.Core.Augmentations
         KILL = 1 << 17,
         /// <summary>Set by the simulation on everything born from an elemental reaction (explosion, shards): its hits never apply an elemental status, so reactions cannot cascade.</summary>
         REACTION = 1 << 18,
+        /// <summary>Set by the simulation on the impact of a strike, a dash, a parry or a non-projectile spell (not on a projectile's own).</summary>
+        CARRIERHIT = 1 << 19,
     }
 
     public static class AugTagExtensions
