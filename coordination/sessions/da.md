@@ -236,14 +236,19 @@ Branche `claude/gestes-armes`, ni fusionnée ni poussée. Aucune durée, règle 
 - **Ceinture du lobby** : le test passe, 31° au plus après une image longue, 29° après un retournement.
 - **Tests** : gestes, héros, lobby et EditMode réussis. Le test de la lame n'a pas été relancé après la dernière retouche de l'épée légère (3 lancements déjà faits) ; le son du coup part toujours dès l'appui.
 
-Constat des animations déjà en place (`blender/constat.py`, planche `existant-avant.jpg`), du plus visible au moins visible. **Pas encore corrigé**, sauf la garde :
+### Fluidité des animations déjà en place
 
-| Animation | Défaut mesuré |
-|---|---|
-| Frappe légère | commence accroupi (tête à 1,14 m contre 1,55 en garde), pieds qui glissent jusqu'à 10 cm par image, finit loin de la garde |
-| Dash | pose presque figée de l'image 4 à 13 ; finit bas (tête à 1,16 m), pied gauche qui glisse de 23 cm à la dernière image |
-| Garde | immobile à l'œil : moins de 0,35° de mouvement par image. Refaite dans Blender (souffle, poids qui passe d'une jambe à l'autre), pas encore dans Unity |
-| Course | tête qui monte et descend de 22 cm ; changement sec de vitesse du pied à la pose |
-| Chute | part plié en deux, puis presque figé après 0,3 s alors que l'image tombe encore |
-| Mort | coup de pied sec à l'image 30, bras qui traverse la jambe (images 22 à 28) |
-| Passages | la course repart toujours du même pied ; retour à la garde depuis une pose éloignée après la frappe et le dash |
+Constat fait avec `blender/constat.py`, puis corrigé. Planches `avant-apres-*.jpg` (avant en haut, après en bas) et vidéo `animations.mp4`, dans `planches-gestes/`. Gestes de sort non touchés.
+
+| Animation | Avant | Après |
+|---|---|---|
+| Garde | immobile à l'œil | souffle visible, poids qui passe d'une jambe à l'autre, pieds fixes |
+| Frappe légère | pieds qui glissent jusqu'à 10 cm par image au départ, tête qui plonge à 1,14 m | 3,7 cm au plus au départ, tête à 1,26 m au plus bas ; au retour, un petit pas ramène les jambes en garde |
+| Dash | figé de l'image 4 à 13, finit accroupi (tête à 1,16 m) | bras et buste continuent de bouger, finit debout dans la garde (1,54 m) |
+| Course | tête qui monte et descend de 22 cm ; glissement moyen du pied posé 0,29 m/s | environ 14 cm ; 0,16 m/s |
+| Chute | part plié en deux, presque figé après 0,3 s | part de la garde, se débat pendant 0,9 s |
+| Mort | à-coup de 30°/image² aux jambes, bras à travers la jambe | 10, plus rien ne traverse |
+| Passages | mélanges linéaires | entrée et sortie de course adoucies, sortie du dash adoucie ; l'entrée du dash et de la frappe reste immédiate |
+
+- **Tests Unity** : `Hero_RunsAndStrikes`, `Hero_DashesCastsFallsAndDies`, `Hero_WearsThePlayerColour`, `Hero_Sounds` réussis. Dash : 9 images, comme avant.
+- **Restes** : en course, l'avant-bras frôle la cuisse sur 2 images ; après un arrêt complet, la course repart toujours du même pied.

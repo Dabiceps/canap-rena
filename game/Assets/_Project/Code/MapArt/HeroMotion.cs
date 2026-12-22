@@ -18,7 +18,7 @@ namespace CanapRena.MapArt
         public const float RunSpeed = 6.36f, RunCycle = 22.4f / 24f;
         const float StartTime = 0.08f, StopTime = 0.06f, StrikeIn = 0.03f, StrikeOut = 0.08f, CatchUp = 2.5f;
         /// <summary>Clips made by mouvement.py: the dash fills DashPart, then gets up until DashClip; the others in seconds.</summary>
-        const float DashPart = 0.15f, DashClip = 0.30f, DashIn = 0.02f, DashOut = 0.12f, SpellClip = 0.4f, FallClip = 0.5f, DeathClip = 1.0f, DownIn = 0.06f;
+        const float DashPart = 0.15f, DashClip = 0.30f, DashIn = 0.02f, DashOut = 0.12f, SpellClip = 0.4f, FallClip = 0.9f, DeathClip = 1.0f, DownIn = 0.06f;
         /// <summary>Phases of the run clip where a foot lands (left, right), checked by the PlayMode test on the toes.</summary>
         const float FootA = 0.04f, FootB = 0.54f;
         /// <summary>A running foot lands (player id). For the step sound: looks only, the simulation never knows it.</summary>
@@ -162,7 +162,8 @@ namespace CanapRena.MapArt
             StepStrike(sim, dt);
             StepSpell(sim, dt);
             float up = 1f - Mathf.Max(FallWeight, DeathWeight);
-            _animator.SetLayerWeight(4, DashWeight * up);
+            // at once in, eased out: the end of the clip is already the guard
+            _animator.SetLayerWeight(4, (sim.Action == PlayerAction.Dash ? DashWeight : Mathf.SmoothStep(0f, 1f, DashWeight)) * up);
             _animator.SetLayerWeight(5, FallWeight);
             _animator.SetLayerWeight(6, DeathWeight);
             _animator.SetLayerWeight(7, SpellWeight * up);
@@ -170,7 +171,7 @@ namespace CanapRena.MapArt
             _animator.Play(FallState, 5, Mathf.Min(_fallTime / FallClip, 1f));
             _animator.Play(DeathState, 6, Mathf.Min(_deathTime / DeathClip, 1f));
             _animator.Play(Spell, 7, Mathf.Min(_spellTime / SpellClip, 1f));
-            _animator.SetLayerWeight(1, RunWeight);
+            _animator.SetLayerWeight(1, Mathf.SmoothStep(0f, 1f, RunWeight)); // eased: no snap when the legs start and stop
             _animator.SetLayerWeight(2, StrikeWeight * (1f - RunWeight));
             _animator.SetLayerWeight(3, StrikeWeight * RunWeight);
             _animator.Play(Run, 1, _phase);
