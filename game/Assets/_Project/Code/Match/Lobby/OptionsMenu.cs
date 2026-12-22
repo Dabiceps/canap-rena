@@ -4,32 +4,57 @@ using UnityEngine;
 
 namespace CanapRena.Match.Lobby
 {
-    /// <summary>Volume, camera shake, camera rotation, fullscreen: shared by the title and the pause menus. Saved on leaving.</summary>
-    public static class OptionsMenu
+    /// <summary>
+    /// Volume, camera shake, camera rotation, reduced flashes, fullscreen and the vibration of each player: shared by the title and
+    /// the pause menus (it drives the panel it is given). Saved on leaving.
+    /// </summary>
+    public sealed class OptionsMenu
     {
-        const int VolumeRow = 0, ShakeRow = 1, RotationRow = 2, FullscreenRow = 3, BackRow = 4;
+        const int VolumeRow = 0, ShakeRow = 1, RotationRow = 2, FlashRow = 3, FullscreenRow = 4, RumbleRow = 5, BackRow = 6;
+        const float RumbleStep = 0.25f;
 
-        public static void Open(MenuPanel panel)
+        readonly MenuPanel _panel;
+        bool _rumblePage;
+
+        public OptionsMenu(MenuPanel panel) { _panel = panel; }
+
+        public bool OnRumblePage => _rumblePage;
+
+        public void Open()
         {
-            panel.SetTitle(UiStrings.OptionsTitle);
-            panel.SetRows(UiStrings.OptionVolume, UiStrings.OptionShake, UiStrings.OptionRotation, UiStrings.OptionFullscreen, UiStrings.MenuBack);
-            panel.SetHint(UiStrings.MenuHint);
-            panel.Focus = 0;
-            Refresh(panel);
+            _rumblePage = false;
+            _panel.RowTop = 214f;
+            _panel.RowStep = 94f;
+            _panel.RowHeight = 80f;
+            _panel.SetTitle(UiStrings.OptionsTitle);
+            _panel.SetRows(UiStrings.OptionVolume, UiStrings.OptionShake, UiStrings.OptionRotation, UiStrings.OptionReducedFlashes, UiStrings.OptionFullscreen, UiStrings.OptionRumble, UiStrings.MenuBack);
+            _panel.Focus = 0;
+            Refresh();
+        }
+
+        void OpenRumble()
+        {
+            _rumblePage = true;
+            _panel.SetTitle(UiStrings.RumbleTitle);
+            _panel.SetRows(PlayerPalette.Name(0), PlayerPalette.Name(1), PlayerPalette.Name(2), PlayerPalette.Name(3), UiStrings.MenuBack);
+            _panel.Focus = 0;
+            RefreshRumble();
         }
 
         /// <summary>Applies this frame's input; true when the player leaves the options.</summary>
-        public static bool Tick(MenuPanel panel, MenuInput input)
+        public bool Tick(MenuInput input)
         {
-            if (input.Vertical != 0) panel.Focus += input.Vertical;
-            if (input.Back || (input.Confirm && panel.Focus == BackRow))
+            if (input.Vertical != 0) _panel.Focus += input.Vertical;
+            if (_rumblePage) return TickRumble(input);
+            if (input.Back || (input.Confirm && _panel.Focus == BackRow))
             {
                 GameOptions.Save();
                 return true;
             }
+            if (input.Confirm && _panel.Focus == RumbleRow) { OpenRumble(); return false; }
             int step = input.Horizontal != 0 ? input.Horizontal : input.Confirm ? 1 : 0;
             if (step == 0) return false;
-            switch (panel.Focus)
+            switch (_panel.Focus)
             {
                 case VolumeRow:
                     // A cycles back to 0 after 100 %, left/right stop at the ends.
@@ -38,20 +63,49 @@ namespace CanapRena.Match.Lobby
                     break;
                 case ShakeRow: GameOptions.CameraShake = !GameOptions.CameraShake; break;
                 case RotationRow: GameOptions.CameraRotation = !GameOptions.CameraRotation; break;
+                case FlashRow: GameOptions.ReducedFlashes = !GameOptions.ReducedFlashes; break;
                 case FullscreenRow: GameOptions.Fullscreen = !GameOptions.Fullscreen; break;
+                default: return false;
             }
-            Refresh(panel);
+            _panel.Hit();
+            Refresh();
             return false;
         }
 
-        static void Refresh(MenuPanel panel)
+        bool TickRumble(MenuInput input)
         {
-            panel.SetValue(VolumeRow, Choice(string.Format(UiStrings.PercentFormat, Mathf.RoundToInt(GameOptions.Volume * 100f))));
-            panel.SetValue(ShakeRow, Choice(GameOptions.CameraShake ? UiStrings.Yes : UiStrings.No));
-            panel.SetValue(RotationRow, Choice(GameOptions.CameraRotation ? UiStrings.Yes : UiStrings.No));
-            panel.SetValue(FullscreenRow, Choice(GameOptions.Fullscreen ? UiStrings.Yes : UiStrings.No));
+            if (input.Back || (input.Confirm && _panel.Focus == 4))
+            {
+                Open();
+                _panel.Focus = RumbleRow;
+                return false;
+            }
+            int step = input.Horizontal != 0 ? input.Horizontal : input.Confirm ? 1 : 0;
+            int p = _panel.Focus;
+            if (step == 0 || p > 3) return false;
+            float v = GameOptions.RumbleScale(p);
+            bool wrap = input.Horizontal == 0 && v > 0.95f;
+            GameOptions.SetRumbleScale(p, wrap ? 0f : Mathf.Round((v + step * RumbleStep) / RumbleStep) * RumbleStep);
+            _panel.Hit();
+            RefreshRumble();
+            return false;
         }
 
-        static string Choice(string value) => string.Format(UiStrings.ValueFormat, value);
+        void Refresh()
+        {
+            _panel.SetValue(VolumeRow, Percent(GameOptions.Volume));
+            _panel.SetValue(ShakeRow, YesNo(GameOptions.CameraShake));
+            _panel.SetValue(RotationRow, YesNo(GameOptions.CameraRotation));
+            _panel.SetValue(FlashRow, YesNo(GameOptions.ReducedFlashes));
+            _panel.SetValue(FullscreenRow, YesNo(GameOptions.Fullscreen));
+        }
+
+        void RefreshRumble()
+        {
+            for (int p = 0; p < 4; p++) _panel.SetValue(p, Percent(GameOptions.RumbleScale(p)));
+        }
+
+        static string Percent(float v) => string.Format(UiStrings.PercentFormat, Mathf.RoundToInt(v * 100f));
+        static string YesNo(bool v) => v ? UiStrings.Yes : UiStrings.No;
     }
 }

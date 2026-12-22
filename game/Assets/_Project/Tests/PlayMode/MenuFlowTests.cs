@@ -3,6 +3,7 @@ using CanapRena.Core;
 using CanapRena.Gameplay;
 using CanapRena.Match;
 using CanapRena.Match.Lobby;
+using CanapRena.UI;
 using NUnit.Framework;
 #if UNITY_EDITOR
 using UnityEditor.SceneManagement;
@@ -26,13 +27,29 @@ namespace CanapRena.Tests.PlayMode
         public override void TearDown()
         {
             Time.timeScale = 1f;
+            ScreenCut.Skip = false;
             MenuSession.Clear();
             base.TearDown();
+        }
+
+        [UnityTest, Timeout(60000)]
+        public IEnumerator ScreenCut_RunsTheChangeOnceWhileCovered()
+        {
+            ScreenCut.Skip = false;
+            int runs = 0;
+            ScreenCut.Run(() => runs++);
+            Assert.IsTrue(ScreenCut.Busy, "the cut is under way");
+            float limit = Time.realtimeSinceStartup + 3f;
+            while (ScreenCut.Busy && Time.realtimeSinceStartup < limit) yield return null;
+            Assert.IsFalse(ScreenCut.Busy, "the cut ends");
+            Assert.AreEqual(1, runs);
         }
 
         [UnityTest, Timeout(600000)]
         public IEnumerator Title_Match_Podium_Title_WithGamepads()
         {
+            ScreenCut.Skip = true; // the cut itself has its own test; here pages change at once
+            BootMenu.ResetIntro();
             _first = InputSystem.AddDevice<Gamepad>();
             _second = InputSystem.AddDevice<Gamepad>();
 #if UNITY_EDITOR
@@ -41,14 +58,26 @@ namespace CanapRena.Tests.PlayMode
             yield return Frames(5);
             var menu = Object.FindFirstObjectByType<BootMenu>();
             Assert.IsNotNull(menu, "the Boot scene must open the menu");
+            Assert.AreEqual(BootMenu.Page.Intro, menu.Current, "the logo plays first");
+            yield return new WaitForSecondsRealtime(1.6f);
+            Assert.IsTrue(menu.Logo.Cut01, "the blade has cut the logo");
+            yield return UiPlaceholderCaptureTests.Shot("menu-intro");
+            yield return Tap(_first.buttonSouth);
             Assert.AreEqual(BootMenu.Page.Title, menu.Current);
+            yield return new WaitForSecondsRealtime(0.7f);
             yield return UiPlaceholderCaptureTests.Shot("menu-titre");
 
-            // options and back
+            // options (and the vibration page) and back
             yield return Tap(_first.dpad.down);
             yield return Tap(_first.buttonSouth);
             Assert.AreEqual(BootMenu.Page.Options, menu.Current);
             yield return UiPlaceholderCaptureTests.Shot("menu-options");
+            for (int i = 0; i < 5; i++) yield return Tap(_first.dpad.down);
+            yield return Tap(_first.buttonSouth);
+            Assert.AreEqual("Vibrations", menu.Panel.Title);
+            yield return UiPlaceholderCaptureTests.Shot("menu-vibrations");
+            yield return Tap(_first.buttonEast);
+            Assert.AreEqual("Options", menu.Panel.Title);
             yield return Tap(_first.buttonEast);
             Assert.AreEqual(BootMenu.Page.Title, menu.Current);
 

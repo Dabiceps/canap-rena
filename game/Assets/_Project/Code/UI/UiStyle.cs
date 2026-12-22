@@ -60,10 +60,29 @@ namespace CanapRena.UI
         // ---- lobby: 4 slots at the bottom ----------------------------------------------------------------------------
         public const float SlotWidth = 420f, SlotHeight = 280f, SlotGap = 30f, SlotBottom = 90f;
 
-        // ---- menus (title, settings, pause, options, end of match) ---------------------------------------------------
-        public const float MenuRowWidth = 820f, MenuRowHeight = 72f, MenuRowGap = 12f, EndMenuBottom = 8f;
-        public static readonly Color MenuBack = new Color(0.11f, 0.11f, 0.12f, 1f);
-        public const int SizeMenuRow = 36;
+        // ---- menus (title, settings, pause, options, end of match) : "La lame" ---------------------------------------
+        public const float MenuRowWidth = 820f, MenuRowHeight = 84f, MenuRowStep = 104f, EndMenuBottom = 8f;
+        public static readonly Color MenuBack = Night;
+        public const int SizeMenuTitle = 104, SizeMenuSub = 56, SizeMenuRow = 46, SizeTitleRow = 62, SizeMenuValue = 36, SizeHint = 26;
+
+        // ---- "La lame" palette (docs/art/ui) -------------------------------------------------------------------------
+        public static readonly Color Night = new Color32(0x17, 0x15, 0x2A, 255);
+        public static readonly Color Steel = new Color32(0xE6, 0xED, 0xF4, 255);
+        public static readonly Color SteelShade = new Color32(0xBF, 0xCC, 0xDA, 255);
+        public static readonly Color SteelDeep = new Color32(0x8F, 0xA1, 0xB6, 255);
+        public static readonly Color Ink = new Color32(0x1B, 0x15, 0x28, 255);
+        public static readonly Color Bone = new Color32(0xF4, 0xEF, 0xE6, 255);
+        public static readonly Color KeyPlate = new Color32(0xCB, 0xD6, 0xE2, 255);
+        public static readonly Color Grip = new Color32(0x4C, 0x2B, 0x31, 255);
+
+        // ---- durations (seconds, real time: menus also run while the game is paused) ---------------------------------
+        public const float CutTime = 0.23f, HitTime = 0.14f, BladeRevealTime = 0.13f, LogoMoveTime = 0.42f;
+
+        // The two weights of the font: heavy for titles, a little lighter for the rest (same placeholder font for now).
+        public static Font TitleFont => Font;
+        public static FontStyle TitleStyle => FontStyle.Bold;
+        public static Font BodyFont => Font;
+        public static FontStyle BodyStyle => FontStyle.Bold;
 
         // ---- in-world markers (ring on the ground + bar above the head) -----------------------------------------------
         public const float RingRadius = 0.85f, RingWidth = 0.14f, RingLift = 0.04f;

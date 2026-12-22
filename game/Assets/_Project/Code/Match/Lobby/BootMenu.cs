@@ -1,3 +1,4 @@
+using System;
 using CanapRena.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -6,26 +7,41 @@ using UnityEngine.SceneManagement;
 namespace CanapRena.Match.Lobby
 {
     /// <summary>
-    /// The front of the game, created by code in the Boot scene: title, options, lobby (join, colours), match settings,
-    /// then the match scene. Keyboard and gamepads only.
+    /// The front of the game, created by code in the Boot scene: the logo, title menu, options, lobby (join), match settings, then
+    /// the match scene. Keyboard and gamepads only. A change of page goes through the blade cut (<see cref="ScreenCut"/>).
     /// </summary>
     public sealed class BootMenu : MonoBehaviour
     {
-        public enum Page { Title, Options, Lobby, Setup, Loading }
+        public enum Page { Intro, Title, Options, Lobby, Setup, Loading }
 
         const int PlayRow = 0, OptionsRow = 1, QuitRow = 2;
         const int MapRow = 0, BotsRow = 1, EventsRow = 2, ScoreRow = 3, StartRow = 4, BackRow = 5;
         const int DefaultRoundsToWin = 5; // RoundTuning default, shown when the score is left alone
 
+        // where the logo sits: big at the bottom while waiting for a key, then top left above the menu (docs/art/ui/ecrans.js LOGO)
+        static readonly Vector3 LogoBig = new Vector3(960f, 870f, 1560f), LogoMenu = new Vector3(496f, 212f, 775f);
+
+        /// <summary>The logo plays once per launch; coming back from a match goes straight to the menu.</summary>
+        static bool _introSeen;
+
         readonly MenuInput _input = new MenuInput();
+        readonly InputFamily[] _slotFamilies = new InputFamily[LobbyRoster.MaxPlayers];
         MenuPanel _panel;
         LobbyScreen _lobby;
         LobbyRoster _roster;
+        LogoAnim _logo;
+        HintBar _introHint;
         string[] _labels;
         MatchSetup _setup;
+        OptionsMenu _options;
 
         public Page Current { get; private set; }
         public MenuPanel Panel => _panel;
+        public LobbyScreen Lobby => _lobby;
+        public LogoAnim Logo => _logo;
+
+        /// <summary>Forgets the intro (tests).</summary>
+        public static void ResetIntro() => _introSeen = false;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Hook()
@@ -46,13 +62,16 @@ namespace CanapRena.Match.Lobby
         {
             Time.timeScale = 1f;
             var cam = Camera.main;
-            if (cam != null) // flat neutral backdrop instead of the default sky
+            if (cam != null) // flat night backdrop instead of the default sky
             {
                 cam.clearFlags = CameraClearFlags.SolidColor;
-                cam.backgroundColor = UiStyle.MenuBack;
+                cam.backgroundColor = UiStyle.Night;
             }
-            _panel = MenuPanel.Create(transform, "Menu", false);
-            _lobby = LobbyScreen.Create(transform);
+            _panel = MenuPanel.Create(transform, "Menu");
+            _lobby = LobbyScreen.Create(transform, true);
+            _logo = LogoAnim.Create(_panel.Root);
+            _introHint = HintBar.Create(_panel.Root, new Vector2(0f, 952f));
+            _options = new OptionsMenu(_panel);
             if (MenuSession.ReturnTo == MenuSession.Entry.Setup && MenuSession.FromMenu)
             {
                 _roster = MenuSession.Roster;
@@ -62,19 +81,66 @@ namespace CanapRena.Match.Lobby
             else
             {
                 MenuSession.Clear();
-                OpenTitle(PlayRow);
+                if (_introSeen) { _logo.SetPlace(LogoMenu.x, LogoMenu.y, LogoMenu.z); _logo.Skip(); OpenTitle(PlayRow); }
+                else OpenIntro();
             }
+        }
+
+        void OpenIntro()
+        {
+            Current = Page.Intro;
+            _lobby.Show(false);
+            _panel.Show(true);
+            _panel.SetTitle("");
+            _panel.SetRows();
+            _panel.SetNote("");
+            _logo.gameObject.SetActive(true);
+            _logo.SetPlace(LogoBig.x, LogoBig.y, LogoBig.z);
+            _introHint.gameObject.SetActive(true);
+            _introHint.Set(_input.Family, new HintItem(HintAction.Confirm, UiStrings.TitleIntro));
+            _introHint.AlignCentre(960f);
         }
 
         void OpenTitle(int focus)
         {
+            _introSeen = true;
             Current = Page.Title;
             _lobby.Show(false);
             _panel.Show(true);
-            _panel.SetTitle(UiStrings.GameTitle);
+            _introHint.gameObject.SetActive(false);
+            _logo.gameObject.SetActive(true);
+            _panel.SetTitle("");
+            _panel.SetNote("");
+            _panel.RowX = 196f;
+            _panel.RowTop = 452f;
+            _panel.RowStep = 122f;
+            _panel.RowHeight = 92f;
+            _panel.RowFont = UiStyle.SizeTitleRow;
             _panel.SetRows(UiStrings.MenuPlay, UiStrings.MenuOptions, UiStrings.MenuQuit);
-            _panel.SetHint(UiStrings.MenuHint);
+            _panel.SetStandardHint(_input.Family);
             _panel.Focus = focus;
+        }
+
+        void PagedPanel()
+        {
+            _introHint.gameObject.SetActive(false);
+            _logo.gameObject.SetActive(false);
+            _panel.RowX = 150f;
+            _panel.RowTop = 250f;
+            _panel.RowStep = UiStyle.MenuRowStep;
+            _panel.RowHeight = UiStyle.MenuRowHeight;
+            _panel.RowFont = UiStyle.SizeMenuRow;
+            _panel.SetNote("");
+        }
+
+        void OpenOptions()
+        {
+            Current = Page.Options;
+            _lobby.Show(false);
+            _panel.Show(true);
+            PagedPanel();
+            _options.Open();
+            _panel.SetStandardHint(_input.Family);
         }
 
         void OpenLobby(bool keepPlayers)
@@ -86,6 +152,8 @@ namespace CanapRena.Match.Lobby
                 _labels = new string[LobbyRoster.MaxPlayers];
             }
             _panel.Show(false);
+            _introHint.gameObject.SetActive(false);
+            _logo.gameObject.SetActive(false);
             _lobby.Show(true);
             RefreshLobby();
         }
@@ -93,10 +161,17 @@ namespace CanapRena.Match.Lobby
         void RefreshLobby()
         {
             for (int s = 0; s < LobbyRoster.MaxPlayers; s++)
-                _lobby.SetSlot(s, _roster.IsSlotJoined(s), _roster.IsSlotJoined(s) ? _labels[s] : "");
-            bool any = _roster.Count > 0;
-            _lobby.SetHint(any ? UiStrings.LobbyContinueHint : UiStrings.LobbyBackHint, any);
+            {
+                bool joined = _roster.IsSlotJoined(s);
+                _lobby.SetSlot(s, joined, joined ? _labels[s] : "", joined ? SlotFamily(s) : _input.Family);
+            }
+            int n = _roster.Count;
+            _lobby.SetHeader(UiStrings.LobbyWho, n == 0 ? UiStrings.LobbyNeedOne : string.Format(UiStrings.LobbyReadyFormat, n, n > 1 ? "s" : "", n));
+            if (n > 0) _lobby.SetHint(_input.Family, new HintItem(HintAction.Start, UiStrings.HintContinue), new HintItem(HintAction.Back, UiStrings.HintLeave));
+            else _lobby.SetHint(_input.Family, new HintItem(HintAction.Back, UiStrings.HintBack));
         }
+
+        InputFamily SlotFamily(int slot) => _labels[slot] == UiStrings.KeyboardLabel ? InputFamily.Keyboard : _slotFamilies[slot];
 
         void OpenSetup()
         {
@@ -104,42 +179,63 @@ namespace CanapRena.Match.Lobby
             _setup = new MatchSetup(_roster.Count, MatchSetup.LoadMaps());
             _lobby.Show(false);
             _panel.Show(true);
+            PagedPanel();
+            _panel.RowTop = 226f;
             _panel.SetTitle(UiStrings.SetupTitle);
             _panel.SetRows(UiStrings.SetupMap, UiStrings.SetupBots, UiStrings.SetupEvents, UiStrings.SetupScore, UiStrings.SetupStart, UiStrings.MenuBack);
+            _panel.SetStandardHint(_input.Family);
             _panel.Focus = StartRow;
             RefreshSetup();
         }
 
         void RefreshSetup()
         {
-            _panel.SetValue(MapRow, Choice(_setup.MapLabel));
-            _panel.SetValue(BotsRow, Choice(_setup.Bots.ToString()));
-            _panel.SetValue(EventsRow, Choice(_setup.Events ? UiStrings.Yes : UiStrings.No));
-            _panel.SetValue(ScoreRow, Choice(_setup.Score == 0 ? string.Format(UiStrings.ScoreDefaultFormat, DefaultRoundsToWin) : _setup.Score.ToString()));
-            _panel.SetHint(_setup.CanStart ? UiStrings.MenuHint : UiStrings.SetupNeedOpponent);
+            _panel.SetValue(MapRow, _setup.MapLabel);
+            _panel.SetValue(BotsRow, _setup.Bots.ToString());
+            _panel.SetValue(EventsRow, _setup.Events ? UiStrings.Yes : UiStrings.No);
+            _panel.SetValue(ScoreRow, _setup.Score == 0 ? string.Format(UiStrings.ScoreDefaultFormat, DefaultRoundsToWin) : _setup.Score.ToString());
+            _panel.SetNote(_setup.CanStart ? "" : UiStrings.SetupNeedOpponent);
         }
 
-        static string Choice(string value) => string.Format(UiStrings.ValueFormat, value);
+        // A page change is a cut of the blade; while it runs nothing is read, and a press that changes page is never read twice.
+        void Go(Action open)
+        {
+            _panel.Hit();
+            ScreenCut.Run(open);
+        }
 
-        // One page per frame: a press that changes page is never read twice.
         void Update()
         {
             _input.Read();
+            if (ScreenCut.Busy) return;
+            _panel.SetFamily(_input.Family);
+            _lobby.SetFamily(_input.Family);
             switch (Current)
             {
+                case Page.Intro: TickIntro(); break;
                 case Page.Title: TickTitle(); break;
-                case Page.Options: if (OptionsMenu.Tick(_panel, _input)) OpenTitle(OptionsRow); break;
+                case Page.Options: if (_options.Tick(_input)) Go(() => OpenTitle(OptionsRow)); break;
                 case Page.Lobby: TickLobby(); break;
                 case Page.Setup: TickSetup(); break;
             }
+        }
+
+        void TickIntro()
+        {
+            _introHint.Set(_input.Family, new HintItem(HintAction.Confirm, UiStrings.TitleIntro));
+            _introHint.AlignCentre(960f);
+            if (!_input.Confirm && !_input.Start) return;
+            // the logo climbs to its place while the menu rows slide in
+            _logo.MoveTo(LogoMenu.x, LogoMenu.y, LogoMenu.z);
+            OpenTitle(PlayRow);
         }
 
         void TickTitle()
         {
             if (_input.Vertical != 0) _panel.Focus += _input.Vertical;
             if (!_input.Confirm) return;
-            if (_panel.Focus == PlayRow) OpenLobby(false);
-            else if (_panel.Focus == OptionsRow) { Current = Page.Options; OptionsMenu.Open(_panel); }
+            if (_panel.Focus == PlayRow) Go(() => OpenLobby(false));
+            else if (_panel.Focus == OptionsRow) Go(OpenOptions);
             else if (_panel.Focus == QuitRow) Quit();
         }
 
@@ -162,7 +258,7 @@ namespace CanapRena.Match.Lobby
             bool go = enter && _roster.IsJoined(LobbyRoster.KeyboardDevice);
             for (int i = 0; i < pads.Count && !go; i++)
                 if (pads[i].startButton.wasPressedThisFrame && _roster.IsJoined(pads[i].deviceId)) go = true;
-            if (go) { OpenSetup(); return; }
+            if (go) { Go(OpenSetup); return; }
 
             bool changed = false;
             if (k != null)
@@ -171,17 +267,22 @@ namespace CanapRena.Match.Lobby
                 if (k.escapeKey.wasPressedThisFrame)
                 {
                     if (Leave(LobbyRoster.KeyboardDevice)) changed = true;
-                    else if (_roster.Count == 0) { OpenTitle(PlayRow); return; }
+                    else if (_roster.Count == 0) { Go(() => OpenTitle(PlayRow)); return; }
                 }
             }
             for (int i = 0; i < pads.Count; i++)
             {
                 var pad = pads[i];
-                if (pad.buttonSouth.wasPressedThisFrame && _roster.TryJoin(pad.deviceId, out int s)) { _labels[s] = UiStrings.PadLabel + " " + (i + 1); changed = true; }
+                if (pad.buttonSouth.wasPressedThisFrame && _roster.TryJoin(pad.deviceId, out int s))
+                {
+                    _labels[s] = UiStrings.PadLabel + " " + (i + 1);
+                    _slotFamilies[s] = MenuInput.FamilyOf(pad);
+                    changed = true;
+                }
                 if (pad.buttonEast.wasPressedThisFrame)
                 {
                     if (Leave(pad.deviceId)) changed = true;
-                    else if (_roster.Count == 0) { OpenTitle(PlayRow); return; }
+                    else if (_roster.Count == 0) { Go(() => OpenTitle(PlayRow)); return; }
                 }
             }
             if (changed) RefreshLobby();
@@ -192,7 +293,7 @@ namespace CanapRena.Match.Lobby
         {
             int slot = _roster.SlotOf(device);
             if (slot < 0) return false;
-            for (int i = slot; i < _roster.Count - 1; i++) _labels[i] = _labels[i + 1];
+            for (int i = slot; i < _roster.Count - 1; i++) { _labels[i] = _labels[i + 1]; _slotFamilies[i] = _slotFamilies[i + 1]; }
             _roster.Leave(device);
             return true;
         }
@@ -203,7 +304,7 @@ namespace CanapRena.Match.Lobby
             if (_input.Back || (_input.Confirm && _panel.Focus == BackRow))
             {
                 _setup.Apply();
-                OpenLobby(true);
+                Go(() => OpenLobby(true));
                 return;
             }
             if (_input.Start || (_input.Confirm && _panel.Focus == StartRow))
@@ -217,6 +318,7 @@ namespace CanapRena.Match.Lobby
             else if (_panel.Focus == BotsRow) _setup.StepBots(step);
             else if (_panel.Focus == EventsRow) _setup.ToggleEvents();
             else if (_panel.Focus == ScoreRow) _setup.StepScore(step);
+            _panel.Hit();
             RefreshSetup();
         }
 
@@ -226,7 +328,8 @@ namespace CanapRena.Match.Lobby
             _setup.Apply();
             MenuSession.Roster = _roster;
             MenuSession.Labels = _labels;
-            SceneManager.LoadScene(MenuSession.MatchScene);
+            _panel.Hit();
+            ScreenCut.Run(() => SceneManager.LoadScene(MenuSession.MatchScene));
         }
     }
 }
