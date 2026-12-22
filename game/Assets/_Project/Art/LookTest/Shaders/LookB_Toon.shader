@@ -21,6 +21,7 @@ Shader "CanapRena/LookTest/B Toon"
         _RimColor ("Rim light colour", Color) = (1, 0.78, 0.48, 1)
         _RimCut ("Rim cut", Range(0.3, 0.95)) = 0.65
         _RimStrength ("Rim strength", Range(0, 2)) = 0
+        [HideInInspector] _HitFlash ("White of a blow received (looks only, set by the hero)", Range(0, 1)) = 0
     }
 
     SubShader
@@ -48,6 +49,7 @@ Shader "CanapRena/LookTest/B Toon"
             half _Gloss;
             half _RimCut;
             half _RimStrength;
+            half _HitFlash;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap);
@@ -167,6 +169,7 @@ Shader "CanapRena/LookTest/B Toon"
                 half rimBase = 1.0h - saturate(dot(N, V));
                 half rim = Band(rimBase, _RimCut) * _RimStrength * saturate(b1 + 0.4h);
                 color += _RimColor.rgb * rim;
+                color = lerp(color, half3(1, 1, 1), _HitFlash);
                 return half4(color, 1.0h);
             }
             ENDHLSL

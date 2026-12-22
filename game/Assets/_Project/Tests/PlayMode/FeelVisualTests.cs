@@ -31,7 +31,7 @@ namespace CanapRena.Tests.PlayMode
 
         void Grab(Camera cam, Vector3 around, bool whole = false)
         {
-            const int W = 1920, H = 1080, CW = 400, CH = 300;
+            const int W = 1920, H = 1080, CW = 240, CH = 180;
             // the camera draws into the texture all along (set in Start), so the bars and the rings are placed for this size
             cam = Camera.main;
             if (cam.targetTexture != _rt) { cam.targetTexture = _rt; cam.Render(); } // the round end may bring another camera state
@@ -58,7 +58,17 @@ namespace CanapRena.Tests.PlayMode
             tex.ReadPixels(new Rect(x, y, tex.width, tex.height), 0, 0);
             tex.Apply();
             RenderTexture.active = null;
-            _frames.Add(tex);
+            // a close view: the crop is doubled
+            var big = RenderTexture.GetTemporary(CW * 2, CH * 2, 0);
+            Graphics.Blit(tex, big);
+            RenderTexture.active = big;
+            var zoom = new Texture2D(CW * 2, CH * 2, TextureFormat.RGB24, false);
+            zoom.ReadPixels(new Rect(0, 0, CW * 2, CH * 2), 0, 0);
+            zoom.Apply();
+            RenderTexture.active = null;
+            RenderTexture.ReleaseTemporary(big);
+            Object.Destroy(tex);
+            _frames.Add(zoom);
             _notes.Add($"scale {Time.timeScale:0.00}");
         }
 
@@ -147,7 +157,7 @@ namespace CanapRena.Tests.PlayMode
             for (int id = 1; id < 4; id++)
                 for (int k = 0; k < 40 && world.GetPlayer(id).State == PlayerLifeState.Alive; k++) world.DealDirectDamage(0, id, 500f, AugTag.MELEE);
             Time.captureFramerate = 0; // real time from here: the slow motion is measured in seconds
-            float t0 = Time.unscaledTime;
+            float t0 = Time.unscaledTime, nextShot = 0f;
             for (int i = 0; i < 400; i++)
             {
                 yield return null;
@@ -155,7 +165,7 @@ namespace CanapRena.Tests.PlayMode
                 lowest = Mathf.Min(lowest, Time.timeScale);
                 if (lowest < 1f && start < 0f) start = Time.unscaledTime;
                 if (start >= 0f && backAt < 0f && Mathf.Approximately(Time.timeScale, 1f)) backAt = Time.unscaledTime;
-                if (_frames.Count < 12) Grab(cam, Vector3.zero, whole: true);
+                if (_frames.Count < 12 && Time.realtimeSinceStartup >= nextShot) { nextShot = Time.realtimeSinceStartup + 0.1f; Grab(cam, Vector3.zero, whole: true); }
             }
             Board("3-fin-de-round", 6);
             Debug.Log($"[FeelVisual] slow motion: lowest scale {lowest:0.00}, lasted {backAt - start:0.00} s real");

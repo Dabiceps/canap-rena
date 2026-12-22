@@ -64,14 +64,39 @@ namespace CanapRena.MapArt
         }
 
         // The body goes white for 50 ms when this player is hit (FEEL §1); the victim only, never the attacker.
-        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly int FlashId = Shader.PropertyToID("_HitFlash");
         SkinnedMeshRenderer[] _skins;
         MaterialPropertyBlock _flash;
         float _whiteUntil;
         bool _white;
 
-        void OnEnable() => CanapRena.Core.HitReact.Hurt += OnHurt;
-        void OnDisable() => CanapRena.Core.HitReact.Hurt -= OnHurt;
+        MeshRenderer[] _weaponParts;
+        float _weaponWhiteUntil;
+        bool _weaponWhite;
+
+        void OnEnable() { CanapRena.Core.HitReact.Hurt += OnHurt; CanapRena.Core.HitReact.Parried += OnParried; }
+        void OnDisable() { CanapRena.Core.HitReact.Hurt -= OnHurt; CanapRena.Core.HitReact.Parried -= OnParried; }
+
+        void OnParried(int id)
+        {
+            if (_agent == null || _agent.Simulation == null || _agent.Simulation.Id != id) return;
+            _weaponWhiteUntil = Time.time + CanapRena.Core.HitReact.ParrySeconds;
+        }
+
+        // The weapon in hand (the meshes under the hero, not the body) goes white for a parry.
+        void UpdateWeaponWhite()
+        {
+            bool on = Time.time < _weaponWhiteUntil;
+            if (on == _weaponWhite) return;
+            _weaponWhite = on;
+            var parts = GetComponentsInChildren<MeshRenderer>(false);
+            if (_flash == null) _flash = new MaterialPropertyBlock();
+            foreach (var m in parts)
+            {
+                if (on) { m.GetPropertyBlock(_flash); _flash.SetFloat(FlashId, 1f); m.SetPropertyBlock(_flash); }
+                else m.SetPropertyBlock(null);
+            }
+        }
 
         void OnHurt(int id)
         {
@@ -87,7 +112,7 @@ namespace CanapRena.MapArt
             if (_skins == null) { _skins = GetComponentsInChildren<SkinnedMeshRenderer>(); _flash = new MaterialPropertyBlock(); }
             foreach (var s in _skins)
             {
-                if (on) { s.GetPropertyBlock(_flash); _flash.SetColor(BaseColorId, Color.white); s.SetPropertyBlock(_flash); }
+                if (on) { s.GetPropertyBlock(_flash); _flash.SetFloat(FlashId, 1f); s.SetPropertyBlock(_flash); }
                 else s.SetPropertyBlock(null);
             }
         }
@@ -95,6 +120,7 @@ namespace CanapRena.MapArt
         void Update()
         {
             UpdateWhite();
+            UpdateWeaponWhite();
             var sim = _agent != null ? _agent.Simulation : null;
             if (sim == null || _animator.speed == 0f) return; // speed 0: hit-stop, the pose is frozen
             float dt = Time.deltaTime;

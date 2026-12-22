@@ -188,7 +188,8 @@ namespace CanapRena.Presentation
                     // a white flash at the weapon of the parrier, in front of the body
                     if (!TryAgentPosition(e.PlayerId, out pos)) pos = e.Position;
                     var toward = new Vector3(e.Direction.x, 0f, e.Direction.z);
-                    if (!CanapRena.Core.FeelOptions.ReducedFlashes) _pool.Flash(pos + up + toward.normalized * 0.8f, FlashColor, 0.8f, 0.08f);
+                    CanapRena.Core.HitReact.RaiseParry(e.PlayerId); // the weapon itself flashes; only a small spark at the contact
+                    if (!CanapRena.Core.FeelOptions.ReducedFlashes) _pool.Flash(pos + up + toward.normalized * 0.8f, FlashColor, 0.25f, 0.06f);
                     _agents.TryGetValue(e.PlayerId, out var parrier);
                     _agents.TryGetValue(e.OtherId, out var struck);
                     _feel.OnParry(parrier, struck);

@@ -129,11 +129,17 @@ namespace CanapRena.UI
             _scorePanel.SetActive(false);
         }
 
+        float _roundEndSince = -1f;
+        const float RoundEndSlowMoSeconds = 0.6f;
+
         void UpdateScore(RoundPhase phase)
         {
             if (phase == RoundPhase.Countdown || phase == RoundPhase.Active)
                 for (int i = 0; i < _views.Length; i++) if (_views[i].Sim.Id < _scoresAtStart.Length) _scoresAtStart[_views[i].Sim.Id] = _round.GetScore(_views[i].Sim.Id);
-            bool show = phase == RoundPhase.RoundEnd && _round.MatchWinnerId < 0;
+            // the score comes after the slow motion (0.6 s of real time): the last blow and the fall stay in view
+            if (phase != RoundPhase.RoundEnd) _roundEndSince = -1f;
+            else if (_roundEndSince < 0f) _roundEndSince = Time.unscaledTime;
+            bool show = phase == RoundPhase.RoundEnd && _round.MatchWinnerId < 0 && Time.unscaledTime - _roundEndSince >= RoundEndSlowMoSeconds;
             if (_scorePanel.activeSelf != show) { _scorePanel.SetActive(show); _scoreSig = int.MinValue; }
             if (!show) return;
             int sig = _round.RoundNumber;

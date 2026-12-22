@@ -3,10 +3,8 @@ scale 0,35
 scale 0,35
 scale 0,35
 scale 0,35
-scale 0,35
-scale 0,35
-scale 0,35
-scale 0,35
-scale 0,35
-scale 0,35
-scale 0,35
+scale 1,00
+scale 1,00
+scale 1,00
+scale 1,00
+scale 1,00
