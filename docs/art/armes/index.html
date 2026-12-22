@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Armes, le style Large</title>
-<meta name="claude:search" content="Style choisi pour les armes d'un jeu de bagarre de canapé en vue iso : lame d'acier large coupée en biais, garde en bloc à la couleur du joueur. Sept armes, au repos et en attaque, en main et en vue du jeu.">
+<meta name="claude:search" content="Style choisi pour les armes d'un jeu de bagarre de canapé en vue iso : lame d'acier large coupée en biais, une garde différente par arme, à la couleur du joueur. Sept armes, au repos et en attaque, en main et en vue du jeu.">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#14131f;--pan:#57506e;--ink:#f4efe6;--mut:#bdb6c9;--line:#3a364c;--ok:#2c8a54;--no:#b0392f}
@@ -31,23 +31,23 @@ dialog{border:0;padding:0;background:#000;max-width:98vw}dialog img{width:auto;m
 @media(max-width:760px){.two,.v,.i{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <header class="w"><h1>Armes : le style Large</h1>
-<p>C'est le style choisi. La couleur du joueur est sur la garde et sur la poignée. À l'attaque, seul le tranchant s'allume, à la couleur de l'élément : ici feu, glace ou foudre. Pour l'arc et l'arbalète c'est la pointe, pour le grimoire c'est le texte.</p>
-<p class="mut">Retouches : plus de couleur sur les gardes et les poignées, une dague plus grande, un grimoire ouvert avec ses blocs d'acier. Clique une image pour l'agrandir.</p></header>
+<p>Avant, les trois épées avaient la même garde. Maintenant, chaque arme a la sienne. À l'attaque, le tranchant prend la couleur de l'élément : ici feu, glace ou foudre.</p>
+<p class="mut">Clique une image pour l'agrandir.</p></header>
 <div id="etat"><div class="w" id="s" role="status"></div></div>
 <main class="w" id="m"></main>
 <div style="height:56px"></div>
 <dialog id="d"><img id="b" alt=""></dialog>
 <script>{
-const D=[["E", "Large", "Un seul tranchant, un dos droit, une lame qui s'élargit et finit coupée en biais. La garde est un bloc d'acier avec un crochet côté doigts et une plaque à la couleur du joueur.", [["e1", "Épée légère", "Une encoche dans le dos, un anneau au bout de la poignée."], ["e2", "Épée lourde", "Le même dessin, deux fois plus large, tenue à deux mains."], ["e3", "Dague", "Sans encoche, trapue, avec la même garde que les épées."], ["e4", "Lance", "La lame large sur une hampe en bois, avec deux bagues de couleur."], ["e5", "Arc", "Branches épaisses, renforts d'acier et bandes de couleur."], ["e6", "Arbalète", "Arc d'acier plat, embouts carrés."], ["e7", "Grimoire", "Gros coins d'acier. Ouvert, deux blocs comme la garde tiennent le dos."]]]];
+const D=[["G", "Large, une garde par arme", "Même famille : acier épais, un seul tranchant, plaque et lacets à la couleur du joueur. Mais chaque garde a sa forme, et cette forme vient du geste de l'arme.", [["g1", "Épée légère", "Inchangée : le crochet côté doigts. C'est celle qui est déjà dans le jeu."], ["g2", "Épée lourde", "Un grand cadre d'acier ouvert à la place de la garde, une lame en couperet et une masse au bout pour l'équilibrer."], ["g3", "Dague", "Pas de barre : un anneau pour passer l'index, et un talon pointu."], ["g4", "Lance", "Deux crochets inégaux tournés vers toi, une pointe longue, un talon lourd parce que le manche repousse."], ["g5", "Arc", "Inchangé : branches épaisses et bandes de couleur."], ["g6", "Arbalète", "Trois carreaux côte à côte, comme les trois tirs avant la recharge."], ["g7", "Disque", "Nouveau, à la place du grimoire : un grand anneau d'acier coupé par une poignée droite, tranchant tout autour."]]]];
 const I=[];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=i=>document.getElementById(i),im=(f,a,l)=>`<img src="planches-v2/${f}.png" alt="${esc(a)}"${l?' loading="lazy"':""}>`,act=id=>`<div class="act" data-id="${id}"><button class="y" data-v="y">Garder</button><button class="n" data-v="n">Enlever</button></div>`;
-let st={},db=null;try{st=JSON.parse(localStorage.getItem("armes2")||"{}")}catch(e){}
+let st={},db=null;try{st=JSON.parse(localStorage.getItem("armes3")||"{}")}catch(e){}
 const fig=(f,c)=>`<figure>${im(f,c,1)}<figcaption>${esc(c)}</figcaption></figure>`;
 $("m").innerHTML=D.map(([i,t,x,q])=>`<section data-box="${i}"><h2>${esc(t)}</h2><p>${esc(x)}</p>
 <div class="hero">${im(i+"-groupe",t+" : les sept armes, au repos en haut, en attaque en bas")}</div>
 <div class="p">${q.map(a=>`<div data-box="${a[0]}">${im(a[0],a[1]+", au repos puis en attaque",1)}<h3>${esc(a[1])}</h3><p class="mut">${esc(a[2])}</p>${act(a[0])}</div>`).join("")}</div>
-<div class="two">${fig(i+"-mains","En main, au repos")}${fig(i+"-attaque","En main, en attaque")}${fig(i+"-jeu","Caméra du jeu, à 50°. Le rouge et le jaune attaquent")}${fig(i+"-silhouettes","Silhouettes : petites, puis agrandies")}</div>
+<div class="two">${fig(i+"-mains","En main, au repos")}${fig(i+"-attaque","En main, en attaque")}${fig(i+"-jeu","Caméra du jeu, à 50°. Épée lourde, dague, disque et lance")}${fig(i+"-silhouettes","Silhouettes : petites, puis agrandies")}</div>
 <div class="v"><div><h3>Tout le style</h3>${act(i)}</div><textarea id="n${i}" data-n="${i}" aria-label="Note sur ${esc(t)}" placeholder="Ta note (facultatif)"></textarea></div></section>`).join("");
 const A=D.flatMap(d=>[d[0],...d[3].map(q=>q[0])]);
 function say(m){$("s").textContent=m}
@@ -55,7 +55,7 @@ function show(){document.querySelectorAll(".act").forEach(a=>a.querySelectorAll(
  document.querySelectorAll("[data-box]").forEach(e=>e.classList.toggle("no",(st[e.dataset.box]||{}).c==="n"));
  document.querySelectorAll("textarea").forEach(t=>{if(t!==document.activeElement)t.value=(st[t.dataset.n]||{}).note||""});
  const n=v=>A.filter(i=>(st[i]||{}).c===v).length; say(`${n("y")} gardés, ${n("n")} enlevés, ${A.length-n("y")-n("n")} à trier`)}
-async function save(id){try{localStorage.setItem("armes2",JSON.stringify(st))}catch(e){}show();const s=st[id];
+async function save(id){try{localStorage.setItem("armes3",JSON.stringify(st))}catch(e){}show();const s=st[id];
  if(db)try{await db.doc("choix/"+id).set({ref:id,choix:s.c||"",note:s.note||"",at:Date.now()})}catch(e){say("Pas enregistré en ligne. Dis-le moi dans la conversation.")}else say("Enregistré sur cet appareil seulement. Dis-moi aussi ton choix dans la conversation.")}
 document.addEventListener("click",e=>{const b=e.target.closest(".act button");if(b){const id=b.parentNode.dataset.id,s=st[id]||(st[id]={});s.c=s.c===b.dataset.v?"":b.dataset.v;save(id);return}
  if(e.target.matches("main img")){$("b").src=e.target.src;$("b").alt=e.target.alt;$("d").showModal()}});

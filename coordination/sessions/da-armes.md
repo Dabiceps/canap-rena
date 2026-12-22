@@ -1,6 +1,6 @@
 # Conversation DA : armes
 
-Responsable : conversation « DA : les armes ». Dernière mise à jour : 2026-12-20.
+Responsable : conversation « DA : les armes ». Dernière mise à jour : 2026-12-22.
 
 
 ## DÉCISION DU CLIENT, 2026-12-20 (remplace la v1)
@@ -9,6 +9,24 @@ Responsable : conversation « DA : les armes ». Dernière mise à jour : 2026-1
 - **Style choisi : `E`, Large** (« elle est vraiment bien, pile comme je pensais »). `D` et `F` ne sont pas gardés.
 - Il se garde le droit d'ajuster après ses playtests.
 
+## 2026-12-22 : une garde par arme (planches faites, en attente du client)
+- **Demande du client** : les trois épées avaient exactement la même garde ; il veut un dessin différent par arme. Set `G` dans `src-v2/acier.js`, planches `planches-v2/G-*` et `g1` à `g7`, page mise à jour.
+- **Décidé par le client : à l'attaque, le tranchant prend la couleur de l'élément.** À coder par le **développeur**, pas par cette session. Couleurs : tableau de `da-magie.md`. Pour ça, il faut séparer le tranchant de l'acier dans `blender/epee.py` (case `HI`), ce n'est pas fait.
+- Les formes viennent du geste de `docs/design/ARMES.md` :
+
+| Id | Arme | Ce qui la distingue |
+|---|---|---|
+| `g1` | Épée légère | inchangée (crochet côté doigts), déjà dans le jeu |
+| `g2` | Épée lourde | cadre d'acier ouvert, lame en couperet à deux crans, pommeau en masse |
+| `g3` | Dague | anneau pour l'index, pas de barre, talon pointu |
+| `g4` | Lance | deux crochets inégaux vers le porteur, pointe longue, talon lourd |
+| `g5` | Arc | inchangé |
+| `g6` | Arbalète | trois carreaux côte à côte |
+| `g7` | Disque | nouveau, remplace le grimoire : anneau d'acier coupé par une poignée droite, tranchant dehors |
+
+- Regardé : toutes les planches, silhouettes en noir toutes différentes. Pas vérifié : le disque à la taille du vol (1 m dans les règles, environ 0,85 m sur la planche).
+- Suite : retour du client, puis modèles Blender des armes gardées (seule l'épée légère est modélisée).
+
 ## Épée légère faite (2026-12-20), feu vert du client
 - **Blender** : `docs/art/armes/blender/epee.py` (modèle, export) et `controle.py` (en main, traversées mesurées sur toutes les images). Export : `docs/art/armes/export/epee-legere.fbx` + `epee-couleurs.png`. Images : `docs/art/armes/planches-blender/`.
 - **819 triangles**, 2 matériaux (acier et cuir peints ; couleur du joueur sur la plaque de garde, les lacets et la bague), plus une copie lissée qui ne sert qu'au contour. Pointe à 1,08 m de la main (lame provisoire : 1,05 m).
@@ -16,7 +34,7 @@ Responsable : conversation « DA : les armes ». Dernière mise à jour : 2026-1
 - **Unity** (branche `claude/epee-legere`, worktree `.claude/worktrees/epee-legere`, pas fusionnée, pas poussée) : `HeroBody.AddSword` remplace la lame provisoire, contour du look C, visuel seulement. Ressources : `Assets/_Project/Art/Models/Weapons/Resources/`.
 - **Mesuré dans Unity** : lame à 0,22 m au moins du centre de la tête en course et en frappe ; tranchant devant dans le coup (0,76 sur 1) ; frappe toujours en 20 images. Tests : EditMode 451/451, PlayMode 11/11.
 - **Images** (branche) : `docs/art/armes/planches-unity/` (vidéo de course et frappe dans la rue, planche, zoom de la frappe).
-- **Pas fait ou pas vérifié** : tranchant allumé (question au client : couleur du joueur ou de l'élément) ; vue de haut, la lame se voit de profil pendant la frappe, fine, et se confond avec l'arc bleu de la frappe ; rendu jugé à l'œil sur les captures, pas à la manette ; les six autres armes.
+- **Pas fait ou pas vérifié** : tranchant allumé (couleur de l'élément, décidé le 2026-12-22, à coder par le développeur) ; vue de haut, la lame se voit de profil pendant la frappe, fine, et se confond avec l'arc bleu de la frappe ; rendu jugé à l'œil sur les captures, pas à la manette ; les six autres armes.
 
 
 Cadre et règles : `docs/art/armes/DIRECTIONS.md`. Sept armes par style : épée légère, épée lourde, dague, lance, arc, arbalète, grimoire.
