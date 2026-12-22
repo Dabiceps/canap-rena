@@ -55,6 +55,8 @@ namespace CanapRena.Gameplay
         ParryStarted = 22,
         /// <summary>Something was parried. PlayerId = the parrier, OtherId = the attacker, SubjectId = projectile or strike id.</summary>
         Parried = 23,
+        /// <summary>A dash stopped against a wall. PlayerId = the player, Position = where, Direction = the dash direction.</summary>
+        DashBlocked = 24,
     }
 
     public enum DeathCause

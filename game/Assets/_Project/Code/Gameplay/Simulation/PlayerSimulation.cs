@@ -65,6 +65,8 @@ namespace CanapRena.Gameplay
         float _sinceLastStrike = 999f;
         bool _dashEnded;
         bool _blinking;
+        int _blockedSteps;
+        float _stepDt = 0.02f;
         int _dashSpent;
         float _shield;
 
@@ -306,22 +308,25 @@ namespace CanapRena.Gameplay
             AimActive = command.Aim.magnitude > Tuning.stickDeadZone;
             Aim = ComputeAim(command.Aim);
 
+            _stepDt = dt;
             StepForcedDash(move, dt);
             TryStartBufferedAction(move);
 
             Vector3 displacement;
             if (Action == PlayerAction.Dash)
             {
-                float slice = Mathf.Min(dt, Mathf.Max(0f, Tuning.dashDuration - ActionTime));
+                float reach = Stats.Get(StatIds.DashDistance, AugTag.DASH);
                 float speed = DashSpeed;
-                displacement = _blinking ? Vector3.zero : ActionDirection * (speed * slice);
+                float travelled = DashCurve(ActionTime + dt) - DashCurve(ActionTime);
+                displacement = _blinking ? Vector3.zero : ActionDirection * (reach * travelled);
+                _plannedDash = displacement.magnitude;
                 ActionTime += dt;
                 if (ActionTime >= Tuning.dashDuration - Epsilon)
                 {
                     Action = PlayerAction.None;
                     _dashEnded = true;
                     ActionTime = 0f;
-                    MoveVelocity = _blinking ? Vector3.zero : ActionDirection * Mathf.Min(speed, Stats.Get(StatIds.MoveSpeed));
+                    MoveVelocity = _blinking ? Vector3.zero : ActionDirection * (move.sqrMagnitude > 0f ? Tuning.dashExitSpeed : Mathf.Min(speed, Stats.Get(StatIds.MoveSpeed)));
                 }
             }
             else
@@ -344,6 +349,7 @@ namespace CanapRena.Gameplay
             KnockbackVelocity = Vector3.MoveTowards(KnockbackVelocity, Vector3.zero, Tuning.knockbackDeceleration * dt);
             displacement += _world.Wind * dt;
             bool hasGround;
+            Vector3 before = Position;
             var terrain = _world.Terrain;
             if (terrain != null) hasGround = MoveOnTerrain(terrain, displacement, dt);
             else
@@ -352,6 +358,8 @@ namespace CanapRena.Gameplay
                 hasGround = _world.Ground == null || _world.Ground.HasGround(Position);
             }
 
+            bool justDashed = _dashEnded;
+            if (Action == PlayerAction.Dash || _dashEnded) StepDashWall(before, hasGround);
             if (_dashEnded)
             {
                 _dashEnded = false;
@@ -367,7 +375,9 @@ namespace CanapRena.Gameplay
             else
             {
                 TimeOffGround += dt;
-                if (TimeOffGround > Tuning.coyoteTime + Epsilon) StartFalling();
+                // A dash crosses the void to its end, then the fall is immediate (no forgiveness after it).
+                if (Action == PlayerAction.Dash) { }
+                else if (justDashed || TimeOffGround > Tuning.coyoteTime + Epsilon) StartFalling();
             }
         }
 
@@ -548,7 +558,12 @@ namespace CanapRena.Gameplay
 
         void TryStartBufferedAction(Vector3 move)
         {
-            if (Action != PlayerAction.None) return;
+            if (Action != PlayerAction.None)
+            {
+                // A dash cancels the startup and the recovery of a strike, never the blow itself (FEEL §3).
+                if (_dashBuffer > 0f && DashChargesLeft > 0 && CanDashCancelStrike()) StartDash(move);
+                return;
+            }
             if (_dashBuffer > 0f && DashChargesLeft > 0) StartDash(move);
             else if (_parryBuffer > 0f && ParryCooldownRemaining <= 0f) StartParry();
             else if (_strikeBuffer > 0f) StartStrike();
@@ -559,6 +574,49 @@ namespace CanapRena.Gameplay
                     CastSpell(i);
                     break;
                 }
+        }
+
+        bool CanDashCancelStrike()
+        {
+            if (Action == PlayerAction.StrikeStartup) return Kit.Weapon == null || !Kit.Weapon.uninterruptible;
+            if (Action != PlayerAction.StrikeRecovery) return false;
+            var weapon = Kit.Weapon;
+            float recovered = ActionTime - (weapon != null ? weapon.startup + weapon.active : Tuning.strikeStartup + Tuning.strikeActive);
+            return weapon == null || recovered >= weapon.dashCancelRecoveryFrom - Epsilon;
+        }
+
+        float _plannedDash;
+
+        /// <summary>Share of the dash distance covered after <paramref name="t"/> seconds: the profile is constant per step, so any step length gives the same total.</summary>
+        float DashCurve(float t)
+        {
+            var profile = Tuning.dashProfile;
+            if (profile == null || profile.Length == 0) return Mathf.Clamp01(t / Tuning.dashDuration);
+            float step = Tuning.dashDuration / profile.Length;
+            float sum = 0f;
+            for (int i = 0; i < profile.Length; i++)
+            {
+                float from = i * step, to = from + step;
+                if (t <= from) break;
+                sum += profile[i] * (Mathf.Min(t, to) - from) / step;
+            }
+            return sum;
+        }
+
+        // A dash that is blocked head-on (most of its move lost during several steps) stops at once: the hand comes back, the cost stays.
+        void StepDashWall(Vector3 before, bool hasGround)
+        {
+            if (_blinking || _plannedDash < Epsilon || State != PlayerLifeState.Alive) { _blockedSteps = 0; return; }
+            float moved = Planar(Position - before).magnitude;
+            if (moved >= _plannedDash * (1f - Tuning.dashWallBlocked)) { _blockedSteps = 0; return; }
+            if (++_blockedSteps < Tuning.dashWallSteps || Action != PlayerAction.Dash) return;
+            Action = PlayerAction.None;
+            ActionTime = 0f;
+            _dashEnded = true;
+            InvulnerableRemaining = 0f;
+            MoveVelocity = Vector3.zero;
+            _blockedSteps = 0;
+            _world.Emit(new GameplayEvent(GameplayEventKind.DashBlocked, Id, -1, Id, AugTag.DASH, Position, ActionDirection));
         }
 
         void StartParry()
@@ -615,6 +673,7 @@ namespace CanapRena.Gameplay
         void StartDash(Vector3 move)
         {
             _dashBuffer = 0f;
+            _blockedSteps = 0;
             Action = PlayerAction.Dash;
             ActionTime = 0f;
             ActionDirection = move.sqrMagnitude > 0f ? move.normalized : Facing;
@@ -680,7 +739,7 @@ namespace CanapRena.Gameplay
         {
             _strikeBuffer = 0f;
             Action = PlayerAction.StrikeStartup;
-            ActionTime = 0f;
+            ActionTime = -_stepDt; // the step that starts the strike is not counted: written times are real times (FEEL §5)
             ActionDirection = Aim;
             CurrentStrikeId = _world.NextObjectId();
             _strikeActiveFired = false;

@@ -17,5 +17,9 @@ namespace CanapRena.Gameplay
         [Min(0f)] public float active = 0.10f;
         [Min(0f)] public float recovery = 0.20f;
         [Range(0f, 1f)] public float moveSpeedFactor = 0.5f;
+        [Tooltip("Nobody can push the wielder during the startup and the blow (heavy sword); a dash cannot cancel the startup.")]
+        public bool uninterruptible;
+        [Tooltip("Seconds of recovery that must pass before a dash may cancel it (heavy sword: 0.22).")]
+        [Min(0f)] public float dashCancelRecoveryFrom;
     }
 }

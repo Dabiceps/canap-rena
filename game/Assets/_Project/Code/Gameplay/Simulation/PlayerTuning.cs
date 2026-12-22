@@ -24,9 +24,9 @@ namespace CanapRena.Gameplay
         [Tooltip("Full arc in degrees.")]
         public float strikeArc = 120f;
         public float strikeRange = 1.6f;
-        [Min(0f)] public float strikeStartup = 0.06f;
+        [Min(0f)] public float strikeStartup = 0.04f;
         [Min(0f)] public float strikeActive = 0.10f;
-        [Min(0f)] public float strikeRecovery = 0.20f;
+        [Min(0f)] public float strikeRecovery = 0.22f;
         public float strikeKnockback = 7f;
         [Tooltip("Speed factor during the whole strike (0.5 = -50 %).")]
         [Range(0f, 1f)] public float strikeMoveSpeedFactor = 0.5f;
@@ -41,7 +41,15 @@ namespace CanapRena.Gameplay
 
         [Header("Dash")]
         public float dashDistance = 4f;
-        [Min(0.001f)] public float dashDuration = 0.15f;
+        [Min(0.001f)] public float dashDuration = 0.16f;
+        [Tooltip("Share of the dash distance covered in each of its steps, in order (FEEL §3: 30 m/s x 5, 24, 16, 10 = 15 % x 5, 12, 8, 5 %). The length of a step is dashDuration / count.")]
+        public float[] dashProfile = { 0.15f, 0.15f, 0.15f, 0.15f, 0.15f, 0.12f, 0.08f, 0.05f };
+        [Tooltip("Speed (m/s) pushed into the legs when a dash ends with the stick held; it decays to the walking speed.")]
+        public float dashExitSpeed = 10f;
+        [Tooltip("A dash stops when this share of its move is blocked...")]
+        [Range(0f, 1f)] public float dashWallBlocked = 0.8f;
+        [Tooltip("...during this many steps in a row (FEEL §3).")]
+        [Min(1)] public int dashWallSteps = 2;
         [Tooltip("Invulnerability from the start of the dash.")]
         [Min(0f)] public float dashInvulnerability = 0.12f;
         [Min(0f)] public float dashCooldown = 1.2f;
@@ -66,7 +74,7 @@ namespace CanapRena.Gameplay
         public float aimAssistRange = 10f;
 
         [Header("Buffers")]
-        [Min(0f)] public float inputBuffer = 0.12f;
+        [Min(0f)] public float inputBuffer = 0.16f;
         [Tooltip("Max seconds between two strikes for the second to continue a chain (AUG_MELEE_THIRD, GDD §4.6).")]
         [Min(0f)] public float strikeChainWindow = 0.8f;
         [Min(0f)] public float coyoteTime = 0.1f;
