@@ -23,6 +23,7 @@ MonoBehaviour:
   accepts: 15
   spellForms: 255
   weaponId: WEAPON_DAGGER
+  alsoWeaponIds: WEAPON_LIGHT,WEAPON_HEAVY,WEAPON_DAGGER,WEAPON_SPEAR,WEAPON_BOW,WEAPON_CROSSBOW,WEAPON_DISC
   values:
   - entries:
     - key: delay

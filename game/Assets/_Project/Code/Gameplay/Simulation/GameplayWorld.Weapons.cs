@@ -56,9 +56,13 @@ namespace CanapRena.Gameplay
             _carrier = Carrier.Strike;
             Vector3 origin = shooter.Position + shooter.ActionDirection * (shooter.Tuning.bodyRadius + 0.1f);
             int shots = CardOn(shooter.Loadout, DiscTrioId) ? 3 : 1; // Trio: three shots in a fan, the two on the sides weaker (60 %)
+            // Wider arc (Éventail): the shot also leaves in a fan, a quarter of the extra degrees on each side, two more weaker shots
+            float extraArc = sheet.Get(StatIds.StrikeArc, AugTag.MELEE) - sheet.GetBase(StatIds.StrikeArc);
+            float fan = Mathf.Clamp(extraArc * 0.25f, 0f, 30f);
+            if (fan > 0f && shots == 1) shots = 3;
             for (int k = 0; k < shots; k++)
             {
-                float angle = k == 0 ? 0f : k == 1 ? -15f : 15f;
+                float angle = k == 0 ? 0f : k == 1 ? -(fan > 0f ? fan : 15f) : (fan > 0f ? fan : 15f);
                 Vector3 dir = k == 0 ? shooter.ActionDirection : Quaternion.Euler(0f, angle, 0f) * shooter.ActionDirection;
                 float dmg = k == 0 ? damage : damage * 0.6f;
                 _carrier = Carrier.Strike;
@@ -68,6 +72,11 @@ namespace CanapRena.Gameplay
                 if (weapon.kind == WeaponKind.Crossbow) { p.FarDamage = weapon.farDamage; p.NearRange = weapon.nearRange; }
                 if (perfect) { p.PierceLeft = 99; p.HitIds = p.HitIds ?? new List<int>(4); }
                 Emit(new GameplayEvent(GameplayEventKind.Cast, shooter.Id, -1, p.Id, AugTag.PROJ, origin, dir, -1f));
+                // The shot goes the way a spell does: the strike's OnCast cards (Salve, Traînée, Écho...) see it as a projectile.
+                if (k == 0) Trigger(shooter, TriggerKind.OnCast, Carrier.Strike, new TriggerArgs
+                {
+                    SubjectTags = AugTag.PROJ, SubjectId = p.Id, TargetId = -1, Generation = 0, Position = origin, Direction = dir, Amount = p.Damage,
+                });
             }
         }
 
@@ -82,6 +91,10 @@ namespace CanapRena.Gameplay
                 Position = owner.Position + owner.ActionDirection * (owner.Tuning.bodyRadius + 0.3f),
             });
             Emit(new GameplayEvent(GameplayEventKind.Cast, owner.Id, -1, _discs[_discs.Count - 1].Id, AugTag.PROJ | AugTag.MELEE, owner.Position, owner.ActionDirection, -1f));
+            Trigger(owner, TriggerKind.OnCast, Carrier.Strike, new TriggerArgs
+            {
+                SubjectTags = AugTag.PROJ, SubjectId = _discs[_discs.Count - 1].Id, TargetId = -1, Generation = 0, Position = owner.Position, Direction = owner.ActionDirection, Amount = weapon.damage,
+            });
         }
 
         /// <summary>The wielder calls the planted disc back. False while it still flies out or when there is none.</summary>
@@ -148,19 +161,28 @@ namespace CanapRena.Gameplay
 
         void HitWithDisc(DiscState disc, PlayerSimulation owner, WeaponDefinition weapon)
         {
-            float damage = disc.Phase == DiscPhase.Out ? weapon.damage : weapon.discReturnDamage;
-            float knockback = disc.Phase == DiscPhase.Out ? weapon.knockback : weapon.knockback * 1.25f;
+            var sheet = owner.Kit.Stats(Carrier.Strike);
+            float boost = sheet.Get(StatIds.StrikeDamage, AugTag.MELEE) / Mathf.Max(0.01f, sheet.GetBase(StatIds.StrikeDamage)); // the cards that raise the strike raise the disc
+            float damage = (disc.Phase == DiscPhase.Out ? weapon.damage : weapon.discReturnDamage) * boost;
+            float knockback = (disc.Phase == DiscPhase.Out ? weapon.knockback : weapon.knockback * 1.25f) * sheet.Get(StatIds.Knockback, AugTag.MELEE);
+            float reach = 0.5f * sheet.Get(StatIds.StrikeRange, AugTag.MELEE) / Mathf.Max(0.01f, sheet.GetBase(StatIds.StrikeRange)); // a longer reach widens the disc
+            if (sheet.Get(StatIds.StrikeReflect, AugTag.MELEE) > 0.5f) ReflectProjectiles(owner, reach + 0.5f, 180f, disc.Position, disc.Direction);
             for (int t = 0; t < _players.Count; t++)
             {
                 var target = _players[t];
                 if (target == owner || target.State != PlayerLifeState.Alive || disc.HitIds.Contains(target.Id)) continue;
-                if (PlayerSimulation.Planar(target.Position - disc.Position).magnitude > 0.5f + target.HitRadius) continue;
+                if (PlayerSimulation.Planar(target.Position - disc.Position).magnitude > reach + target.HitRadius) continue;
                 var hit = new HitInfo
                 {
                     AttackerId = owner.Id, Carrier = Carrier.Strike, SubjectId = disc.Id, Tags = AugTag.PROJ | AugTag.MELEE,
                     Damage = Mathf.Min(damage, owner.Tuning.maxHitDamage), Knockback = knockback, Direction = disc.Direction,
                 };
-                if (ApplyHit(owner, target, hit)) disc.HitIds.Add(target.Id);
+                if (ApplyHit(owner, target, hit))
+                {
+                    disc.HitIds.Add(target.Id);
+                    // like a blow: the strike's OnImpact cards (Charge creuse, Éclat, Fourche...) go off where the disc touches
+                    DispatchCarrierImpact(owner, Carrier.Strike, AugTag.MELEE, disc.Id, target.Id, target.Position, hit.Direction, hit.Damage);
+                }
             }
         }
     }

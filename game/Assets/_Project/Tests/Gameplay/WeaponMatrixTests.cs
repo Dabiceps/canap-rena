@@ -21,53 +21,6 @@ namespace CanapRena.Tests.Gameplay
 
         static readonly string[] Weapons = { "WEAPON_LIGHT", "WEAPON_HEAVY", "WEAPON_DAGGER", "WEAPON_SPEAR", "WEAPON_BOW", "WEAPON_CROSSBOW", "WEAPON_DISC" };
         static readonly string[] WeaponNames = { "Légère", "Lourde", "Dague", "Lance", "Arc", "Arbalète", "Disque" };
-        /// <summary>Cells measured as "does nothing" on 2026-12-23 (card|weapon): the work still to do for the client rule. The test fails on a NEW gap and
-        /// on a gap that got fixed (remove it from here), so the list can only shrink.</summary>
-        static readonly HashSet<string> KnownGaps = new HashSet<string>
-        {
-            "AUG_ALL_OR_NOTHING|WEAPON_DISC",
-            "AUG_MELEE_ARC|WEAPON_BOW",
-            "AUG_MELEE_ARC|WEAPON_CROSSBOW",
-            "AUG_MELEE_ARC|WEAPON_DISC",
-            "AUG_MELEE_BAT|WEAPON_DISC",
-            "AUG_MELEE_REFLECT|WEAPON_HEAVY",
-            "AUG_MELEE_REFLECT|WEAPON_SPEAR",
-            "AUG_MELEE_REFLECT|WEAPON_BOW",
-            "AUG_MELEE_REFLECT|WEAPON_CROSSBOW",
-            "AUG_MELEE_REFLECT|WEAPON_DISC",
-            "AUG_MELEE_THIRD|WEAPON_HEAVY",
-            "AUG_MELEE_THIRD|WEAPON_DISC",
-            "AUG_PRISM_CHAIN|WEAPON_DISC",
-            "AUG_PRISM_ECHO|WEAPON_BOW",
-            "AUG_PRISM_ECHO|WEAPON_CROSSBOW",
-            "AUG_PRISM_ECHO|WEAPON_DISC",
-            "AUG_PROJ_BIG|WEAPON_DISC",
-            "AUG_PROJ_BOOMERANG|WEAPON_BOW",
-            "AUG_PROJ_BOOMERANG|WEAPON_CROSSBOW",
-            "AUG_PROJ_BOOMERANG|WEAPON_DISC",
-            "AUG_PROJ_BOUNCE|WEAPON_BOW",
-            "AUG_PROJ_BOUNCE|WEAPON_CROSSBOW",
-            "AUG_PROJ_BOUNCE|WEAPON_DISC",
-            "AUG_PROJ_EXPLODE|WEAPON_DISC",
-            "AUG_PROJ_MULTI|WEAPON_BOW",
-            "AUG_PROJ_MULTI|WEAPON_CROSSBOW",
-            "AUG_PROJ_MULTI|WEAPON_DISC",
-            "AUG_PROJ_PIERCE|WEAPON_DISC",
-            "AUG_PROJ_SEEK|WEAPON_HEAVY",
-            "AUG_PROJ_SEEK|WEAPON_DAGGER",
-            "AUG_PROJ_SEEK|WEAPON_BOW",
-            "AUG_PROJ_SEEK|WEAPON_CROSSBOW",
-            "AUG_PROJ_SPLIT|WEAPON_DISC",
-            "AUG_PROJ_TRAIL|WEAPON_BOW",
-            "AUG_PROJ_TRAIL|WEAPON_CROSSBOW",
-            "AUG_PROJ_TRAIL|WEAPON_DISC",
-            "AUG_WEAPON_DISC_TRIO|WEAPON_HEAVY",
-            "AUG_WEAPON_DISC_TRIO|WEAPON_DAGGER",
-            "AUG_WEAPON_DISC_TRIO|WEAPON_SPEAR",
-            "AUG_WEAPON_LIGHT_THROUGH|WEAPON_HEAVY",
-            "AUG_WEAPON_LIGHT_THROUGH|WEAPON_DISC",
-        };
-
         static AugmentationRegistry _registry;
         static AugmentationRegistry Registry => _registry = _registry ?? AugmentationRegistry.Discover();
 
@@ -80,10 +33,55 @@ namespace CanapRena.Tests.Gameplay
 
         static bool IsVariant(AugmentationDefinition d) => !string.IsNullOrEmpty(d.weaponId) && string.IsNullOrEmpty(d.grantsWeaponId);
 
+        /// <summary>A second scene: a wall 3.5 m ahead, nothing in front, side targets at 45 deg (0.9 m), 30 deg (2.2 m) and 95 deg (1.5 m).
+        /// Shows what the first one cannot: a shot that goes to the wall (bounce, boomerang) and the side blows of the Trio.</summary>
+        static string Walled(string weaponId, AugmentationDefinition card, bool headOn = false, bool open = false)
+        {
+            var sink = new RecordingGameplaySink();
+            var world = GameplayTestFactory.World(null, sink);
+            const int size = 25;
+            var cells = new TerrainCellKind[size * size];
+            for (int i = 0; i < cells.Length; i++) cells[i] = TerrainCellKind.Floor;
+            var heights = new float[size * size];
+            var bouncy = new bool[size * size];
+            for (int x = 6; x < 19 && !headOn && !open; x++) { cells[12 * size + x] = TerrainCellKind.Block; heights[12 * size + x] = 3f; bouncy[12 * size + x] = true; }
+            world.Terrain = new GridTerrain(size, size, cells, new int[size * size], heights, bouncy);            var origin = new Vector3(12.5f, 0f, 8.5f);
+            var tuning = GameplayTestFactory.Tuning();
+            tuning.maxHealth = 1000f;
+            var hero = world.AddPlayer(tuning, origin);
+            hero.Kit.SetWeapon(Weapon(weaponId));
+            Vector3 Spot(float degrees, float meters) => origin + new Vector3(Mathf.Sin(degrees * Mathf.Deg2Rad), 0f, Mathf.Cos(degrees * Mathf.Deg2Rad)) * meters;
+            world.AddPlayer(tuning, Spot(45f, 0.9f));
+            world.AddPlayer(tuning, Spot(30f, 2.2f));
+            world.AddPlayer(tuning, Spot(95f, 1.5f));
+            var behind = world.AddPlayer(tuning, origin + new Vector3(-1.5f, 0f, -2f));
+            var gunner = world.AddPlayer(tuning, open ? origin + new Vector3(8f, 0f, 0f) : origin + new Vector3(headOn ? 0f : 1.1f, 0f, 3.2f)); // fires at the hero: what a Reflet card sends back
+            gunner.Kit.SetWeapon(Weapon("WEAPON_CROSSBOW"));
+            if (card != null) { if (IsVariant(card)) hero.Loadout.Acquire(card); else hero.Kit.Place(card, Carrier.Strike); }
+            var sb = new StringBuilder();
+            for (int t = 0; t < 300; t++)
+            {
+                bool at(float s) => t == Mathf.RoundToInt(s / Dt);
+                var c = new PlayerCommand { Aim = new Vector2(0f, 1f) };
+                c.Strike = t % 15 == 3; // presses every 0.3 s: a slow weapon takes what it can, a blow chain builds up
+                world.SetCommand(hero.Id, c);
+                world.SetCommand(gunner.Id, new PlayerCommand { Aim = open ? new Vector2(1f, 0f) : headOn ? new Vector2(0f, -1f) : new Vector2(-0.34f, -1f).normalized, Strike = t % 20 == 3 });
+                if (at(0.02f) || at(0.6f)) world.ApplyHit(behind, hero, new HitInfo { AttackerId = behind.Id, Damage = 15f, Direction = Vector3.forward });
+                world.Step(Dt);
+                if (t % 3 == 0) foreach (var p in world.Projectiles) sb.Append(Mathf.Round(p.Position.x * 10f)).Append(':').Append(Mathf.Round(p.Position.z * 10f)).Append(';');
+            }
+            foreach (var p in world.Players) sb.Append(Mathf.Round(p.Health * 10f)).Append(',');
+            var kinds = new SortedDictionary<int, int>();
+            foreach (var e in sink.Events) { kinds.TryGetValue((int)e.Kind, out int n); kinds[(int)e.Kind] = n + 1; }
+            foreach (var kv in kinds) sb.Append(kv.Key).Append('x').Append(kv.Value).Append(',');
+            return sb.ToString();
+        }
+
         /// <summary>Changes something in the scripted exchange of CombosMatrixTests (the exchange, a one-blow target, an off-line cast)?</summary>
         static bool Changes(string weaponId, AugmentationDefinition card)
         {
             var strike = new CombosMatrixTests.Context { Name = "Frappe", Carrier = Carrier.Strike };
+            if (Walled(weaponId, card) != Walled(weaponId, null) || Walled(weaponId, card, true) != Walled(weaponId, null, true) || Walled(weaponId, card, false, true) != Walled(weaponId, null, false, true)) return true;
             var dash = new CombosMatrixTests.Context { Name = "Dash", Carrier = Carrier.Dash }; // a variant may act on the dash (Toupie): the exchange with dashes
             foreach (var context in IsVariant(card) ? new[] { strike, dash } : new[] { strike })
                 foreach (int variant in new[] { 0, 1, 2 })
@@ -125,7 +123,7 @@ namespace CanapRena.Tests.Gameplay
                 {
                     if (!IsVariant(card) && (card.accepts & CarrierMask.Strike) == 0) { md.Append(" ✖ |"); continue; }
                     if (Changes(Weapons[w], card)) md.Append(" ✔ |");
-                    else { md.Append(KnownGaps.Contains(card.id + "|" + Weapons[w]) ? " ⚠ |" : " ⚠ |"); nothing.Add(card.id + "|" + Weapons[w]); }
+                    else { md.Append(" ⚠ |"); nothing.Add(card.id + "|" + Weapons[w]); }
                 }
                 md.AppendLine();
             }
@@ -136,12 +134,7 @@ namespace CanapRena.Tests.Gameplay
             foreach (var n in nothing) md.AppendLine("- " + n.Replace("|", " avec "));
             string path2 = path;
             if (Directory.Exists(Path.GetDirectoryName(path2))) File.WriteAllText(path2, md.ToString());
-            var added = new List<string>();
-            foreach (var n in nothing) if (!KnownGaps.Contains(n)) added.Add(n);
-            var fixedNow = new List<string>();
-            foreach (var g in KnownGaps) if (!nothing.Contains(g)) fixedNow.Add(g);
-            Assert.IsEmpty(added, "new cards without effect with a weapon:\n" + string.Join("\n", added));
-            Assert.IsEmpty(fixedNow, "gaps that are fixed now (remove them from KnownGaps):\n" + string.Join("\n", fixedNow));
+            Assert.IsEmpty(nothing, "cards that do nothing with a weapon (client rule: every card works with every weapon):\n" + string.Join("\n", nothing));
         }
 
         [Test]

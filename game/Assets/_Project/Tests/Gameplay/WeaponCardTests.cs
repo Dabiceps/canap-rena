@@ -100,7 +100,7 @@ namespace CanapRena.Tests.Gameplay
             Assert.IsTrue(hero.Kit.IsOfferable(Aug("AUG_WEAPON_SWAP_HEAVY"), 2));
             Assert.IsFalse(hero.Kit.IsOfferable(Aug("AUG_WEAPON_LIGHT_THROUGH"), 3), "round 3");
             Assert.IsTrue(hero.Kit.IsOfferable(Aug("AUG_WEAPON_LIGHT_THROUGH"), 4));
-            Assert.IsFalse(hero.Kit.IsOfferable(Aug("AUG_WEAPON_HEAVY_QUAKE"), 6), "a variant not adapted to this weapon yet stays out of the draft");
+            Assert.IsTrue(hero.Kit.IsOfferable(Aug("AUG_WEAPON_HEAVY_QUAKE"), 6), "client rule: a variant that works with every weapon is offered whatever the weapon");
         }
 
         [Test]

@@ -161,3 +161,6 @@ Captures : `docs/qa/captures/assemblage/`.
 - **Trio** (prismatique, avec le disque, à partir du round 4) : 3 disques posés un par un ; le 4e appui les rappelle tous.
 - Choix provisoires : zones de sort exclues de Mèche (un coup par tick serait ingérable) ; pas de VFX, pas de son dédié.
 
+
+### Toutes les cartes avec toutes les armes (2026-12-23)
+Prends n'importe quelle arme, puis n'importe quelle carte de frappe ou variante prismatique : elle fait quelque chose. À essayer : disque + Gros calibre / Éclat / Tout ou rien ; arc ou arbalète + Rebond, Boomerang, Salve, Éventail (3 tirs), Reflet (le tir renvoie les projectiles qu'il croise) ; lourde ou disque + Troisième coup / Traversée (les coups se comptent plus longtemps) ; Tête chercheuse en mêlée (le coup se tourne vers l'ennemi proche). Changer d'arme ne fait perdre aucune variante.

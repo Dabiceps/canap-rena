@@ -980,8 +980,17 @@ namespace CanapRena.Gameplay
             if (!_strikeActiveFired && (Action == PlayerAction.StrikeActive || Action == PlayerAction.StrikeRecovery))
             {
                 _strikeActiveFired = true;
-                StrikeChain = StrikeChain > 0 && _sinceLastStrike < Tuning.strikeChainWindow ? StrikeChain + 1 : 1;
+                // A slow weapon chains too: the window is stretched by the weapon's own cycle (the heavy blow takes 0.9 s, the disc must come back first).
+                float window = Tuning.strikeChainWindow;
+                if (weapon != null) window = Mathf.Max(window, weapon.startup + weapon.active + weapon.recovery + 0.4f + (weapon.kind == WeaponKind.Disc ? 1f : 0f));
+                StrikeChain = StrikeChain > 0 && _sinceLastStrike < window ? StrikeChain + 1 : 1;
                 _sinceLastStrike = 0f;
+                if (weapon == null || weapon.kind == WeaponKind.Melee) // Tête chercheuse on a blow: it leans toward the nearest enemy inside the cone
+                {
+                    var lean = Kit.Stats(Carrier.Strike);
+                    float cone = lean.Get(StatIds.SeekCone, AugTag.MELEE), rate = lean.Get(StatIds.SeekTurnRate, AugTag.MELEE);
+                    if (cone > 0f && rate > 0f) ActionDirection = _world.SeekDirection(this, ActionDirection, cone, rate * 0.25f, lean.Get(StatIds.StrikeRange, AugTag.MELEE) * 1.5f);
+                }
                 if (weapon != null && weapon.thirdAdvance > 0f && StrikeChain % 3 == 0)
                     KnockbackVelocity += ActionDirection * Mathf.Sqrt(2f * Tuning.knockbackDeceleration * weapon.thirdAdvance);
                 if (weapon != null && weapon.kind != WeaponKind.Melee)
