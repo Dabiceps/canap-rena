@@ -96,6 +96,7 @@ namespace CanapRena.UI
         public const string PauseQuit = "Quitter vers le titre";
         public const string OptionsTitle = "Options";
         public const string OptionVolume = "Volume";
+        public const string OptionMusic = "Musique";
         public const string OptionShake = "Tremblement de caméra";
         public const string OptionRotation = "Rotation de caméra";
         public const string OptionFullscreen = "Plein écran";

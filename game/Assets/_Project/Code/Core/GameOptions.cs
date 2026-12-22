@@ -14,6 +14,22 @@ namespace CanapRena.Core
             set { PlayerPrefs.SetFloat(VolumeKey, Mathf.Clamp01(Mathf.Round(value * 10f) / 10f)); AudioListener.volume = Volume; }
         }
 
+        const string MusicKey = "opt.music";
+        static float _music = -1f;
+        static bool? _hasMusic;
+        /// <summary>Resources names of the two themes: drop the files there, nothing else to do.</summary>
+        public const string MenuMusic = "Music/menu", FightMusic = "Music/combat";
+
+        /// <summary>True once a theme is in the project; the menus show the music line only then.</summary>
+        public static bool HasMusic => _hasMusic ??= Resources.Load<AudioClip>(MenuMusic) != null || Resources.Load<AudioClip>(FightMusic) != null;
+
+        /// <summary>Volume of the music alone, under Volume. Read every frame by the music player: kept in memory.</summary>
+        public static float MusicVolume
+        {
+            get => _music >= 0f ? _music : _music = Mathf.Clamp01(PlayerPrefs.GetFloat(MusicKey, 0.7f));
+            set { _music = Mathf.Clamp01(Mathf.Round(value * 10f) / 10f); PlayerPrefs.SetFloat(MusicKey, _music); }
+        }
+
         public static bool CameraShake
         {
             get => PlayerPrefs.GetInt(ShakeKey, 1) != 0;

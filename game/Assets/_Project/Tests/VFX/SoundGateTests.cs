@@ -41,5 +41,26 @@ namespace CanapRena.Tests.VFX
             Assert.Less(third, second, "each one makes room for the others");
             Assert.AreEqual(1f, mix.Volume(0, 2f), 1e-4f, "alone again: full volume");
         }
+
+        [Test]
+        public void MusicMix_FadesBetweenTheThemes_AndDipsUnderABlow()
+        {
+            var mix = new MusicMix();
+            mix.Step(0.02f, false, false);
+            Assert.AreEqual(1f, mix.Menu, 1e-3f, "the menu theme is there at once");
+            Assert.AreEqual(0f, mix.Fight, 1e-3f);
+            float lowest = 9f;
+            for (float t = 0f; t < MusicMix.FadeTime + 0.1f; t += 0.02f) { mix.Step(0.02f, true, false); lowest = System.Math.Min(lowest, mix.Menu * mix.Menu + mix.Fight * mix.Fight); }
+            Assert.Greater(lowest, 0.95f, "no hole during the fade");
+            Assert.AreEqual(0f, mix.Menu, "the menu theme is out, it can stop");
+            Assert.AreEqual(1f, mix.Fight, 1e-3f);
+            mix.Blow();
+            for (int i = 0; i < 4; i++) mix.Step(0.02f, true, false);
+            Assert.AreEqual(MusicMix.Dip, mix.Fight, 1e-3f, "room for the blow");
+            for (int i = 0; i < 50; i++) mix.Step(0.02f, true, false);
+            Assert.AreEqual(1f, mix.Fight, 1e-3f, "and back");
+            for (int i = 0; i < 100; i++) mix.Step(0.02f, true, true);
+            Assert.AreEqual(MusicMix.Quiet, mix.Fight, 1e-3f, "softer while the players choose");
+        }
     }
 }

@@ -215,7 +215,7 @@ namespace CanapRena.Tests.PlayMode
             yield return Tap(_first.buttonSouth);
             Assert.AreEqual(BootMenu.Page.Options, menu.Current);
             yield return UiPlaceholderCaptureTests.Shot("menu-options");
-            for (int i = 0; i < 5; i++) yield return Tap(_first.dpad.down);
+            for (int i = 0; i < (GameOptions.HasMusic ? 6 : 5); i++) yield return Tap(_first.dpad.down);
             yield return Tap(_first.buttonSouth);
             Assert.AreEqual("Vibrations", menu.Panel.Title);
             yield return UiPlaceholderCaptureTests.Shot("menu-vibrations");

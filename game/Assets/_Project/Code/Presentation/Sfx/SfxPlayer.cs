@@ -33,14 +33,23 @@ namespace CanapRena.Presentation
         {
             new[] { "epee_1", "epee_2", "epee_3" }, new[] { "touche_1", "touche_2", "touche_3" }, new[] { "dash_1", "dash_2", "dash_3" },
             new[] { "sort_geste" }, new[] { "mort" }, new[] { "explosion" }, new[] { "compte" },
-            new[] { "corps" }, new[] { "chute" }, new[] { "pret_dash" }, new[] { "refus_combat" }, new[] { "pas_1", "pas_2", "pas_3" }, new[] { "depart" }, new[] { "pret_sort" },
+            new[] { "corps_1", "corps_2", "corps_3" }, new[] { "chute" }, new[] { "pret_dash" }, new[] { "refus_combat" }, new[] { "pas_1", "pas_2", "pas_3", "pas_4", "pas_5" }, new[] { "depart" }, new[] { "pret_sort" },
             new[] { "ui_lame_1", "ui_lame_2", "ui_lame_3" }, new[] { "ui_valider" }, new[] { "ui_retour" }, new[] { "ui_refus" }, new[] { "ui_entree" }, new[] { "ui_pret" }, new[] { "ui_lancement" },
             new[] { "logo_arrivee" }, new[] { "logo_coupe" }, new[] { "ui_pause" }, new[] { "ui_carte_1", "ui_carte_2", "ui_carte_3" }, new[] { "ui_choisie" }, new[] { "ui_pose" },
             new[] { "ui_vote" }, new[] { "ui_resultat" }, new[] { "ui_score" }, new[] { "ui_podium" },
         };
         // the files are already balanced together (docs/audio/da): same volume for all of them, only the old explosion keeps its own
         const float Hero = 0.8f;
-        static float VolumeOf(Id id) => id == Id.Explosion ? 1f : Hero;
+        // What repeats stays under what matters (hits, deaths, choices): about 3 dB lower (the files of the steps are 3 dB lower too).
+        static float VolumeOf(Id id)
+        {
+            switch (id)
+            {
+                case Id.Explosion: return 1f;
+                case Id.Step: case Id.Strike: case Id.Dash: case Id.MenuMove: case Id.Aim: return Hero * 0.7f;
+                default: return Hero;
+            }
+        }
         /// <summary>The score and the podium wait for the last blow to be heard (s).</summary>
         const float ScoreDelay = 0.35f;
 
@@ -51,6 +60,9 @@ namespace CanapRena.Presentation
         AudioSource[] _sources;
         /// <summary>Clip name, volume, delay of each sound started (tests and video).</summary>
         public static event Action<string, float, float> Started;
+        /// <summary>A big blow has just rung: the music makes room for it.</summary>
+        public static event Action Heavy;
+        const float HeavyDamage = 20f;
         int _next, _nextStep, _nextMenu;
         GameplayWorldHost _host;
         float _nextScan;
@@ -70,7 +82,7 @@ namespace CanapRena.Presentation
             go.AddComponent<SfxPlayer>();
         }
 
-        static bool IsMuted()
+        internal static bool IsMuted()
         {
             var args = Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length; i++)
@@ -149,12 +161,12 @@ namespace CanapRena.Presentation
                 case GameplayEventKind.Hit: OnHit(in e); break;
                 case GameplayEventKind.Dash: Play(Id.Dash); break;
                 case GameplayEventKind.Cast: Play(Id.Spell); break;
-                case GameplayEventKind.Death: if (e.Cause != DeathCause.Fall) Play(Id.Death); break; // in the void, no body lands on the stone
+                case GameplayEventKind.Death: Heavy?.Invoke(); if (e.Cause != DeathCause.Fall) Play(Id.Death); break; // in the void, no body lands on the stone
                 case GameplayEventKind.DashReady: Play(Id.Ready); break;
                 case GameplayEventKind.SpellReady: if (e.Amount >= 3f) Play(Id.ReadySpell); break;
                 case GameplayEventKind.PressRefused: Play(Id.Refused); break; // a dull "toc"
                 case GameplayEventKind.Fall: if (InRound()) Play(Id.Fall); break; // the players also "fall" while the match is being set up
-                case GameplayEventKind.Explosion: Play(Id.Explosion); break;
+                case GameplayEventKind.Explosion: Heavy?.Invoke(); Play(Id.Explosion); break;
             }
         }
 
@@ -210,6 +222,7 @@ namespace CanapRena.Presentation
             if (e.Continuous || e.PlayerId == e.OtherId) return; // zones and burns: nothing here
             float now = Time.unscaledTime;
             if (!_gate.Allow((int)Id.Hit, e.OtherId, now)) return;
+            if (e.Amount >= HeavyDamage) Heavy?.Invoke();
             PlayPitched(Id.Hit, 1f + ((float)_rng.NextDouble() * 2f - 1f) * PitchSpread, gated: true);
             PlayPitched(Id.Body, 1.06f - 0.05f * Mathf.Clamp(e.OtherId, 0, MaxPlayers - 1), gated: true);
         }

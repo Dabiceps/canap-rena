@@ -10,11 +10,15 @@ namespace CanapRena.Match.Lobby
     /// </summary>
     public sealed class OptionsMenu
     {
-        const int VolumeRow = 0, ShakeRow = 1, RotationRow = 2, FlashRow = 3, FullscreenRow = 4, RumbleRow = 5, BackRow = 6;
+        const int VolumeRow = 0, ShakeRow = 1, RotationRow = 2, FlashRow = 3, FullscreenRow = 4, RumbleRow = 5, BackRow = 6, MusicRow = 7;
         const float RumbleStep = 0.25f;
 
         readonly MenuPanel _panel;
         bool _rumblePage;
+        // The music line sits under the volume, only when there is music: the other rows keep their number, shifted on screen.
+        static int Extra => GameOptions.HasMusic ? 1 : 0;
+        static int ScreenRow(int row) => row == MusicRow ? 1 : row == VolumeRow ? 0 : row + Extra;
+        int FocusedRow => _panel.Focus == 0 ? VolumeRow : _panel.Focus == 1 && Extra == 1 ? MusicRow : _panel.Focus - Extra;
 
         public OptionsMenu(MenuPanel panel) { _panel = panel; }
 
@@ -24,10 +28,12 @@ namespace CanapRena.Match.Lobby
         {
             _rumblePage = false;
             _panel.RowTop = 214f;
-            _panel.RowStep = 94f;
-            _panel.RowHeight = 80f;
+            _panel.RowStep = Extra == 1 ? 84f : 94f;
+            _panel.RowHeight = Extra == 1 ? 74f : 80f;
             _panel.SetTitle(UiStrings.OptionsTitle);
-            _panel.SetRows(UiStrings.OptionVolume, UiStrings.OptionShake, UiStrings.OptionRotation, UiStrings.OptionReducedFlashes, UiStrings.OptionFullscreen, UiStrings.OptionRumble, UiStrings.MenuBack);
+            var rows = new System.Collections.Generic.List<string> { UiStrings.OptionVolume, UiStrings.OptionShake, UiStrings.OptionRotation, UiStrings.OptionReducedFlashes, UiStrings.OptionFullscreen, UiStrings.OptionRumble, UiStrings.MenuBack };
+            if (Extra == 1) rows.Insert(1, UiStrings.OptionMusic);
+            _panel.SetRows(rows.ToArray());
             _panel.Focus = 0;
             Refresh();
         }
@@ -46,21 +52,24 @@ namespace CanapRena.Match.Lobby
         {
             if (input.Vertical != 0) { _panel.Focus += input.Vertical; UiCue.Raise(Cue.Move); }
             if (_rumblePage) return TickRumble(input);
-            if (input.Back || (input.Confirm && _panel.Focus == BackRow))
+            if (input.Back || (input.Confirm && FocusedRow == BackRow))
             {
                 GameOptions.Save();
                 UiCue.Raise(Cue.Back);
                 return true;
             }
-            if (input.Confirm && _panel.Focus == RumbleRow) { UiCue.Raise(Cue.Confirm); OpenRumble(); return false; }
+            if (input.Confirm && FocusedRow == RumbleRow) { UiCue.Raise(Cue.Confirm); OpenRumble(); return false; }
             int step = input.Horizontal != 0 ? input.Horizontal : input.Confirm ? 1 : 0;
             if (step == 0) return false;
-            switch (_panel.Focus)
+            switch (FocusedRow)
             {
                 case VolumeRow:
                     // A cycles back to 0 after 100 %, left/right stop at the ends.
                     bool wrap = input.Horizontal == 0 && GameOptions.Volume > 0.95f;
                     GameOptions.Volume = wrap ? 0f : GameOptions.Volume + step * GameOptions.VolumeStep;
+                    break;
+                case MusicRow:
+                    GameOptions.MusicVolume = input.Horizontal == 0 && GameOptions.MusicVolume > 0.95f ? 0f : GameOptions.MusicVolume + step * GameOptions.VolumeStep;
                     break;
                 case ShakeRow: GameOptions.CameraShake = !GameOptions.CameraShake; break;
                 case RotationRow: GameOptions.CameraRotation = !GameOptions.CameraRotation; break;
@@ -80,7 +89,7 @@ namespace CanapRena.Match.Lobby
             {
                 UiCue.Raise(Cue.Back);
                 Open();
-                _panel.Focus = RumbleRow;
+                _panel.Focus = ScreenRow(RumbleRow);
                 return false;
             }
             int step = input.Horizontal != 0 ? input.Horizontal : input.Confirm ? 1 : 0;
@@ -97,11 +106,12 @@ namespace CanapRena.Match.Lobby
 
         void Refresh()
         {
-            _panel.SetValue(VolumeRow, Percent(GameOptions.Volume));
-            _panel.SetValue(ShakeRow, YesNo(GameOptions.CameraShake));
-            _panel.SetValue(RotationRow, YesNo(GameOptions.CameraRotation));
-            _panel.SetValue(FlashRow, YesNo(GameOptions.ReducedFlashes));
-            _panel.SetValue(FullscreenRow, YesNo(GameOptions.Fullscreen));
+            _panel.SetValue(ScreenRow(VolumeRow), Percent(GameOptions.Volume));
+            if (Extra == 1) _panel.SetValue(ScreenRow(MusicRow), Percent(GameOptions.MusicVolume));
+            _panel.SetValue(ScreenRow(ShakeRow), YesNo(GameOptions.CameraShake));
+            _panel.SetValue(ScreenRow(RotationRow), YesNo(GameOptions.CameraRotation));
+            _panel.SetValue(ScreenRow(FlashRow), YesNo(GameOptions.ReducedFlashes));
+            _panel.SetValue(ScreenRow(FullscreenRow), YesNo(GameOptions.Fullscreen));
         }
 
         void RefreshRumble()
