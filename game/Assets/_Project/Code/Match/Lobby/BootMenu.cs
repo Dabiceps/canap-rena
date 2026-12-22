@@ -91,6 +91,7 @@ namespace CanapRena.Match.Lobby
         {
             Current = Page.Intro;
             _panel.Decor.HideAll();
+            _panel.Decor.Stage.Warm(); // the hero is loaded and drawn once while the logo plays, so the first join does not hitch
             _lobby.Show(false);
             _panel.Show(true);
             _panel.SetTitle("");
@@ -103,7 +104,7 @@ namespace CanapRena.Match.Lobby
             _introHint.AlignCentre(960f);
         }
 
-        void OpenTitle(int focus)
+        void OpenTitle(int focus, float rowsDelay = 0f)
         {
             _introSeen = true;
             Current = Page.Title;
@@ -119,6 +120,7 @@ namespace CanapRena.Match.Lobby
             _panel.RowStep = 122f;
             _panel.RowHeight = 92f;
             _panel.RowFont = UiStyle.SizeTitleRow;
+            _panel.OpenDelay = rowsDelay;
             _panel.SetRows(UiStrings.MenuPlay, UiStrings.MenuOptions, UiStrings.MenuQuit);
             _panel.SetStandardHint(_input.Family);
             _panel.Focus = focus;
@@ -269,7 +271,7 @@ namespace CanapRena.Match.Lobby
             if (!_input.Confirm && !_input.Start) return;
             // the logo climbs to its place while the menu rows slide in
             _logo.MoveTo(LogoMenu.x, LogoMenu.y, LogoMenu.z);
-            OpenTitle(PlayRow);
+            OpenTitle(PlayRow, UiStyle.LogoMoveTime);
         }
 
         void TickTitle()

@@ -100,6 +100,26 @@ namespace CanapRena.Tests.PlayMode
             yield return UiPlaceholderCaptureTests.Shot("options-ps");
         }
 
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Title_PressDuringTheLogoClimb_IsNotLost_AndRowsComeAfterIt()
+        {
+            ScreenCut.Skip = true;
+            BootMenu.ResetIntro();
+            var pad = InputSystem.AddDevice<Gamepad>();
+#if UNITY_EDITOR
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(BootPath, new LoadSceneParameters(LoadSceneMode.Single));
+#endif
+            yield return Frames(5);
+            var menu = Object.FindFirstObjectByType<BootMenu>();
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Tap(pad.buttonSouth);
+            if (menu.Current != BootMenu.Page.Title) yield return TapUntil(pad.buttonSouth, () => menu.Current == BootMenu.Page.Title);
+            Assert.AreEqual(BootMenu.Page.Title, menu.Current);
+            Assert.IsTrue(menu.Logo.IsMoving, "the logo is climbing");
+            yield return Tap(pad.buttonSouth); // during the climb: Play
+            Assert.AreEqual(BootMenu.Page.Lobby, menu.Current, "a press during the climb is not blocked");
+        }
+
         [UnityTest, Timeout(300000)]
         public IEnumerator Lobby_FourPlayers_HeroesStandInTheirRings()
         {
@@ -113,12 +133,22 @@ namespace CanapRena.Tests.PlayMode
             yield return Frames(5);
             var menu = Object.FindFirstObjectByType<BootMenu>();
             yield return new WaitForSecondsRealtime(1.2f);
-            yield return Tap(pads[0].buttonSouth);
-            yield return Frames(3);
+            yield return TapUntil(pads[0].buttonSouth, () => menu.Current == BootMenu.Page.Title);
+            // wait for the end of the climb itself (not a guessed time): the logo is in place, then the rows have slid in
+            for (float t0 = Time.realtimeSinceStartup; (menu.Current != BootMenu.Page.Title || menu.Logo.IsMoving) && Time.realtimeSinceStartup - t0 < 5f;) yield return null;
+            Assert.AreEqual(BootMenu.Page.Title, menu.Current);
+            Assert.IsFalse(menu.Logo.IsMoving, "the logo has arrived");
+            yield return new WaitForSecondsRealtime(0.6f);
             yield return UiPlaceholderCaptureTests.Shot("menu-titre-4");
-            yield return Tap(pads[0].buttonSouth);
+            yield return TapUntil(pads[0].buttonSouth, () => menu.Current == BootMenu.Page.Lobby);
             Assert.AreEqual(BootMenu.Page.Lobby, menu.Current);
-            for (int i = 0; i < 4; i++) yield return Tap(pads[i].buttonSouth);
+            yield return new WaitForSecondsRealtime(0.5f);
+            // the first hero to appear: the worst frame around the join (model and materials loaded, first draw of the camera)
+            float firstWorst = 0f;
+            Press(pads[0].buttonSouth);
+            for (int f = 0; f < 12; f++) { yield return null; if (f == 0) Release(pads[0].buttonSouth); firstWorst = Mathf.Max(firstWorst, Time.unscaledDeltaTime); }
+            Debug.Log($"LOBBY_FIRSTHERO worst frame {firstWorst * 1000f:F1} ms");
+            for (int i = 1; i < 4; i++) yield return Tap(pads[i].buttonSouth);
             var stage = menu.Lobby.Decor.Stage;
             Assert.AreEqual(4, stage.HeroCount);
             Assert.IsTrue(stage.Rendering, "the camera of the heroes is on in the lobby");
@@ -280,13 +310,27 @@ namespace CanapRena.Tests.PlayMode
             }
         }
 
+        /// <summary>A press that the simulated input may lose at a cold start (known, see coordination/sessions/ui.md): tries again, up to 3 times, until the page is the expected one.</summary>
+        IEnumerator TapUntil(ButtonControl button, System.Func<bool> done)
+        {
+            for (int attempt = 0; attempt < 3 && !done(); attempt++)
+            {
+                if (attempt > 0) Debug.Log("[MenuFlowTests] press lost, again (known simulated-input defect)");
+                Press(button);
+                yield return Frames(4); // held for a few frames: seen even when a brief press is lost
+                Release(button);
+                yield return Frames(4);
+            }
+        }
+
         IEnumerator Tap(ButtonControl button)
         {
+            // held for 3 frames: a press of one frame is sometimes lost by the simulated input at a cold start (coordination/sessions/ui.md);
+            // a brief press is covered on its own by BriefPressTests
             Press(button);
-            yield return null;
+            yield return Frames(3);
             Release(button);
-            yield return null;
-            yield return null;
+            yield return Frames(3);
         }
 
         static IEnumerator Frames(int count)

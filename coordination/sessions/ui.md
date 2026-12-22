@@ -70,3 +70,10 @@ EditMode 443/443. PlayMode 6/6 (un premier passage avait fait échouer 2 tests d
 - Écrans : titre (4 anneaux, couleur du joueur dès qu'une manette est branchée), lobby (héros en pied, « Prêt » centré, deux lignes vides sous le nom : `LobbyScreen.SetDetails`), réglages (joueurs présents en petit, pas de bots), options, pause (traits sur la plaque nuit, effacés avant son bord).
 - Retiré : `MapBackdrop`, `Resources/MapShots`, `MapShots_ForTheMenus`.
 - Mesure : 120 images du lobby à 4 héros en batchmode, côté CPU : 2,3 à 4,1 ms par image, un à-coup de 80 à 150 ms à l'apparition des persos. Pas de mesure GPU ni de vsync.
+
+## Le sol, suite (2026-12-22) : héros préchargés, logo puis menu, test de l'arc
+- `SeatStage.Warm()` (appelée à l'intro, pendant le logo) charge le héros et le dessine 2 images dans la texture, sans l'afficher. Premier héros du lobby : pire image 99,7 ms avant, 27 à 50 ms après (batchmode).
+- Titre : les lignes du menu apparaissent quand le logo est arrivé (`MenuPanel.OpenDelay`, une fois) ; un appui pendant la montée agit tout de suite. Test : `Title_PressDuringTheLogoClimb_IsNotLost_AndRowsComeAfterIt`.
+- Les héros du lobby de `MatchHost` sont détruits au lancement du match ; `Kit_EachWeapon` vérifie 0 héros de menu.
+- `Kit_EachWeapon` : message distinct pour « l'appui n'est pas arrivé », « le relâchement n'est pas arrivé » et « l'arc est parti sans flèche ».
+- `MenuFlowTests.Tap` tient l'appui 3 images (un appui d'une image est parfois perdu au démarrage à froid, voir plus haut) ; `BriefPressTests` couvre l'appui bref.

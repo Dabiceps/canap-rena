@@ -144,6 +144,8 @@ namespace CanapRena.Tests.PlayMode
                 yield return null;
             }
             yield return Until(() => round.Phase == RoundPhase.Active, 20f);
+            foreach (var seats in Object.FindObjectsByType<CanapRena.UI.SeatStage>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                Assert.AreEqual(0, seats.HeroCount, "the heroes of the lobby are destroyed when the match starts");
             var world = GameplayWorldHost.Instance.World;
             var weapons = KitCatalog.Weapons();
             Assert.GreaterOrEqual(weapons.Length, 7);
@@ -164,10 +166,19 @@ namespace CanapRena.Tests.PlayMode
                 if (weapon.kind == WeaponKind.Bow)
                 {
                     for (float t = Time.realtimeSinceStartup + 0.5f; Time.realtimeSinceStartup < t;) yield return null;
+                    // three different failures, told apart: the press never reached the game, the release never reached it, or the arrow really is missing
+                    Assert.Greater(hero.BowCharge, 0f, weapon.id + ": the game never received the press on the bow (the hero does not charge): simulated-input defect, not the arrow");
                     Release(pads[0].buttonWest);
-                    yield return Until(() => world.Projectiles.Count > 0, 2f);
+                    bool seen = false;
+                    for (float end = Time.realtimeSinceStartup + 2f; Time.realtimeSinceStartup < end && !seen;)
+                    {
+                        seen = world.Projectiles.Count > 0;
+                        if (!seen) yield return null;
+                    }
+                    if (!seen) Assert.Fail(hero.BowCharge > 0f
+                        ? weapon.id + ": the hero still charges 2 s after the release (charge " + hero.BowCharge.ToString("F2") + "): the release never reached the game, simulated-input defect, not the arrow"
+                        : weapon.id + ": the bow was released, the charge is spent, and no arrow ever appeared: real defect");
                     for (int i = 0; i < 3; i++) yield return null;
-                    Assert.Greater(world.Projectiles.Count, 0, "the arrow flies");
                     yield return Close(cam, weapon.id + "-c-fleche");
                 }
                 if (weapon.kind == WeaponKind.Disc)

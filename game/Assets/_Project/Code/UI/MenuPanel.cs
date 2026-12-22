@@ -115,6 +115,9 @@ namespace CanapRena.UI
             for (int i = 0; i < _rows.Count; i++) _rows[i].Guard.sprite = UiShapes.Guard(Mathf.RoundToInt(RowHeight), _hiltColor);
         }
 
+        /// <summary>One shot: the next SetRows reveals its rows after this many seconds.</summary>
+        public float OpenDelay;
+
         public void SetRows(params string[] labels)
         {
             PlaceChrome();
@@ -149,7 +152,8 @@ namespace CanapRena.UI
                 _rows.Add(row);
             }
             _focus = Mathf.Clamp(_focus, 0, Mathf.Max(0, _rows.Count - 1));
-            _openTime = 0f;
+            _openTime = -OpenDelay; // rows appear after this wait (the logo is still climbing); never blocks input
+            OpenDelay = 0f;
             Paint();
             Animate(0f, true);
             if (_layout == Layout.Page) _note.rectTransform.anchoredPosition = new Vector2(LeftX, -(top + labels.Length * step + 8f));

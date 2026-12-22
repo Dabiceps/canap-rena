@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -112,6 +113,32 @@ namespace CanapRena.UI
             Place(slot);
             Refresh();
         }
+
+        bool _warming;
+
+        /// <summary>
+        /// Loads the hero (model, materials, shaders) and draws it once, off screen's worth of two frames, so the first player who joins
+        /// does not pay for it. Call it while the logo plays. Does nothing if a hero is already shown or the stage is not active.
+        /// </summary>
+        public void Warm()
+        {
+            if (HeroCount == 0 && !_warming && isActiveAndEnabled) StartCoroutine(WarmRoutine());
+        }
+
+        IEnumerator WarmRoutine()
+        {
+            _warming = true;
+            SetHero(0, new Vector2(960f, 720f), SeatLook.Of(0));
+            _warmHero = _hero[0];
+            _image.enabled = false; // drawn into the texture, never shown
+            yield return null;
+            yield return null;
+            _warming = false;
+            if (_hero[0] != null && _look[0].Same(SeatLook.Of(0)) && _warmHero == _hero[0]) Remove(0);
+            Refresh();
+        }
+
+        GameObject _warmHero;
 
         public void Clear()
         {

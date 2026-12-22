@@ -275,6 +275,7 @@ namespace CanapRena.Match
             }
             players = AddBots(joined);
             _lobbyScreen.Show(false);
+            _lobbyScreen.Decor.Stage.Clear(); // the menu heroes are destroyed when the match starts (their camera is already off)
             _launchIndex = 0;
             _stage = Stage.Launching;
         }

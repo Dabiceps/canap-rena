@@ -26,6 +26,7 @@ namespace CanapRena.UI
         /// <summary>Seconds since the logo started (tests drive it).</summary>
         public float Time01 => _time;
         public bool Cut01 => _time >= Cut;
+        public bool IsMoving => _move >= 0f;
 
         public static LogoAnim Create(Transform parent)
         {
