@@ -18,6 +18,13 @@ Communs : anneau au sol (celui du jeu) et barre au-dessus du perso, choix en 4 q
 
 **Armes** : textes selon `ARMES.md`. Le grimoire est retiré. Le disque n'a pas encore de dessin, donc il n'est pas montré : prévoir sa place, 3 armes proposées parmi 7.
 
+## Remplacer l'image de map à droite des menus (2026-12-22, en attente du choix du client)
+Le client ne veut plus de la map en faux sur le côté des menus. Trois propositions, sans rien changer à La lame, au logo, à Alegreya Sans ni à la nuit. Captures et planches dans `docs/art/ui/fonds/`, code dans `docs/art/ui/fonds.js` (`index.html?d=A&f=fil|ratelier|sol`).
+- **Le fil** (aucune image) : une ligne fine os à la pente de la coupe du logo traverse l'écran, le titre est posé dessus et les choix sont dessous. Le lobby, ce sont les 4 noms en très grand. Dans les réglages, la valeur de la ligne choisie (ou la carte sur « Lancer ») s'affiche en très grand à droite. Pour uGUI : une Image de 3 px tournée, et du texte.
+- **Le râtelier** : 4 lames pendues à une barre, une par manette. Une lame vide est en contour gris, une lame branchée en acier sombre, et une lame prête en acier clair avec une garde à la couleur du joueur. Au titre, le râtelier montre les manettes branchées. Au lobby, il remplit le milieu. Dans les réglages, il montre qui joue. Pour uGUI : 3 sprites (garde, lame, pointe), teintés.
+- **Le sol** : le sol vide de l'arène en traits fins qui s'effacent sur les bords, avec les anneaux des joueurs posés dessus (pointillés quand la place est libre). Au lobby et dans les réglages, de petites silhouettes à la couleur du joueur. Pour uGUI : un sprite de grille avec un dégradé alpha, des anneaux, et des silhouettes `img/s-*.webp`. Les silhouettes actuelles tiennent une épée : il faudra des poses sans arme.
+Options et pause suivent la même idée : le fil sous le titre, le râtelier à droite, ou le sol à droite.
+
 ## Pour le dev UI (uGUI, tout dans `game/Assets/_Project/Code/UI/UiStyle.cs`)
 Suivre A, La lame (colonne A du tableau). Le HUD de combat attend l'accord du game designer (voir plus haut). Mesures et formes exactes : `dessin.js` (formes), `ecrans.js` (positions en 1920 x 1080, origine en haut à gauche), `ui.css` (tailles), `donnees.js` (icônes, couleurs).
 

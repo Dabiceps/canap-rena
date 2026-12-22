@@ -1,6 +1,6 @@
 // Moteur de la page : état, clavier, manettes, transitions, choix.
 const $=i=>document.getElementById(i),SC=['titre','lobby','partie','arme','cartes','combat','pause','podium','planche'];
-const neuf=()=>({arme:[{i:0,st:'choix'},{i:1,st:'fait'},{i:2,st:'choix'},{i:0,st:'choix'}],cartes:[{i:1,st:'pose',s:2},{i:0,st:'choix'},{i:2,st:'fait'},{i:2,st:'choix'}],lobby:[2,2,1,0]});
+const neuf=()=>({arme:[{i:0,st:'choix'},{i:1,st:'fait'},{i:2,st:'choix'},{i:0,st:'choix'}],cartes:[{i:1,st:'pose',s:2},{i:0,st:'choix'},{i:2,st:'fait'},{i:2,st:'choix'}],lobby:F_?[2,2,2,1]:[2,2,1,0]});
 const S={d:'D',e:0,intro:1,el:CALME,sel:{titre:0,partie:4,pause:1,podium:0,opt:1},zone:0,reg:REG.map(r=>r[2]),opt:OPT.map(o=>o[2]),...neuf(),cd:[[0,.45,0,.8],[0,0,.6,0],[.3,0,0,0],[0,.7,0,.2]]};
 const st=$('st'),calme=matchMedia('(prefers-reduced-motion:reduce)').matches;let lent=1,occupe=0;
 const vars=()=>{const E=EL[S.el];st.style.setProperty('--m1',E[1]);st.style.setProperty('--m2',E[2]);st.style.setProperty('--m3',E[3]);st.style.setProperty('--sl',lent);st.style.setProperty('--lg',{glace:'#86E6FF',feu:'#FF8A1F',foudre:'#B45CFF'}[S.el])};
@@ -23,7 +23,7 @@ function passe(old,n,tr){n.classList.add('entre');const d=S.d,t0=performance.now
   else{const i=Math.floor(k*6);if(i!==last){last=i;const y=1180-(i/5)*1500;const el=S.el,q=langues(1920,300,el,4,i,1,0),M=EL[el];const p2=langues(1920,300,el,4,i,1,1600).replace(/(-?[\d.]+) (-?[\d.]+)/g,(m,a,b)=>`${a} ${+b+y}`).replace(/V(-?[\d.]+)/g,(m,b)=>'V'+(+b+y));n.style.clipPath=`path("${p2}")`;c.innerHTML=svg(1920,1080,`<g transform="translate(0 ${y-46})"><path d="${q}" fill="${M[2]}" stroke="${INK}" stroke-width="8"/></g><g transform="translate(0 ${y-14})"><path d="${q}" fill="${M[1]}"/></g>`);c.style.clipPath='none';n.style.zIndex=2;c.style.zIndex=1}}
   if(k<1)requestAnimationFrame(f);else{old.remove();c.remove();n.style.clipPath='';n.style.zIndex='';occupe=0;setTimeout(()=>n.classList.remove('entre'),600*lent)}};f(t0)}
 function centre(el){if(!el)return[960,540];const r=el.getBoundingClientRect(),s=st.getBoundingClientRect(),k=1920/s.width;return[(r.left+r.width/2-s.left)*k,(r.top+r.height/2-s.top)*k]}
-function aller(e,el){S.intro=0;S.e=(e+SC.length)%SC.length;S.zone=0;if(S.e===1)S.lobby=[2,2,1,0];rendre(centre(el))}
+function aller(e,el){S.intro=0;S.e=(e+SC.length)%SC.length;S.zone=0;if(S.e===1)S.lobby=F_?[2,2,2,1]:[2,2,1,0];rendre(centre(el))}
 function quartier(p){const q=ly.querySelector(`[data-q="${p}"]`),k=SC[S.e];q.innerHTML=quart(S.d,k,p);q.classList.add('entre');q.dataset.d=S.d;setTimeout(()=>q.classList.remove('entre'),500*lent);peindre(1);if(S[k].every(x=>x.st==='fait')){setTimeout(()=>{if(SC[S.e]===k&&S[k].every(x=>x.st==='fait')){S[k]=neuf()[k];aller(S.e+1)}},900)}}
 const items=p=>[...ly.querySelectorAll(`.f[data-p="${p}"]`)];
 function vise(p,i){for(const f of items(p))f.classList.toggle('on',+f.dataset.i===i);if(S.d==='B'&&SC[S.e]==='titre')items(p).forEach((f,j)=>{f.classList.remove('pos0','pos1','pos2');f.classList.add('pos'+((j-i+3)%3))});peindre(1)}
