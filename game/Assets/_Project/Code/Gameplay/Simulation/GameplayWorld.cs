@@ -200,6 +200,7 @@ namespace CanapRena.Gameplay
             StepProjectiles(dt);
             Settle();
             StepOrbs(dt);
+            StepDiscs(dt);
             StepMines(dt);
             StepDecoys(dt);
             StepPillarContacts(dt);
@@ -1103,6 +1104,7 @@ namespace CanapRena.Gameplay
                 float range = stats.Get(StatIds.StrikeRange, tags);
                 float halfArc = stats.Get(StatIds.StrikeArc, tags) * 0.5f;
                 var weapon = attacker.Kit.Weapon;
+                if (weapon != null && weapon.kind != WeaponKind.Melee) continue;
                 if (weapon != null && weapon.breaksBlocks) BreakBlocksInArc(attacker, range, halfArc);
                 if (stats.Get(StatIds.StrikeReflect, tags) > 0.5f) ReflectProjectiles(attacker, range, halfArc);
                 Arena?.TryCatch(attacker, range, halfArc);
@@ -1187,7 +1189,7 @@ namespace CanapRena.Gameplay
                     var hit = new HitInfo
                     {
                         AttackerId = p.OwnerId, SubjectId = p.Id, Tags = p.Tags, Generation = p.Generation,
-                        Damage = p.Damage, Knockback = p.Knockback, Direction = p.Direction, Carrier = p.Carrier,
+                        Damage = p.FarDamage > 0f && p.InitialRange - p.RemainingDistance > p.NearRange ? p.FarDamage : p.Damage, Knockback = p.Knockback, Direction = p.Direction, Carrier = p.Carrier,
                     };
                     if (target.IsParrying && !target.IsInvulnerable)
                     {

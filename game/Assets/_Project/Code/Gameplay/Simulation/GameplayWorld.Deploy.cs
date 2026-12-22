@@ -102,6 +102,7 @@ namespace CanapRena.Gameplay
             SpellSurge = false;
             _mines.Clear();
             _decoys.Clear();
+            _discs.Clear();
             _orbCooldowns.Clear();
             _pillarCooldowns.Clear();
         }

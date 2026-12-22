@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cbda8b0fd1efbfc4990f93bd59b76b64, type: 3}
+  m_Name: WEAPON_CROSSBOW
+  m_EditorClassIdentifier: 
+  id: WEAPON_CROSSBOW
+  nameKey: WEAPON_CROSSBOW.name
+  descKey: WEAPON_CROSSBOW.desc
+  kind: 1
+  projectileSpeed: 18
+  farDamage: 6
+  nearRange: 4
+  ammo: 3
+  reloadSeconds: 1.24
+  chargeSeconds: 0.7
+  flashSeconds: 0.2
+  fullDamage: 25
+  fullRange: 11
+  fullSpeed: 24
+  fullKnockback: 5
+  discReturnSpeed: 18
+  discReturnDamage: 18
+  discAutoReturn: 4
+  damage: 10
+  arc: 120
+  range: 7
+  knockback: 2
+  startup: 0.08
+  active: 0.06
+  recovery: 0.12
+  moveSpeedFactor: 0.7
+  lineWidth: 0
+  tipLength: 0
+  tipMultiplier: 2
+  backMultiplier: 1
+  thirdKnockback: 0
+  thirdAdvance: 0
+  autoRepeat: 0
+  breaksBlocks: 0
+  uninterruptible: 0
+  dashCancelRecoveryFrom: 0

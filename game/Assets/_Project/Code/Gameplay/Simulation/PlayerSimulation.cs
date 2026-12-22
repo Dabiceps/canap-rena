@@ -65,6 +65,8 @@ namespace CanapRena.Gameplay
         float _sinceLastStrike = 999f;
         bool _dashEnded;
         bool _blinking;
+        WeaponDefinition _ammoWeapon;
+        float _charge;
         int _blockedSteps;
         float _stepDt = 0.02f;
         int _dashSpent;
@@ -121,6 +123,11 @@ namespace CanapRena.Gameplay
         public PlayerKit Kit { get; }
         public float ParryCooldownRemaining { get; private set; }
         public bool IsParrying => State == PlayerLifeState.Alive && Action == PlayerAction.Parry;
+        /// <summary>Bolts left (crossbow); -1 when the weapon has no ammunition.</summary>
+        public int Ammo { get; private set; } = -1;
+        public float ReloadRemaining { get; private set; }
+        /// <summary>Seconds the bow has been drawn beyond its startup.</summary>
+        public float BowCharge => _charge;
         public bool StrikeHeld { get; private set; }
         /// <summary>Seconds the weapon button has been down (0 when up).</summary>
         public float StrikeHeldTime { get; private set; }
@@ -193,6 +200,8 @@ namespace CanapRena.Gameplay
             ParryCooldownRemaining = 0f;
             _parryBuffer = 0f;
             StrikeHeld = false;
+            _ammoWeapon = null;
+            _charge = 0f;
             StrikeHeldTime = 0f;
             SpellsHeld = 0;
             DashCooldownRemaining = 0f;
@@ -281,6 +290,7 @@ namespace CanapRena.Gameplay
                 _spellBuffers[i] -= dt;
             }
             ParryCooldownRemaining = Mathf.Max(0f, ParryCooldownRemaining - dt);
+            StepAmmo(dt);
             _parryBuffer -= dt;
             DashCooldownRemaining = Mathf.Max(0f, DashCooldownRemaining - dt);
             if (DashCooldownRemaining <= 0f && _dashSpent > 0)
@@ -567,7 +577,7 @@ namespace CanapRena.Gameplay
             }
             if (_dashBuffer > 0f && DashChargesLeft > 0) StartDash(move);
             else if (_parryBuffer > 0f && ParryCooldownRemaining <= 0f) StartParry();
-            else if (_strikeBuffer > 0f || (StrikeHeld && Kit.Weapon != null && Kit.Weapon.autoRepeat)) StartStrike();
+            else if ((_strikeBuffer > 0f || (StrikeHeld && Kit.Weapon != null && Kit.Weapon.autoRepeat)) && TryUseWeapon()) { }
             else
                 for (int i = 0; i < Carriers.SpellSlots; i++)
                 {
@@ -575,6 +585,35 @@ namespace CanapRena.Gameplay
                     CastSpell(i);
                     break;
                 }
+        }
+
+        void StepAmmo(float dt)
+        {
+            var weapon = Kit.Weapon;
+            if (weapon != _ammoWeapon)
+            {
+                _ammoWeapon = weapon;
+                Ammo = weapon != null && weapon.kind == WeaponKind.Crossbow ? weapon.ammo : -1;
+                ReloadRemaining = 0f;
+            }
+            if (Ammo < 0 || weapon == null || ReloadRemaining <= 0f) return;
+            ReloadRemaining = Mathf.Max(0f, ReloadRemaining - dt);
+            if (ReloadRemaining <= 0f) Ammo = weapon.ammo;
+        }
+
+        /// <summary>The weapon button was pressed with the hands free: a strike, a shot, a recall. False = nothing happened (empty, hands busy).</summary>
+        bool TryUseWeapon()
+        {
+            var weapon = Kit.Weapon;
+            if (weapon != null && weapon.kind == WeaponKind.Crossbow && Ammo == 0) return false;
+            if (weapon != null && weapon.kind == WeaponKind.Disc && _world.DiscOf(Id) != null)
+            {
+                _strikeBuffer = 0f;
+                _world.RecallDisc(Id);
+                return false;
+            }
+            StartStrike();
+            return true;
         }
 
         bool CanDashCancelStrike()
@@ -675,6 +714,7 @@ namespace CanapRena.Gameplay
         {
             _dashBuffer = 0f;
             _blockedSteps = 0;
+            if (Ammo >= 0 && Kit.Weapon != null) { Ammo = Kit.Weapon.ammo; ReloadRemaining = 0f; } // dashing reloads the crossbow
             Action = PlayerAction.Dash;
             ActionTime = 0f;
             ActionDirection = move.sqrMagnitude > 0f ? move.normalized : Facing;
@@ -745,6 +785,7 @@ namespace CanapRena.Gameplay
             CurrentStrikeId = _world.NextObjectId();
             _strikeActiveFired = false;
             _strikeHits.Clear();
+            _charge = 0f;
             _world.Emit(new GameplayEvent(GameplayEventKind.Strike, Id, -1, CurrentStrikeId, AugTag.MELEE, Position, ActionDirection));
         }
 
@@ -763,9 +804,18 @@ namespace CanapRena.Gameplay
         void AdvanceStrike(float dt)
         {
             if (!IsStriking) return;
-            ActionTime += dt;
             var weapon = Kit.Weapon;
             float startup = weapon != null ? weapon.startup : Tuning.strikeStartup;
+            // A bow stays drawn while the button is held (the draw is its startup, stretched).
+            if (weapon != null && weapon.kind == WeaponKind.Bow && ActionTime + dt >= startup - Epsilon && Action != PlayerAction.StrikeRecovery && !_strikeActiveFired
+                && StrikeHeld && _charge < weapon.chargeSeconds + weapon.flashSeconds + 5f)
+            {
+                _charge += dt;
+                ActionTime = startup - dt;
+                Action = PlayerAction.StrikeStartup;
+                return;
+            }
+            ActionTime += dt;
             float activeEnd = startup + (weapon != null ? weapon.active : Tuning.strikeActive);
             if (ActionTime >= activeEnd + (weapon != null ? weapon.recovery : Tuning.strikeRecovery) - Epsilon)
             {
@@ -781,6 +831,13 @@ namespace CanapRena.Gameplay
                 _sinceLastStrike = 0f;
                 if (weapon != null && weapon.thirdAdvance > 0f && StrikeChain % 3 == 0)
                     KnockbackVelocity += ActionDirection * Mathf.Sqrt(2f * Tuning.knockbackDeceleration * weapon.thirdAdvance);
+                if (weapon != null && weapon.kind != WeaponKind.Melee)
+                {
+                    float fraction = weapon.chargeSeconds > 0f ? Mathf.Clamp01(_charge / weapon.chargeSeconds) : 1f;
+                    bool perfect = weapon.kind == WeaponKind.Bow && _charge >= weapon.chargeSeconds - Epsilon && _charge <= weapon.chargeSeconds + weapon.flashSeconds + Epsilon;
+                    _world.FireWeapon(this, weapon, fraction, perfect);
+                    if (weapon.kind == WeaponKind.Crossbow && Ammo > 0 && --Ammo == 0) ReloadRemaining = weapon.reloadSeconds;
+                }
                 _world.Trigger(this, TriggerKind.OnStrike, Carrier.Strike, new TriggerArgs
                 {
                     SubjectTags = AugTag.MELEE, SubjectId = CurrentStrikeId, TargetId = -1, Position = Position, Direction = ActionDirection,

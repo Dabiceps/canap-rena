@@ -1,5 +1,11 @@
 {
   "entries": [
+    { "key": "WEAPON_CROSSBOW.name", "value": "Arbalète" },
+    { "key": "WEAPON_CROSSBOW.desc", "value": "Trois carreaux rapides, puis recharge. Dasher recharge tout d'un coup." },
+    { "key": "WEAPON_BOW.name", "value": "Arc" },
+    { "key": "WEAPON_BOW.desc", "value": "Maintiens, puis lâche : la charge donne portée et dégâts. Lâche au flash : la flèche traverse tout." },
+    { "key": "WEAPON_DISC.name", "value": "Disque" },
+    { "key": "WEAPON_DISC.desc", "value": "Un appui lance, un appui rappelle. Il reste planté et frappe aussi au retour." },
     { "key": "WEAPON_LIGHT.name", "value": "Épée légère" },
     { "key": "WEAPON_LIGHT.desc", "value": "Tu colles et tu enchaînes. Le 3e coup avance et envoie valser." },
     { "key": "WEAPON_HEAVY.name", "value": "Épée lourde" },

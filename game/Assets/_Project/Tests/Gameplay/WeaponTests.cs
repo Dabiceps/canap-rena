@@ -148,5 +148,92 @@ namespace CanapRena.Tests.Gameplay
             Assert.AreEqual(RoundPhase.Countdown, round.Phase);
             Assert.IsNotNull(world.GetPlayer(0).Kit.Weapon);
         }
+
+        static void Hold(GameplayWorld world, int steps, bool press = true, bool held = true)
+        {
+            for (int i = 0; i < steps; i++)
+            {
+                world.SetCommand(0, new PlayerCommand { Strike = press && i == 0, StrikeHeld = held, Aim = North });
+                world.Step(Dt);
+            }
+        }
+
+        [Test]
+        public void Crossbow_ThreeBolts_ThenReload_DashReloadsAtOnce()
+        {
+            var world = GameplayTestFactory.World();
+            var a = Add(world, 0f, Weapon("WEAPON_CROSSBOW"));
+            for (int shot = 0; shot < 3; shot++) { Strike(world, 1); Strike(world, 12, false); }
+            Assert.AreEqual(0, a.Ammo);
+            Strike(world, 1);
+            Strike(world, 12, false);
+            Assert.AreEqual(0, a.Ammo, "empty: no fourth bolt");
+            world.SetCommand(0, new PlayerCommand { Dash = true, Move = new Vector2(1f, 0f) });
+            world.Step(Dt);
+            Assert.AreEqual(3, a.Ammo, "the dash reloaded");
+        }
+
+        [Test]
+        public void Crossbow_Near10_Far6()
+        {
+            foreach (var (z, expected) in new[] { (3f, 90f), (6f, 94f) })
+            {
+                var world = GameplayTestFactory.World();
+                Add(world, 0f, Weapon("WEAPON_CROSSBOW"));
+                var b = Add(world, z);
+                Strike(world, 1);
+                Strike(world, 60, false);
+                Assert.AreEqual(expected, b.Health, 0.01f, "at " + z + " m");
+            }
+        }
+
+        [Test]
+        public void Bow_FullCharge25_QuickShot7()
+        {
+            var world = GameplayTestFactory.World();
+            Add(world, 0f, Weapon("WEAPON_BOW"));
+            var b = Add(world, 4f);
+            Hold(world, 50, true, true);
+            Hold(world, 60, false, false);
+            Assert.AreEqual(75f, b.Health, 0.01f);
+            world = GameplayTestFactory.World();
+            Add(world, 0f, Weapon("WEAPON_BOW"));
+            var c = Add(world, 4f);
+            Hold(world, 1, true, false);
+            Hold(world, 60, false, false);
+            Assert.AreEqual(93f, c.Health, 0.01f);
+        }
+
+        [Test]
+        public void Bow_ReleasedInTheFlash_PiercesEveryone()
+        {
+            var world = GameplayTestFactory.World();
+            Add(world, 0f, Weapon("WEAPON_BOW"));
+            var near = Add(world, 3f);
+            var far = Add(world, 5f);
+            Hold(world, 1 + 5 + 35 + 5, true, true); // 0.10 startup + 0.70 charge, then 0.1 s into the flash
+            Hold(world, 60, false, false);
+            Assert.Less(near.Health, 100f);
+            Assert.Less(far.Health, 100f, "pierced the first");
+        }
+
+        [Test]
+        public void Disc_ThrownPlantedRecalled_HitsOutAndBack()
+        {
+            var world = GameplayTestFactory.World();
+            var a = Add(world, 0f, Weapon("WEAPON_DISC"));
+            var b = Add(world, 3f);
+            Strike(world, 1);
+            for (int i = 0; i < 40; i++) world.Step(Dt);
+            Assert.AreEqual(88f, b.Health, 0.01f, "outward 12");
+            Assert.AreEqual(DiscPhase.Planted, world.DiscOf(0).Phase);
+            b.Teleport(new Vector3(0f, 0f, 4f));
+            world.SetCommand(0, new PlayerCommand { Strike = true, Aim = North });
+            world.Step(Dt);
+            Assert.AreEqual(DiscPhase.Returning, world.DiscOf(0).Phase);
+            for (int i = 0; i < 40; i++) world.Step(Dt);
+            Assert.AreEqual(70f, b.Health, 0.01f, "back 18");
+            Assert.IsNull(world.DiscOf(0), "caught");
+        }
     }
 }

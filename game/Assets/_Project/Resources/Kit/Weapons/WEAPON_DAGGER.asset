@@ -15,6 +15,21 @@ MonoBehaviour:
   id: WEAPON_DAGGER
   nameKey: WEAPON_DAGGER.name
   descKey: WEAPON_DAGGER.desc
+  kind: 0
+  projectileSpeed: 18
+  farDamage: 0
+  nearRange: 0
+  ammo: 3
+  reloadSeconds: 1.24
+  chargeSeconds: 0.7
+  flashSeconds: 0.2
+  fullDamage: 25
+  fullRange: 11
+  fullSpeed: 24
+  fullKnockback: 5
+  discReturnSpeed: 18
+  discReturnDamage: 18
+  discAutoReturn: 4
   damage: 5
   arc: 70
   range: 1.1
