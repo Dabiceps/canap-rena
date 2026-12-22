@@ -160,6 +160,12 @@ La cible est d'environ 30 % : B et C sont nettement au-dessus, à redescendre su
 - **Pas vérifié** : dash en arrière ou de côté par rapport au regard (le corps entier se tourne vers le dash), mort pendant un dash ou une frappe, essai à la manette. La chute n'a été regardée qu'en vue d'ensemble : la caméra lâche vite le joueur qui tombe.
 - **Défauts connus** : de haut, le geste du sort à l'arrêt est petit. La glissade fait glisser les pieds au sol, c'est voulu. Côté simulation, rien ne manquait pour animer.
 
+## Essai du 2026-12-22 : le héros refait à zéro (demande directe du client)
+- **But** : comparer, rien d'autre. Même brief, mêmes caméras, même lumière. Le modèle du jeu et Unity n'ont pas bougé ; à lui de dire s'il remplace l'ancien.
+- **Fichiers** : `docs/art/persos/blender/sculpte*.py` ; images dans `docs/art/persos/planches-heros-v2/` (`comparaison-corps.png`, `comparaison-tete.png` : ancien d'abord, nouveau ensuite).
+- **Pas commité** : `heros-v2.blend` (91 Mo), il se refait en 3 min : `blender -b --factory-startup -P sculpte.py -- <dossier absolu> face blend`.
+- **Limites** : sculpture de 3,6 millions de triangles, sans squelette ni version jeu. Restent le haut du col, l'arrière de la jupe trop bombé et lisse, la frange un peu raide, les cheveux en brosse vus de haut.
+
 ## Lien avec les autres DA (lues le 2026-12-20, aucune n'est encore choisie par le client)
 - Magie : leur règle est « contour sombre, jamais de halo ». Les planches v4 ont encore un halo sur la lame, la gemme et le sort : à enlever si cette règle est validée.
 - Magie : la foudre violette (`#A24DFF` en palette A, `#6A35F0` en C) est proche de la peau violette de `M` : à vérifier ensemble si `M` est choisie.
