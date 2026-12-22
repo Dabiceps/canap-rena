@@ -19,6 +19,7 @@ c.u(ell((.187, .008, 1.468), (.060, .062, .075)), .035, 1)
 # sous le tissu, dans le dos et sur les epaules, la peau rentre un peu
 rent = sst(c.P[..., 1], -.03, .02) * (1 - sst(c.P[..., 2], 1.560, 1.600)) * .006; c.D = c.D + rent
 BU = c.maille('Buste', 'peau', TORSE, lis=2)
+R_ = lit(BU.data.attributes['repos'].data, 'vector', len(BU.data.vertices) * 3).reshape(-1, 3).astype(F); pose_co(BU, co_(BU) + (trapu(R_) - R_) @ np.array(matrice('Head').to_3x3()).T)
 if not TETE:
 # ------------------------------------------------------------------ bras
     def cote(f, s):

@@ -3,7 +3,7 @@ pose_test = pose_garde
 bas_ = min([co_(o)[:, 2].min() for o in OBJ if o.name.startswith('Semelle')] or [-.012])
 for o in OBJ: pose_co(o, co_(o) - np.array((0, 0, bas_)))
 exec(src[src.index('# ------------------------------------------------------------------ decor'):src.index("pose_garde()\nif 'argile'")])
-VUE.update(gros=(24, 2, (.012, -.03, 1.812), 3, 260, (1200, 1200)), grosface=(4, 2, (.012, -.03, 1.812), 3, 260, (1200, 1200)), jambes=(28, 6, (0, 0, .5), 5, 150, (1000, 1100)), haut=(24, 4, (0, 0, 1.45), 5, 150, (1100, 1100)), thaut=(20, 45, (0, 0, 1.80), 3, 150, (1000, 1000)), tprof=(90, 2, (0, -.02, 1.80), 3, 150, (1000, 1000)), tdos=(200, 10, (0, -.02, 1.80), 3, 150, (1000, 1000)))
+VUE.update(gros=(24, 2, (.012, -.03, 1.775), 3, 260, (1200, 1200)), grosface=(4, 2, (.012, -.03, 1.775), 3, 260, (1200, 1200)), jambes=(28, 6, (0, 0, .5), 5, 150, (1000, 1100)), haut=(24, 4, (0, 0, 1.45), 5, 150, (1100, 1100)), thaut=(20, 45, (0, 0, 1.80), 3, 150, (1000, 1000)), tprof=(90, 2, (0, -.02, 1.80), 3, 150, (1000, 1000)), tdos=(200, 10, (0, -.02, 1.80), 3, 150, (1000, 1000)))
 if 'argile' in args:
     a_ = bpy.data.materials.new('argile'); a_.use_nodes = True; b_ = next(n for n in a_.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); b_.inputs['Base Color'].default_value = (.42, .38, .35, 1); b_.inputs['Roughness'].default_value = .55; si[1].default_value = (.25, .27, .32, 1)
     for o in OBJ: o.data.materials[0] = a_
@@ -45,9 +45,9 @@ else:
         img[..., :3] = img[..., :3] * (1 - a[..., None]) + Q * a[..., None]; img[..., 3] = a + img[..., 3] * (1 - a)
     for s in (1, -1):
         U = X * s; x0, x1 = .0165, .0545; T_ = np.clip((U - x0) / (x1 - x0), 0, 1); axe = 1.7585 + .0060 * T_; hors = np.maximum(x0 - U, U - x1)
-        ht = axe + .0086 * np.sin(pi * T_ ** .72) ** .62; bs = axe - .0066 * np.sin(pi * T_ ** 1.35) ** .70; oeil = np.maximum(np.maximum(Zz - ht, bs - Zz), hors)
+        ht = axe + .0100 * np.sin(pi * T_ ** .72) ** .62; bs = axe - .0074 * np.sin(pi * T_ ** 1.35) ** .70; oeil = np.maximum(np.maximum(Zz - ht, bs - Zz), hors)
         pose_t(oeil, '#f3efe9'); pose_t(np.maximum(oeil, ht - .0042 - Zz), '#a9a6c4', .75, 9)
-        ix, iz = .0352, 1.7618; ri = (np.hypot((U - ix) / .0092, (Zz - iz) / .0112) - 1) * .0100
+        ix, iz = .0352, 1.7618; ri = (np.hypot((U - ix) / .0092, (Zz - iz) / .0122) - 1) * .0100
         pose_t(np.maximum(ri, oeil), '#141331'); deg(np.maximum(ri + .0012, oeil), iz - .0100, iz + .0085, ('#a9f3ff', '#58c8f2', '#2a78c4', '#1c2f74')); pose_t(np.maximum((np.hypot((U - ix) / .0036, (Zz - iz) / .0052) - 1) * .0043, oeil), '#0f0d24')
         pose_t(np.maximum((np.hypot((X - s * ix + .0034) / .0024, (Zz - iz - .0050) / .0029) - 1) * .0026, oeil), '#ffffff'); pose_t(np.maximum(np.hypot(X - s * ix - .0034, Zz - iz + .0056) - .0012, oeil), '#e6fbff')
         ep = .0010 + .0032 * T_ ** 1.1; pose_t(np.maximum(np.maximum(ht - .0008 - Zz, Zz - ht - ep), hors - .0003), '#17122a')                    # trait du haut, epais vers le coin

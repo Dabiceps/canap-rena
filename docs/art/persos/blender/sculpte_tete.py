@@ -36,6 +36,6 @@ lame([(-40, 60), (-54, 50, 1.30), (-62, 20, 1.32), (-57, -30, 1.17)], .018)
 lame([(-30, 80), (-10, 92, 1.44), (48, 80, 1.62), (88, 62, 1.72)], .013, .007)
 V_ = np.concatenate(LV_); me = bpy.data.meshes.new('Cheveux'); me.from_pydata(V_.tolist(), [], LF_); me.materials.append(M['cheveu']); me.materials.append(M['coupe'])
 # LA COUPE : un seul plan en biais traverse toute la coiffure, la matiere change net de chaque cote
-bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); pn = Vector((-.62, .16, 1)).normalized(); pc = Vector((0, 0, 1.778)); bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=pc, plane_no=pn, dist=1e-6)
+bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); pn = Vector((-.62, .16, 1)).normalized(); pc = Vector((0, 0, 1.790)); bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=pc, plane_no=pn, dist=1e-6)
 for f in bm.faces: f.material_index = 1 if (f.calc_center_median() - pc) @ pn < 0 else 0; f.smooth = True
-bm.to_mesh(me); bm.free(); CV = bpy.data.objects.new('Cheveux', me); col.objects.link(CV); R_ = co_(CV).astype(F); pose_co(CV, dire('Head', R_)); a = me.attributes.new('repos', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', R_.ravel()); OBJ.append(CV); log('Cheveux', len(R_))
+bm.to_mesh(me); bm.free(); CV = bpy.data.objects.new('Cheveux', me); col.objects.link(CV); R_ = co_(CV).astype(F); pose_co(CV, dire('Head', trapu(R_))); a = me.attributes.new('repos', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', R_.ravel()); OBJ.append(CV); log('Cheveux', len(R_))

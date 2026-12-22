@@ -26,7 +26,7 @@ def matrice(n):
     par = PAR.get(b)
     if b == 'Foot': q = matrice('LowerLeg.' + c) @ p; m = Matrix.Translation(q) @ Matrix.Rotation(radians(POSE[n][2]), 4, 'Z') @ Matrix.Translation(-p); MAT[n] = m; return m   # semelle a plat
     m = Matrix.Translation(p) @ R_ @ Matrix.Translation(-p)
-    if b == 'Head': m = Matrix.Translation((0, 0, -.020)) @ m @ Matrix.Translation(p) @ Matrix.Scale(1.05, 4) @ Matrix.Translation(-p)                  # cou plus court
+    if b == 'Head': m = Matrix.Translation((0, 0, -.020)) @ m @ Matrix.Translation(p) @ Matrix.Scale(1.10, 4) @ Matrix.Translation(-p)                  # cou plus court
     if par: m = matrice(par + ('.' + c if c and par in ('UpperArm', 'LowerArm', 'UpperLeg', 'LowerLeg') else '')) @ m
     MAT[n] = m; return m
 # la jambe d'appui plie jusqu'a ce que les deux chevilles soient a la meme hauteur
@@ -56,6 +56,10 @@ def chaine(os_l, larg):
         return R_
     return f
 TORSE = chaine(['Hips', 'Spine', 'Chest', 'Neck', 'Head'], .05)
+def trapu(R_):
+    """Proportions de la tete, appliquees apres la sculpture : menton fixe, visage plus court, crane plus large. La peinture suit (elle lit la position d'avant)."""
+    z = R_[..., 2]; k_ = np.interp(z, [1.650, 1.7585, 1.855, 2.2], [0, .1085 * BAS, .1085 * BAS + .0965 * HAUT, .1085 * BAS + .0965 * HAUT + .345 * SOMMET]); w = sst(z, 1.672, 1.735); Q = R_.copy(); Q[..., 2] = np.where(z > 1.650, 1.650 + k_, z); Q[..., 0] *= 1 + (LARGE - 1) * w; return Q.astype(F)
+BAS, HAUT, SOMMET, LARGE = .865, .92, .74, 1.08
 def rigide(n): return lambda P: inv(n, P)
 # ------------------------------------------------------------------ volumes
 def vn(v): return np.sqrt((v * v).sum(-1))
@@ -135,7 +139,7 @@ class Champ:
         D = np.clip(s.D, -4 * s.h, 4 * s.h); g = openvdb.FloatGrid(4 * s.h); g.copyFromArray(D); v, q = g.convertToQuads(isovalue=0)[-2:] if 0 else (lambda z_: (z_[0], z_[-1]))(g.convertToQuads(isovalue=0)); v = v * s.h + s.lo; me = bpy.data.meshes.new(nom); me.from_pydata(v.tolist(), [], q.tolist()); me.materials.append(M[mat] if isinstance(mat, str) else mat)
         ob = bpy.data.objects.new(nom, me); col.objects.link(ob); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
         P = co_(ob); P = lisse(P, aretes(ob), lis, .5) if lis else P; R_ = P.astype(F)
-        if os_: P = dire(os_, R_)
+        if os_: P = dire(os_, trapu(R_) if os_ == 'Head' else R_)
         elif zone: R_ = zone(P.astype(F))
         pose_co(ob, P); a = me.attributes.new('repos', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', R_.ravel().astype(F)); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); OBJ.append(ob); log(nom, len(P)); return ob
 TETE = 'tete-seule' in args; OBJ = []; M.update(
