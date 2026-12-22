@@ -176,6 +176,12 @@ namespace CanapRena.Presentation
                     CanapRena.Core.HitReact.Raise(e.OtherId);
                     break;
                 }
+                case GameplayEventKind.FuseLit:
+                {
+                    // provisional sign of the Mèche: a ring on the ground where it will go off (the real effect comes with the VFX pass)
+                    _pool.Ring(e.Position + new Vector3(0f, 0.05f, 0f), TagColor(e.Tags, ExplosionColor), 2.4f, Mathf.Max(0.2f, e.Amount));
+                    break;
+                }
                 case GameplayEventKind.Parried:
                 {
                     // a white flash at the weapon of the parrier, in front of the body

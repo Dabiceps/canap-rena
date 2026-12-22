@@ -74,16 +74,13 @@ namespace CanapRena.Gameplay
         }
 
         /// <summary>
-        /// A weapon card (ARMES §7): the weapon changes, the posed transformations stay, the weapon variant is lost, and the new weapon
+        /// A weapon card (ARMES §7): the weapon changes, the posed transformations and the weapon variant stay, and the new weapon
         /// brings a silver transformation (or levels up a posed one when the 3 places are taken).
         /// </summary>
         public void SwapWeapon(WeaponDefinition weapon, AugmentationDefinition bonus, IReadOnlyList<AugmentationDefinition> all)
         {
             if (weapon == null) return;
-            SetWeapon(weapon);
-            if (all != null)
-                for (int i = 0; i < all.Count; i++)
-                    if (all[i] != null && !string.IsNullOrEmpty(all[i].weaponId)) _player.Loadout.Remove(all[i]);
+            SetWeapon(weapon); // the variant stays: it takes the shape of the new weapon (client rule: every card works with every weapon)
             if (bonus == null) return;
             if (Place(bonus, Carrier.Strike)) return;
             var strike = _loadouts[(int)Carrier.Strike];
@@ -130,7 +127,7 @@ namespace CanapRena.Gameplay
         {
             if (card == null) return false;
             if (!string.IsNullOrEmpty(card.grantsWeaponId)) return round >= 2 && (Weapon == null || Weapon.id != card.grantsWeaponId);
-            if (!string.IsNullOrEmpty(card.weaponId)) return round >= 4 && Weapon != null && Weapon.id == card.weaponId;
+            if (!string.IsNullOrEmpty(card.weaponId)) return round >= 4 && Weapon != null && card.WorksWithWeapon(Weapon.id); // a variant is offered with every weapon it has been adapted to
             return true;
         }
 

@@ -715,7 +715,7 @@ namespace CanapRena.Gameplay
         {
             var weapon = Kit.Weapon;
             if (weapon != null && weapon.kind == WeaponKind.Crossbow && Ammo == 0) return false;
-            if (weapon != null && weapon.kind == WeaponKind.Disc && _world.DiscOf(Id) != null)
+            if (weapon != null && weapon.kind == WeaponKind.Disc && _world.DiscCount(Id) >= _world.MaxDiscs(Id))
             {
                 _strikeBuffer = 0f;
                 _world.RecallDisc(Id);

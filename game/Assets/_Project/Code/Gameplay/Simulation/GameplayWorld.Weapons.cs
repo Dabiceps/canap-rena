@@ -21,6 +21,16 @@ namespace CanapRena.Gameplay
         readonly List<DiscState> _discs = new List<DiscState>(4);
         public IReadOnlyList<DiscState> Discs => _discs;
 
+        public int DiscCount(int ownerId)
+        {
+            int n = 0;
+            for (int i = 0; i < _discs.Count; i++) if (_discs[i].OwnerId == ownerId) n++;
+            return n;
+        }
+
+        /// <summary>1 disc, 3 with the Trio card.</summary>
+        public int MaxDiscs(int ownerId) => CardOn(GetPlayer(ownerId)?.Loadout, DiscTrioId) ? 3 : 1;
+
         public DiscState DiscOf(int ownerId)
         {
             for (int i = 0; i < _discs.Count; i++) if (_discs[i].OwnerId == ownerId) return _discs[i];
@@ -45,19 +55,27 @@ namespace CanapRena.Gameplay
             var previous = _carrier;
             _carrier = Carrier.Strike;
             Vector3 origin = shooter.Position + shooter.ActionDirection * (shooter.Tuning.bodyRadius + 0.1f);
-            var p = CreateProjectile(shooter.Id, origin, shooter.ActionDirection, AugTag.PROJ, 0, damage, speed, 0.18f,
-                knockback * shooter.Kit.Stats(Carrier.Strike).Get(StatIds.Knockback, AugTag.MELEE), range);
-            _carrier = previous;
-            if (weapon.kind == WeaponKind.Crossbow) { p.FarDamage = weapon.farDamage; p.NearRange = weapon.nearRange; }
-            if (perfect) { p.PierceLeft = 99; p.HitIds = p.HitIds ?? new List<int>(4); }
-            Emit(new GameplayEvent(GameplayEventKind.Cast, shooter.Id, -1, p.Id, AugTag.PROJ, origin, shooter.ActionDirection, -1f));
+            int shots = CardOn(shooter.Loadout, DiscTrioId) ? 3 : 1; // Trio: three shots in a fan, the two on the sides weaker (60 %)
+            for (int k = 0; k < shots; k++)
+            {
+                float angle = k == 0 ? 0f : k == 1 ? -15f : 15f;
+                Vector3 dir = k == 0 ? shooter.ActionDirection : Quaternion.Euler(0f, angle, 0f) * shooter.ActionDirection;
+                float dmg = k == 0 ? damage : damage * 0.6f;
+                _carrier = Carrier.Strike;
+                var p = CreateProjectile(shooter.Id, origin, dir, AugTag.PROJ, 0, dmg, speed, 0.18f,
+                    knockback * shooter.Kit.Stats(Carrier.Strike).Get(StatIds.Knockback, AugTag.MELEE), range);
+                _carrier = previous;
+                if (weapon.kind == WeaponKind.Crossbow) { p.FarDamage = weapon.farDamage; p.NearRange = weapon.nearRange; }
+                if (perfect) { p.PierceLeft = 99; p.HitIds = p.HitIds ?? new List<int>(4); }
+                Emit(new GameplayEvent(GameplayEventKind.Cast, shooter.Id, -1, p.Id, AugTag.PROJ, origin, dir, -1f));
+            }
         }
 
         // ---- Disc ----
 
         void ThrowDisc(PlayerSimulation owner, WeaponDefinition weapon)
         {
-            if (DiscOf(owner.Id) != null) return;
+            if (DiscCount(owner.Id) >= MaxDiscs(owner.Id)) return;
             _discs.Add(new DiscState
             {
                 Id = NextObjectId(), OwnerId = owner.Id, Phase = DiscPhase.Out, Direction = owner.ActionDirection,
@@ -69,10 +87,15 @@ namespace CanapRena.Gameplay
         /// <summary>The wielder calls the planted disc back. False while it still flies out or when there is none.</summary>
         internal bool RecallDisc(int ownerId)
         {
-            var disc = DiscOf(ownerId);
-            if (disc == null || disc.Phase != DiscPhase.Planted) return false;
-            StartReturn(disc);
-            return true;
+            bool any = false;
+            for (int i = 0; i < _discs.Count; i++)
+            {
+                var disc = _discs[i];
+                if (disc.OwnerId != ownerId || disc.Phase != DiscPhase.Planted) continue;
+                StartReturn(disc); // all of them at once (Trio)
+                any = true;
+            }
+            return any;
         }
 
         void StartReturn(DiscState disc)
