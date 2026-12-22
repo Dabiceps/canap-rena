@@ -103,6 +103,7 @@ namespace CanapRena.Gameplay
             _mines.Clear();
             _decoys.Clear();
             _discs.Clear();
+            _wells.Clear();
             _orbCooldowns.Clear();
             _pillarCooldowns.Clear();
         }

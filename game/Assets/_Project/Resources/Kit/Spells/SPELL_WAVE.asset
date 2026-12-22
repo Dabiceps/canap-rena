@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e138137fdacc6242a1517581f3659e5, type: 3}
+  m_Name: SPELL_WAVE
+  m_EditorClassIdentifier: 
+  id: SPELL_WAVE
+  nameKey: SPELL_WAVE.name
+  descKey: SPELL_WAVE.desc
+  element: 0
+  cooldown: 3.5
+  damage: 5
+  speed: 0
+  range: 4.5
+  radius: 0.25
+  knockback: 14
+  pierce: 0
+  duration: 4
+  arc: 100
+  shape:
+    rid: 1000
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: ConeShape, ns: CanapRena.Gameplay, asm: CanapRena.Gameplay}
+      data: 

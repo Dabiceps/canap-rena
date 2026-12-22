@@ -66,6 +66,15 @@ namespace CanapRena.Gameplay
         [Tooltip("Most freeze (s) one player can take within the window, whoever hits them and however often.")]
         [Min(0f)] public float hitStopBudget = 0.08f;
 
+        [Header("Base elements of the spells (what a fire, ice or lightning spell does on its own)")]
+        public float baseBurnSeconds = 2f;
+        public float baseBurnPerSecond = 3f;
+        public float baseFrostSeconds = 2f;
+        public float baseFrostSlow = 0.12f;
+        public int baseFrostStacks = 3;
+        public float baseFrostLock = 0.8f;
+        public float baseShockSeconds = 1.5f;
+
         [Header("Hits")]
         [Tooltip("No single hit goes above this (ARMES §3).")]
         [Min(1f)] public float maxHitDamage = 60f;

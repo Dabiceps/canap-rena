@@ -18,6 +18,12 @@ namespace CanapRena.Gameplay
         public float range = 10f;
         public float radius = 0.25f;
         public float knockback = 3f;
+        [Tooltip("Bodies a projectile goes through before it stops.")]
+        [Min(0)] public int pierce;
+        [Tooltip("Seconds a zone, a wall, a pole, a well or a double lasts.")]
+        public float duration = 4f;
+        [Tooltip("Full opening of a cone, in degrees.")]
+        public float arc = 90f;
         [SerializeReference] public SpellShape shape = new ProjectileShape();
     }
 }

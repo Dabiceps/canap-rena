@@ -783,6 +783,14 @@ namespace CanapRena.Gameplay
             _world.DispatchCarrierImpact(this, Carrier.Parry, AugTag.DEF, subjectId, other, Position, ActionDirection, 0f);
         }
 
+        /// <summary>A pull (a well): a direct displacement, stopped by walls like any move.</summary>
+        internal void Pull(Vector3 displacement)
+        {
+            var terrain = _world.Terrain;
+            if (terrain != null) MoveOnTerrain(terrain, displacement, 0f);
+            else Position += new Vector3(displacement.x, 0f, displacement.z);
+        }
+
         internal void Push(Vector3 velocity) => KnockbackVelocity = velocity * Stats.Get(StatIds.KnockbackTaken);
 
         // Client decision 2026-12-14: a freeze stops a dash dead. The dash is cleared with its pending forced dash and its invulnerability

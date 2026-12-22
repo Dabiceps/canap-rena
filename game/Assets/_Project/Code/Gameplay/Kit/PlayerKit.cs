@@ -84,6 +84,7 @@ namespace CanapRena.Gameplay
             s.SetBase(StatIds.SpellRange, spell.range);
             s.SetBase(StatIds.SpellRadius, spell.radius);
             s.SetBase(StatIds.SpellKnockback, spell.knockback);
+            if (spell.pierce > 0) s.SetBase(StatIds.Pierce, spell.pierce);
         }
 
         /// <summary>Places taken on a carrier (a level up takes none).</summary>

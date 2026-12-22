@@ -202,6 +202,7 @@ namespace CanapRena.Gameplay
             StepProjectiles(dt);
             Settle();
             StepOrbs(dt);
+            StepWells(dt);
             StepDiscs(dt);
             StepMines(dt);
             StepDecoys(dt);
@@ -238,6 +239,7 @@ namespace CanapRena.Gameplay
         {
             if (target == null || !target.ReceiveHit(hit)) return false;
             int attackerId = attacker != null ? attacker.Id : -1;
+            if (attacker != null && attacker != target) ApplyBaseElement(attacker, target, in hit);
             if (attacker != null && attacker != target)
             {
                 var t = target.Tuning;
