@@ -27,6 +27,13 @@ namespace CanapRena.MapArt
         const float LeanPace = 21f, LeanDamping = 0.5f, SpellPush = 520f;
         /// <summary>Share of a turn of the torso given by the hips: looking elsewhere than where the legs go, and in a blow.</summary>
         const float HipsAim = 0.25f, HipsBlow = 0.55f;
+        /// <summary>
+        /// The run clips do not bend the back alike (36 to 39 degrees with a blade, 21 with a bow): this brings the straight run of all weapons
+        /// between 25 and 40 (HeroBodyTests).
+        /// </summary>
+        const float RunLeanBlade = -4f, RunLeanShot = 9f;
+        /// <summary>A blow throws the head far over the feet: it stops this short of a wall (m), and the body gives way at this speed (m/s).</summary>
+        const float HeadRoom = 0.16f, GiveWay = 16f;
         /// <summary>From this damage on, a hit is a heavy one (the heavy sword does 26, a full arrow 25).</summary>
         const float HeavyHit = 20f;
         /// <summary>Phases of the run clip where a foot lands (left, right), checked by the PlayMode test on the toes.</summary>
@@ -56,6 +63,7 @@ namespace CanapRena.MapArt
         bool _held;
         // the lean: the speed of the legs, and that of the body, which follows late
         Vector3 _legs, _body, _lean, _leanSpeed;
+        float _runLean, _heldBack;
         // reactions: seconds since they began (past the end = over)
         float _hurtTime = 9f, _hurtForce, _hurtAngle, _parriedTime = 9f, _counterTime = 9f, _idle;
         int _parriedStrike;
@@ -63,6 +71,13 @@ namespace CanapRena.MapArt
         Vector3 _hitDirection;
         float _hitAmount;
         GameplayWorldHost _host;
+
+        /// <summary>
+        /// The light sword turns in the fist after the damage (degrees around the blade), so that the cut goes on edge first: the clip lets the
+        /// flat lead there. Nothing at the damage, nothing in the guard.
+        /// </summary>
+        public float BladeRoll => _gesture == HeroGesture.Swing ? CutRoll * StrikeWeight * Mathf.SmoothStep(0f, 1f, (_strikeTime - 0.05f) / 0.05f) * (1f - Mathf.SmoothStep(0f, 1f, (_strikeTime - 0.18f) / 0.1f)) : 0f;
+        const float CutRoll = -35f;
 
         /// <summary>How much of the run is shown (0 = guard, 1 = run), and of the strike.</summary>
         public float RunWeight { get; private set; }
@@ -111,6 +126,7 @@ namespace CanapRena.MapArt
             _run = Animator.StringToHash(HeroStance.RunOf(model));
             _guardTrack = _clips.Find(HeroStance.GuardOf(model));
             _runTrack = _clips.Find(HeroStance.RunOf(model));
+            _runLean = model == WeaponModels.Light || model == WeaponModels.Dagger ? RunLeanBlade : model == WeaponModels.Bow || model == WeaponModels.Crossbow || model == WeaponModels.Disc ? RunLeanShot : 0f;
             _animator.Play(_guard, 0, Mathf.Repeat(_animator.GetCurrentAnimatorStateInfo(0).normalizedTime, 1f));
             if (first) return;
             _pose?.Join(0.14f);
@@ -530,7 +546,10 @@ namespace CanapRena.MapArt
                 _pose.Lean(Quaternion.AngleAxis(_lean.magnitude * up, Vector3.Cross(Vector3.up, _lean)));
                 _pose.MoveHips(Vector3.down * (0.08f * up * _lean.magnitude / LeanMost)); // the knees take the change
             }
+            float steady = _runLean * run * (1f - StrikeWeight) * up;
+            if (Mathf.Abs(steady) > 0.1f) _pose.Lean(Quaternion.AngleAxis(steady, facing * Vector3.right));
             React(facing, up);
+            StayOutOfWalls(up);
             _pose.PlantFeet();
             if (SpellWeight > 0f && _armL != null && _handL != null)
             {
@@ -539,7 +558,35 @@ namespace CanapRena.MapArt
                 var to = _agent.transform.forward * new Vector2(from.x, from.z).magnitude + Vector3.up * from.y;
                 _armL.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(from, to), SpellWeight * up) * _armL.rotation;
             }
-            _pose.End(_animator.speed > 0f ? Time.deltaTime : 0f);
+            _pose.End(_animator.speed > 0f ? Time.deltaTime : 0f, run * up);
+        }
+
+        /// <summary>The player stops at a wall, his head goes on with the blow: the hips hold back so that it stays on this side.</summary>
+        void StayOutOfWalls(float up)
+        {
+            var terrain = _host != null && _host.World != null ? _host.World.Terrain : null;
+            var centre = _agent.transform.position;
+            var head = _pose.Head.position;
+            var way = new Vector3(head.x - centre.x, 0f, head.z - centre.z);
+            float far = way.magnitude, back = 0f;
+            if (terrain != null && up > 0f && far > 0.1f)
+            {
+                way /= far;
+                float end = far + HeadRoom, free = 0f, solid = -1f;
+                bool Solid(float d) => terrain.IsBlockedAt(centre.x + way.x * d, centre.z + way.z * d, head.y - 0.05f, head.y + 0.2f, out _);
+                for (float d = 0.2f; solid < 0f && free < end; d += 0.2f)
+                {
+                    d = Mathf.Min(d, end);
+                    if (Solid(d)) solid = d; else free = d;
+                }
+                if (solid >= 0f)
+                {
+                    for (int i = 0; i < 5; i++) { float middle = (free + solid) * 0.5f; if (Solid(middle)) solid = middle; else free = middle; }
+                    back = Mathf.Min(end - free, far) * up;
+                }
+            }
+            _heldBack = Mathf.MoveTowards(_heldBack, back, GiveWay * Time.deltaTime);
+            if (_heldBack > 0.001f && far > 0.1f) _pose.MoveHips(way * -_heldBack);
         }
 
         /// <summary>The weight of a reaction that began this many seconds ago: whole, then eased out over its last third.</summary>

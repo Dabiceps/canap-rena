@@ -302,7 +302,7 @@ namespace CanapRena.Tests.PlayMode
             {
                 play?.Invoke(i);
                 yield return null;
-                _lens = i == 0 ? centre() : Vector3.Lerp(_lens, centre(), 0.12f);
+                _lens = i == 0 ? centre() : Vector3.Lerp(_lens, centre(), 0.12f * 60f / Time.captureFramerate);
                 var at = Camera.main.WorldToScreenPoint(_lens + Vector3.up * 0.8f);
                 RenderTexture.active = _rt;
                 _tex.ReadPixels(new Rect(Mathf.Clamp(at.x - _tex.width / 2, 0, _rt.width - _tex.width), Mathf.Clamp(at.y - _tex.height / 2, 0, _rt.height - _tex.height), _tex.width, _tex.height), 0, 0);
@@ -323,25 +323,36 @@ namespace CanapRena.Tests.PlayMode
             _tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
             Camera.main.targetTexture = _rt;
             Time.captureFramerate = 60;
-            foreach (var (scene, weapon, gap, images) in new[] {
-                ("1-epee-legere", "WEAPON_LIGHT", 1.3f, 60), ("2-epee-lourde", "WEAPON_HEAVY", 1.5f, 75), ("3-dague", "WEAPON_DAGGER", 1.1f, 55), ("4-lance", "WEAPON_SPEAR", 2.0f, 65),
-                ("5-arc", "WEAPON_BOW", 3.4f, 105), ("6-arbalete", "WEAPON_CROSSBOW", 3.4f, 65), ("7-disque", "WEAPON_DISC", 3.2f, 80) })
+            // each weapon: at rest, then it runs to its target and strikes; then the same blow filmed faster, so slower when shown at 60 a second
+            foreach (var (scene, weapon, gap, images, slow, seconds) in new[] {
+                ("1-epee-legere", "WEAPON_LIGHT", 1.3f, 36, 4, 0.42f), ("2-epee-lourde", "WEAPON_HEAVY", 1.5f, 66, 3, 1.1f), ("3-dague", "WEAPON_DAGGER", 1.1f, 32, 5, 0.3f), ("4-lance", "WEAPON_SPEAR", 2.0f, 44, 4, 0.6f),
+                ("5-arc", "WEAPON_BOW", 3.4f, 72, 3, 0.7f), ("6-arbalete", "WEAPON_CROSSBOW", 3.4f, 40, 4, 0.42f), ("7-disque", "WEAPON_DISC", 3.2f, 48, 4, 0.55f) })
             {
                 if (!Wanted(scene)) continue;
-                yield return Stage(weapon, 2.6f);
-                _hero.Teleport(At(-3f, 0.7f)); _foe.Teleport(At(0.1f + gap, 0.7f)); // clear of the lamp
-                _world.GetPlayer(2).Teleport(At(1.2f, 2.4f)); _world.GetPlayer(3).Teleport(At(-1f, 2.4f));
-                _hands[1].Aim = Flat(_along);
-                yield return Wait(0.3f);
-                int struck = -1;
-                yield return Near(scene, 30 + 45 + images, () => _hero.Position + _along * 0.7f, i =>
+                foreach (bool slowed in new[] { false, true })
                 {
-                    bool there = Vector3.Dot(_hero.Position - _spot, _along) > -0.05f;
-                    if (i == 30) _hands[1].Move = Flat(_along); // at rest, then it runs to its target and strikes
-                    if (struck < 0 && i > 30 && there) { struck = i; _hands[1].Move = Vector2.zero; _hands[1].Next.Strike = true; }
-                    if (struck >= 0 && weapon == "WEAPON_BOW" && i < struck + 46) _hands[1].Next.StrikeHeld = true;
-                });
-                Debug.Log($"[Fx] ensemble {scene}: strikes at image {struck}");
+                    Time.captureFramerate = 60;
+                    yield return Stage(weapon, 2.6f);
+                    _hero.Teleport(At(-3f, 0.7f)); _foe.Teleport(At(0.1f + gap, 0.7f)); // clear of the lamp
+                    _world.GetPlayer(2).Teleport(At(1.2f, 2.4f)); _world.GetPlayer(3).Teleport(At(-1f, 2.4f));
+                    _hands[1].Aim = Flat(_along);
+                    yield return Wait(0.3f);
+                    int struck = -1;
+                    void Play(int i)
+                    {
+                        bool there = Vector3.Dot(_hero.Position - _spot, _along) > -0.05f;
+                        if (i == 24) _hands[1].Move = Flat(_along);
+                        if (struck < 0 && i > 24 && there) { struck = i; _hands[1].Move = Vector2.zero; _hands[1].Next.Strike = true; }
+                        if (struck >= 0 && weapon == "WEAPON_BOW" && i < struck + 46) _hands[1].Next.StrikeHeld = true;
+                    }
+                    if (!slowed) { yield return Near(scene, 56 + images, () => _hero.Position + _along * 0.7f, Play); Debug.Log($"[Fx] ensemble {scene}: strikes at image {struck}"); continue; }
+                    int start = 0, before = weapon == "WEAPON_BOW" ? 24 : 0;
+                    for (; start < 200 && (struck < 0 || start < struck + before); start++) { Play(start); if (struck < 0 || start < struck + before) yield return null; }
+                    Time.captureFramerate = 60 * slow;
+                    int first = start;
+                    yield return Near(scene + "-ralenti", Mathf.RoundToInt(seconds * 60f * slow), () => _hero.Position + _along * 0.7f, i => Play(first + i / slow));
+                    Time.captureFramerate = 60;
+                }
             }
             if (Wanted("9-disques"))
             {
@@ -525,6 +536,8 @@ namespace CanapRena.Tests.PlayMode
                 var all = new List<double>();
                 var work = new List<double>();
                 using var recorder = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Scripts, "CombatFx.Work");
+                using var programs = Unity.Profiling.ProfilerRecorder.StartNew(new Unity.Profiling.ProfilerCategory("Render"), "Shader.CreateGPUProgram");
+                var slow = new List<string>(); string now = ""; int since = 0;
                 int most = 0; float next = 0f, death = Time.time + 1f;
                 for (int i = 0; i < 40; i++) { yield return null; Wait2(); }
                 while (all.Count < 600)
@@ -549,18 +562,23 @@ namespace CanapRena.Tests.PlayMode
                             if (p.SpellCooldown(0) > 0f) p.Respawn(places[i]);
                             p.Kit.SetSpell(0, Spell(spells[(turn * 4 + i) % 8]));
                         }
+                        now = magic ? string.Join(" ", Enumerable.Range(0, 4).Select(i => spells[(turn * 4 + i) % 8])) : "blows"; since = 0;
                         turn++;
                         if (magic) spellAt = Time.time + 0.15f;
                         if (Time.time >= death) { death = Time.time + 1.6f; Weaken(_foe, 1f); }
                     }
+                    int collected = GC.CollectionCount(0);
                     yield return null;
                     all.Add(Wait2());
+                    since++;
+                    if (all[all.Count - 1] > 12.0) slow.Add(FormattableString.Invariant($"image {all.Count}: {all[all.Count - 1]:0.0} ms, {since} images after [{now}], shaders made {programs.LastValue / 1e6:0.0} ms, collections {GC.CollectionCount(0) - collected}")); // what a long image was doing
                     work.Add(recorder.LastValue / 1e6);
                     most = Mathf.Max(most, _fx.Pool.Alive);
                 }
                 string line = FormattableString.Invariant($"{(magic ? "coups et sorts" : "coups seuls")} | effets {(CombatFx.Shown ? "dessines" : "caches")} | {all.Count} images | moyenne {all.Average():0.00} ms | mediane {all.OrderBy(v => v).ElementAt(all.Count / 2):0.00} | 95 % sous {all.OrderBy(v => v).ElementAt((int)(all.Count * 0.95)):0.00} | pire {all.Max():0.0} | elements au plus {most} | calcul moyen {work.Average():0.000} ms, pire {work.Max():0.000}");
                 File.AppendAllText(file, line + "\n");
                 Debug.Log("[Perf] " + line);
+                foreach (string l in slow) { File.AppendAllText(file, "    " + l + "\n"); Debug.Log("[Perf] " + l); }
                 if (magic) Assert.Greater(cast, 0, "spells were cast");
             }
             MagicView.Active = true;

@@ -3,6 +3,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using CanapRena.Gameplay;
+using CanapRena.MapArt;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -184,6 +185,131 @@ namespace CanapRena.Tests.PlayMode
                 yield return Ready("WEAPON_LIGHT");
                 foreach (int id in new[] { 0, 2, 3 }) world.DealDirectDamage(hero.Id, id, 10000f, Core.Augmentations.AugTag.None);
                 yield return Film("m9-victoire", 24, 60, 80, 100, 120, 150, 200);
+            }
+            finally { Time.captureFramerate = 0; }
+            yield return Unload();
+        }
+
+        /// <summary>
+        /// What only a measure can settle, each with its pictures: the bend of the straight run of the seven weapons, a weapon changed on the run,
+        /// the lying bow from eight sides, and how deep a blow takes the body into a wall or a crate.
+        /// </summary>
+        [UnityTest, Timeout(400000)]
+        public IEnumerator Board_Doubts()
+        {
+            if (string.IsNullOrEmpty(CaptureFolder)) Assert.Ignore("HERO_BOARD is not set");
+            var pads = new Gamepad[3];
+            yield return StartMatch(ScenePath, pads);
+            var world = GameplayWorldHost.Instance.World;
+            var terrain = world.Terrain;
+            var hero = world.GetPlayer(1);
+            for (int i = 0; i < 3; i++) world.GetPlayer(i == 1 ? 3 : i).Teleport(new Vector3(9f + i * 2f, 1f, 11.5f));
+            hero.Teleport(Start);
+            yield return new WaitForSeconds(2f);
+            var body = Object.FindObjectsByType<PlayerAgent>(FindObjectsSortMode.None).First(a => a.Simulation == hero).transform;
+            var bones = body.GetComponentsInChildren<Transform>().GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
+            Vector3 camRight = Camera.main.transform.right, camUp = Vector3.Cross(camRight, Vector3.up);
+            Vector2 Stick(Vector3 way) => new Vector2(Vector3.Dot(way, camRight), Vector3.Dot(way, camUp)).normalized;
+            void Weapon(string id) => hero.Kit.SetWeapon(KitCatalog.Weapons().First(w => w.id == id));
+            Time.captureFramerate = 60;
+            try
+            {
+                foreach (string id in Order)
+                {
+                    Weapon(id); hero.Teleport(Start); Set(pads[0].leftStick, Stick(Vector3.right)); yield return Wait(30);
+                    var bends = new System.Collections.Generic.List<float>();
+                    for (int i = 0; i < 56; i++) // one whole cycle
+                    {
+                        yield return null;
+                        var up = bones["Neck"].position - bones["Hips"].position;
+                        bends.Add(Mathf.Atan2(Vector3.Dot(up, body.forward), up.y) * Mathf.Rad2Deg);
+                    }
+                    Debug.Log($"[HeroDoubt] straight run {id}: bend mean {bends.Average():0}, {bends.Min():0} to {bends.Max():0}");
+                    Set(pads[0].leftStick, Vector2.zero); yield return Wait(20);
+                }
+                // another weapon every 16 images, on the run
+                foreach (bool change in new[] { false, true })
+                {
+                hero.Teleport(Start); Weapon("WEAPON_LIGHT"); Set(pads[0].leftStick, Stick(Vector3.right)); yield return Wait(12);
+                float slide = 0f, jump = 0f; int planted = 0;
+                Vector3 lastL = bones["Toes.L"].position, lastR = bones["Toes.R"].position; var lastTurn = bones["Hips"].rotation;
+                for (int i = 0; i < 64; i++)
+                {
+                    if (change && i % 16 == 0) Weapon(Order[1 + i / 16]);
+                    yield return null;
+                    foreach (var (now, last) in new[] { (bones["Toes.L"].position, lastL), (bones["Toes.R"].position, lastR) })
+                        if (Mathf.Max(now.y, last.y) - body.position.y < 0.035f) { planted++; slide += new Vector2(now.x - last.x, now.z - last.z).magnitude * 60f; }
+                    jump = Mathf.Max(jump, Quaternion.Angle(lastTurn, bones["Hips"].rotation));
+                    lastL = bones["Toes.L"].position; lastR = bones["Toes.R"].position; lastTurn = bones["Hips"].rotation;
+                    if (change && i % 16 == 1 || change && i % 16 == 5) Shoot(body, $"d1-change-{i:00}");
+                }
+                Debug.Log($"[HeroDoubt] {(change ? "another weapon every 16 images" : "same weapon")} on the run: planted foot {planted} images, slide mean {slide / Mathf.Max(1, planted):0.00} m/s, hips turn at most {jump:0} deg in an image");
+                Set(pads[0].leftStick, Vector2.zero); yield return Wait(30);
+                }
+
+                Weapon("WEAPON_BOW");
+                for (int k = 0; k < 8; k++)
+                {
+                    var way = Quaternion.AngleAxis(45f * k, Vector3.up) * Vector3.ProjectOnPlane(camRight, Vector3.up).normalized;
+                    hero.Teleport(Start); Set(pads[0].leftStick, Stick(way)); yield return Wait(8); Shoot(body, $"d2-arc-course-{k}");
+                    Set(pads[0].leftStick, Vector2.zero); yield return Wait(40); Shoot(body, $"d2-arc-repos-{k}");
+                    var limbs = body.GetComponentsInChildren<Transform>().First(t => t.name == WeaponModels.Bow).up; // the limbs of the model
+                    var seen = Camera.main.transform.InverseTransformDirection(limbs);
+                    Debug.Log($"[HeroDoubt] bow at rest, facing {45 * k} deg clockwise from the right of the screen: limbs {Mathf.Asin(Mathf.Abs(limbs.y)) * Mathf.Rad2Deg:0} deg from level, on the screen {Mathf.Atan2(Mathf.Abs(seen.y), Mathf.Abs(seen.x)) * Mathf.Rad2Deg:0} deg from horizontal");
+                }
+
+                // the nearest wall (higher than the head) and crate (lower than the chest) with flat ground before it
+                var breaks = (bool[])typeof(Core.GridTerrain).GetField("_destructible", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(terrain);
+                bool Hard(Vector3 w) => !breaks[Mathf.FloorToInt(w.z) * terrain.Width + Mathf.FloorToInt(w.x)]; // a blow opens the others before the head is there
+                foreach (bool tall in new[] { true, false })
+                {
+                    Vector3 spot = default, face = default; float best = float.MaxValue;
+                    foreach (var d in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+                        for (float x = 1.5f; x < terrain.Width - 1; x += 0.5f)
+                            for (float z = 1.5f; z < terrain.Depth - 1; z += 0.5f)
+                            {
+                                var p = new Vector3(x, 0f, z);
+                                if (!terrain.TryGetGroundHeight(x, z, out float y)) continue;
+                                bool free = true;
+                                for (float b = 0f; b <= 2f && free; b += 0.5f)
+                                    for (float a = -0.5f; a <= 0.5f && free; a += 0.5f)
+                                    {
+                                        var q = p - d * b + new Vector3(d.z, 0f, d.x) * a;
+                                        free = terrain.TryGetGroundHeight(q.x, q.z, out float h) && Mathf.Abs(h - y) < 0.05f && !terrain.IsBlockedAt(q.x, q.z, y + 0.1f, y + 2f, out _);
+                                    }
+                                var w = p + d * 0.75f;
+                                if (!free || !Hard(w) || !terrain.IsBlockedAt(w.x, w.z, y + 0.5f, y + 0.6f, out _) || terrain.IsBlockedAt(w.x, w.z, y + 1.3f, y + 1.8f, out _) != tall) continue;
+                                p.y = y;
+                                float far = (p - Start).magnitude + (Vector3.Dot(d, Camera.main.transform.forward) < -0.1f ? 8f : 0f);
+                                if (far < best) { best = far; spot = p; face = d; }
+                            }
+                    if (best == float.MaxValue) { Debug.Log($"[HeroDoubt] no {(tall ? "wall" : "crate")}"); continue; }
+                    foreach (string id in Order.Where(o => o != "WEAPON_BOW"))
+                    {
+                        Weapon(id); hero.Teleport(spot - face * 1f); Set(pads[0].leftStick, Stick(face)); yield return Wait(30); // against it
+                        Set(pads[0].leftStick, Vector2.zero); yield return Wait(30);
+                        float head = 0f, chest = 0f;
+                        Press(pads[0].buttonWest);
+                        for (int i = 0; i < 40; i++)
+                        {
+                            yield return null;
+                            if (i == 2) Release(pads[0].buttonWest);
+                            head = Mathf.Max(head, Deep(bones["Head"].position + Vector3.up * 0.1f)); chest = Mathf.Max(chest, Deep(bones["Chest"].position));
+                            if (i % 6 == 5) Shoot(body, $"d3-{(tall ? "mur" : "caisse")}-{id.Substring(7).ToLowerInvariant()}-{i / 6}");
+                        }
+                        Debug.Log($"[HeroDoubt] {(tall ? "wall" : "crate")} at {spot + face * 0.75f}, player {hero.Position}, {id}: head {head * 100f:0} cm inside, chest {chest * 100f:0} cm");
+                        yield return Wait(60);
+                    }
+                    float Deep(Vector3 p)
+                    {
+                        for (float back = 0f; back < 1.5f; back += 0.02f)
+                        {
+                            var q = p - face * back;
+                            if (!terrain.IsBlockedAt(q.x, q.z, p.y - 0.05f, p.y + 0.05f, out _)) return back;
+                        }
+                        return 1.5f;
+                    }
+                }
             }
             finally { Time.captureFramerate = 0; }
             yield return Unload();

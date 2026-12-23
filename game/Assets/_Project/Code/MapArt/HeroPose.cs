@@ -20,6 +20,7 @@ namespace CanapRena.MapArt
         bool _known, _asked, _moved;
 
         public Transform Chest => _chest;
+        public Transform Head => _head;
 
         HeroPose(Transform root, Dictionary<string, Transform> bones)
         {
@@ -130,8 +131,11 @@ namespace CanapRena.MapArt
             _joinTime = seconds;
         }
 
-        /// <summary>Last: joins the pose shown before, and remembers this one.</summary>
-        public void End(float dt)
+        /// <summary>
+        /// Last: joins the pose shown before, and remembers this one. <paramref name="stride"/>: how much it runs (0-1); the runs of all weapons
+        /// have the same feet, so they stay on them while the rest changes.
+        /// </summary>
+        public void End(float dt, float stride)
         {
             if (_asked)
             {
@@ -149,6 +153,14 @@ namespace CanapRena.MapArt
                 {
                     for (int i = 0; i < _joined.Length; i++) _joined[i].localRotation = Quaternion.Slerp(Quaternion.identity, _gap[i], left) * _joined[i].localRotation;
                     _hips.localPosition += _hipsGap * left;
+                    if (stride > 0f)
+                        for (int i = 0; i < 2; i++)
+                        {
+                            var foot = _legs[i * 3 + 2];
+                            var turn = Quaternion.Slerp(foot.rotation, _feetTurn[i], stride);
+                            Bend(_legs[i * 3], _legs[i * 3 + 1], foot, Vector3.Lerp(foot.position, _feet[i], stride));
+                            foot.rotation = turn;
+                        }
                 }
             }
             for (int i = 0; i < _joined.Length; i++) _shown[i] = _joined[i].localRotation;
