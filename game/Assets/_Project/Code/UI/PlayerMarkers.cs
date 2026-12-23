@@ -212,8 +212,6 @@ namespace CanapRena.UI
                 var feet = m.Sim.Position;
                 m.Root.position = new Vector3(feet.x, feet.y + UiStyle.RingLift, feet.z);
                 float sinceHurt = Time.unscaledTime - m.HurtAt;
-                float ringScale = sinceHurt >= 0f && sinceHurt < HitReact.RingSeconds ? HitReact.RingScale : 1f; // x1.5 for 150 ms
-                m.Root.localScale = new Vector3(ringScale, 1f, ringScale);
                 float max = Mathf.Max(1f, m.Sim.MaxHealth);
                 float fraction = Mathf.Clamp01(m.Sim.Health / max);
                 if (!Mathf.Approximately(fraction, m.Shown))
