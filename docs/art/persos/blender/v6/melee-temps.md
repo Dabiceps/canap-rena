@@ -20,3 +20,14 @@ Contrat entre anim-melee (clips) et anim-corps (code). Les fichiers sont dans `g
 - **Tenue** : pied gauche devant, bas sur les jambes, dague à la hanche droite, main gauche devant.
 - **Coup** : fente du pied gauche (22 cm), bassin et épaule droite qui passent devant, bras gauche qui part en arrière. Bras tendu à 0,075.
 - **`Twist`** : `0f, 34f, 0.0167f, 40f, 0.0333f, 14f, 0.05f, -8f, 0.075f, -20f, 0.1167f, -19f, 0.165f, 10f, 0.2167f, 34f`
+
+## Épée lourde
+| Clip | Durée | Début du coup | Impact | Fin du coup | Début du retour |
+|---|---|---|---|---|---|
+| `garde-lourde` | 2,4 s en boucle, 30 i/s | | | | |
+| `course-lourde` | 0,9333 s en boucle, 60 i/s | | | | |
+| `lourde` | 0,90 s, 60 i/s | 0,235 | 0,30 | 0,45 | 0,56 |
+
+- **Tenue** : pied gauche devant, les deux mains sur la poignée, lame couchée vers l'arrière au-dessus de l'épaule droite.
+- **Coup** : le corps recule et se charge jusqu'à 0,18, pas du pied gauche (27 cm) posé à 0,25, le bassin ouvre, puis la lame passe devant et finit à gauche, bas sur les jambes. Pose tenue de 0,45 à 0,56.
+- **`Twist`** : `0f, 26f, 0.1f, 46f, 0.18f, 48f, 0.235f, 14f, 0.27f, -8f, 0.3f, -20f, 0.345f, -29f, 0.41f, -38f, 0.45f, -41f, 0.56f, -43f, 0.7f, -16f, 0.78f, 10f, 0.9f, 26f`
