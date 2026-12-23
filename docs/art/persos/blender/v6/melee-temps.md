@@ -31,3 +31,14 @@ Contrat entre anim-melee (clips) et anim-corps (code). Les fichiers sont dans `g
 - **Tenue** : pied gauche devant, les deux mains sur la poignée, lame couchée vers l'arrière au-dessus de l'épaule droite.
 - **Coup** : le corps recule et se charge jusqu'à 0,18, pas du pied gauche (27 cm) posé à 0,25, le bassin ouvre, puis la lame passe devant et finit à gauche, bas sur les jambes. Pose tenue de 0,45 à 0,56.
 - **`Twist`** : `0f, 26f, 0.1f, 46f, 0.18f, 48f, 0.235f, 14f, 0.27f, -8f, 0.3f, -20f, 0.345f, -29f, 0.41f, -38f, 0.45f, -41f, 0.56f, -43f, 0.7f, -16f, 0.78f, 10f, 0.9f, 26f`
+
+## Lance
+| Clip | Durée | Début du coup | Impact | Fin du coup | Début du retour |
+|---|---|---|---|---|---|
+| `garde-lance` | 2,0 s en boucle, 30 i/s | | | | |
+| `course-lance` | 0,9333 s en boucle, 60 i/s | | | | |
+| `lance` | 0,55 s, 60 i/s | 0,10 | 0,15 | 0,25 | 0,25 |
+
+- **Tenue** : de profil, pied gauche devant, hampe à la hanche, main gauche loin devant.
+- **Coup** : recul sur la jambe arrière, puis fente du pied gauche (48 cm) ; la hampe coulisse dans la main gauche. Bras tendu à 0,18, tenu jusqu'à 0,25.
+- **`Twist`** : `0f, 44f, 0.06f, 54f, 0.1f, 34f, 0.125f, 10f, 0.15f, -4f, 0.18f, -14f, 0.25f, -14f, 0.38f, 16f, 0.55f, 44f`
