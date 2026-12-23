@@ -52,8 +52,9 @@ GESTES['recharge'] = (AB, 1.25, [                                               
     (1.125, dict(P0, g=0)),
     (1.25, AB)])
 # ---------------------------------------------------------------- arc : epaule droite vers la cible (l'arc est dans la main droite), corde tiree par la gauche
-AR = D(REPOS, dict(b=(0, .02, -.10), h=(46, 3, 0), c=(36, 10, 0), t=(4, 8, 0), el=(0, 18), er=(-4, 8), pd=(-.06, -.36, 4, 0, 0), pg=(.13, .27, 62, 0, 0),
-    a=(-.105, -.365, 1.10), av=(.16, -1, -.42), ht=(.36, 0, .93), cd=(-1, .5, -.6), cg=(1, .5, -.5), g=1, lp=(-.225, 0, -.02), la=(-.18, -.55, .82), lr=135, dr=(62, 85, 22), dl=(58, 60, 20)))
+# au repos l'arc est couche devant les hanches, corde vers le ventre, branche haute vers sa gauche (main droite en pronation) ; il se redresse avec le buste a l'encochage
+AR = D(REPOS, dict(b=(0, .02, -.10), h=(34, 4, 0), c=(12, 5, 0), t=(3, 8, 0), el=(4, 24), er=(-4, 20), pd=(-.06, -.36, 4, 0, 0), pg=(.13, .27, 62, 0, 0),
+    a=(-.01, -.480, 1.09), av=(0, -1, -.20), ht=(1, 0, -.08), cd=(-1, .5, -.6), cg=(1, .5, -.1), g=1, lp=(-.225, 0, -.02), la=(.30, 0, .95), lr=182, dr=(62, 85, 22), dl=(58, 60, 20)))
 def corde_droite(f):
     """La main gauche suit exactement la corde du jeu (droite en fonction de la charge)."""
     def g(t):
@@ -63,15 +64,15 @@ def corde_droite(f):
     return g
 GESTES['arc'] = (AR, 1.15, [
     (0, {}),
-    (.05, dict(h=(46, 4, 0), b=(0, .0, -.11), a=(-.10, -.50, 1.29), av=(.06, -1, -.08), ht=(-.18, 0, .98))),
+    (.05, dict(h=(42, 5, 0), b=(0, .0, -.11), a=(-.02, -.50, 1.24), av=(.02, -1, -.06), ht=(.70, 0, .72))),
     (.10, dict(la=(.0, -.50, .86), lr=138, a=(.035, -.53, 1.41), av=(.02, -1, .05), ht=(-.14, 0, 1), c=(34, 4, 0), t=(3, 4, 0), el=(8, 24), er=(2, 10), cd=(-1, .1, -.5), cg=(1, .5, .1))),
     (.42, dict(la=(.10, -.48, .87), lr=150, a=(.050, -.60, 1.425), av=(0, -1, .02), c=(58, -1, 2), h=(55, 0, 1), b=(0, .03, -.105), el=(8, 0), cg=(.9, .9, .25))),
     (.80, dict(la=(.13, -.48, .87), lr=165, a=(.065, -.665, 1.43), av=(0, -1, 0), ht=(-.10, 0, 1), c=(76, -5, 5), h=(62, -2, 3), b=(.0, .06, -.10), t=(4, 4, 3), el=(6, -24), er=(-2, 12), cd=(-1, .1, -.4), cg=(.5, 1, .28), g=1, ml=(.09, .10, 1.43), ld=(-.1, -1, 0), lpn=(-1, 0, 0), dl=(58, 60, 20))),
     (.8167, dict(g=0, dl=(30, 35, 5))),
     (.8667, dict(a=(.070, -.675, 1.425), av=(.03, -1, -.10), c=(86, -8, 7), h=(65, -3, 3), ml=(.24, .38, 1.46), ld=(-.35, -.5, .75), lpn=(-.8, -.4, 0), dl=(12, 16, 0), el=(6, -34), cg=(.9, .8, -.2), b=(0, .045, -.105))),
-    (.95, dict(la=(.13, -.48, .87), lr=165, ml=(.30, .40, 1.41), ld=(.1, -.3, .9), dl=(18, 24, 4), a=(.05, -.655, 1.38), av=(.05, -1, -.16), c=(83, -6, 6), g=0)),
+    (.95, dict(la=(.13, -.48, .87), lr=165, ht=(-.10, 0, 1), ml=(.30, .40, 1.41), ld=(.1, -.3, .9), dl=(18, 24, 4), a=(.05, -.655, 1.38), av=(.05, -1, -.16), c=(83, -6, 6), g=0)),
     (1.0, dict(la=AR['la'], lr=AR['lr'], g=0)),
-    (1.05, dict(ml=(.27, -.08, 1.26), ld=(-.3, -.9, .1), lpn=(-.8, .1, -.6), g=0)),
+    (1.05, dict(a=(.0, -.54, 1.27), av=(.02, -1, -.18), ht=(.74, 0, .68), ml=(.27, -.08, 1.26), ld=(-.3, -.9, .1), lpn=(-.8, .1, -.6), g=0)),
     (1.15, AR)])
 def bras_course(ampl, dl=(50, 70, 20)):
     """Bras libre de la course d'origine, reporte sur le nouveau buste."""
@@ -79,7 +80,7 @@ def bras_course(ampl, dl=(50, 70, 20)):
         T = mat(rz(k['c'][0]) @ rx(k['c'][1]) @ ry(k['c'][2]) @ R3['Chest'], S['Chest'].translation) @ S['Chest'].inverted(); m = T @ S['Hand.L']; y = m.to_3x3().normalized()
         k['ml'] = tuple(m.translation); k['ld'] = tuple(y @ Vector((0, 1, 0))); k['lpn'] = tuple(y @ PAUME['.L']); a, b = T @ S['UpperArm.L'].translation, T @ S['LowerArm.L'].translation; k['cg'] = tuple(b - (a + m.translation) / 2); k['g'] = 0; k['dl'] = dl
     return f
-CA = D(AR, dict(c=(6, 19, 0), t=(0, 8, 0), a=(-.41, -.20, 1.06), av=(.06, -.55, -.80), ht=(.16, -.82, .55), er=(0, 0), el=(0, 0), cd=(-.6, 1, -.4)))
+CA = D(AR, dict(c=(8, 17, 0), t=(0, 8, 0), el=(4, 30), a=(-.01, -.53, 1.10), av=(0, -1, -.16), ht=(1, 0, -.04)))
 # ---------------------------------------------------------------- disque : pied gauche devant, corps de profil, enroule vers la droite ; lancer de discobole
 SPHERE = [Vector((cos(i * 2.39996) * math.sqrt(1 - z * z), sin(i * 2.39996) * math.sqrt(1 - z * z), z)) for i, z in ((i, 1 - (2 * i + 1) / 90) for i in range(90))]
 def accorde(P, arme, cles):
@@ -138,7 +139,7 @@ def euler_zxy(r):
     x = math.asin(max(-1, min(1, r[2][1]))); return degrees(math.atan2(-r[0][1], r[1][1])), degrees(x), degrees(math.atan2(-r[2][0], r[2][2]))
 JAMBES = ('Hips',) + tuple(n + c for n in ('UpperLeg', 'LowerLeg', 'Foot', 'Toes') for c in ('.L', '.R'))
 def course(P, arme, o):
-    """o : lacet et penche ajoutes au buste, part du balancement gardee, retard de l'arme (images), rebond ; `bras` anime le bras libre."""
+    """o : lacet et penche ajoutes au buste, part du balancement gardee, retard de l'arme (images), rebond, part du roulis du buste transmise a l'arme (plat) ; `bras` anime le bras libre."""
     S = lit_course(); N = 56; E = [euler_zxy(s['Chest'].to_3x3() @ R3['Chest'].inverted()) for s in S[:N]]; my = [sum(e[j] for e in E) / N for j in range(3)]; k0 = canaux([(0, {})], P)(0); L = []
     C = []
     for i in range(N): e = E[i]; C.append((P['c'][0] + (e[0] - my[0]) * o['swing'], P['c'][1] + (e[1] - my[1]) * .8, P['c'][2] + (e[2] - my[2]) * .7))
@@ -146,13 +147,13 @@ def course(P, arme, o):
     for i in range(N + 1):
         i %= N; k = dict(k0); k['c'] = C[i]; J = [((i - o['retard'] + d) % N, w / sg) for d, w in zip(range(-7, 8), g)]
         p = sum((zs[j] * w for j, w in J), Vector()) - zm; yaw = sum(C[j][0] * w for j, w in J) - P['c'][0]; pt = sum(C[j][1] * w for j, w in J) - P['c'][1]; rl = sum(C[j][2] * w for j, w in J) - P['c'][2]
-        Q = (rz(yaw * o['suit']) @ rx(pt) @ ry(rl)).to_quaternion(); piv = zm; k['a'] = tuple(piv + Q @ (Vector(k['a']) - piv) + Vector((p.x, p.y, p.z * o['rebond']))); k['q'] = Q @ k['q']
+        o_ = o.get('plat', 1); Q = (rz(yaw * o['suit']) @ rx(pt * o_) @ ry(rl * o_)).to_quaternion(); piv = zm; k['a'] = tuple(piv + Q @ (Vector(k['a']) - piv) + Vector((p.x, p.y, p.z * o['rebond']))); k['q'] = Q @ k['q']
         ph = 2 * pi * i / N; k['t'] = (P['t'][0] + (C[i][0] - P['c'][0]) * .15, P['t'][1] + (C[i][1] - P['c'][1]) * .3, P['t'][2])
         if 'bras' in o: o['bras'](k, S[i], ph, C[i])
         L.append(pose(k, arme, {n: S[i][n] for n in JAMBES}))
     return L
 CB = D(AB, dict(c=(-24, 20, 0), t=(-2, 9, 0), a=(-.175, -.250, 1.13), av=(.33, -1, -.30), ht=(.05, 0, 1), el=(2, 26), er=(4, 2), cd=(-.9, .5, -.5)))
-COURSES = {'course-arc': (CA, dict(swing=.75, suit=.7, retard=2, rebond=1.1, bras=bras_course(1))), 'course-disque': (CD, dict(swing=.32, suit=.35, retard=3, rebond=1.15, bras=bras_course(1))),
+COURSES = {'course-arc': (CA, dict(swing=.25, suit=.75, retard=2, rebond=1.1, plat=.15)), 'course-disque': (CD, dict(swing=.32, suit=.35, retard=3, rebond=1.15, bras=bras_course(1))),
     'course-arbalete': (CB, dict(swing=.25, suit=.75, retard=2, rebond=1.15))}
 def r_arc(k, s, w, m):
     k['b'] = plus(k['b'], .008 * w, .016 * w, .018 * s); k['h'] = plus(k['h'], 2 * w, 0, 1.2 * w); k['c'] = plus(k['c'], 2.5 * w, -4 * s, 1.2 * w); k['t'] = plus(k['t'], -2 * w, 1.5 * s, 0); k['el'] = plus(k['el'], 4 * s, 0); k['er'] = plus(k['er'], 4 * s, 0)

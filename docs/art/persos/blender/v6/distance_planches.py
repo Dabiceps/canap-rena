@@ -1,11 +1,13 @@
 """Assemble les planches avant/apres et la video muette depuis les images de distance_vues.py (option film).
-python distance_planches.py <dossier contenant film/> <dossier de sortie>"""
+python distance_planches.py <dossier contenant film/> <dossier de sortie> [<arme> <prefixe>]   (une seule arme, noms de fichiers prefixes)"""
 import subprocess, os, sys
 from concurrent.futures import ThreadPoolExecutor
 S=sys.argv[1]; O=sys.argv[2]; I=S+'/film/'; FT="fontfile='C\\:/Windows/Fonts/segoeui.ttf'"
 A={'arbalete':['garde-arbalete','course-arbalete','arbalete','recharge'],'arc':['garde-arc','course-arc','arc'],'disque':['garde-disque','course-disque','disque','rattrape']}
 K={'arbalete':[0,2,5,6,7,9,12,16],'recharge':[0,10,16,26,37,48,58,75],'arc':[0,6,20,34,48,50,52,69],'disque':[0,3,5,7,10,14,20,27],'rattrape':[0,3,6,9,12,15,19,24]}
 N={'arbalete':'Tir','recharge':'Recharge','arc':'Tir','disque':'Lancer','rattrape':'Rattrapage'}
+PRE=''
+if len(sys.argv)>4: A={sys.argv[3]:A[sys.argv[3]]}; PRE=sys.argv[4]+'-'
 nom=lambda c: 'Garde' if c.startswith('garde') else 'Course' if c.startswith('course') else N[c]
 def f(c,a,v,av): return f"{I}{'avant_' if av else ''}{c}{'_'+a if av else ''}_{v}%03d.jpg"
 def ff(*x):
@@ -19,7 +21,7 @@ def planche(a,v):
         for av in (1,0):
             inp+=['-start_number','0','-i',f(c,a,v,av)]
             fl.append(f"[{i}:v]select='{'+'.join(f'eq(n\\,{x})' for x in k)}',scale=230:230,tile=8x1,{txt(nom(c)+(' - avant' if av else ' - après'))}[r{i}]"); i+=1
-    ff(*inp,'-filter_complex',';'.join(fl)+';'+''.join(f'[r{j}]' for j in range(i))+f'vstack={i}','-frames:v','1','-q:v','3',f"{O}/{a}-{'jeu' if v=='j' else 'cote'}.jpg")
+    ff(*inp,'-filter_complex',';'.join(fl)+';'+''.join(f'[r{j}]' for j in range(i))+f'vstack={i}','-frames:v','1','-q:v','3',f"{O}/{PRE or a+'-'}{'jeu' if v=='j' else 'cote'}.jpg")
 def seg(a,c,p):
     g=c.startswith('garde'); r=30 if g else 60; b=c.startswith(('garde','course')); L=[(1,1 if g else 3)] if b else [(1,2),(.25,1)]; out=[]
     for vit,rep in L:
@@ -34,4 +36,4 @@ def seg(a,c,p):
 os.makedirs(O,exist_ok=True)
 with ThreadPoolExecutor(4) as e:
     list(e.map(lambda x:planche(*x),[(a,v) for a in A for v in 'jc'])); T=[(a,c) for a in A for c in A[a]]; sg=list(e.map(lambda x:seg(*x[1],x[0]),enumerate(T)))
-open(S+'/l.txt','w').write(''.join(f"file '{x}'\n" for s in sg for x in s)); ff('-f','concat','-safe','0','-i',S+'/l.txt','-c','copy','-an',O+'/distance-avant-apres.mp4')
+open(S+'/l.txt','w').write(''.join(f"file '{x}'\n" for s in sg for x in s)); ff('-f','concat','-safe','0','-i',S+'/l.txt','-an','-c:v','libx264','-crf','29','-preset','slow','-pix_fmt','yuv420p','-movflags','+faststart',f'{O}/{PRE or "distance-"}avant-apres.mp4')

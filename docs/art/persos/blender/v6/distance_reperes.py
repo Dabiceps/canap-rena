@@ -14,6 +14,6 @@ FUT = (.23, 0, .075)                                                            
 def contact(clip, t):
     """Point de l'arme que la main gauche doit toucher a cet instant (repere de l'arme), ou None."""
     if clip in ('garde-arbalete', 'course-arbalete', 'arbalete'): return FUT
-    if clip == 'garde-arc': return (-.225, 0, -.02)
+    if clip in ('garde-arc', 'course-arc'): return (-.225, 0, -.02)
     if clip == 'arc' and .10 <= t <= .80: return (-.225 - corde(t), 0, -.02)
     return None

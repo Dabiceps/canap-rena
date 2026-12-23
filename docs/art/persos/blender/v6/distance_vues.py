@@ -35,13 +35,13 @@ for CLIP in CLIPS.split(','):
             for i, x in enumerate(DR.CARREAUX): OB[f'Arbalete_Carreau{i}'].hide_render = t < x
         return m
     # ------------------------------------------------ mesures
-    OS = ['Hips', 'Spine', 'Chest', 'Head', 'UpperArm.L', 'LowerArm.L', 'Hand.L', 'UpperArm.R', 'LowerArm.R', 'Hand.R', 'UpperLeg.L', 'LowerLeg.L', 'Foot.L', 'UpperLeg.R', 'LowerLeg.R', 'Foot.R']; Q = {o: [] for o in OS}; P = {o: [] for o in ('Head', 'Toes.L', 'Toes.R', 'Hips')}; tr = {}; bas = []; LAC = {'Hips': [], 'Chest': [], 'Head': []}; EC = []; SOL = {}
+    OS = ['Hips', 'Spine', 'Chest', 'Head', 'UpperArm.L', 'LowerArm.L', 'Hand.L', 'UpperArm.R', 'LowerArm.R', 'Hand.R', 'UpperLeg.L', 'LowerLeg.L', 'Foot.L', 'UpperLeg.R', 'LowerLeg.R', 'Foot.R']; Q = {o: [] for o in OS}; P = {o: [] for o in ('Head', 'Toes.L', 'Toes.R', 'Hips')}; tr = {}; bas = []; LAC = {'Hips': [], 'Chest': [], 'Head': []}; EC = []; COUCHE = []; SOL = {}
     NG = {g.index: g.name for g in H.vertex_groups}; VZ = [zone(NG[max(v.groups, key=lambda g: g.weight).group]) if v.groups else 'tronc' for v in H.data.vertices]; POLY = [tuple(p.vertices) for p in H.data.polygons]; FA = {z: [t for t in POLY if VZ[t[0]] == z] for z in ('tete', 'jambes', 'tronc', 'brasG')}
     def fam(v): return max(H.data.vertices[v].groups, key=lambda g: g.weight).group
     AB = {c: [t for t in POLY if NG[fam(t[0])] in ('LowerArm' + c, 'Hand' + c, 'Fingers1' + c, 'Fingers2' + c)] for c in ('.L', '.R')}; rep0 = {o: (R.matrix_world @ R.data.bones[o].matrix_local).to_3x3().normalized() for o in LAC}; GEO = [([v.co.copy() for v in OB[p].data.vertices], [tuple(q.vertices) for q in OB[p].data.polygons]) for p in PIECES[ARME] if p in ('Arc', 'Arbalete', 'Disque')]
     mx = H.matrix_world
     for f in F:
-        m = pose(f); i = f - f0; W = R.matrix_world
+        m = pose(f); i = f - f0; W = R.matrix_world; b_ = m.to_3x3() @ Vector((0, 0, 1)); COUCHE.append((round(degrees(math.asin(max(-1, min(1, b_.z))))), round(degrees(math.atan2(b_.y, b_.x)))))
         for o in OS: Q[o].append((W @ R.pose.bones[o].matrix).to_3x3().normalized().to_quaternion())
         for o in P: P[o].append(W @ R.pose.bones[o].head)
         for o in LAC: v = (W @ R.pose.bones[o].matrix).to_3x3().normalized() @ rep0[o].inverted() @ Vector((0, -1, 0)); LAC[o].append(degrees(math.atan2(v.x, -v.y)))
@@ -67,6 +67,7 @@ for CLIP in CLIPS.split(','):
         w = rot(Q[o]); c = [((b - a).length, i + 1) for i, (a, b) in enumerate(zip(w, w[1:]))]; sac.append((round(max(c)[0], 1), o, max(c)[1]))
     print('MESURE', CLIP, 'AVANT' if AVANT else '', n, 'images', round((n - 1) / fps, 4), 's ; a-coups deg/image2', sorted(sac, reverse=True)[:4])
     lac = {o: [round(x) for x in l] for o, l in LAC.items()}; print('  lacet (gauche +) min/max', {o: (min(l), max(l)) for o, l in lac.items()}, '; ecart buste-bassin', (min(a - b for a, b in zip(lac['Chest'], lac['Hips'])), max(a - b for a, b in zip(lac['Chest'], lac['Hips']))))
+    if ARME == 'arc': print('  branches de l arc : pente deg', [c[0] for c in COUCHE][::1 if n < 40 else 5], 'cap deg', (min(c[1] for c in COUCHE), max(c[1] for c in COUCHE)) if BOUCLE else '')
     if BOUCLE: print('  boucle : ecart de pose deg', round(max(degrees(Q[o][0].rotation_difference(Q[o][-1]).angle) for o in OS), 3), 'ecart de vitesse deg/image', round(max((rot(Q[o])[0] - rot(Q[o])[-1]).length for o in OS), 2))
     for c in 'LR':
         t = P['Toes.' + c]; z0 = min(x.z for x in t)

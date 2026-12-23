@@ -9,6 +9,7 @@ Branche `claude/anim-distance-b0a9c0`, un commit par arme. 11 clips livrés dans
 ## Choix
 - L'arme suit la main droite, la main gauche vient se poser dessus. Plus de redressement automatique.
 - Les jambes des courses viennent de `heros-homme-course.fbx` : mêmes appuis, même vitesse, pas sonores intacts.
+- Au repos et en course, l'arc est couché devant les hanches, les deux mains dessus (retour du client). En course, la main libre a été essayée puis écartée : elle passait à travers l'arc. Planches : `arc-couche-*`.
 - L'arc se tire plus loin qu'avant (0,43 m au lieu de 0,35), jusqu'à la joue.
 - Le disque se lance paume vers le bas, à plat, comme un discobole.
 
