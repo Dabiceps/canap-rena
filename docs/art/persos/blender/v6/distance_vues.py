@@ -7,7 +7,7 @@ from math import radians, degrees, sin, cos, pi
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 ICI = os.path.dirname(os.path.abspath(__file__)); BL = os.path.dirname(ICI); A_ = sys.argv[sys.argv.index('--') + 1:]; DOS, OUT, CLIPS = A_[:3]; OPT = A_[3:]; AVANT = 'avant' in OPT; os.makedirs(OUT, exist_ok=True)
-sys.path.insert(0, ICI); import distance_reperes as DR
+sys.dont_write_bytecode = True; sys.path.insert(0, ICI); import distance_reperes as DR
 VERS = Matrix.Rotation(-pi / 2, 4, 'X'); ct = open(os.path.join(BL, 'controle.py'), encoding='utf8').read(); EXP = os.path.join(os.path.dirname(BL), 'export')
 def arme_de(c): return next(a for a in ('arc', 'arbalete', 'disque') if c.endswith(a) or DR.ARME_DE.get(c) == a)
 PIECES = {'arc': ['Arc', 'Arc_Corde', 'Arc_Fleche'], 'arbalete': ['Arbalete', 'Arbalete_Corde', 'Arbalete_Carreau0', 'Arbalete_Carreau1', 'Arbalete_Carreau2'], 'disque': ['Disque']}
@@ -77,7 +77,7 @@ for CLIP in CLIPS.split(','):
     # ------------------------------------------------ images
     exec(ct[ct.index('# look proche'):ct.index('def rot(')])
     gm = bpy.data.meshes.new('sol'); gm.from_pydata([(-3, -3, 0), (3, -3, 0), (3, 3, 0), (-3, 3, 0)], [], [(0, 1, 2, 3)]); gs = bpy.data.objects.new('sol', gm); sc.collection.objects.link(gs); mt = bpy.data.materials.new('sol'); mt.use_nodes = True; next(x for x in mt.node_tree.nodes if x.type == 'BSDF_PRINCIPLED').inputs[0].default_value = (.20, .19, .27, 1); gm.materials.append(mt)
-    n = len(F); sc.eevee.taa_render_samples = 4; sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 90; T_ = 300 if 'film' not in OPT else 480; sc.render.resolution_x = sc.render.resolution_y = T_; cam.data.lens = 96; next(x for x in sc.world.node_tree.nodes if x.type == 'BACKGROUND').inputs[0].default_value = (.16, .15, .2, 1)
+    n = len(F); sc.eevee.taa_render_samples = 4; sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 90; T_ = 300 if 'film' not in OPT else 480; sc.render.resolution_x = sc.render.resolution_y = T_; cam.data.lens = 96 if ARME == 'arbalete' else 80; next(x for x in sc.world.node_tree.nodes if x.type == 'BACKGROUND').inputs[0].default_value = (.16, .15, .2, 1)
     VUES = {'j': (25, 50), 'c': (90, 5)} if 'dos' not in OPT else {'d': (205, 50), 'f': (-40, 8)}
     pas = next((int(o[4:]) for o in OPT if o.startswith('pas=')), 1); IM = F[::1] if 'film' in OPT else [F[round(i * (n - 1) / 11)] for i in range(12)] if pas == 1 else F[::pas]
     for v, (az, el) in VUES.items():
