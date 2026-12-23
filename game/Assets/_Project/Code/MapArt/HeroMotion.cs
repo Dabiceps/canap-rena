@@ -26,14 +26,14 @@ namespace CanapRena.MapArt
         /// <summary>The lean is a spring: its pace (rad/s) and its damping (under 1 = goes past, then comes back). A spell pushes it forward (degrees/s).</summary>
         const float LeanPace = 21f, LeanDamping = 0.5f, SpellPush = 520f;
         /// <summary>Share of a turn of the torso given by the hips: looking elsewhere than where the legs go, and in a blow.</summary>
-        const float HipsAim = 0.4f, HipsBlow = 0.55f;
+        const float HipsAim = 0.4f, HipsBlow = 0.8f;
         /// <summary>
         /// The run is for going where one looks, fast. Beyond this angle between the two (degrees, with some slack to come back to it), or in a
         /// blow that slows the player under this share of his speed, the clip of the guard or of the blow is shown whole and the feet step.
         /// </summary>
         const float AsideFrom = 65f, AsideTo = 50f, SlowBlow = 0.75f;
         /// <summary>How long the body takes to go from the run to the steps and back (s), and how much it opens toward a move to the side (degrees).</summary>
-        const float StepsIn = 0.06f, StepsOut = 0.11f, Opens = 28f, Aslant = 9f;
+        const float StepsIn = 0.04f, StepsOut = 0.11f, Opens = 28f, Aslant = 9f;
         /// <summary>The dagger repeats when a blow starts this soon after the last one (s); after the last on the run, the run takes over in this time.</summary>
         const float RepeatGap = 0.07f, StabOut = 0.15f;
         /// <summary>
@@ -350,7 +350,7 @@ namespace CanapRena.MapArt
             if (!_begun)
             {
                 _begun = true;
-                for (int i = 0; i < 2; i++) _steps.Start(i, _pose.ShownBalls[i], _pose.ShownYaws[i], floor, _legs, centre);
+                for (int i = 0; i < 2; i++) _steps.Start(i, _pose.ShownBalls[i], _pose.ShownYaws[i], _pose.ShownHeels[i], floor, _legs, centre);
             }
             if (_stepping)
             {
@@ -362,7 +362,7 @@ namespace CanapRena.MapArt
             _steps.Get(1, hips, _legs, out var right, out float yawR, out float heelR);
             // the hips follow the feet: they turn with the one in front, and rise over each step
             float ahead = Vector3.Dot(left - right - (balls[0] - balls[1]), facing * Vector3.forward), moving = Mathf.Clamp01(_legs.magnitude / 2f) * own;
-            _pose.TwistHips(Mathf.Clamp(ahead * 24f, -14f, 14f) * moving * (1f - 0.5f * StrikeWeight));
+            _pose.TwistHips(Mathf.Clamp(ahead * 24f, -10f, 10f) * moving * (1f - 0.5f * StrikeWeight));
             _pose.MoveHips(Vector3.up * ((_steps.Lift - 0.6f) * 0.035f * moving));
             _pose.PlaceFoot(0, left, yawL, heelL, own);
             _pose.PlaceFoot(1, right, yawR, heelR, own);

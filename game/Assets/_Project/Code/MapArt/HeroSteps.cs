@@ -9,10 +9,10 @@ namespace CanapRena.MapArt
     /// </summary>
     sealed class HeroSteps
     {
-        struct Foot { public Vector3 Ball, From; public float Yaw, FromYaw, Air, Time, Far; public bool Up; }
+        struct Foot { public Vector3 Ball, From; public float Yaw, FromYaw, Air, Time, Far, High, Heel, Since; public bool Up; }
 
         /// <summary>What a standing foot covers under the body (m), how far it may be from the pose standing (m), and turned from it (degrees).</summary>
-        const float Stride = 0.68f, Loose = 0.10f, Settled = 0.035f, Turned = 22f;
+        const float Stride = 0.68f, Loose = 0.10f, Settled = 0.035f, Turned = 22f, Pivot = 320f;
 
         readonly Foot[] _feet = new Foot[2];
         readonly Vector3[] _local = new Vector3[2], _want = new Vector3[2];
@@ -31,12 +31,12 @@ namespace CanapRena.MapArt
         public float Lift => Mathf.Max(_feet[0].Up ? Mathf.Sin(Mathf.PI * _feet[0].Air) : 0f, _feet[1].Up ? Mathf.Sin(Mathf.PI * _feet[1].Air) : 0f);
 
         /// <summary>Starts from the feet shown now.</summary>
-        public void Start(int i, Vector3 ball, float yaw, float floor, Vector3 velocity, Vector3 centre)
+        public void Start(int i, Vector3 ball, float yaw, float heel, float floor, Vector3 velocity, Vector3 centre)
         {
             bool up = ball.y - floor > 0.07f;
             // two feet in the air (the run flies): the one in front lands first
-            float air = velocity.sqrMagnitude < 0.1f ? 0.5f : Vector3.Dot(ball - centre, velocity) > 0f ? 0.6f : 0.1f;
-            _feet[i] = new Foot { Ball = ball, From = ball, Yaw = yaw, FromYaw = yaw, Up = up, Air = up ? air : 1f, Time = 0.17f, Far = 0.3f };
+            float time = velocity.sqrMagnitude < 0.1f ? 0.12f : Vector3.Dot(ball - centre, velocity) > 0f ? 0.1f : 0.2f;
+            _feet[i] = new Foot { Ball = ball, From = ball, Yaw = yaw, FromYaw = yaw, Up = up, Air = up ? 0f : 1f, Time = time, Far = 0.3f, High = Mathf.Max(0f, ball.y - floor), Heel = heel };
             if (!up) _landed = i;
             _known = false;
             _still = 0f;
@@ -85,17 +85,26 @@ namespace CanapRena.MapArt
             if (_score[next] >= 1f && (!_feet[other].Up || _feet[other].Air >= 1f - overlap / swing || _score[next] > 1.9f))
             {
                 var f = _feet[next];
-                f.Up = true; f.Air = 0f; f.From = f.Ball; f.FromYaw = f.Yaw; f.Time = swing;
+                f.Up = true; f.Air = 0f; f.From = f.Ball; f.FromYaw = f.Yaw; f.Time = swing; f.High = f.Heel = 0f;
                 f.Far = (_want[next] + lead + velocity * swing - f.Ball).magnitude;
                 _feet[next] = f;
             }
             for (int i = 0; i < 2; i++)
             {
-                if (!_feet[i].Up) continue;
                 var f = _feet[i];
-                f.Air = Mathf.Min(1f, f.Air + dt / f.Time);
-                float way = Mathf.SmoothStep(0f, 1f, f.Air);
-                f.Ball = Vector3.Lerp(f.From, _want[i] + lead + velocity * (f.Time * (1f - f.Air)), way);
+                f.Since += dt;
+                if (!f.Up)
+                {
+                    // it stands on its ball: the heel follows a body that turns too far
+                    float off = Mathf.DeltaAngle(f.Yaw, yaws[i]);
+                    if (Mathf.Abs(off) > 18f) f.Yaw += Mathf.Sign(off) * Mathf.Min(Pivot * dt, Mathf.Abs(off) - 18f);
+                    _feet[i] = f;
+                    continue;
+                }
+                float air = f.Air + dt / f.Time;
+                f.Air = Mathf.Min(1f, air);
+                float way = Mathf.SmoothStep(0f, 1f, (f.Air - 0.12f) / 0.88f); // up first, then forward: the toes do not drag
+                f.Ball = Vector3.Lerp(f.From, _want[i] + lead + velocity * (f.Time * (1f - air)), way);
                 f.Yaw = Mathf.LerpAngle(f.FromYaw, yaws[i], way);
                 if (f.Air >= 1f) { f.Up = false; _landed = i; Landed = true; }
                 _feet[i] = f;
@@ -111,11 +120,14 @@ namespace CanapRena.MapArt
             var toes = Quaternion.AngleAxis(yaw, Vector3.up) * Vector3.forward;
             float behind = Vector3.Dot(hips - ball, toes);
             heel = Mathf.Clamp((behind - 0.15f) * 110f, 0f, 45f);
+            float first = 1f - Mathf.SmoothStep(0f, 1f, f.Since / 0.12f); // what is left of the pose it started from
             ball.y = 0f;
-            if (!f.Up) return;
-            float arc = Mathf.Sin(Mathf.PI * f.Air);
+            if (!f.Up) { heel = Mathf.Lerp(heel, f.Heel, first); return; }
+            float arc = Mathf.Sin(Mathf.PI * Mathf.Pow(f.Air, 0.7f));
             ball.y = arc * (0.05f + 0.02f * speed) * Mathf.Clamp01(0.3f + f.Far / 0.3f);
+            ball.y = Mathf.Max(ball.y, f.High * (1f - Mathf.SmoothStep(0f, 1f, f.Air)));
             heel = Mathf.Max(heel * (1f - f.Air), arc * 28f * Mathf.Clamp01(Vector3.Dot(velocity, toes) / 2f));
+            heel = Mathf.Lerp(heel, f.Heel, first * Mathf.Sign(f.Heel));
         }
     }
 }

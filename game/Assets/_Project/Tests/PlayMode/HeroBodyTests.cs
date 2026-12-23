@@ -113,6 +113,7 @@ namespace CanapRena.Tests.PlayMode
                         var asked = new List<Back>(); var shown = new List<Back>();
                         _eye.Look = () =>
                         {
+                            if (!_motion.GetComponent<Animator>().GetCurrentAnimatorStateInfo(2).IsName(gesture)) return; // the dagger has another clip to come back
                             if (_motion.StrikeWeight < 0.98f || running && _motion.RunWeight < 1f) return;
                             play.SetTime((float)time.GetValue(_motion)); graph.Evaluate(0f);
                             asked.Add(Read(pure, copy.transform.position, copy.transform.rotation));
