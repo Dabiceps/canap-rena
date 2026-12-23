@@ -1,0 +1,139 @@
+using CanapRena.Core;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace CanapRena.Presentation
+{
+    /// <summary>What a spell effect can be drawn with.</summary>
+    enum Look { Fire, FireWall, FireGround, Light, Shade, Ground, Bolt, IceA, IceB, IceC, Shell, StoneA, StoneB, StoneC, Wave, Wind, Ink, Count }
+
+    /// <summary>
+    /// Fixed set of renderers, made once and asked again every image: nothing is created or thrown away while playing. A full set drops what comes next.
+    /// Also holds the real lights of the spells: four at most, the strongest ones asked for. The ground itself is lit by <see cref="Look.Light"/>, which costs one quad.
+    /// </summary>
+    sealed class MagicPool
+    {
+        public const int MaxLamps = 4;
+        static readonly int[] Room = { 40, 36, 40, 48, 72, 110, 72, 48, 48, 48, 4, 24, 24, 24, 8, 6, 8 };
+        static readonly string[] Shaders = { "Fire", "Fire", "Fire", "Light", "Shade", "Ground", "Bolt", "Ice", "Ice", "Ice", "Ice", "Stone", "Stone", "Stone", "Wave", "Wind", "Ink" };
+        static readonly int A = Shader.PropertyToID("_A"), B = Shader.PropertyToID("_B"), C = Shader.PropertyToID("_C"), D = Shader.PropertyToID("_D");
+
+        readonly Transform _root;
+        readonly Transform[][] _items = new Transform[(int)Look.Count][];
+        readonly MeshRenderer[][] _renderers = new MeshRenderer[(int)Look.Count][];
+        readonly int[] _used = new int[(int)Look.Count], _shown = new int[(int)Look.Count];
+        readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
+        readonly Light[] _lamps = new Light[MaxLamps];
+        readonly float[] _force = new float[MaxLamps];
+        readonly Mesh[] _meshes = new Mesh[(int)Look.Count];
+        readonly Material[] _materials = new Material[(int)Look.Count];
+
+        /// <summary>False when a shader is missing: the grey shapes are then drawn instead.</summary>
+        public bool Ready { get; }
+        /// <summary>Renderers in use this image (tests).</summary>
+        public int Drawn { get { int n = 0; foreach (int u in _used) n += u; return n; } }
+        public int Created { get; }
+        public int DrawnOf(Look look) => _used[(int)look];
+
+        public MagicPool(Transform root)
+        {
+            _root = root;
+            Mesh quad = MagicMeshes.Quad(false), ground = MagicMeshes.Quad(true);
+            Ready = true;
+            for (int k = 0; k < (int)Look.Count; k++)
+            {
+                var shader = Resources.Load<Shader>("Magie/Magic" + Shaders[k]);
+                if (shader == null || !shader.isSupported) { Ready = false; Debug.LogWarning("[Magie] shader missing: " + Shaders[k]); return; }
+                var look = (Look)k;
+                _materials[k] = new Material(shader) { name = "Magic_" + look, hideFlags = HideFlags.DontSave };
+                _meshes[k] = look == Look.FireWall ? MagicMeshes.Tube(40) : look == Look.FireGround || look == Look.Light || look == Look.Shade || look == Look.Ground ? ground
+                    : look == Look.IceA ? MagicMeshes.Crystal(3, 6, 0.42f) : look == Look.IceB ? MagicMeshes.Crystal(11, 5, 0.55f) : look == Look.IceC ? MagicMeshes.Crystal(23, 5, 0.34f) : look == Look.Shell ? MagicMeshes.Shell(5)
+                    : look == Look.StoneA ? MagicMeshes.Block(2, 0.05f) : look == Look.StoneB ? MagicMeshes.Block(9, 0.07f) : look == Look.StoneC ? MagicMeshes.Block(31, 0.16f)
+                    : look == Look.Wave ? MagicMeshes.Grid(44, 26) : look == Look.Wind ? MagicMeshes.Ribbons(9, 30) : quad;
+                if (look == Look.Shell) _materials[k].SetFloat("_ZWrite", 0f);
+                _items[k] = new Transform[Room[k]];
+                _renderers[k] = new MeshRenderer[Room[k]];
+                bool solid = Shaders[k] == "Stone";
+                for (int i = 0; i < Room[k]; i++)
+                {
+                    var go = new GameObject("Magic" + look);
+                    go.transform.SetParent(root, false);
+                    go.AddComponent<MeshFilter>().sharedMesh = _meshes[k];
+                    var r = go.AddComponent<MeshRenderer>();
+                    r.sharedMaterial = _materials[k];
+                    r.shadowCastingMode = solid ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                    r.receiveShadows = solid;
+                    r.lightProbeUsage = LightProbeUsage.Off;
+                    r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+                    r.enabled = false;
+                    _items[k][i] = go.transform;
+                    _renderers[k][i] = r;
+                }
+                Created += Room[k];
+            }
+            for (int i = 0; i < MaxLamps; i++)
+            {
+                _lamps[i] = new GameObject("MagicLamp").AddComponent<UnityEngine.Light>();
+                _lamps[i].transform.SetParent(root, false);
+                _lamps[i].type = LightType.Point;
+                _lamps[i].shadows = LightShadows.None;
+                _lamps[i].enabled = false;
+            }
+        }
+
+        public void Dispose()
+        {
+            foreach (var m in _materials) if (m != null) Object.Destroy(m);
+            foreach (var m in _meshes) if (m != null) Object.Destroy(m);
+        }
+
+        public void Begin()
+        {
+            System.Array.Clear(_used, 0, _used.Length);
+            System.Array.Clear(_force, 0, _force.Length);
+        }
+
+        /// <summary>Switches off what was not asked for since <see cref="Begin"/>.</summary>
+        public void End()
+        {
+            if (!Ready) return;
+            for (int k = 0; k < _used.Length; k++)
+            {
+                for (int i = _used[k]; i < _shown[k]; i++) _renderers[k][i].enabled = false;
+                _shown[k] = _used[k];
+            }
+            for (int i = 0; i < MaxLamps; i++) if (_lamps[i].enabled != _force[i] > 0f) _lamps[i].enabled = _force[i] > 0f;
+        }
+
+        /// <summary>One shape for this image. <paramref name="order"/> decides what covers what between see-through things. False = no room left.</summary>
+        public bool Draw(Look look, Vector3 position, Quaternion rotation, Vector3 scale, int order, Vector4 a, Vector4 b = default, Vector4 c = default, Vector4 d = default)
+        {
+            if (look == Look.Light || look == Look.Shade || look == Look.Ground || look == Look.FireGround) order -= 5; // on the ground: before all that stands
+            int k = (int)look, i = _used[k];
+            if (i >= _items[k].Length) return false;
+            _used[k] = i + 1;
+            var t = _items[k][i];
+            t.SetPositionAndRotation(position, rotation);
+            t.localScale = scale;
+            var r = _renderers[k][i];
+            _block.SetVector(A, a); _block.SetVector(B, b); _block.SetVector(C, c); _block.SetVector(D, d);
+            r.SetPropertyBlock(_block);
+            if (r.sortingOrder != order) r.sortingOrder = order;
+            if (!r.enabled) r.enabled = true;
+            return true;
+        }
+
+        /// <summary>A real light, for the bodies and the walls around.</summary>
+        public void Lamp(Vector3 position, Color color, float force, float range)
+        {
+            if (FeelOptions.ReducedFlashes) force *= 0.35f;
+            if (force <= 0.05f) return;
+            int at = 0;
+            for (int i = 1; i < MaxLamps; i++) if (_force[i] < _force[at]) at = i;
+            if (_force[at] >= force) return;
+            _force[at] = force;
+            _lamps[at].transform.position = position;
+            _lamps[at].color = color; _lamps[at].intensity = force; _lamps[at].range = range;
+        }
+    }
+}

@@ -178,6 +178,7 @@ namespace CanapRena.Presentation
                 }
                 case GameplayEventKind.FuseLit:
                 {
+                    if (_placeholders.Drew) break;
                     // provisional sign of the Mèche: a ring on the ground where it will go off (the real effect comes with the VFX pass)
                     _pool.Ring(e.Position + new Vector3(0f, 0.05f, 0f), TagColor(e.Tags, ExplosionColor), 2.4f, Mathf.Max(0.2f, e.Amount));
                     break;
@@ -200,6 +201,7 @@ namespace CanapRena.Presentation
                     _combat.OnDeath(e, dead);
                     break;
                 case GameplayEventKind.Cast:
+                    if (_placeholders.Drew) break;
                     _pool.Burst(e.Position + up, CastColor, 3, 2f, 0.12f, 0.2f);
                     break;
                 case GameplayEventKind.Dash:
@@ -209,13 +211,16 @@ namespace CanapRena.Presentation
                     _combat.OnDashBlocked(e);
                     break;
                 case GameplayEventKind.ProjectileImpact:
+                    if (_placeholders.Drew) break;
                     _pool.Burst(e.Position, TagColor(e.Tags, CastColor), 6, 3f, 0.12f, 0.3f);
                     break;
                 case GameplayEventKind.ZoneStarted:
+                    if (_placeholders.Real) break;
                     _pool.Burst(e.Position + new Vector3(0f, 0.1f, 0f), TagColor(e.Tags, ZoneColor), 1, 0.3f, 0.25f, 0.4f);
                     break;
                 case GameplayEventKind.Explosion:
                 {
+                    if (_placeholders.Drew) break;
                     var c = TagColor(e.Tags, ExplosionColor);
                     float r = Mathf.Max(e.Amount, 0.5f);
                     _pool.Burst(e.Position + new Vector3(0f, 0.3f, 0f), c, 14, 5f, 0.2f, 0.5f);
@@ -223,12 +228,14 @@ namespace CanapRena.Presentation
                 }
                 case GameplayEventKind.StatusApplied:
                 {
+                    if (_placeholders.Drew) break;
                     if (!TryAgentPosition(e.OtherId, out pos)) pos = e.Position;
                     _pool.Burst(pos + up, TagColor(e.Tags, ZoneColor), 3, 1.5f, 0.12f, 0.35f);
                     break;
                 }
                 case GameplayEventKind.StatusLock:
                 {
+                    if (_placeholders.Drew) break;
                     if (!TryAgentPosition(e.OtherId, out pos)) pos = e.Position;
                     _pool.Flash(pos + up, FrostColor, 1.6f, 0.3f);
                     _pool.Burst(pos + up, FrostColor, 10, 2.5f, 0.15f, 0.5f);

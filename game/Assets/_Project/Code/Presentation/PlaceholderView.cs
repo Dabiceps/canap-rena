@@ -8,9 +8,9 @@ using UnityEngine;
 namespace CanapRena.Presentation
 {
     /// <summary>
-    /// Placeholder visuals (client decision: final VFX come at the polish stage). Simple shapes read straight from the
-    /// simulation every frame: projectiles, zones, orbs, mines, decoys, shields, pillars, statuses, malus signs, and a
-    /// few short marks from events (explosion, lightning path, blink, reaction, arena events).
+    /// What the simulation shows, read straight from it every frame. The spells and the passives of the families have their real effects
+    /// (<see cref="MagicView"/>); what has none yet keeps simple shapes: orbs, mines, decoys, shields, pillars, malus signs, blink, arena events.
+    /// The grey shapes of the spells stay as a fallback, when an effect cannot be drawn.
     /// The colour follows the element, never the player. Rings and sectors are drawn at the real damage size.
     /// </summary>
     public sealed partial class PlaceholderView
@@ -67,6 +67,9 @@ namespace CanapRena.Presentation
 
         readonly Transform _root;
         readonly WeaponFlight _flight;
+        readonly MagicView _magic;
+        bool _real; // the effects are drawn this frame
+        public bool Real => _real;
         readonly List<Item>[] _pools;
         readonly int[] _used;
         readonly List<Mark> _marks = new List<Mark>(32);
@@ -83,11 +86,16 @@ namespace CanapRena.Presentation
             _root = new GameObject("Placeholders").transform;
             _root.SetParent(parent, false);
             _flight = new WeaponFlight(_root);
+            _magic = new MagicView(_root);
             int shapes = System.Enum.GetValues(typeof(Shape)).Length;
             _pools = new List<Item>[shapes];
             _used = new int[shapes];
             for (int i = 0; i < shapes; i++) _pools[i] = new List<Item>();
         }
+
+        public MagicView Magie => _magic;
+        /// <summary>The last event has its real effect: nothing to add to it.</summary>
+        public bool Drew { get; private set; }
 
         /// <summary>Redraws everything for this frame. A null world hides it all.</summary>
         public void Tick(GameplayWorld world, float dt)
@@ -95,13 +103,15 @@ namespace CanapRena.Presentation
             _time += dt;
             for (int i = 0; i < _used.Length; i++) _used[i] = 0;
             _flight.Begin();
+            _magic.Begin(world, dt);
+            _real = _magic.Ready;
             if (world != null)
             {
                 DrawProjectiles(world);
                 DrawDiscs(world);
                 DrawZones(world);
                 DrawDeployed(world);
-                DrawLot(world);
+                if (!_real) DrawLot(world);
                 DrawPlayers(world, dt);
                 DrawPillars(world);
                 DrawArena(world);
@@ -109,6 +119,7 @@ namespace CanapRena.Presentation
             }
             else _marks.Clear();
             _flight.End();
+            _magic.End();
             SetBlackout(world != null && world.Arena != null && world.Arena.Running && world.Arena.Kind == ArenaEventKind.Blackout);
             for (int s = 0; s < _pools.Length; s++)
                 for (int i = _used[s]; i < _pools[s].Count; i++)
@@ -123,7 +134,7 @@ namespace CanapRena.Presentation
             for (int i = 0; i < list.Count; i++)
             {
                 var p = list[i];
-                if (!p.Alive) continue;
+                if (!p.Alive || _magic.Shot(p)) continue;
                 var pos = p.Position + Vector3.up * BodyHeight;
                 var color = Element(p.Tags);
                 if (DrawSpike(p) || DrawZigzag(p)) continue;
@@ -199,7 +210,7 @@ namespace CanapRena.Presentation
             for (int i = 0; i < zones.Count; i++)
             {
                 var z = zones[i];
-                if (z == null || !z.Active) continue;
+                if (z == null || !z.Active || _magic.Zone(z)) continue;
                 // Shrinks visually only in height order: the radius is the damage radius until the end.
                 Draw(Shape.Disc, Ground(z.Position), Quaternion.identity, Flat(z.Radius), Element(z.Tags));
             }
@@ -261,11 +272,12 @@ namespace CanapRena.Presentation
                     Orbit(Shape.Cube, feet + Vector3.up * BodyHeight, 0.85f, 6, 200f, Vector3.one * 0.14f, Defense);
                 }
 
-                if (p.Statuses.IsLocked)
+                if (p.Statuses.IsLocked && !_real)
                     Draw(Shape.Cube, feet + Vector3.up * 0.9f, Quaternion.Euler(0f, 30f, 0f), new Vector3(0.95f, 1.8f, 0.3f), Frost);
                 var statuses = p.Statuses.All;
                 for (int n = 0; n < statuses.Count; n++)
                 {
+                    if (_real && (statuses[n].Tags & GameplayWorld.Families) != 0) continue;
                     var tags = statuses[n].Tags;
                     Orbit(Shape.Sphere, feet + Vector3.up * (0.35f + 0.25f * n), 0.5f, Mathf.Clamp(statuses[n].Stacks, 1, 5),
                         120f + 40f * n, Vector3.one * 0.14f, Element(tags));
@@ -452,6 +464,8 @@ namespace CanapRena.Presentation
 
         public void OnEvent(GameplayEvent e, GameplayWorld world)
         {
+            Drew = _magic.OnEvent(e);
+            if (Drew) return;
             switch (e.Kind)
             {
                 case GameplayEventKind.Explosion:
