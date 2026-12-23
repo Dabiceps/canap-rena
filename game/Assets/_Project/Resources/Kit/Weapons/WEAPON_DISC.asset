@@ -30,6 +30,7 @@ MonoBehaviour:
   discReturnSpeed: 18
   discReturnDamage: 18
   discAutoReturn: 4
+  discFallGravity: 30
   damage: 12
   arc: 120
   range: 6
