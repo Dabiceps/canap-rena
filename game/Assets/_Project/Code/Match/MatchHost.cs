@@ -194,6 +194,7 @@ namespace CanapRena.Match
 
         void RefreshLobbyScreen()
         {
+            PlayerPalette.Apply(_roster.ColorsOfSlots());
             for (int s = 0; s < LobbyRoster.MaxPlayers; s++)
                 _lobbyScreen.SetSlot(s, _roster.IsSlotJoined(s), _roster.IsSlotJoined(s) ? _slotLabels[s] : "");
             _lobbyScreen.SetReady(CanStartMatch);
@@ -277,6 +278,7 @@ namespace CanapRena.Match
                 _slots[i].GetComponent<IDeviceBoundSource>().BindDevice(device);
                 _pads[i] = device >= 0 ? InputSystem.GetDeviceById(device) as Gamepad : null;
             }
+            PlayerPalette.Apply(_roster.ColorsOfSlots()); // the bots take colours nobody holds
             players = AddBots(joined);
             _lobbyScreen.Show(false);
             _lobbyScreen.Decor.Stage.Release(); // the menu heroes are destroyed and their texture freed when the match starts

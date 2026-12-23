@@ -221,6 +221,129 @@ namespace CanapRena.Tests.PlayMode
         }
 
         [UnityTest, Timeout(600000)]
+        public IEnumerator Colors_ChosenInTheLobby_FollowToTheMatch_AndBackToTheLobby()
+        {
+            ScreenCut.Skip = true;
+            BootMenu.ResetIntro();
+            PlayerPalette.Reset();
+            var a = InputSystem.AddDevice<Gamepad>();
+            var b = InputSystem.AddDevice<Gamepad>();
+            var c = InputSystem.AddDevice<Gamepad>();
+            var d = InputSystem.AddDevice<Gamepad>();
+#if UNITY_EDITOR
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(BootPath, new LoadSceneParameters(LoadSceneMode.Single));
+#endif
+            yield return Frames(5);
+            var menu = Object.FindFirstObjectByType<BootMenu>();
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return TapUntil(a.buttonSouth, () => menu.Current == BootMenu.Page.Title);
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return TapUntil(a.buttonSouth, () => menu.Current == BootMenu.Page.Lobby);
+            yield return TapUntil(a.buttonSouth, () => PlayerPalette.Name(0) != null && menu.Lobby.Decor.Stage.HeroCount == 1);
+            yield return Tap(b.buttonSouth);
+            Assert.AreEqual(2, menu.Lobby.Decor.Stage.HeroCount);
+            Assert.AreEqual("Rouge", PlayerPalette.Name(0));
+            Assert.AreEqual("Bleu", PlayerPalette.Name(1));
+
+            // right: blue is held by the other player, so red goes to yellow; the hero, the ring colour and the name follow at once
+            yield return Tap(a.dpad.right);
+            Assert.AreEqual("Jaune", PlayerPalette.Name(0), "blue is skipped");
+            // the other player cannot take yellow either: from blue, the next colour is green
+            yield return Tap(b.dpad.right);
+            Assert.AreEqual("Vert", PlayerPalette.Name(1), "yellow is skipped");
+            // the stick steps once per push
+            Set(a.leftStick, new Vector2(1f, 0f)); yield return Frames(3); Set(a.leftStick, Vector2.zero); yield return Frames(3);
+            Assert.AreEqual("Violet", PlayerPalette.Name(0), "green is held by player 2: violet");
+            var skin = menu.Lobby.Decor.Stage.HeroOf(0).GetComponentInChildren<SkinnedMeshRenderer>();
+            Assert.Less(((Vector4)(PlayerPalette.Get(0) - skin.sharedMaterials[0].GetColor("_TeamColor"))).magnitude, 0.01f, "the hero of seat 1 wears the new colour");
+            // a player who leaves frees the colour; the one after moves up and keeps its own
+            yield return Tap(a.buttonEast);
+            Assert.AreEqual("Vert", PlayerPalette.Name(0), "player 2 is now player 1, still green");
+            yield return Tap(a.buttonSouth);
+            Assert.AreEqual(2, menu.Lobby.Decor.Stage.HeroCount);
+            yield return Tap(a.dpad.left); // slot 1, the one who came back: from its colour, one step back, never green
+            Assert.AreNotEqual(PlayerPalette.Name(0), PlayerPalette.Name(1));
+            // settle on violet for the match
+            while (PlayerPalette.Name(1) != "Violet") yield return Tap(a.dpad.right);
+            Assert.AreEqual("Vert", PlayerPalette.Name(0));
+            // two more players: the third has yellow (free), the fourth finds green taken and starts on red, then goes to turquoise
+            yield return Tap(c.buttonSouth);
+            yield return Tap(d.buttonSouth);
+            Assert.AreEqual("Jaune", PlayerPalette.Name(2));
+            Assert.AreEqual("Rouge", PlayerPalette.Name(3), "green is taken: the first free colour");
+            for (int guard = 0; guard < 8 && PlayerPalette.Name(3) != "Turquoise"; guard++) yield return Tap(d.dpad.right);
+            Assert.AreEqual("Turquoise", PlayerPalette.Name(3));
+            Assert.AreEqual(4, menu.Lobby.Decor.Stage.HeroCount);
+            yield return Frames(3);
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return UiPlaceholderCaptureTests.Shot("couleurs-lobby");
+            yield return Tap(a.startButton);
+            Assert.AreEqual(BootMenu.Page.Setup, menu.Current);
+            yield return Tap(a.startButton);
+            yield return Frames(10);
+            Assert.AreEqual(MenuSession.MatchScene, SceneManager.GetActiveScene().name);
+            var host = Object.FindFirstObjectByType<MatchHost>();
+            yield return WaitFor(() => host.Round != null && host.Round.Phase == RoundPhase.Active, 90f, "the match starts");
+
+            // in the match: the hero, the weapon in its hand and the HUD carry the chosen colours
+            yield return new WaitForSecondsRealtime(2f); // the models are worn a moment after the start
+            var hud = Object.FindFirstObjectByType<MatchHud>();
+            var agents = Object.FindObjectsByType<PlayerAgent>(FindObjectsSortMode.None);
+            foreach (var agent in agents)
+            {
+                if (agent.Simulation == null || agent.Simulation.Id > 1) continue;
+                int id = agent.Simulation.Id;
+                var want = PlayerPalette.Get(id);
+                Assert.AreEqual(id == 0 ? "Vert" : "Violet", PlayerPalette.Name(id));
+                Assert.Less(((Vector4)(want - hud.ViewColorOf(id))).magnitude, 0.01f, "HUD colour of player " + id);
+                var body = agent.GetComponentInChildren<SkinnedMeshRenderer>();
+                if (body != null) Assert.Less(((Vector4)(want - body.sharedMaterials[0].GetColor("_TeamColor"))).magnitude, 0.01f, "hero colour of player " + id);
+                else
+                {
+                    // this scene wears the placeholder look, put on a moment after the start: wait for it
+                    bool Dyed() { foreach (var r in agent.GetComponentsInChildren<MeshRenderer>()) foreach (var m in r.sharedMaterials) if (m != null && m.HasProperty("_BaseColor") && ((Vector4)(want - m.GetColor("_BaseColor"))).magnitude < 0.01f) return true; return false; }
+                    yield return WaitFor(Dyed, 10f, "body colour of player " + id);
+                }
+                bool weaponDyed = false;
+                foreach (var r in agent.GetComponentsInChildren<MeshRenderer>())
+                    foreach (var m in r.sharedMaterials)
+                        if (m != null && m.name.Contains("_Joueur") && m.HasProperty("_BaseColor") && ((Vector4)(want - m.GetColor("_BaseColor"))).magnitude < 0.01f) weaponDyed = true;
+                Assert.IsTrue(weaponDyed, "the weapon of player " + id + " has the colour of the player");
+            }
+            yield return Frames(20);
+            yield return UiPlaceholderCaptureTests.Shot("couleurs-combat");
+
+            // play to the podium, then "change map": the settings (and the lobby behind them) still have the players in their colours
+            float limit = Time.realtimeSinceStartup + 300f;
+            while (host.Round.Phase != RoundPhase.MatchEnd && Time.realtimeSinceStartup < limit)
+            {
+                Time.timeScale = 8f;
+                if (host.Round.Phase == RoundPhase.Active) KillAllButFirst();
+                yield return null;
+            }
+            Time.timeScale = 1f;
+            Assert.AreEqual(RoundPhase.MatchEnd, host.Round.Phase);
+            yield return new WaitForSecondsRealtime(2f);
+            Assert.AreEqual("Vert", PlayerPalette.Name(0), "the colours are still there at the podium");
+            yield return Tap(a.dpad.down);
+            yield return Tap(a.buttonSouth);
+            yield return Frames(10);
+            menu = Object.FindFirstObjectByType<BootMenu>();
+            Assert.AreEqual(BootMenu.Page.Setup, menu.Current);
+            Assert.AreEqual("Vert", PlayerPalette.Name(0));
+            Assert.AreEqual("Violet", PlayerPalette.Name(1));
+            yield return Tap(a.buttonEast); // back to the lobby: same colours on the seats
+            Assert.AreEqual(BootMenu.Page.Lobby, menu.Current);
+            Assert.AreEqual("Vert", PlayerPalette.Name(0));
+            Assert.AreEqual("Violet", PlayerPalette.Name(1));
+            var boot = SceneManager.GetActiveScene();
+            SceneManager.SetActiveScene(SceneManager.CreateScene("EmptyColors"));
+            yield return SceneManager.UnloadSceneAsync(boot);
+            MenuSession.Clear();
+            Assert.AreEqual("Rouge", PlayerPalette.Name(0), "nothing is kept once the menus are left");
+        }
+
+        [UnityTest, Timeout(600000)]
         public IEnumerator Title_Match_Podium_Title_WithGamepads()
         {
             ScreenCut.Skip = true; // the cut itself has its own test; here pages change at once

@@ -21,9 +21,10 @@ namespace CanapRena.UI
         sealed class SlotView
         {
             public Image Mark;
-            public Text Name, Status, MarkNumber, Detail1, Detail2;
+            public Text Name, Status, MarkNumber, Detail1, Detail2, ArrowL, ArrowR;
             public HintBar Join;
             public bool Joined = true;
+            public int ColorIndex = -1;
             public string DeviceLabel = "\u0001";
             public InputFamily Family = (InputFamily)(-1);
         }
@@ -66,13 +67,24 @@ namespace CanapRena.UI
             var v = _slots[slot];
             if (v == null) return;
             string label = deviceLabel ?? "";
-            if (v.Joined == joined && v.DeviceLabel == label && v.Family == family) return;
+            int colorIndex = PlayerPalette.IndexOf(slot);
+            if (v.Joined == joined && v.DeviceLabel == label && v.Family == family && v.ColorIndex == colorIndex) return;
+            v.ColorIndex = colorIndex;
             v.Joined = joined;
             v.DeviceLabel = label;
             v.Family = family;
             var color = PlayerPalette.Get(slot);
             _decor.SetSeat(slot, Rings[slot], RingRx, joined ? color : (Color?)null, joined ? SeatLook.Of(slot) : (SeatLook?)null);
+            v.Name.text = PlayerPalette.Name(slot); // the colour and its name follow the choice of the player
             v.Name.color = joined ? UiStyle.Bone : UiStyle.SteelDeep;
+            float half = v.Name.preferredWidth * 0.5f;
+            var markRt = (RectTransform)v.Mark.transform;
+            markRt.anchoredPosition = new Vector2(190f - half - 52f, markRt.anchoredPosition.y);
+            // the colour can be changed while the player is on the seat: two discreet arrows around the name (the name itself stays centred)
+            v.ArrowL.gameObject.SetActive(joined);
+            v.ArrowR.gameObject.SetActive(joined);
+            ((RectTransform)v.ArrowL.transform).anchoredPosition = new Vector2(190f - half - 52f - 44f, -4f);
+            ((RectTransform)v.ArrowR.transform).anchoredPosition = new Vector2(190f + half + 18f, -4f);
             v.Status.gameObject.SetActive(joined);
             v.Status.text = UiStrings.LobbyReady;
             v.Join.gameObject.SetActive(!joined);
@@ -180,6 +192,10 @@ namespace CanapRena.UI
                 // "Prêt" is centred under the name (the mockup had it on the left)
                 v.Status = MakeText(parent, "Status", 34, TextAnchor.MiddleCenter, UiStyle.Bone, 0f, StatusTop - NameTop, 380f, 44f);
                 v.Join = HintBar.Create(rootRt, new Vector2(cx, StatusTop + 26f));
+                v.ArrowL = MakeText(parent, "ArrowL", 40, TextAnchor.MiddleCenter, UiStyle.SteelDeep, 0f, 0f, 34f, 60f);
+                v.ArrowL.text = "<";
+                v.ArrowR = MakeText(parent, "ArrowR", 40, TextAnchor.MiddleCenter, UiStyle.SteelDeep, 0f, 0f, 34f, 60f);
+                v.ArrowR.text = ">";
                 v.Detail1 = MakeText(parent, "Detail1", 30, TextAnchor.MiddleCenter, UiStyle.SteelDeep, 0f, DetailTop - NameTop, 380f, 40f);
                 v.Detail2 = MakeText(parent, "Detail2", 30, TextAnchor.MiddleCenter, UiStyle.SteelDeep, 0f, DetailTop - NameTop + DetailStep, 380f, 40f);
                 _slots[i] = v;

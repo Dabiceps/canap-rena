@@ -77,3 +77,10 @@ EditMode 443/443. PlayMode 6/6 (un premier passage avait fait échouer 2 tests d
 - Les héros du lobby de `MatchHost` sont détruits au lancement du match ; `Kit_EachWeapon` vérifie 0 héros de menu.
 - `Kit_EachWeapon` : message distinct pour « l'appui n'est pas arrivé », « le relâchement n'est pas arrivé » et « l'arc est parti sans flèche ».
 - `MenuFlowTests.Tap` tient l'appui 3 images (un appui d'une image est parfois perdu au démarrage à froid, voir plus haut) ; `BriefPressTests` couvre l'appui bref.
+
+## Couleur au choix au lobby (2026-12-23, branche claude/couleurs-lobby)
+- `PlayerPalette` (Core) : 8 couleurs, 4 d'origine inchangées par défaut + Violet B05CE0, Rose FF8AB8, Turquoise 1EC8D8, Blanc F2F2F2 (écart de couleur « redmean » vérifié par test, pas d'or). `Get(id)` / `Name(id)` gardent leurs signatures : derrière, une table place → couleur publiée par `PlayerPalette.Apply` (`Version` monte à chaque changement).
+- Le choix vit dans `LobbyRoster` (logique pure, testée) : `CycleColor`, `SetColor`, `ColorOf`, `ColorsOfSlots` ; la couleur suit le joueur quand les places se décalent, se libère au départ, les bots (places libres) prennent des couleurs que personne n'a. `MenuSession.CopyTo` la fait voyager vers le match, `MenuSession.Clear` remet les défauts.
+- Caches de matériaux (`HeroBody`, `PlayerLook`, `WeaponModels`) : clés par indice de couleur, plus par id de joueur. `PresentationDirector` garde son cache par instance de scène (neuf à chaque match).
+- Lobby : gauche / droite (croix, stick une fois par poussée, flèches ou A / D), deux flèches discrètes autour du grand nom (le nom reste centré), pas de seconde ligne (Detail1 et Detail2 restent vides, réservées). Le lobby de dev de `MatchHost` n'a pas le choix, il applique seulement ce qui vient des menus.
+- Sorts : aucun code de sort ne lit `PlayerPalette` (vérifié par grep), rien à changer.

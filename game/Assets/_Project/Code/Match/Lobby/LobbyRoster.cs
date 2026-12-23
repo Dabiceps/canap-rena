@@ -15,6 +15,12 @@ namespace CanapRena.Match.Lobby
 
         readonly int[] _devices = { NoDevice, NoDevice, NoDevice, NoDevice };
 
+        /// <summary>Colours to choose from (PlayerPalette.Count).</summary>
+        public const int ColorCount = 8;
+
+        // colour index (0..7) of each joined slot; it follows the player when the slots below shift up
+        readonly int[] _colors = { 0, 1, 2, 3 };
+
         public int Count { get; private set; }
         public bool CanStart => Count >= MinToStart;
         public bool IsFull => Count >= MaxPlayers;
@@ -45,6 +51,7 @@ namespace CanapRena.Match.Lobby
             if (Count >= MaxPlayers || deviceId == NoDevice) return false;
             slot = Count;
             _devices[Count++] = deviceId;
+            _colors[slot] = FirstFree(slot, slot);
             return true;
         }
 
@@ -53,13 +60,64 @@ namespace CanapRena.Match.Lobby
         {
             int slot = SlotOf(deviceId);
             if (slot < 0) return false;
-            for (int i = slot; i < Count - 1; i++) _devices[i] = _devices[i + 1];
-            _devices[--Count] = NoDevice;
+            for (int i = slot; i < Count - 1; i++) { _devices[i] = _devices[i + 1]; _colors[i] = _colors[i + 1]; }
+            _devices[--Count] = NoDevice; // its colour is free again: nobody holds it any more
             return true;
+        }
+
+        /// <summary>Colour index of a slot: the chosen one for a joined slot, the next colour nobody holds for a free slot (a bot gets that one).</summary>
+        public int ColorOf(int slot)
+        {
+            if (slot < 0) return 0;
+            if (slot < Count) return _colors[slot];
+            int k = slot - Count, seen = 0;
+            for (int c = 0; c < ColorCount; c++)
+                if (!HeldBy(c, -1)) { if (seen++ == k) return c; }
+            return slot % ColorCount;
+        }
+
+        /// <summary>The 4 colour indices of the 4 slots, to publish with PlayerPalette.Apply.</summary>
+        public int[] ColorsOfSlots() => new[] { ColorOf(0), ColorOf(1), ColorOf(2), ColorOf(3) };
+
+        /// <summary>Takes a colour for a joined slot. False if another joined slot holds it (or the slot has not joined).</summary>
+        public bool SetColor(int slot, int color)
+        {
+            if (!IsSlotJoined(slot) || color < 0 || color >= ColorCount || HeldBy(color, slot)) return false;
+            _colors[slot] = color;
+            return true;
+        }
+
+        /// <summary>Steps to the next colour (dir +1) or the previous (dir -1) that no other player holds. False if there is none.</summary>
+        public bool CycleColor(int slot, int dir)
+        {
+            if (!IsSlotJoined(slot) || dir == 0) return false;
+            int step = dir > 0 ? 1 : -1;
+            for (int n = 1; n < ColorCount; n++)
+            {
+                int c = ((_colors[slot] + step * n) % ColorCount + ColorCount) % ColorCount;
+                if (!HeldBy(c, slot)) { _colors[slot] = c; return true; }
+            }
+            return false;
+        }
+
+        bool HeldBy(int color, int exceptSlot)
+        {
+            for (int i = 0; i < Count; i++)
+                if (i != exceptSlot && _colors[i] == color) return true;
+            return false;
+        }
+
+        // the default colour of the slot when nobody holds it, else the first free one
+        int FirstFree(int slot, int preferred)
+        {
+            if (!HeldBy(preferred % ColorCount, slot)) return preferred % ColorCount;
+            for (int c = 0; c < ColorCount; c++) if (!HeldBy(c, slot)) return c;
+            return preferred % ColorCount;
         }
 
         public void Clear()
         {
+            for (int i = 0; i < _colors.Length; i++) _colors[i] = i;
             for (int i = 0; i < _devices.Length; i++) _devices[i] = NoDevice;
             Count = 0;
         }

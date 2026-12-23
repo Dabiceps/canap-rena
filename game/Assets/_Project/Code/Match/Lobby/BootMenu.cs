@@ -204,6 +204,7 @@ namespace CanapRena.Match.Lobby
 
         void RefreshLobby()
         {
+            PlayerPalette.Apply(_roster.ColorsOfSlots());
             for (int s = 0; s < LobbyRoster.MaxPlayers; s++)
             {
                 bool joined = _roster.IsSlotJoined(s);
@@ -220,6 +221,7 @@ namespace CanapRena.Match.Lobby
         void OpenSetup()
         {
             Current = Page.Setup;
+            PlayerPalette.Apply(_roster.ColorsOfSlots());
             _setup = new MatchSetup(_roster.Count, MatchSetup.LoadMaps());
             _lobby.Show(false);
             _panel.Show(true);
@@ -333,7 +335,40 @@ namespace CanapRena.Match.Lobby
                     else if (_roster.Count == 0) { UiCue.Raise(Cue.Back); Go(() => OpenTitle(PlayRow)); return; }
                 }
             }
+            // a player who joined changes colour with left / right (d-pad, stick, arrows or A / D); a colour another player holds is skipped
+            for (int slot = 0; slot < _roster.Count; slot++)
+            {
+                int dir = ColorStep(slot, k, pads);
+                if (dir != 0 && _roster.CycleColor(slot, dir)) { changed = true; UiCue.Raise(Cue.Move); }
+            }
             if (changed) RefreshLobby();
+        }
+
+        readonly int[] _stickDir = new int[LobbyRoster.MaxPlayers];
+
+        int ColorStep(int slot, Keyboard k, UnityEngine.InputSystem.Utilities.ReadOnlyArray<Gamepad> pads)
+        {
+            int device = _roster.DeviceAt(slot);
+            if (device == LobbyRoster.KeyboardDevice)
+            {
+                if (k == null) return 0;
+                if (k.leftArrowKey.wasPressedThisFrame || k.aKey.wasPressedThisFrame) return -1;
+                if (k.rightArrowKey.wasPressedThisFrame || k.dKey.wasPressedThisFrame) return 1;
+                return 0;
+            }
+            for (int i = 0; i < pads.Count; i++)
+            {
+                var pad = pads[i];
+                if (pad.deviceId != device) continue;
+                if (pad.dpad.left.wasPressedThisFrame) return -1;
+                if (pad.dpad.right.wasPressedThisFrame) return 1;
+                float x = pad.leftStick.x.ReadValue();
+                int held = x < -0.6f ? -1 : x > 0.6f ? 1 : Mathf.Abs(x) < 0.3f ? 0 : _stickDir[slot];
+                int step = held != 0 && held != _stickDir[slot] ? held : 0; // one step per push of the stick
+                _stickDir[slot] = held;
+                return step;
+            }
+            return 0;
         }
 
         // Leaving shifts the players after it up one slot, labels too. False when the device had not joined.
