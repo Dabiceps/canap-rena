@@ -227,7 +227,7 @@ namespace CanapRena.Tests.PlayMode
                 default:
                     GameOptions.ReducedFlashes = name == "boule-calme";
                     Press(0);
-                    yield return Film(full, name == "tornade" ? 3.4f : name == "vague" ? 2.0f : 1.6f);
+                    yield return Film(full, name == "tornade" ? 3.4f : name == "pic" ? 3.2f : name == "vague" ? 2.0f : 1.6f);
                     GameOptions.ReducedFlashes = false;
                     break;
             }

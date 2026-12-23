@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CanapRena.Presentation
 {
-    /// <summary>Pic fendu: the band of frost, a plain grey strip at its real width until its effect is drawn (then remove this file and its call in Tick).</summary>
+    /// <summary>Pic fendu: the band of frost, a plain grey strip at its real width kept as the fallback of the other grey shapes (MagicView.DrawFrost draws the real one).</summary>
     public sealed partial class PlaceholderView
     {
         static readonly Color FrostGrey = new Color32(0x9A, 0x9E, 0xA4, 0xFF);

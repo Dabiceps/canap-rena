@@ -111,12 +111,33 @@ namespace CanapRena.Presentation
             }
         }
 
-        /// <summary>The band of frost a spike leaves behind it: what is inside slows. Exactly as wide as the rule says; thin, on the ground, and drawn back into its edges when it ends.</summary>
-        void FrostBand(Vector3 from, Vector3 to, float halfWidth, float remaining, float duration, float seed)
+        readonly int[] _row = new int[256];
+
+        /// <summary>The frost a spike leaves behind it: what is inside slows. The simulation lays it in short pieces; they are drawn as one strip, exactly as wide as the rule says, that goes out from where the ice started.</summary>
+        void DrawFrost()
         {
-            var way = Planar2(to - from); float l = way.magnitude; var d = l > 0.02f ? way / l : Vector3.forward;
-            float set = Smooth(0f, 0.18f, duration - remaining), end = Smooth(0f, 0.55f, remaining);
-            _pool.Draw(Look.Ground, Up((from + to) * 0.5f, Floor - 0.002f), Along(d), new Vector3(halfWidth * 2f + 0.06f, 1f, l + halfWidth * 2f + 0.06f), 1, new Vector4(8f, _time, end, Mathf.Clamp01(set)), new Vector4(halfWidth, 0f, seed, 0f));
+            var all = _world.FrostBands; int n = 0;
+            for (int i = 0; i < all.Count && n < _row.Length; i++)
+            {   // in the order they were laid, shot by shot
+                if (!all[i].Active) continue;
+                int at = n++;
+                while (at > 0 && (all[_row[at - 1]].ShotId > all[i].ShotId || all[_row[at - 1]].ShotId == all[i].ShotId && all[_row[at - 1]].Index > all[i].Index)) { _row[at] = _row[at - 1]; at--; }
+                _row[at] = i;
+            }
+            for (int i = 0; i < n;)
+            {
+                FrostBand first = all[_row[i]], last = first; var way = (first.To - first.From).normalized;
+                for (i++; i < n; i++)
+                {
+                    var next = all[_row[i]];
+                    if (next.ShotId != first.ShotId || next.Index != last.Index + 1 || (next.From - last.To).sqrMagnitude > 0.01f || (next.To - next.From).sqrMagnitude > 1e-4f && Vector3.Dot((next.To - next.From).normalized, way) < 0.995f) break;
+                    last = next;
+                }
+                var line = last.To - first.From; float l = line.magnitude, half = first.Width * 0.5f;
+                if (l < 0.02f) continue;
+                var d = line / l; var mid = Up((first.From + last.To) * 0.5f, Floor - 0.003f);
+                _pool.Draw(Look.Ground, mid, Quaternion.LookRotation(d, Vector3.up), new Vector3(first.Width + 0.06f, 1f, l + first.Width + 0.06f), 1, new Vector4(8f, first.Duration - first.Age, last.Duration - last.Age, 1f), new Vector4(half, Vector3.Dot(mid, d), first.ShotId % 97, 0f));
+            }
         }
     }
 }
