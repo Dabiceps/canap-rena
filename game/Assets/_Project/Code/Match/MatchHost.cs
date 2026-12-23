@@ -487,6 +487,9 @@ namespace CanapRena.Match
                 ArenaBuilder.Sync(_blocks, _terrain);
                 _temporaryBlocks?.Sync(_terrain);
             }
+#if UNITY_EDITOR
+            UpdateSpellTry();
+#endif
             ReadDraftInput();
             ReadRestart();
         }
@@ -807,6 +810,9 @@ namespace CanapRena.Match
 
         void OnGUI()
         {
+#if UNITY_EDITOR
+            DrawSpellTry();
+#endif
             if (!showDebugText || _round == null) return;
             if (_style == null) _style = new GUIStyle(GUI.skin.label) { fontSize = 20 };
             var t = _text;
