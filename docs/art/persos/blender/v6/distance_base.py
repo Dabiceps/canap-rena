@@ -66,7 +66,12 @@ REPOS = dict(b=(0, 0, -.06), h=(0, 0, 0), c=(0, 0, 0), t=(0, 0, 0), el=(0, 0), e
 def pose(k, arme, jambes=None):
     """k : canaux ; h, c, t = (lacet, penche en avant, penche vers sa gauche) absolus du bassin, du buste, de la tete. jambes : bassin et jambes imposes (course)."""
     W = {}; O = lambda v: rz(v[0]) @ rx(v[1]) @ ry(v[2]); inf = {}
-    if jambes: W.update({n: m.copy() for n, m in jambes.items()})
+    if jambes:                                                                   # pieds de la course au bit pres ; si hc = (lacet, penche, cote) s'ajoute au bassin, les jambes sont recalculees jusqu'aux memes pieds
+        W.update({n: m.copy() for n, m in jambes.items()})
+        if 'hc' in k:
+            W['Hips'] = mat(O(k['hc']) @ W['Hips'].to_3x3(), W['Hips'].translation + Vector(k.get('bc', (0, 0, 0))))
+            for c in ('.L', '.R'):
+                a, g_, f_ = (jambes[n + c].translation for n in ('UpperLeg', 'LowerLeg', 'Foot')); suit(W, 'UpperLeg' + c); inf['jambe' + c] = membre(W, 'UpperLeg' + c, 'LowerLeg' + c, 'Foot' + c, f_, g_ - (a + f_) / 2, .8); W['Foot' + c], W['Toes' + c] = jambes['Foot' + c].copy(), jambes['Toes' + c].copy()
     else: W['Hips'] = mat(O(k['h']) @ R3['Hips'], TETE['Hips'] + Vector(k['b']))
     h, b, t = (O(k[x]).to_quaternion() for x in 'hct')
     if jambes: h = (W['Hips'].to_3x3() @ R3['Hips'].inverted()).to_quaternion()
@@ -86,6 +91,21 @@ def pose(k, arme, jambes=None):
     for n in ORDRE:
         if n not in W: suit(W, n)
     return W, inf
+def euler_zxy(r):
+    """(lacet, penche, cote) tels que r = rz rx ry."""
+    x = math.asin(max(-1, min(1, r[2][1]))); return degrees(math.atan2(-r[0][1], r[1][1])), degrees(x), degrees(math.atan2(-r[2][0], r[2][2]))
+def incl(lacet, cible, droite=0):
+    """Inclinaison donnee dans le monde : vers la cible (+) ou en arriere (-), vers sa droite (+) ; rend (lacet, penche, cote) pour les canaux h et c."""
+    v = Vector((-math.tan(radians(droite)), -math.tan(radians(cible)), 1)).normalized(); e = euler_zxy(Vector((0, 0, 1)).rotation_difference(v).to_matrix() @ rz(lacet)); return e[0] + 360 * round((lacet - e[0]) / 360), e[1], e[2]
+def depuis_epaule(P, arme, cles):
+    """ar et mr : prise de l'arme et main gauche donnees depuis l'epaule (direction x, y, z puis distance) ; elles suivent donc le buste quand il bascule."""
+    f = canaux([(t, {n: v for n, v in k.items() if n not in ('ar', 'mr', 'av', 'ht', 'plat', 'ecart', 'pouce')}) for t, k in cles], {n: v for n, v in P.items() if n not in ('av', 'ht')} | {'av': (0, -1, 0), 'ht': (0, 0, 1)}); R = []
+    for t, k in cles:
+        k = dict(k); W = pose(f(t), arme)[0] if 'ar' in k or 'mr' in k else None
+        for n, a, c in (('ar', 'a', '.R'), ('mr', 'ml', '.L')):
+            if n in k: *d, l = k.pop(n); k[a] = tuple(W['UpperArm' + c].translation + Vector(d).normalized() * l)
+        R.append((t, k))
+    return R
 # ---------------------------------------------------------------- cles
 def pchip(T, V):
     T = np.array(T, float); V = np.array(V, float).reshape(len(T), -1)
