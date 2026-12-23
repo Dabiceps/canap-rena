@@ -43,6 +43,9 @@ namespace CanapRena.MapArt
         /// <summary>The turn of a weapon in the fist when it does not aim (read by ProjectSetupHero to know where the left hand holds it).</summary>
         public static Quaternion HeldTurn(string model) => model == WeaponModels.Bow ? BowTilt : model == WeaponModels.Disc ? DiscTilt : Quaternion.identity;
 
+        /// <summary>Where the model sits in the frame of the fist, in metres: the hand holds the spear behind its middle (melee-temps.md).</summary>
+        public static Vector3 HeldAt(string model) => model == WeaponModels.Spear ? Tilt(-30f, 10f) * Vector3.up * 0.72f : Vector3.zero;
+
         static Quaternion Tilt(float x, float y) => Quaternion.AngleAxis(y, Vector3.forward) * Quaternion.AngleAxis(x, Vector3.right);
 
         internal void Init(PlayerAgent agent, int id, Transform hand)
@@ -132,6 +135,7 @@ namespace CanapRena.MapArt
             {
                 _shown = _models[model] = WeaponModels.Create(model, _id, _hand);
                 if (_shown == null) return;
+                _shown.transform.position = _hand.position + _hand.rotation * HeldAt(model);
                 if (model == WeaponModels.Bow) TakeBow();
                 if (model == WeaponModels.Crossbow) for (int i = 0; i < _bolts.Length; i++) { _bolts[i] = Part(WeaponModels.Bolt + i); _boltLines[i] = LineOf(_bolts[i]); }
             }

@@ -61,6 +61,14 @@ namespace CanapRena.Tests.PlayMode
                     if (!own.Contains(guard)) { Debug.Log($"[HeroStance] {file}: common guard (no clip of its own yet)"); continue; }
                     if (!HeroStance.BothHands(model)) continue;
                     Look();
+                    if (model == WeaponModels.Spear)
+                    {
+                        // held behind its middle: the numbers of melee-temps.md
+                        Vector3 fist = shown.InverseTransformPoint(shown.parent.position), shaft = steel.OrderByDescending(v => v.y).First() - fist;
+                        float point = shaft.magnitude, butt = steel.Where(v => Vector3.Dot(v - fist, shaft) < 0f).Max(v => (v - fist).magnitude);
+                        Debug.Log($"[HeroStance] lance: point {point:0.000} m before the fist, butt {butt:0.000} m behind");
+                        if (Mathf.Abs(point - 1.935f) > 0.03f || Mathf.Abs(butt - 0.245f) > 0.03f) problems.Add($"lance: point {point:0.000} m, butt {butt:0.000} m from the fist");
+                    }
                     float rest = 0f, run = 0f, blow = 0f, back = 0f, free = 1f;
                     for (int i = 0; i < 60; i++) { yield return null; rest = Mathf.Max(rest, Away()); }
                     Set(pads[0].leftStick, along);
@@ -81,7 +89,6 @@ namespace CanapRena.Tests.PlayMode
                     for (int i = 0; i < 60; i++) { yield return null; if (hero.SpellsCast != cast) free = Mathf.Min(free, carried.Held); }
                     for (int i = 0; i < 20; i++) { yield return null; back = Mathf.Max(back, Away()); }
                     Debug.Log($"[HeroStance] {file}: left palm to the weapon at most (cm) rest {rest * 100f:0.0}, run {run * 100f:0.0}, blow {blow * 100f:0.0}, after a spell {back * 100f:0.0}; held at least {free:0.00} during the spell");
-                    if (bow) run = 0f; // the bow hangs in the right hand on the run
                     foreach (var (what, d) in new[] { ("rest", rest), ("run", run), ("blow", blow), ("after a spell", back) }) if (d > 0.08f) problems.Add($"{file} {what} {d * 100f:0.0} cm");
                     if (free > 0.1f) problems.Add($"{file}: the hand does not leave for the spell ({free:0.00})");
                 }

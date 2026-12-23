@@ -226,11 +226,12 @@ namespace CanapRena.EditorTools
                 track.hipsAt[i] = hips.position;
                 if (both)
                 {
-                    // the frame of the weapon as it is shown: at the bone, turned by HeroWeapon
+                    // the frame of the weapon as it is shown: moved and turned from the bone by HeroWeapon
                     var turn = fist.rotation * HeroWeapon.HeldTurn(weapon);
-                    track.handAt[i] = Quaternion.Inverse(turn) * (left.position - fist.position);
+                    var origin = fist.position + fist.rotation * HeroWeapon.HeldAt(weapon);
+                    track.handAt[i] = Quaternion.Inverse(turn) * (left.position - origin);
                     track.handTurn[i] = Quaternion.Inverse(turn) * left.rotation;
-                    var palm = Quaternion.Inverse(turn) * (left.TransformPoint(HeroWeapon.LeftGrip) - fist.position);
+                    var palm = Quaternion.Inverse(turn) * (left.TransformPoint(HeroWeapon.LeftGrip) - origin);
                     away[i] = steel.Min(v => (v - palm).magnitude);
                     track.grip[i] = 1f - Mathf.SmoothStep(0f, 1f, (away[i] - 0.055f) / 0.045f);
                 }

@@ -94,3 +94,11 @@ Le script prend et rend le verrou partagé, en batch et son coupé. Le lancer en
 - Images regardées : lance et arc (repos, course, coup, vue de jeu et de près), mêlée à 4 avec sorts, coups et une mort. `FX_VIDEO` et `VFX_FILM` filment les effets, `KIT_VIDEO` les armes.
 - `docs/art/persos/planches-v6/jeu/ensemble.mp4` : muette, 30 s au plus, caméra assez proche pour juger les gestes.
 - Revoir en jeu la pose de victoire. Ne pas toucher à l'anneau blanc de `PlayerMarkers.cs`. Aucune règle, durée ni dégât ne change. Ni push ni fusion vers main.
+
+# Étape 2 : les 7 armes intégrées (2026-12-23)
+- Fusionnées : `anim-melee-6d87a5` (46dd574) et `anim-distance-b0a9c0` (cd11e74). La rotation du bassin est lue dans les clips : tables `Twist` ignorées.
+- Lance : `HeroWeapon.HeldAt` avance le modèle de 0,72 m, lu aussi par `ProjectSetupHero` pour la main gauche. Mesuré en jeu : pointe à 1,935 m du poing, embout à 0,249 m derrière.
+- Arc : les deux mains dessus en course aussi (1,3 cm au plus). L'exception du test est enlevée.
+- Suites complètes sur cet état : EditMode 729 réussis sur 730 (1 ignoré), PlayMode 61 sur 64 (3 captures à la demande ignorées), aucun échec.
+- 4 joueurs, coups et sorts ensemble, 1920x1080 (RTX 5060 portable) : 3,4 à 3,9 ms par image en moyenne, 95 % sous 4,4 ms. Une seule image à 236 ms, dans la première série avec les vrais effets des sorts, pas dans la seconde : cause non cherchée (préparation des shaders ?), à vérifier dans un build.
+- Film : `ENSEMBLE=<dossier>` avec `Film_Ensemble` ; mesure : `FX_PERF=<fichier>` avec `Perf_FourPlayersFighting`.
