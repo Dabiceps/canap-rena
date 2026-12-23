@@ -371,6 +371,7 @@ namespace CanapRena.Gameplay
                     stats.Get(StatIds.SpellKnockback, tags) * stats.Get(StatIds.Knockback, tags), stats.Get(StatIds.SpellRange, tags));
                 back.CastPending = true;
                 back.SplitShards = p.SplitShards;
+                back.Frost = p.Frost;
                 Emit(new GameplayEvent(GameplayEventKind.Reflect, striker.Id, p.OwnerId, back.Id, back.Tags, position, forward));
             }
         }

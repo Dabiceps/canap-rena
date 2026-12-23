@@ -4,7 +4,8 @@ using UnityEngine;
 
 namespace CanapRena.Gameplay
 {
-    public enum DiscPhase { Out = 0, Planted = 1, Returning = 2 }
+    /// <summary>Falling: the flight is over, it drops to the ground under it.</summary>
+    public enum DiscPhase { Out = 0, Planted = 1, Returning = 2, Falling = 3 }
 
     /// <summary>The disc of a wielder (ARMES §2): thrown, planted, recalled. Presentation reads GameplayWorld.Discs.</summary>
     public sealed class DiscState
@@ -13,6 +14,7 @@ namespace CanapRena.Gameplay
         public DiscPhase Phase;
         public Vector3 Position, Direction;
         public float Travelled, PlantedFor;
+        internal float FallSpeed;
         public readonly List<int> HitIds = new List<int>(4);
     }
 
@@ -101,14 +103,14 @@ namespace CanapRena.Gameplay
             });
         }
 
-        /// <summary>The wielder calls the planted disc back. False while it still flies out or when there is none.</summary>
+        /// <summary>The wielder calls the planted disc back. A disc still dropping comes back too. False while it still flies out or when there is none.</summary>
         internal bool RecallDisc(int ownerId)
         {
             bool any = false;
             for (int i = 0; i < _discs.Count; i++)
             {
                 var disc = _discs[i];
-                if (disc.OwnerId != ownerId || disc.Phase != DiscPhase.Planted) continue;
+                if (disc.OwnerId != ownerId || (disc.Phase != DiscPhase.Planted && disc.Phase != DiscPhase.Falling)) continue;
                 StartReturn(disc); // all of them at once (Trio)
                 any = true;
             }
@@ -118,8 +120,44 @@ namespace CanapRena.Gameplay
         void StartReturn(DiscState disc)
         {
             disc.Phase = DiscPhase.Returning;
+            disc.FallSpeed = 0f;
             disc.HitIds.Clear();
         }
+
+        /// <summary>End of the flight out: it drops from where it stopped (thrown with the nose in a block, from the near side of it).</summary>
+        void EndFlight(DiscState disc, WeaponDefinition weapon, float dt)
+        {
+            const float back = 0.1f;
+            Vector3 p = disc.Position;
+            for (int i = 0; Terrain != null && i <= 12; i++, p -= disc.Direction * back)
+            {
+                if (Terrain.IsBlockedAt(p.x, p.z, p.y + 0.1f, p.y + 0.9f, out _) || !Terrain.TryGetGroundHeight(p.x, p.z, out _)) continue;
+                disc.Position = p;
+                break;
+            }
+            disc.Phase = DiscPhase.Falling;
+            DropDisc(disc, weapon, dt);
+        }
+
+        /// <summary>Follows the ground under a disc that no longer flies: drops to it, plants there, drops again if it goes away. Over the void it comes back.</summary>
+        void DropDisc(DiscState disc, WeaponDefinition weapon, float dt)
+        {
+            float ground = disc.Position.y;
+            if (Terrain != null && !Terrain.TryGetGroundHeight(disc.Position.x, disc.Position.z, out ground)) { StartReturn(disc); return; }
+            if (disc.Position.y > ground + 0.001f)
+            {
+                disc.Phase = DiscPhase.Falling;
+                disc.FallSpeed += weapon.discFallGravity * dt;
+                disc.Position.y = Mathf.Max(ground, disc.Position.y - disc.FallSpeed * dt);
+                if (disc.Position.y > ground + 0.001f) return;
+            }
+            disc.Position.y = ground;
+            disc.FallSpeed = 0f;
+            disc.Phase = DiscPhase.Planted;
+        }
+
+        /// <summary>The disc touches, and is picked up, where it really is: not from another floor.</summary>
+        static bool DiscAtHeightOf(DiscState disc, PlayerSimulation player) => Mathf.Abs(player.Position.y - disc.Position.y) <= player.Tuning.bodyHeight;
 
         void StepDiscs(float dt)
         {
@@ -133,10 +171,14 @@ namespace CanapRena.Gameplay
                     _discs.RemoveAt(i--);
                     continue;
                 }
-                if (disc.Phase == DiscPhase.Planted)
+                if (disc.Phase == DiscPhase.Planted || disc.Phase == DiscPhase.Falling)
                 {
+                    bool falling = disc.Phase == DiscPhase.Falling;
+                    DropDisc(disc, weapon, dt);
+                    if (falling && disc.Phase != DiscPhase.Returning) HitWithDisc(disc, owner, weapon);
+                    if (disc.Phase != DiscPhase.Planted) continue;
                     disc.PlantedFor += dt;
-                    if (PlayerSimulation.Planar(owner.Position - disc.Position).magnitude < owner.HitRadius + 0.3f) { _discs.RemoveAt(i--); continue; }
+                    if (DiscAtHeightOf(disc, owner) && PlayerSimulation.Planar(owner.Position - disc.Position).magnitude < owner.HitRadius + 0.3f) { _discs.RemoveAt(i--); continue; }
                     if (disc.PlantedFor >= weapon.discAutoReturn) StartReturn(disc);
                     continue;
                 }
@@ -147,6 +189,9 @@ namespace CanapRena.Gameplay
                     float distance = to.magnitude;
                     if (distance <= owner.HitRadius + 0.4f) { _discs.RemoveAt(i--); continue; }
                     disc.Direction = to / distance;
+                    // It climbs or goes down on the way, to reach the hand at the height of its owner.
+                    float way = Mathf.Max(speed * dt, distance - owner.HitRadius - 0.4f);
+                    disc.Position.y = Mathf.Lerp(disc.Position.y, owner.Position.y, speed * dt / way);
                 }
                 float travel = speed * dt;
                 if (disc.Phase == DiscPhase.Out) travel = Mathf.Min(travel, Mathf.Max(0f, weapon.range - disc.Travelled));
@@ -154,34 +199,35 @@ namespace CanapRena.Gameplay
                 if (disc.Phase == DiscPhase.Out && Terrain != null)
                 {
                     if (!Terrain.TryGetGroundHeight(next.x, next.z, out _)) { StartReturn(disc); continue; } // into the void: it comes back
-                    if (Terrain.IsBlockedAt(next.x, next.z, disc.Position.y + 0.1f, disc.Position.y + 0.9f, out _)) { disc.Phase = DiscPhase.Planted; continue; }
+                    if (Terrain.IsBlockedAt(next.x, next.z, disc.Position.y + 0.1f, disc.Position.y + 0.9f, out _)) { EndFlight(disc, weapon, dt); continue; }
                 }
                 disc.Position = next;
                 disc.Travelled += travel;
                 HitWithDisc(disc, owner, weapon);
-                if (disc.Phase == DiscPhase.Out && disc.Travelled >= weapon.range - Epsilon) disc.Phase = DiscPhase.Planted;
+                if (disc.Phase == DiscPhase.Out && disc.Travelled >= weapon.range - Epsilon) EndFlight(disc, weapon, dt);
             }
         }
 
         void HitWithDisc(DiscState disc, PlayerSimulation owner, WeaponDefinition weapon)
         {
+            bool goingOut = disc.Phase != DiscPhase.Returning; // its drop belongs to the throw: whoever was hit is not hit again
             var sheet = owner.Kit.Stats(Carrier.Strike);
             float boost = sheet.Get(StatIds.StrikeDamage, AugTag.MELEE) / Mathf.Max(0.01f, sheet.GetBase(StatIds.StrikeDamage)); // the cards that raise the strike raise the disc
-            float damage = (disc.Phase == DiscPhase.Out ? weapon.damage : weapon.discReturnDamage) * boost;
-            float knockback = (disc.Phase == DiscPhase.Out ? weapon.knockback : weapon.knockback * 1.25f) * sheet.Get(StatIds.Knockback, AugTag.MELEE);
+            float damage = (goingOut ? weapon.damage : weapon.discReturnDamage) * boost;
+            float knockback = (goingOut ? weapon.knockback : weapon.knockback * 1.25f) * sheet.Get(StatIds.Knockback, AugTag.MELEE);
             float reach = 0.5f * sheet.Get(StatIds.StrikeRange, AugTag.MELEE) / Mathf.Max(0.01f, sheet.GetBase(StatIds.StrikeRange)); // a longer reach widens the disc
             if (sheet.Get(StatIds.StrikeReflect, AugTag.MELEE) > 0.5f) ReflectProjectiles(owner, reach + 0.5f, 180f, disc.Position, disc.Direction);
             BreakShadowsAlong(owner.Id, disc.Position, disc.Position, reach);
             for (int t = 0; t < _players.Count; t++)
             {
                 var target = _players[t];
-                if (target == owner || target.State != PlayerLifeState.Alive || disc.HitIds.Contains(target.Id)) continue;
+                if (target == owner || target.State != PlayerLifeState.Alive || disc.HitIds.Contains(target.Id) || !DiscAtHeightOf(disc, target)) continue;
                 if (PlayerSimulation.Planar(target.Position - disc.Position).magnitude > reach + target.HitRadius) continue;
                 var hit = new HitInfo
                 {
                     AttackerId = owner.Id, Carrier = Carrier.Strike, SubjectId = disc.Id, Tags = AugTag.PROJ | AugTag.MELEE,
                     Damage = Mathf.Min(damage, owner.Tuning.maxHitDamage), Knockback = knockback, Direction = disc.Direction,
-                    Gauge = damage / boost, AttackId = disc.Id * 2 + (disc.Phase == DiscPhase.Out ? 0 : 1) + DiscAttackBase,
+                    Gauge = damage / boost, AttackId = disc.Id * 2 + (goingOut ? 0 : 1) + DiscAttackBase,
                 };
                 if (ApplyHit(owner, target, hit))
                 {

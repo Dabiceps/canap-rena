@@ -110,6 +110,7 @@ namespace CanapRena.Presentation
                 DrawProjectiles(world);
                 DrawDiscs(world);
                 DrawZones(world);
+                DrawFrost(world);
                 DrawDeployed(world);
                 if (!_real) DrawLot(world);
                 DrawPlayers(world, dt);

@@ -317,6 +317,7 @@ namespace CanapRena.Gameplay
             public AugTag Tags;
             public float Damage, Speed, Radius, Knockback, Range;
             public int SplitShards, Turns;
+            public FrostBandSpec Frost;
             public float TurnDamage, Gauge;
         }
 
@@ -335,7 +336,7 @@ namespace CanapRena.Gameplay
                 _recasts[i] = new Recast
                 {
                     Active = true, OwnerId = playerId, TimeLeft = delaySeconds, Direction = source.Direction, Carrier = source.Carrier, Tags = source.Tags,
-                    Damage = source.Damage * damageFactor, Speed = source.Speed, Radius = source.Radius, Knockback = source.Knockback, Range = source.InitialRange, SplitShards = source.SplitShards, Turns = source.TurnsLeft, TurnDamage = source.TurnDamage * damageFactor,
+                    Damage = source.Damage * damageFactor, Speed = source.Speed, Radius = source.Radius, Knockback = source.Knockback, Range = source.InitialRange, SplitShards = source.SplitShards, Frost = source.Frost, Turns = source.TurnsLeft, TurnDamage = source.TurnDamage * damageFactor,
                     Gauge = source.Gauge * damageFactor,
                 };
                 return;
@@ -365,6 +366,7 @@ namespace CanapRena.Gameplay
                 _carrier = previous;
                 echo.CastPending = true;
                 echo.SplitShards = r.SplitShards;
+                echo.Frost = r.Frost;
                 echo.Gauge = r.Gauge; // a new attack, with its reduced damage
                 echo.AttackId = echo.Id;
                 if (r.Turns > 0) { MakeZigzag(echo, r.Turns, 0f); echo.TurnDamage = r.TurnDamage; }
@@ -581,7 +583,7 @@ namespace CanapRena.Gameplay
                 && owner.Kit.HasSpell(Carriers.SpellSlot(request.Carrier)))
             {
                 var shape = owner.Kit.Spell(Carriers.SpellSlot(request.Carrier))?.shape;
-                if (shape is SplitSpikeShape spike) spawned.SplitShards = spike.shards;
+                if (shape is SplitSpikeShape spike) { spawned.SplitShards = spike.shards; spawned.Frost = spike.Band; }
                 if (shape is ZigzagShape zigzag) MakeZigzag(spawned, zigzag.turns, zigzag.damageShare);
             }
         }
@@ -1339,6 +1341,7 @@ namespace CanapRena.Gameplay
                     }
                     else p.Alive = false;
                 }
+                if (p.Frost.Active) LayFrost(p, start);
                 if (p.Trail.Active) DropSegments(start, p.Position, ref p.TrailCarry, in p.Trail);
                 if (p.Alive && p.RemainingDistance <= 0f)
                 {

@@ -40,6 +40,8 @@ namespace CanapRena.Gameplay
         public float discReturnDamage = 18f;
         [Tooltip("Seconds planted before it comes back by itself.")]
         public float discAutoReturn = 4f;
+        [Tooltip("Gravity (m/s²) of the disc dropping to the ground at the end of its flight: 30 = 0.26 s from 1 m, 0.45 s from 3 m.")]
+        [Min(1f)] public float discFallGravity = 30f;
 
         [Header("Melee shape")]
         [Tooltip("0 = an arc. Above 0 = a straight line this wide (spear): the range is its length.")]
