@@ -65,15 +65,18 @@ namespace CanapRena.MapArt
         {
             _moved = false;
             _own = 0f;
-            for (int i = 0; i < 2; i++) { _feet[i] = _legs[i * 3 + 2].position; _feetTurn[i] = _legs[i * 3 + 2].rotation; }
+            for (int i = 0; i < 2; i++)
+            {
+                _feet[i] = _legs[i * 3 + 2].position; _feetTurn[i] = _legs[i * 3 + 2].rotation;
+                _balls[i] = _toes[i].position; _yaws[i] = YawOf(_feetTurn[i] * _sole[i] * Vector3.forward); // with the ankle, before the hips turn: else a standing foot is dragged
+            }
         }
 
         static float YawOf(Vector3 v) => Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
 
-        /// <summary>The balls of the feet and their ways, as they are now (in Begin: those of the clip; before it: those shown).</summary>
+        /// <summary>The balls of the feet and their ways in the clip.</summary>
         public void Feet(out Vector3[] balls, out float[] yaws)
         {
-            for (int i = 0; i < 2; i++) { _balls[i] = _toes[i].position; _yaws[i] = YawOf(_legs[i * 3 + 2].rotation * _sole[i] * Vector3.forward); }
             balls = _balls; yaws = _yaws;
         }
 

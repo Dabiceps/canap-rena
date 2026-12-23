@@ -9,7 +9,7 @@ namespace CanapRena.MapArt
     /// </summary>
     sealed class HeroSteps
     {
-        struct Foot { public Vector3 Ball, From; public float Yaw, FromYaw, Air, Time, Far, High, Heel, Since; public bool Up; }
+        struct Foot { public Vector3 Ball, From; public float Yaw, FromYaw, Air, Time, Far, High, Heel, Since; public bool Up, Flew; }
 
         /// <summary>What a standing foot covers under the body (m), how far it may be from the pose standing (m), and turned from it (degrees).</summary>
         const float Stride = 0.68f, Loose = 0.10f, Settled = 0.035f, Turned = 22f, Pivot = 320f;
@@ -31,7 +31,7 @@ namespace CanapRena.MapArt
         public float Lift => Mathf.Max(_feet[0].Up ? Mathf.Sin(Mathf.PI * _feet[0].Air) : 0f, _feet[1].Up ? Mathf.Sin(Mathf.PI * _feet[1].Air) : 0f);
 
         /// <summary>How much the body rests on this foot (0-1): all of it while it stands, none in the middle of a step.</summary>
-        public float Carries(int i) => !_feet[i].Up ? 1f : Mathf.Max(1f - Mathf.SmoothStep(0f, 1f, _feet[i].Air / 0.2f), Mathf.SmoothStep(0f, 1f, (_feet[i].Air - 0.75f) / 0.25f));
+        public float Carries(int i) => !_feet[i].Up ? 1f : Mathf.Max(_feet[i].Flew ? 0f : 1f - Mathf.SmoothStep(0f, 1f, _feet[i].Air / 0.2f), Mathf.SmoothStep(0f, 1f, (_feet[i].Air - 0.75f) / 0.25f));
 
         /// <summary>Starts from the feet shown now.</summary>
         public void Start(int i, Vector3 ball, float yaw, float heel, float floor, Vector3 velocity, Vector3 centre)
@@ -39,7 +39,7 @@ namespace CanapRena.MapArt
             bool up = ball.y - floor > 0.07f;
             // two feet in the air (the run flies): the one in front lands first
             float time = velocity.sqrMagnitude < 0.1f ? 0.12f : Vector3.Dot(ball - centre, velocity) > 0f ? 0.1f : 0.2f;
-            _feet[i] = new Foot { Ball = ball, From = ball, Yaw = yaw, FromYaw = yaw, Up = up, Air = up ? 0f : 1f, Time = time, Far = 0.3f, High = Mathf.Max(0f, ball.y - floor), Heel = heel };
+            _feet[i] = new Foot { Ball = ball, From = ball, Yaw = yaw, FromYaw = yaw, Up = up, Flew = up, Air = up ? 0f : 1f, Time = time, Far = 0.3f, High = Mathf.Max(0f, ball.y - floor), Heel = heel };
             if (!up) _landed = i;
             _known = false;
             _still = 0f;
@@ -88,7 +88,7 @@ namespace CanapRena.MapArt
             if (_score[next] >= 1f && (!_feet[other].Up || _feet[other].Air >= 1f - overlap / swing || _score[next] > 1.9f))
             {
                 var f = _feet[next];
-                f.Up = true; f.Air = 0f; f.From = f.Ball; f.FromYaw = f.Yaw; f.Time = swing; f.High = f.Heel = 0f;
+                f.Up = true; f.Flew = false; f.Air = 0f; f.From = f.Ball; f.FromYaw = f.Yaw; f.Time = swing; f.High = f.Heel = 0f;
                 f.Far = (_want[next] + lead + velocity * swing - f.Ball).magnitude;
                 _feet[next] = f;
             }
