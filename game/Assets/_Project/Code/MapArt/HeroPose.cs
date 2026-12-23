@@ -14,12 +14,19 @@ namespace CanapRena.MapArt
         readonly Quaternion[] _shown, _gap;
         readonly Vector3[] _feet = new Vector3[2];
         readonly float[] _reach = new float[2];
-        readonly Quaternion[] _feetTurn = new Quaternion[2];
+        readonly Quaternion[] _feetTurn = new Quaternion[2], _sole = new Quaternion[2];
+        readonly Transform[] _toes = new Transform[2];
+        readonly Vector3[] _balls = new Vector3[2];
+        readonly float[] _yaws = new float[2];
+        Quaternion _slowHips, _slowChest, _slowHead;
+        Vector3 _slowAt;
+        bool _calmed;
         Vector3 _hipsShown, _hipsGap;
         float _join, _joinTime = -1f;
         bool _known, _asked, _moved;
 
         public Transform Chest => _chest;
+        public Transform Hips => _hips;
         public Transform Head => _head;
 
         HeroPose(Transform root, Dictionary<string, Transform> bones)
@@ -36,6 +43,11 @@ namespace CanapRena.MapArt
             joined.Add(bones["Hand.R"]);
             _joined = joined.ToArray();
             for (int i = 0; i < 2; i++) _reach[i] = (_legs[i * 3 + 1].position - _legs[i * 3].position).magnitude + (_legs[i * 3 + 2].position - _legs[i * 3 + 1].position).magnitude - 0.003f;
+            for (int i = 0; i < 2; i++)
+            {
+                _toes[i] = bones[i == 0 ? "Toes.L" : "Toes.R"];
+                _sole[i] = Quaternion.Inverse(_legs[i * 3 + 2].rotation) * root.rotation; // the model stands straight, toes forward
+            }
             _shown = new Quaternion[_joined.Length];
             _gap = new Quaternion[_joined.Length];
         }
@@ -45,7 +57,7 @@ namespace CanapRena.MapArt
         {
             var bones = new Dictionary<string, Transform>();
             foreach (var t in root.GetComponentsInChildren<Transform>()) bones[t.name] = t;
-            foreach (var n in new[] { "Hips", "UpperLeg.L", "LowerLeg.L", "Foot.L", "UpperLeg.R", "LowerLeg.R", "Foot.R", "Hand.L", "Hand.R" }) if (!bones.ContainsKey(n)) return null;
+            foreach (var n in new[] { "Hips", "UpperLeg.L", "LowerLeg.L", "Foot.L", "UpperLeg.R", "LowerLeg.R", "Foot.R", "Hand.L", "Hand.R", "Toes.L", "Toes.R" }) if (!bones.ContainsKey(n)) return null;
             foreach (var n in HeroClips.Upper) if (!bones.ContainsKey(n)) return null;
             return new HeroPose(root, bones);
         }
@@ -55,6 +67,63 @@ namespace CanapRena.MapArt
         {
             _moved = false;
             for (int i = 0; i < 2; i++) { _feet[i] = _legs[i * 3 + 2].position; _feetTurn[i] = _legs[i * 3 + 2].rotation; }
+        }
+
+        static float YawOf(Vector3 v) => Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
+
+        /// <summary>The balls of the feet and their ways, as they are now (in Begin: those of the clip; before it: those shown).</summary>
+        public void Feet(out Vector3[] balls, out float[] yaws)
+        {
+            for (int i = 0; i < 2; i++) { _balls[i] = _toes[i].position; _yaws[i] = YawOf(_legs[i * 3 + 2].rotation * _sole[i] * Vector3.forward); }
+            balls = _balls; yaws = _yaws;
+        }
+
+        /// <summary>Remembers the feet shown at the end of an image: the animator moves them before the next one is posed.</summary>
+        public readonly Vector3[] ShownBalls = new Vector3[2];
+        public readonly float[] ShownYaws = new float[2];
+
+        /// <summary>Puts a foot elsewhere than the clip, after <see cref="Feet"/>: its ball there (y = above that of the clip), turned that way, the heel raised.</summary>
+        public void PlaceFoot(int i, Vector3 ball, float yaw, float heel, float weight)
+        {
+            var to = Quaternion.AngleAxis(Mathf.DeltaAngle(_yaws[i], yaw), Vector3.up);
+            var toes = _feetTurn[i] * _sole[i] * Vector3.forward;
+            float already = Mathf.Asin(Mathf.Clamp(-toes.y, -1f, 1f)) * Mathf.Rad2Deg;
+            to = Quaternion.AngleAxis(Mathf.Max(0f, heel - Mathf.Max(0f, already)), Quaternion.AngleAxis(yaw, Vector3.up) * Vector3.right) * to;
+            var at = new Vector3(ball.x, _balls[i].y + ball.y, ball.z) + to * (_feet[i] - _balls[i]);
+            _feet[i] = Vector3.Lerp(_feet[i], at, weight);
+            _feetTurn[i] = Quaternion.Slerp(_feetTurn[i], to * _feetTurn[i], weight);
+            _moved = true;
+        }
+
+        /// <summary>Turns the hips around the vertical, under a chest that stays.</summary>
+        public void TwistHips(float degrees)
+        {
+            var chest = _chest.rotation;
+            _hips.rotation = Quaternion.AngleAxis(degrees, Vector3.up) * _hips.rotation;
+            _spine.rotation = Quaternion.AngleAxis(degrees * -0.5f, Vector3.up) * _spine.rotation;
+            _chest.rotation = chest;
+            _moved = true;
+        }
+
+        /// <summary>
+        /// Blows that repeat: the hips stay almost still, the chest moves half as much, the look stays on the target; the arm does the rest.
+        /// <paramref name="place"/>: how much of the place of the hips is held too (not on the run, which bounces).
+        /// </summary>
+        public void Calm(Quaternion facing, float dt, float weight, float place)
+        {
+            if (weight <= 0f) { _calmed = false; return; }
+            var back = Quaternion.Inverse(facing);
+            Quaternion hips = back * _hips.rotation, chest = back * _chest.rotation, head = back * _head.rotation;
+            var at = back * (_hips.position - _root.position);
+            if (!_calmed) { _calmed = true; _slowHips = hips; _slowChest = chest; _slowHead = head; _slowAt = at; }
+            float follow = 1f - Mathf.Exp(-dt / 0.3f);
+            _slowHips = Quaternion.Slerp(_slowHips, hips, follow); _slowChest = Quaternion.Slerp(_slowChest, chest, follow); _slowHead = Quaternion.Slerp(_slowHead, head, follow);
+            _slowAt = Vector3.Lerp(_slowAt, at, follow);
+            _hips.rotation = facing * Quaternion.Slerp(hips, _slowHips, 0.85f * weight);
+            _hips.position += facing * ((_slowAt - at) * (0.8f * weight * place));
+            _chest.rotation = facing * Quaternion.Slerp(chest, _slowChest, 0.6f * weight);
+            _head.rotation = facing * Quaternion.Slerp(head, _slowHead, 0.8f * weight);
+            _moved = true;
         }
 
         /// <summary>
@@ -165,6 +234,7 @@ namespace CanapRena.MapArt
             }
             for (int i = 0; i < _joined.Length; i++) _shown[i] = _joined[i].localRotation;
             _hipsShown = _hips.localPosition;
+            for (int i = 0; i < 2; i++) { ShownBalls[i] = _toes[i].position; ShownYaws[i] = YawOf(_legs[i * 3 + 2].rotation * _sole[i] * Vector3.forward); }
             _known = true;
         }
 
