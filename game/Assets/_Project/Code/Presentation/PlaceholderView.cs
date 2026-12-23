@@ -13,7 +13,7 @@ namespace CanapRena.Presentation
     /// few short marks from events (explosion, lightning path, blink, reaction, arena events).
     /// The colour follows the element, never the player. Rings and sectors are drawn at the real damage size.
     /// </summary>
-    public sealed class PlaceholderView
+    public sealed partial class PlaceholderView
     {
         const float BodyHeight = 0.8f;
         const float HeadHeight = 1.9f;
@@ -27,6 +27,10 @@ namespace CanapRena.Presentation
         public static readonly Color Vampire = new Color32(0xE0, 0x31, 0x5A, 0xFF);
         public static readonly Color Terrain = new Color32(0xB9, 0x8A, 0x4E, 0xFF);
         public static readonly Color Defense = new Color32(0x93, 0xA5, 0xC0, 0xFF);
+        public static readonly Color Water = new Color32(0x10, 0x78, 0x66, 0xFF);
+        public static readonly Color Stone = new Color32(0x86, 0x7C, 0x70, 0xFF);
+        public static readonly Color Wind = new Color32(0xCF, 0xDC, 0xD6, 0xFF);
+        public static readonly Color Shadow = new Color32(0x24, 0x20, 0x30, 0xFF);
         static readonly Color Dark = new Color32(0x1B, 0x15, 0x28, 0xFF);
         static readonly Color White = new Color32(0xF4, 0xF4, 0xF4, 0xFF);
         static readonly Color Gold = new Color32(0xFF, 0xC8, 0x2E, 0xFF);
@@ -36,10 +40,14 @@ namespace CanapRena.Presentation
             if ((tags & AugTag.FIRE) != 0) return Fire;
             if ((tags & AugTag.FROST) != 0) return Frost;
             if ((tags & AugTag.SHOCK) != 0) return Shock;
+            if ((tags & AugTag.WATER) != 0) return Water;
+            if ((tags & AugTag.STONE) != 0) return Stone;
+            if ((tags & AugTag.WIND) != 0) return Wind;
+            if ((tags & AugTag.SHADOW) != 0) return Shadow;
             return Magic;
         }
 
-        enum Shape { Sphere, Cube, Cylinder, Disc, Ring }
+        enum Shape { Sphere, Cube, Cylinder, Disc, Ring, Spike, WaveSheet, Arc, Shade0, Shade1, Shade2, Shade3 }
 
         sealed class Item
         {
@@ -63,7 +71,7 @@ namespace CanapRena.Presentation
         readonly int[] _used;
         readonly List<Mark> _marks = new List<Mark>(32);
         readonly Dictionary<int, float> _telegraph = new Dictionary<int, float>();
-        Mesh _disc, _ring;
+        Mesh _disc, _ring, _spike, _wave, _arc;
         bool _blackout;
         float _ambient;
         Color _ambientColor;
@@ -93,6 +101,7 @@ namespace CanapRena.Presentation
                 DrawDiscs(world);
                 DrawZones(world);
                 DrawDeployed(world);
+                DrawLot(world);
                 DrawPlayers(world, dt);
                 DrawPillars(world);
                 DrawArena(world);
@@ -117,6 +126,7 @@ namespace CanapRena.Presentation
                 if (!p.Alive) continue;
                 var pos = p.Position + Vector3.up * BodyHeight;
                 var color = Element(p.Tags);
+                if (DrawSpike(p) || DrawZigzag(p)) continue;
                 float d = p.Radius * 2f;
                 var shooter = p.Carrier == Carrier.Strike ? world.GetPlayer(p.OwnerId) : null;
                 var shooterWeapon = shooter != null && shooter.Kit != null ? shooter.Kit.Weapon : null;
@@ -486,6 +496,14 @@ namespace CanapRena.Presentation
                     Add(Shape.Cube, at, Quaternion.identity, new Vector3(0.13f, 0.45f, 0.13f), Vampire, 0.5f);
                     break;
                 }
+                case GameplayEventKind.ShadowStrike:
+                case GameplayEventKind.ShadowBroken:
+                case GameplayEventKind.ShadowCopy:
+                    OnShadowEvent(e);
+                    break;
+                case GameplayEventKind.SpellMoment:
+                    OnSpellMoment(e);
+                    break;
                 case GameplayEventKind.DashTelegraph:
                     _telegraph[e.PlayerId] = e.Amount;
                     break;
@@ -551,7 +569,11 @@ namespace CanapRena.Presentation
             var renderer = go.GetComponent<Renderer>();
             if (shape == Shape.Disc) filter.sharedMesh = _disc != null ? _disc : _disc = SectorMesh(0f, 1f, 360f, 32);
             if (shape == Shape.Ring) filter.sharedMesh = _ring != null ? _ring : _ring = SectorMesh(0.9f, 1f, 360f, 40);
-            if (shape == Shape.Disc || shape == Shape.Ring)
+            if (shape == Shape.WaveSheet) filter.sharedMesh = _wave != null ? _wave : _wave = WaveMesh();
+            if (shape >= Shape.Shade0) filter.sharedMesh = ShadeMesh(shape - Shape.Shade0);
+            if (shape == Shape.Spike) filter.sharedMesh = _spike != null ? _spike : _spike = SpikeMesh();
+            if (shape == Shape.Arc) filter.sharedMesh = _arc != null ? _arc : _arc = SectorMesh(0.86f, 1f, 200f, 20);
+            if (shape == Shape.Disc || shape == Shape.Ring || shape == Shape.Arc)
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return new Item { T = go.transform, R = renderer };
         }

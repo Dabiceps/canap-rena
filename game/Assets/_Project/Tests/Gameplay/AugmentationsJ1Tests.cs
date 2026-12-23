@@ -171,13 +171,12 @@ namespace CanapRena.Tests.Gameplay
         public void AUG_ELEM_FROST_Values()
         {
             Assert.AreEqual(AugTag.FROST, Aug("AUG_ELEM_FROST").tags);
-            foreach (int level in new[] { 1, 2 })
-            {
-                Val("AUG_ELEM_FROST", "duration", level, 2f);
-                Val("AUG_ELEM_FROST", "slowPerStack", level, 0.12f);
-                Val("AUG_ELEM_FROST", "maxStacks", level, 3f);
-                Val("AUG_ELEM_FROST", "lockDuration", level, 0.8f);
-            }
+            Assert.AreEqual(AugTag.FROST, Aug("AUG_ELEM_FROST").passive, "the mark is the family passive: its numbers are in the tuning");
+            var t = Tuning();
+            Assert.AreEqual(2f, t.baseFrostSeconds);
+            Assert.AreEqual(0.12f, t.baseFrostSlow);
+            Assert.AreEqual(3, t.baseFrostStacks);
+            Assert.AreEqual(0.8f, t.baseFrostLock);
         }
 
         // ---- Behaviour ----

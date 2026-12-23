@@ -36,12 +36,74 @@ namespace CanapRena.Gameplay
             => world.CastWall(caster, carrier, tags, aim);
     }
 
+    /// <summary>A spike that breaks on the first body: shards leave behind it (Pic fendu).</summary>
+    [Serializable]
+    public sealed class SplitSpikeShape : SpellShape
+    {
+        public int shards = 3;
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.LaunchSpell(caster, carrier, tags, aim, shards);
+    }
+
+    /// <summary>A low wall of water that rolls ahead and carries everyone (Vague).</summary>
+    [Serializable]
+    public sealed class WaveShape : SpellShape
+    {
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.CastWave(caster, carrier, tags, aim);
+    }
+
+    /// <summary>A slow whirl that draws bodies and shots a little; its core spits out to the side (Tornade).</summary>
+    [Serializable]
+    public sealed class TornadoShape : SpellShape
+    {
+        public float pullSpeed = 1.5f;
+        public float pullRadius = 3f;
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.CastTornado(caster, carrier, tags, aim, pullSpeed, pullRadius);
+    }
+
+    /// <summary>A bolt on the ground; each press while it runs turns it sharply where the caster aims (Zigzag).</summary>
+    [Serializable]
+    public sealed class ZigzagShape : SpellShape
+    {
+        public int turns = 3;
+        public float damageShare = 0.4f;
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.LaunchSpell(caster, carrier, tags, aim, 0, turns, damageShare);
+        internal override bool CanRecast(GameplayWorld world, PlayerSimulation caster, Carrier carrier) => world.CanTurnZigzag(caster, carrier);
+        internal override void Recast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, Vector3 aim) => world.TurnZigzag(caster, carrier, aim);
+    }
+
+    /// <summary>A wall that rises ahead, a cover; pressed again it falls forward (Muraille).</summary>
+    [Serializable]
+    public sealed class FallingWallShape : SpellShape
+    {
+        public float distance = 2f;
+        public float fallSeconds = 0.4f;
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.RaiseWall(caster, carrier, tags, aim, distance, fallSeconds);
+        internal override bool CanRecast(GameplayWorld world, PlayerSimulation caster, Carrier carrier) => world.StandingWall(caster.Id, carrier) != null;
+        internal override void Recast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, Vector3 aim) => world.DropWall(caster, carrier);
+    }
+
+    /// <summary>A shadow facing the caster that mirrors its steps and its weapon blows (Vis-à-vis). The damage of the asset is a percentage of the blow.</summary>
+    [Serializable]
+    public sealed class OppositeShadowShape : SpellShape
+    {
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.CastOppositeShadow(caster, carrier, tags, aim);
+    }
+
     /// <summary>An instant line (Éclair).</summary>
     [Serializable]
     public sealed class LineShape : SpellShape
     {
+        [UnityEngine.Tooltip("Seconds the thin thread shows where the line will strike.")]
+        public float warning;
+
         internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
-            => world.CastLine(caster, carrier, tags, aim);
+            => world.CastLine(caster, carrier, tags, aim, warning);
     }
 
     /// <summary>A well that pulls bodies and shots in (Puits).</summary>

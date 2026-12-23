@@ -15,10 +15,10 @@ namespace CanapRena.UI
     [DefaultExecutionOrder(100)] // after the group camera (50): the bars follow the camera of this frame
     public sealed class PlayerMarkers : MonoBehaviour
     {
-        const int Notches = 4;
+        const int Notches = 3;
         const float BarW = 150f, BarH = 24f, NotchW = 33f, NotchH = 11f, NotchGap = 5f, PopTime = 0.6f;
-        // Left to right: L2, L1, R1, R2 (= spell slots 3, 1, 2, 4).
-        static readonly int[] SlotOfNotch = { 2, 0, 1, 3 };
+        // Left to right: L1, R1, R2.
+        static readonly int[] SlotOfNotch = { 0, 1, 2 };
 
         sealed class Marker
         {

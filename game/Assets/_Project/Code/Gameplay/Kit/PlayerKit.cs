@@ -168,7 +168,7 @@ namespace CanapRena.Gameplay
                 if (!HasSpell(slot)) return false;
                 var spell = Spell(slot);
                 var form = spell != null ? spell.form : SpellForm.Projectile; // the base projectile before a spell is chosen
-                if (((int)form & card.spellForms) == 0) return false;
+                if (!card.AcceptsForm((int)form)) return false;
             }
             var owned = _loadouts[(int)carrier]?.Find(card);
             if (owned != null) return !owned.IsMaxLevel;

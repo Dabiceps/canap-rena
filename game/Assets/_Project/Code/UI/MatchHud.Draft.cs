@@ -15,14 +15,14 @@ namespace CanapRena.UI
     public sealed partial class MatchHud
     {
         const float QW = 960f, QH = 540f, CardY = 80f, CardH = 392f;
-        const int QCards = 4, QPorts = 7;
+        const int QCards = 4, QPorts = 6;
 
-        // Ports of "Sur quoi ?" in the order of the mockup: L2, R2 / L1, R1 / strike, dash, parry.
-        static readonly Carrier[] PortCarrier = { Carrier.Spell3, Carrier.Spell4, Carrier.Spell1, Carrier.Spell2, Carrier.Strike, Carrier.Dash, Carrier.Parry };
-        static readonly PadKey[] PortKey = { PadKey.L2, PadKey.R2, PadKey.L1, PadKey.R1, PadKey.Strike, PadKey.Dash, PadKey.Parry };
+        // Ports of "Sur quoi ?" in the order of the mockup: L1, R1, R2 / strike, dash, parry (Circle, or L2).
+        static readonly Carrier[] PortCarrier = { Carrier.Spell1, Carrier.Spell2, Carrier.Spell3, Carrier.Strike, Carrier.Dash, Carrier.Parry };
+        static readonly PadKey[] PortKey = { PadKey.L1, PadKey.R1, PadKey.R2, PadKey.Strike, PadKey.Dash, PadKey.Parry };
         static readonly float[][] PortRect =
         {
-            new[] { 262f, 84f, 328f, 84f }, new[] { 600f, 84f, 328f, 84f }, new[] { 262f, 178f, 328f, 84f }, new[] { 600f, 178f, 328f, 84f },
+            new[] { 262f, 114f, 216f, 150f }, new[] { 487f, 114f, 216f, 150f }, new[] { 712f, 114f, 216f, 150f },
             new[] { 262f, 284f, 216f, 150f }, new[] { 487f, 284f, 216f, 150f }, new[] { 712f, 284f, 216f, 150f },
         };
 
@@ -190,13 +190,12 @@ namespace CanapRena.UI
             p.Root = (RectTransform)go.transform;
             Apply(p.Root, TopLeft(r[0], -r[1], r[2], r[3]));
             p.Group = go.GetComponent<CanvasGroup>();
-            bool big = index >= 4;
             p.Plate = MakeImage(p.Root, "Plate", Color.white, Stretch(0f));
-            p.Icon = QImage(p.Root, "Icon", null, Color.white, big ? 78f : 72f, big ? 30f : 18f, big ? 58f : 48f, big ? 58f : 48f);
+            p.Icon = QImage(p.Root, "Icon", null, Color.white, 78f, 30f, 58f, 58f);
             p.Icon.preserveAspect = true;
-            p.Name = QText(p.Root, "Name", 28, TextAnchor.MiddleLeft, UiStyle.Ink, big ? 18f : 132f, big ? 94f : 12f, big ? r[2] - 30f : r[2] - 142f, 36f, true);
+            p.Name = QText(p.Root, "Name", 28, TextAnchor.MiddleLeft, UiStyle.Ink, 18f, 94f, r[2] - 30f, 36f, true);
             BestFit(p.Name, 24, 28);
-            p.Small = QText(p.Root, "Small", 24, TextAnchor.MiddleLeft, UiStyle.Ink, big ? 18f : 132f, big ? 114f : 44f, big ? r[2] - 30f : r[2] - 142f, 30f);
+            p.Small = QText(p.Root, "Small", 24, TextAnchor.MiddleLeft, UiStyle.Ink, 18f, 114f, r[2] - 30f, 30f);
             for (int k = 0; k < 3; k++) p.Pips[k] = QImage(p.Root, "Pip" + k, UiShapes.Pip(true), Color.white, 0f, 0f, 24f, 18f);
             return p;
         }
@@ -423,7 +422,7 @@ namespace CanapRena.UI
             }
         }
 
-        static PadKey SpellKey(int slot) => slot == 0 ? PadKey.L1 : slot == 1 ? PadKey.R1 : slot == 2 ? PadKey.L2 : PadKey.R2;
+        static PadKey SpellKey(int slot) => slot == 0 ? PadKey.L1 : slot == 1 ? PadKey.R1 : PadKey.R2;
 
         // The name of an action ("Frappe", "Dash", "Parade", or the spell it holds) with its picture.
         static string CarrierName(PlayerKit kit, Carrier carrier, InputFamily family, out Sprite icon, out Color colour)
@@ -485,7 +484,6 @@ namespace CanapRena.UI
                 port.Root.gameObject.SetActive(true);
                 bool ok = spellStep || kit.CanPlace(offer.Card, carrier);
                 var held = spell ? kit.Spell(Carriers.SpellSlot(carrier)) : null;
-                bool big = i >= 4;
                 var ink = ok ? UiStyle.Ink : UiStyle.Bone;
                 port.Group.alpha = ok ? 1f : 0.4f;
                 port.Plate.sprite = UiShapes.Port(Mathf.RoundToInt(PortRect[i][2]), Mathf.RoundToInt(PortRect[i][3]), ok);
@@ -493,7 +491,7 @@ namespace CanapRena.UI
                 {
                     if (port.Cap != null) Destroy(port.Cap.gameObject);
                     port.Cap = KeyCaps.Build(port.Root, q.Family, PortKey[i], 44f, out _);
-                    port.Cap.anchoredPosition = new Vector2(big ? 14f : 16f, big ? -56f : -42f);
+                    port.Cap.anchoredPosition = new Vector2(14f, -56f);
                     port.CapFamily = q.Family;
                 }
                 // picture
@@ -524,8 +522,8 @@ namespace CanapRena.UI
                 bool full = !spellStep && !noSpell && used >= places;
                 port.Small.text = spellStep || noSpell ? "" : full ? UiStrings.PortFull : "";
                 port.Small.color = ink;
-                float pipX = big ? (PortRect[i][2] - 3 * 28f - 6f) : 132f + (port.Small.text.Length > 0 ? port.Small.preferredWidth + 12f : 0f);
-                float pipY = big ? 118f : 48f;
+                float pipX = PortRect[i][2] - 3 * 28f - 6f;
+                float pipY = 118f;
                 for (int p = 0; p < 3; p++)
                 {
                     bool show = !spellStep && !noSpell && p < places;
@@ -610,7 +608,7 @@ namespace CanapRena.UI
             {
                 var spell = kit.Spell(Carriers.SpellSlot(carrier));
                 if (spell == null) return UiStrings.PortEmpty;
-                if (((int)spell.form & card.spellForms) == 0)
+                if (!card.AcceptsForm((int)spell.form))
                 {
                     var sb = new StringBuilder();
                     AugmentationTexts.AppendName(sb, spell.id);

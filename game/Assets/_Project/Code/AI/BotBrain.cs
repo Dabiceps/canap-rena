@@ -163,12 +163,18 @@ namespace CanapRena.AI
                     if (weapon != null && weapon.kind == WeaponKind.Bow) _holdUntil = _time + weapon.startup + weapon.chargeSeconds + 0.05f;
                     _nextStrike = _time + (weapon != null && weapon.kind == WeaponKind.Bow ? weapon.chargeSeconds + 0.8f : StrikePeriod + Random(StrikeJitter));
                 }
+                else if (_time >= _nextRecast && Recastable(world, self, out int again))
+                {   // Zigzag turns, Muraille falls: the button once more
+                    if (again == 0) command.Spell = true; else if (again == 1) command.Spell2 = true; else command.Spell3 = true;
+                    _nextRecast = _time + RecastPeriod + Random(SpellJitter);
+                }
                 else if (distance <= SpellDistance && _time >= _nextSpell)
                 {
                     int slot = ReadySpell(self);
                     if (slot >= 0)
                     {
-                        if (slot == 0) command.Spell = true; else if (slot == 1) command.Spell2 = true; else if (slot == 2) command.Spell3 = true; else command.Spell4 = true;
+                        if (slot == 0) command.Spell = true; else if (slot == 1) command.Spell2 = true; else command.Spell3 = true;
+                        _nextRecast = _time + RecastPeriod;
                         _nextSpell = _time + SpellPeriod + Random(SpellJitter);
                     }
                     else _nextSpell = _time + 0.3f;
@@ -223,6 +229,14 @@ namespace CanapRena.AI
         }
 
         int _spellTurn;
+        float _nextRecast;
+        const float RecastPeriod = 0.45f;
+
+        static bool Recastable(GameplayWorld world, PlayerSimulation self, out int slot)
+        {
+            for (slot = 0; slot < Carriers.SpellSlots; slot++) if (world.CanRecast(self, slot)) return true;
+            return false;
+        }
 
         // The next spell slot that is equipped and recharged, round robin so every spell gets used. -1 = none ready.
         int ReadySpell(PlayerSimulation self)

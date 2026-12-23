@@ -628,7 +628,7 @@ namespace CanapRena.Gameplay
                     if (!ChooseCarrier(draft.PlayerId, player.Kit.FirstFree(draft.Chosen))) draft.Step = DraftStep.Done;
                     break;
                 case DraftStep.SpellSlot:
-                    ChooseCarrier(draft.PlayerId, Carrier.Spell4);
+                    ChooseCarrier(draft.PlayerId, Carriers.Spell(Carriers.SpellSlots - 1));
                     break;
             }
         }

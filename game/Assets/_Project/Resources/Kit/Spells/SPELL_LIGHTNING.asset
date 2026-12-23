@@ -15,6 +15,7 @@ MonoBehaviour:
   id: SPELL_LIGHTNING
   nameKey: SPELL_LIGHTNING.name
   descKey: SPELL_LIGHTNING.desc
+  draftable: 1
   form: 2
   element: 4096
   cooldown: 3
@@ -34,3 +35,4 @@ MonoBehaviour:
     - rid: 1000
       type: {class: LineShape, ns: CanapRena.Gameplay, asm: CanapRena.Gameplay}
       data: 
+        warning: 0.25

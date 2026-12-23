@@ -18,6 +18,8 @@ namespace CanapRena.Gameplay
         Orb = 64,
         /// <summary>A burst around the caster, with no direction (the cold circle).</summary>
         Burst = 128,
+        /// <summary>A spell of SORTS_V3 that is not a plain shot: every card acts at its strong moment, none is refused.</summary>
+        Moment = 256,
         All = Projectile | Orb | Burst | Area | Zone | Wall | Well | Double,
     }
 }

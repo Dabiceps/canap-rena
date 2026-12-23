@@ -104,6 +104,7 @@ namespace CanapRena.Gameplay
             _decoys.Clear();
             _discs.Clear();
             _wells.Clear();
+            ClearLot();
             _orbCooldowns.Clear();
             _pillarCooldowns.Clear();
         }
@@ -318,6 +319,7 @@ namespace CanapRena.Gameplay
             if (length < Epsilon) return;
             Vector3 dir = along / length;
             Emit(new GameplayEvent(GameplayEventKind.LineStrike, ownerId, -1, Mathf.RoundToInt(halfWidth * 100f), tags, from, dir, length));
+            BreakShadowsAlong(ownerId, from, to, halfWidth);
             for (int t = 0; t < _players.Count; t++)
             {
                 var target = _players[t];
@@ -368,6 +370,7 @@ namespace CanapRena.Gameplay
                     stats.Get(StatIds.SpellDamage, tags) * share, stats.Get(StatIds.SpellSpeed, tags), stats.Get(StatIds.SpellRadius, tags),
                     stats.Get(StatIds.SpellKnockback, tags) * stats.Get(StatIds.Knockback, tags), stats.Get(StatIds.SpellRange, tags));
                 back.CastPending = true;
+                back.SplitShards = p.SplitShards;
                 Emit(new GameplayEvent(GameplayEventKind.Reflect, striker.Id, p.OwnerId, back.Id, back.Tags, position, forward));
             }
         }

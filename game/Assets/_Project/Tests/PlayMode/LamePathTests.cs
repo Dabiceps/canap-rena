@@ -57,7 +57,6 @@ namespace CanapRena.Tests.PlayMode
                 case Carrier.Parry: return pad.buttonEast;
                 case Carrier.Spell1: return pad.leftShoulder;
                 case Carrier.Spell2: return pad.rightShoulder;
-                case Carrier.Spell3: return pad.leftTrigger;
                 default: return pad.rightTrigger;
             }
         }

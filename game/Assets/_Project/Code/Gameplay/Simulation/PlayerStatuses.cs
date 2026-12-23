@@ -25,6 +25,12 @@ namespace CanapRena.Gameplay
     {
         /// <summary>Id of the entry added while a lock lasts, so "frozen" is readable as a status (tags of the freezing status, no damage, no slow).</summary>
         public const string FrozenId = "frozen";
+        /// <summary>Seconds after a freeze during which nothing can freeze again, whatever the source (SORTS_V3 §1).</summary>
+        public const float RefreezeSeconds = 2.5f;
+
+        /// <summary>Seconds before a new freeze is possible (counted from the start of the last one).</summary>
+        public float RefreezeLeft { get; private set; }
+        public bool CanFreeze => RefreezeLeft <= 0f;
 
         readonly List<StatusState> _list = new List<StatusState>(8);
         float _eventTimer;
@@ -61,6 +67,7 @@ namespace CanapRena.Gameplay
         {
             _list.Clear();
             LockRemaining = 0f;
+            RefreezeLeft = 0f;
             _eventTimer = 0f;
             _eventDamage = 0f;
         }
@@ -88,9 +95,15 @@ namespace CanapRena.Gameplay
             s.MaxStacks = cap;
             s.LockDuration = r.LockDuration;
             int stacks = s.Stacks;
+            if (cap > 1 && r.LockDuration > 0f && stacks >= cap && !CanFreeze)
+            {
+                s.Stacks = stacks = cap - 1; // still protected: the last mark waits
+                _list[at] = s;
+                return stacks;
+            }
             if (cap > 1 && r.LockDuration > 0f && stacks >= cap)
             {
-                LockRemaining = Mathf.Max(LockRemaining, r.LockDuration);
+                StartLock(r.LockDuration);
                 lockStarted = true;
                 _list.RemoveAt(at); // stacks reset: the next freeze needs a full set again
                 AddFrozenEntry(in r);
@@ -100,10 +113,18 @@ namespace CanapRena.Gameplay
         }
 
         /// <summary>Locks outright (no stacks needed), with the "frozen" entry.</summary>
-        public void Lock(in StatusRequest r)
+        public bool Lock(in StatusRequest r)
         {
-            LockRemaining = Mathf.Max(LockRemaining, r.LockDuration);
+            if (!CanFreeze) return false;
+            StartLock(r.LockDuration);
             AddFrozenEntry(in r);
+            return true;
+        }
+
+        void StartLock(float seconds)
+        {
+            LockRemaining = Mathf.Max(LockRemaining, seconds);
+            RefreezeLeft = LockRemaining + RefreezeSeconds;
         }
 
         /// <summary>Adds (or refreshes) the "frozen" entry: same duration as the lock, tags of the freezing status plus FROST, inert otherwise.</summary>
@@ -157,6 +178,7 @@ namespace CanapRena.Gameplay
         public float Advance(float dt, out int sourceId, out AugTag tags)
         {
             LockRemaining = Mathf.Max(0f, LockRemaining - dt);
+            RefreezeLeft = Mathf.Max(0f, RefreezeLeft - dt);
             float damage = 0f;
             sourceId = -1;
             tags = AugTag.None;

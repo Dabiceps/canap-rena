@@ -20,7 +20,7 @@ namespace CanapRena.Gameplay
         }
 
         /// <summary>The projectile of a cast, with the numbers of its carrier.</summary>
-        internal void LaunchSpell(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+        internal void LaunchSpell(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim, int splitShards = 0, int turns = 0, float turnShare = 0f)
         {
             var stats = caster.Kit.Stats(carrier);
             var previous = _carrier;
@@ -32,6 +32,8 @@ namespace CanapRena.Gameplay
                 stats.Get(StatIds.SpellKnockback, tags) * stats.Get(StatIds.Knockback, tags),
                 stats.Get(StatIds.SpellRange, tags));
             _carrier = previous;
+            projectile.SplitShards = splitShards;
+            if (turns > 0) MakeZigzag(projectile, turns, turnShare);
             Emit(new GameplayEvent(GameplayEventKind.Cast, caster.Id, -1, projectile.Id, tags, caster.Position, aim, Carriers.SpellSlot(carrier)));
             Trigger(caster, TriggerKind.OnCast, carrier, new TriggerArgs
             {
@@ -47,6 +49,7 @@ namespace CanapRena.Gameplay
         {
             if (owner == null || owner.IsRemoved) return;
             _impactTargetId = hitTargetId;
+            _impacting++;
             int explosions = _pendingExplosions.Count;
             Trigger(owner, TriggerKind.OnImpact, carrier, new TriggerArgs
             {
@@ -54,6 +57,7 @@ namespace CanapRena.Gameplay
                 Position = position, Direction = direction, Amount = amount,
             });
             _impactTargetId = -1;
+            _impacting--;
             SurgeImpact(owner, 0, position, explosions);
         }
 

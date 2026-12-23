@@ -14,7 +14,6 @@ namespace CanapRena.Core.Augmentations
         Spell1 = 4,
         Spell2 = 5,
         Spell3 = 6,
-        Spell4 = 7,
     }
 
     /// <summary>Which kinds of carrier a transformation accepts.</summary>
@@ -31,11 +30,11 @@ namespace CanapRena.Core.Augmentations
 
     public static class Carriers
     {
-        public const int Count = 8;
-        public const int SpellSlots = 4;
+        public const int Count = 7;
+        public const int SpellSlots = 3;
 
         public static bool IsSpell(Carrier c) => c >= Carrier.Spell1;
-        /// <summary>Spell slot 0-3 of a spell carrier, -1 otherwise.</summary>
+        /// <summary>Spell slot 0-2 (L1, R1, R2) of a spell carrier, -1 otherwise.</summary>
         public static int SpellSlot(Carrier c) => IsSpell(c) ? (int)c - (int)Carrier.Spell1 : -1;
         public static Carrier Spell(int slot) => (Carrier)((int)Carrier.Spell1 + slot);
 

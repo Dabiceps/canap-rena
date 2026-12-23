@@ -76,7 +76,7 @@ namespace CanapRena.Tests.Gameplay
             var rules = AssetDiscovery.FindAll<SynergyRule>();
             match.Round.ConfigureDraft(AugmentationRegistry.Discover().All, seed, new SeededRandomDraftChooser(seed), rules);
 
-            if (kit) match.Round.ConfigureKit(KitCatalog.Weapons(), KitCatalog.Spells());
+            if (kit) match.Round.ConfigureKit(KitCatalog.Weapons(), KitCatalog.DraftSpells());
             var spawns = new List<Vector3>();
             var yaws = new List<float>();
             var ids = new List<int>();

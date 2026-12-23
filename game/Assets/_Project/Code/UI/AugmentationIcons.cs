@@ -39,6 +39,7 @@ namespace CanapRena.UI
             { "AUG_DEF_VAMP", "l -8 6 8 6;p -7 6 -2 6 -4.5 -8;p 2 6 7 6 4.5 -8" },
             { "AUG_ELEM_CATALYST", "o 0 0 7.5;d 0 0 3" },
             { "AUG_ELEM_FIRE", "p 0 10 4 2 7 4 7 -4 3 -9 -3 -9 -7 -4 -5 3 -2 1" },
+            { "AUG_ELEM_WATER", "l -6 6 -3 -2;l 0 6 3 -2;l 6 6 9 -2" },
             { "AUG_ELEM_FROST", "l 0 -9 0 9;l -8 -4.5 8 4.5;l -8 4.5 8 -4.5" },
             { "AUG_ELEM_SHOCK", "p 2 10 -7 -1 -1 -1 -3 -10 7 2 1 2" },
             { "AUG_KILL_FIREWORK", "d 0 0 2;d 0 8 2;d 0 -8 2;d 8 0 2;d -8 0 2;d 6 6 2;d -6 6 2;d 6 -6 2;d -6 -6 2" },
