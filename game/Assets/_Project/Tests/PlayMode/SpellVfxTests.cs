@@ -299,13 +299,43 @@ namespace CanapRena.Tests.PlayMode
             return _tex;
         }
 
+        /// <summary>The ice that breaks and the line that ends take over at once: between their first and last image, none is empty.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator Ends_LeaveNoEmptyImage()
+        {
+            yield return Begin(null);
+            CanvasesToCamera(Camera.main);
+            Time.captureFramerate = 60;
+            var holes = new List<string>();
+            foreach (string scene in new[] { "gel", "zigzag", "zigzag-vide" })
+            {
+                var seen = new List<int>(); var run = Scene(scene);
+                while (run.MoveNext())
+                {
+                    if (run.Current is IEnumerator inner) while (inner.MoveNext()) { yield return inner.Current; seen.Add(scene == "gel" ? _magic.Drawn : _magic.Lines); }
+                    else yield return run.Current;
+                }
+                int first = seen.FindIndex(n => n > 0), last = seen.FindLastIndex(n => n > 0);
+                Assert.Greater(last - first, 20, scene + ": seen");
+                for (int i = first; i < last; i++) if (seen[i] == 0) holes.Add($"{scene}, image {i - first} of {last - first}");
+            }
+            yield return Unload();
+            Assert.IsEmpty(holes);
+        }
+
         /// <summary>The copies a card makes of a spell (Salve: two more in a fan; Fourche: three where it lands) carry no family: they are drawn as the spell they come from, never left grey.</summary>
         [UnityTest, Timeout(300000)]
         public IEnumerator Copies_OfEverySpell_AreDrawn()
         {
-            yield return Begin(null);
+            string film = Environment.GetEnvironmentVariable("VFX_FILM"); bool shoot = !string.IsNullOrEmpty(film); // close images of every copy, if asked
+            if (shoot) Directory.CreateDirectory(film);
+            string[] maps = shoot ? (Environment.GetEnvironmentVariable("VFX_MAP") ?? "RUE").Split(',') : new[] { "RUE" };
             string[] spells = { "SPELL_FIREBALL", "SPELL_LIGHTNING", "SPELL_ZIGZAG", "SPELL_SPLIT_SPIKE", "SPELL_WAVE", "SPELL_WALL", "SPELL_TORNADO", "SPELL_SHADOW_OPPOSITE" };
             var bad = new List<string>(); int straight = 0;
+            foreach (string map in maps)
+            {
+            yield return Begin(map == "RUE" ? null : map);
+            if (shoot) Time.captureFramerate = 60;
             foreach (string id in new[] { "AUG_PROJ_MULTI", "AUG_PROJ_SPLIT" })
                 foreach (string spell in spells)
                 {
@@ -313,7 +343,7 @@ namespace CanapRena.Tests.PlayMode
                     Place(new Vector2(0f, 0f), new Vector2(2.6f, 0f)); _world.Players[1].Kit.SetSpell(0, Spell("SPELL_FIREBALL"));
                     yield return new WaitForSeconds(0.15f);
                     Press(0);
-                    var seen = new HashSet<int>(); var fresh = new HashSet<int>(); float end = Time.time + 1.9f; bool again = false;
+                    var seen = new HashSet<int>(); var fresh = new HashSet<int>(); float end = Time.time + 1.9f; bool again = false; int turn = 0;
                     while (Time.time < end)
                     {
                         if (!again && Time.time > end - 1.3f) { again = true; if (spell == "SPELL_WALL") Press(0); if (spell == "SPELL_SHADOW_OPPOSITE") _hands[0].Strike = true; }
@@ -322,6 +352,7 @@ namespace CanapRena.Tests.PlayMode
                             if (p.Alive && p.Generation > 0 && Carriers.IsSpell(p.Carrier) && seen.Add(p.Id)) fresh.Add(p.Id);
                         yield return null;
                         foreach (var p in _world.Projectiles) if (p.Alive && fresh.Contains(p.Id) && !_magic.Knows(p.Id)) bad.Add(spell + " with " + id);
+                        if (shoot && turn++ % 2 == 0) File.WriteAllBytes(Path.Combine(film, $"copie-{map}-{spell}-{id}-{turn / 2:000}.jpg".ToLowerInvariant()), Picture(1280, 720, 2.4f, At(2.6f, 0f)).EncodeToJPG(92));
                     }
                     float still = _world.Projectiles.Count(p => p.Alive && p.Generation > 0 && p.Speed <= 0f);
                     Debug.Log($"[Vfx] copies {spell} + {id}: {seen.Count} seen, {still} standing still at the end"); straight += seen.Count;
@@ -329,6 +360,8 @@ namespace CanapRena.Tests.PlayMode
                     foreach (var p in _world.Projectiles) p.Alive = false;
                 }
             yield return Unload();
+            Forget();
+            }
             Assert.Greater(straight, 8, "the cards did make copies"); Assert.IsEmpty(bad);
         }
 

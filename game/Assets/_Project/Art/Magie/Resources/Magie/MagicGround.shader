@@ -107,20 +107,16 @@ Shader "CanapRena/Magic/Ground"
                 return s;
             }
 
-            // thin frost along a line, exactly as wide as what it slows: a clear edge, cut needles growing inward from it, a light film between
+            // thin ice along a line, as wide as what it slows: long flat plates leaning along the way, paler toward the limit. They melt one by one.
             float4 Band(float2 p, float m)
             {
-                float w = _B.x, L = ObjectSize().z * .5 - w, left = smoothstep(0, .6, lerp(_A.y, _A.z, saturate(p.x / max(2 * L, .01) + .5))), along = p.x + _B.y; float2 q = float2(max(abs(p.x) - L, 0), p.y); float d = w - length(q); float4 s = 0;
-                float inside = smoothstep(0, .02 + m, d); Over(s, float3(.52, .74, .86), inside * lerp(.13, .42, pow(smoothstep(w * .85, 0, d), 1.5)) * left);
-                float need = 0;
-                [unroll] for (int k = -1; k <= 1; k++)
-                {   // needles lean toward where the spike went; unequal, some missing
-                    float side = p.y > 0 ? 1 : -1, cell = .15, id = floor((along - d * .55) / cell) + k, r = h1(id * 1.7 + side * 31 + _B.z), len = w * (.35 + .75 * r * r) * smoothstep(.0, .9, left) * step(.12, r);
-                    float x = (along - d * .55) - (id + .5 + .35 * (r - .5)) * cell, wide = .042 * (1 - saturate(d / max(len, .01)));
-                    need = max(need, (1 - smoothstep(wide, wide + max(m, .008), abs(x))) * step(d, len));
-                }
-                Over(s, float3(.80, .95, 1), need * inside * .70 * smoothstep(0, .25, left));
-                Over(s, float3(.88, .98, 1), (1 - smoothstep(.006, .010 + max(m, .014), abs(d - .02))) * .30 * smoothstep(0, .35, left));
+                float w = _B.x, L = ObjectSize().z * .5 - w; float4 c = Cells(float2((p.x + _B.y + .7 * abs(p.y)) * 2.7, p.y * 6.4 + _B.z)), s = 0;
+                float2 at; at.y = (c.w - _B.z) / 6.4; at.x = c.z / 2.7 - _B.y - .7 * abs(at.y); // middle of the plate, in metres
+                float r = length(float2(max(abs(at.x) - L, 0), at.y)), here = length(float2(max(abs(p.x) - L, 0), p.y)), rim = smoothstep(w * .45, w, here);
+                float left = lerp(_A.y, _A.z, saturate(at.x / max(2 * L, .01) + .5)), melt = 1 - saturate((left - .55 * c.y) / .30); // a plate shrinks where it lies
+                float on = step(r, w - .045) * step(melt, .99) * smoothstep(-.03, -.03 + m, w - here), plate = smoothstep(melt * .5, melt * .5 + .035 + m * 5, c.x);
+                Over(s, lerp(float3(.55, .76, .88), float3(.80, .94, 1), rim), on * plate * (.16 + .28 * rim + .12 * c.y));
+                Over(s, float3(.90, .98, 1), on * (1 - plate) * (.22 + .30 * rim) * pow(1 - melt, 3)); // the joints, thin
                 return s;
             }
 

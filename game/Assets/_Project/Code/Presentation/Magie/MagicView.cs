@@ -68,7 +68,8 @@ namespace CanapRena.Presentation
         /// <summary>Off = the grey shapes everywhere (cost comparison in the tests).</summary>
         public static bool Active = true;
         public bool Ready => Active && _pool.Ready;
-        /// <summary>Tests: shapes on screen, shapes made, small things alive, moments alive.</summary>
+        /// <summary>Tests: ribbons drawn (lines of the Zigzag), shapes on screen, shapes made, small things alive, moments alive.</summary>
+        public int Lines => _strokes != null ? _strokes.Drawn : 0;
         public int Drawn => _pool.Drawn + (_strokes != null ? _strokes.Drawn : 0);
         public int Created => _pool.Created;
         public int Motes => _motes != null ? _motes.Alive : 0;

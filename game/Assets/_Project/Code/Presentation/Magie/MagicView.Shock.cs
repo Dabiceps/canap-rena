@@ -187,6 +187,7 @@ namespace CanapRena.Presentation
         {
             float size = (t.Copy ? 0.58f : 1f) * (1f + 0.10f * Mathf.Max(0, (t.Path != null ? t.Path.Count : 0) - 1));
             ref var z = ref Add(Fx.ZigzagEnd, t.P, t.D, 0.55f, size); z.Path = t.Path; z.Data = new Vector4(t.Start.x, t.Start.y, t.Start.z, t.Id % 89 * 1.31f); z.Extra = t.Touched ? 2f : 0f; // 1 star only, 2 line only
+            Play(ref z); // at once: the line is never missing for an image
             if (!t.Touched) for (int i = 0; i < 6; i++) _motes.Emit(Mote.Spark, Up(t.P, 0.1f), t.D * _motes.Rand(0.5f, 2.5f) + _motes.Around(1.2f) * 1.8f, 0.07f, _motes.Rand(0.16f, 0.32f), SparkViolet, 3f, 8f, 0f, t.P.y);
         }
 

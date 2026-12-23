@@ -37,3 +37,17 @@ Suites complètes : EditMode 729 réussis, 1 ignoré ; PlayMode 53 réussis, 1 i
 - Tranchant des armes : le feu se voit bien, givre, eau et foudre sont fins à la distance de jeu.
 - Pas essayé à la manette, ni sur une petite carte graphique, ni sur les autres maps que la rue et Barrage.
 - La branche `claude/vfx-impacts-1f9b51` se fusionne sans conflit de texte (simulé) ; le rendu des deux ensemble n'a pas été vu.
+
+## Passe « effets propres » (24 décembre)
+Contient aussi `main` (3e0fdc7) et `a796698` de `claude/sorts-lot1-55c7bc` (règles de la bande de givre). Aucune règle changée ici.
+- **Joueur gelé** : un bloc clair à facettes (`MagicMeshes.IceBlock`, shader `MagicGlass`), petits cristaux au pied ; il se fêle puis casse en six grands morceaux qui s'emboîtent.
+- **Zigzag** : la ligne est un seul ruban continu (`MagicStrokes`), épaisseur variable ; choc bref à l'angle, décharge finale, puis la ligne se casse en segments. Halo réduit.
+- **Copies de Salve et Fourche** : elles n'ont pas de famille dans leurs tags ; la vue lit l'élément du sort qui les porte (`FamilyOf`). Plus fines que l'originale.
+- **Boule de feu** : les flammes s'amincissent au lieu de s'émietter, moins de lumière au sol.
+- **Givre du Pic fendu** (`DrawFrost`, mode 8 de `MagicGround`) : plaques de glace fines, bord plus clair à la largeur de la règle, elles fondent une par une. L'ancien dessin gris (`PlaceholderView.Frost.cs`) ne sert plus que de secours.
+- Trou d'une image corrigé entre le glaçon et ses morceaux, et entre la ligne du Zigzag et sa fin ; test `Ends_LeaveNoEmptyImage`.
+
+Mesure, même machine et même scène que plus haut, avant la correction de ce trou : formes grises 3,2 à 3,4 ms de moyenne ; vrais effets 4,1 à 4,2 ms, 95 % des images sous 5,3 ms, pire image 10,2 ms.
+Images : `propre-*-rue.jpg` et `propre-*-claire.jpg` (avant en haut, après en bas ; pas d'avant pour les copies), `propre.mp4` (14 s, muet).
+
+**Défaut de règle, pas corrigé** : les copies de l'Éclair, de la Muraille et du Vis-à-vis héritent d'une vitesse nulle. Elles restent aux pieds du lanceur (ou au point d'impact avec Fourche) et ne disparaissent pas seules.

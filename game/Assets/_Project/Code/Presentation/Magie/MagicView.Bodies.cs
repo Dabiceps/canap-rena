@@ -39,7 +39,7 @@ namespace CanapRena.Presentation
                 var p = players[i]; int slot = p.Id & 7; bool alive = p.State == PlayerLifeState.Alive;
                 var feet = Vector3.Lerp(p.PreviousPosition, p.Position, between);
                 bool locked = alive && p.Statuses.IsLocked;
-                if (_locked[slot] && !locked) { var at = alive ? feet : _bodies[slot]; Add(Fx.ShellBreak, at, Planar(_cam.transform.forward), 0.95f).Subject = p.Id; Chips(Up(at, 0.9f), Vector3.zero, 7, 0.11f); }
+                if (_locked[slot] && !locked) { var at = alive ? feet : _bodies[slot]; ref var broken = ref Add(Fx.ShellBreak, at, Planar(_cam.transform.forward), 0.95f); broken.Subject = p.Id; Play(ref broken); /* at once: no image without ice */ Chips(Up(at, 0.9f), Vector3.zero, 7, 0.11f); }
                 _lockAge[slot] = locked && _locked[slot] ? _lockAge[slot] + _dt : 0f;
                 _locked[slot] = locked; _bodies[slot] = feet;
                 if (!alive) { Edge(p, AugTag.None); continue; }
