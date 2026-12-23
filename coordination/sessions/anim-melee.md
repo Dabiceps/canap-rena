@@ -66,3 +66,15 @@ Bascule du buste pendant le coup, en degrés (+ = vers l'avant), et voyage de la
 - En course, la bascule moyenne reste au-dessus de la cible (39 à 67° contre 18 à 24°) : la course du jeu était déjà aussi penchée, la redresser aurait refait le défaut.
 - Lourde, coup : avant-bras droit contre le torse au décollage (7,1 cm mesurés, comme avant), poignet gauche très plié aux dégâts (121°, avant 113°). Rien de choquant de près.
 - Rien n'a été vu dans Unity.
+
+## Dague en rafale et légère en course (2026-12-24)
+- **Dague** : cinq clips (`dague-ouvre`, `dague-a`, `dague-b`, `dague-fin-a`, `dague-fin-b`). Gauche-droite sur des appuis fixes, tête presque immobile. À brancher : `melee-temps.md`, « Dague en rafale ».
+- **Légère** : `course-legere` refaite, lame devant et ouverte à droite. En passant à la garde ou au coup, la lame reste à 22 cm du corps au moins (avant : 1 cm).
+- **Images** : `planches-v6/melee/dague-rafale-avant-apres.png` et `.mp4` (vitesse réelle deux fois, puis cinq fois plus lent), `legere-course-avant-apres.png`. La ligne course de `legere-avant-apres.png` est périmée.
+- **Refaire** : `melee_dague.py -- suite`, `melee_legere.py -- course`. Contrôle : options `suite=` (avec `mesure`) et `tour=` de `melee_controle.py`.
+
+**À surveiller**
+- Rien n'a été vu dans Unity. Les `.meta` des cinq FBX sont à créer par l'éditeur.
+- Entre les dégâts et la fin de A et B, la lame part sur le côté (37° à droite, 23° à gauche) : la traînée devient un arc, alors que la zone touchée ne change pas.
+- Pendant la rafale, le corps reste 23 à 27 cm devant le centre du joueur.
+- Coup droit : poignet plié à 100° juste après les dégâts, comme dans le coup d'avant. Rien de choquant de près.
