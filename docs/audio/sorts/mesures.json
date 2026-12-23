@@ -1,0 +1,278 @@
+{
+ "sounds": {
+  "boule_de_feu": {
+   "durationS": 1.45,
+   "peakDb": -3,
+   "peakDbMp3": -3.3,
+   "loudest50msDb": -17.1,
+   "momentaryLufs": -24.8,
+   "bandsPct_lt250_1k_4k_gt": [
+    52,
+    36,
+    8,
+    4
+   ],
+   "centroidHz": 613,
+   "leadSilenceMs": 10,
+   "longestGapMs": 50,
+   "edgeSamples": [
+    0,
+    0
+   ],
+   "clicks": 4
+  },
+  "depart_de_feu": {
+   "durationS": 5.8,
+   "peakDb": -3,
+   "peakDbMp3": -3.2,
+   "loudest50msDb": -23.5,
+   "momentaryLufs": -29.4,
+   "bandsPct_lt250_1k_4k_gt": [
+    31,
+    25,
+    28,
+    16
+   ],
+   "centroidHz": 1717,
+   "leadSilenceMs": 0,
+   "longestGapMs": 90,
+   "edgeSamples": [
+    0,
+    0
+   ],
+   "clicks": 32
+  },
+  "eclair": {
+   "durationS": 0.75,
+   "peakDb": -3,
+   "peakDbMp3": -2.8,
+   "loudest50msDb": -17.4,
+   "momentaryLufs": -22.3,
+   "bandsPct_lt250_1k_4k_gt": [
+    3,
+    30,
+    35,
+    32
+   ],
+   "centroidHz": 4149,
+   "leadSilenceMs": 10,
+   "longestGapMs": 0,
+   "edgeSamples": [
+    0,
+    0
+   ],
+   "clicks": 0
+  },
+  "nuage": {
+   "durationS": 3.85,
+   "peakDb": -3,
+   "peakDbMp3": -3.3,
+   "loudest50msDb": -17.1,
+   "momentaryLufs": -22.1,
+   "bandsPct_lt250_1k_4k_gt": [
+    36,
+    27,
+    22,
+    15
+   ],
+   "centroidHz": 2123,
+   "leadSilenceMs": 10,
+   "longestGapMs": 70,
+   "edgeSamples": [
+    0,
+    0
+   ],
+   "clicks": 0
+  },
+  "vague": {
+   "durationS": 1.45,
+   "peakDb": -3,
+   "peakDbMp3": -3.3,
+   "loudest50msDb": -21.6,
+   "momentaryLufs": -23.7,
+   "bandsPct_lt250_1k_4k_gt": [
+    6,
+    38,
+    41,
+    15
+   ],
+   "centroidHz": 1833,
+   "leadSilenceMs": 10,
+   "longestGapMs": 0,
+   "edgeSamples": [
+    0,
+    0
+   ],
+   "clicks": 0
+  },
+  "tourbillon": {
+   "durationS": 3.7,
+   "peakDb": -5.5,
+   "peakDbMp3": -5.7,
+   "loudest50msDb": -22.7,
+   "momentaryLufs": -24.8,
+   "bandsPct_lt250_1k_4k_gt": [
+    5,
+    37,
+    54,
+    5
+   ],
+   "centroidHz": 1392,
+   "leadSilenceMs": 10,
+   "longestGapMs": 0,
+   "edgeSamples": [
+    0,
+    0
+   ],
+   "clicks": 0
+  },
+  "glace_court": {
+   "durationS": 0.75,
+   "peakDb": -3,
+   "peakDbMp3": -3.3,
+   "loudest50msDb": -20.8,
+   "momentaryLufs": -23.6,
+   "bandsPct_lt250_1k_4k_gt": [
+    0,
+    4,
+    35,
+    61
+   ],
+   "centroidHz": 5170,
+   "leadSilenceMs": 0,
+   "longestGapMs": 60,
+   "edgeSamples": [
+    0,
+    0
+   ],
+   "clicks": 0
+  },
+  "pierre_court": {
+   "durationS": 1.25,
+   "peakDb": -4.4,
+   "peakDbMp3": -4.7,
+   "loudest50msDb": -16.6,
+   "momentaryLufs": -22.5,
+   "bandsPct_lt250_1k_4k_gt": [
+    20,
+    39,
+    36,
+    5
+   ],
+   "centroidHz": 1215,
+   "leadSilenceMs": 0,
+   "longestGapMs": 120,
+   "edgeSamples": [
+    0,
+    0
+   ],
+   "clicks": 1
+  }
+ },
+ "mix": {
+  "big_mojo / feu_eclair_eau_feu": {
+   "peakDb": -7.6,
+   "musicDb": -29.2,
+   "sfxDb": -35.5,
+   "sfxOverMusicDb_median": -9.9,
+   "sfxOverMusicDb_max": 14.8
+  },
+  "big_mojo / pire_cas": {
+   "peakDb": -6.3,
+   "musicDb": -29.2,
+   "sfxDb": -33.8,
+   "sfxOverMusicDb_median": -6,
+   "sfxOverMusicDb_max": 17.1
+  },
+  "ibn_al_noor / feu_eclair_eau_feu": {
+   "peakDb": -7.8,
+   "musicDb": -31,
+   "sfxDb": -35.5,
+   "sfxOverMusicDb_median": -14.8,
+   "sfxOverMusicDb_max": 8.5
+  },
+  "ibn_al_noor / pire_cas": {
+   "peakDb": -6.9,
+   "musicDb": -31,
+   "sfxDb": -33.8,
+   "sfxOverMusicDb_median": -6.1,
+   "sfxOverMusicDb_max": 7.7
+  }
+ },
+ "peakBandOverMusicDb": {
+  "boule_de_feu": [
+   1,
+   18,
+   16,
+   14
+  ],
+  "depart_de_feu": [
+   -8,
+   11,
+   17,
+   18
+  ],
+  "eclair": [
+   -11,
+   15,
+   23,
+   24
+  ],
+  "nuage": [
+   -2,
+   17,
+   23,
+   21
+  ],
+  "vague": [
+   -13,
+   14,
+   19,
+   24
+  ],
+  "tourbillon": [
+   -13,
+   11,
+   21,
+   19
+  ],
+  "glace_court": [
+   -37,
+   7,
+   20,
+   24
+  ],
+  "pierre_court": [
+   -3,
+   19,
+   23,
+   14
+  ],
+  "epee_1": [
+   -17,
+   21,
+   18,
+   19
+  ],
+  "touche_1": [
+   7,
+   20,
+   29,
+   29
+  ],
+  "tir_1": [
+   -12,
+   14,
+   23,
+   19
+  ]
+ },
+ "referenceLoudest50msDb": {
+  "epee_1": -14.7,
+  "touche_1": -9.6,
+  "tir_1": -18.2,
+  "sort_geste": -19,
+  "spell": -8.9,
+  "explosion": -11.4
+ }
+}
