@@ -226,10 +226,27 @@ namespace CanapRena.Tests.PlayMode
             ScreenCut.Skip = true;
             BootMenu.ResetIntro();
             PlayerPalette.Reset();
-            var a = InputSystem.AddDevice<Gamepad>();
-            var b = InputSystem.AddDevice<Gamepad>();
-            var c = InputSystem.AddDevice<Gamepad>();
-            var d = InputSystem.AddDevice<Gamepad>();
+            var pads = new[] { InputSystem.AddDevice<Gamepad>(), InputSystem.AddDevice<Gamepad>(), InputSystem.AddDevice<Gamepad>(), InputSystem.AddDevice<Gamepad>() };
+            try { yield return ColorsBody(pads[0], pads[1], pads[2], pads[3]); }
+            finally
+            {
+                // a failure half way must not leave simulated pads, a menu or a match scene to the next tests
+                Time.timeScale = 1f;
+                ScreenCut.Skip = false;
+                MenuSession.Clear();
+                PlayerPalette.Reset();
+                foreach (var pad in pads) if (pad != null && pad.added) InputSystem.RemoveDevice(pad);
+                var active = SceneManager.GetActiveScene();
+                if (active.name == MenuSession.BootScene || active.name == MenuSession.MatchScene)
+                {
+                    SceneManager.SetActiveScene(SceneManager.CreateScene("EmptyColorsCleanup"));
+                    SceneManager.UnloadSceneAsync(active);
+                }
+            }
+        }
+
+        IEnumerator ColorsBody(Gamepad a, Gamepad b, Gamepad c, Gamepad d)
+        {
 #if UNITY_EDITOR
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(BootPath, new LoadSceneParameters(LoadSceneMode.Single));
 #endif
@@ -266,12 +283,14 @@ namespace CanapRena.Tests.PlayMode
             // settle on violet for the match
             while (PlayerPalette.Name(1) != "Violet") yield return Tap(a.dpad.right);
             Assert.AreEqual("Vert", PlayerPalette.Name(0));
-            // two more players: the third has yellow (free), the fourth finds green taken and starts on red, then goes to turquoise
+            // two more players: the third has yellow (free) and goes to white, the fourth finds green taken and starts on red, then goes to turquoise
             yield return Tap(c.buttonSouth);
             yield return Tap(d.buttonSouth);
             Assert.AreEqual("Jaune", PlayerPalette.Name(2));
             Assert.AreEqual("Rouge", PlayerPalette.Name(3), "green is taken: the first free colour");
-            for (int guard = 0; guard < 8 && PlayerPalette.Name(3) != "Turquoise"; guard++) yield return Tap(d.dpad.right);
+            for (int guard = 0; guard < 10 && PlayerPalette.Name(2) != "Blanc"; guard++) yield return Tap(c.dpad.right);
+            Assert.AreEqual("Blanc", PlayerPalette.Name(2));
+            for (int guard = 0; guard < 10 && PlayerPalette.Name(3) != "Turquoise"; guard++) yield return Tap(d.dpad.right);
             Assert.AreEqual("Turquoise", PlayerPalette.Name(3));
             Assert.AreEqual(4, menu.Lobby.Decor.Stage.HeroCount);
             yield return Frames(3);
@@ -279,6 +298,10 @@ namespace CanapRena.Tests.PlayMode
             yield return UiPlaceholderCaptureTests.Shot("couleurs-lobby");
             yield return Tap(a.startButton);
             Assert.AreEqual(BootMenu.Page.Setup, menu.Current);
+            // the map with the palest floor, to see the white player on it (the first row of the settings is the map)
+            for (int guard = 0; guard < 6 && menu.Panel.Focus != 0; guard++) yield return Tap(a.dpad.up);
+            for (int guard = 0; guard < 12 && !menu.Panel.ValueOf(0).ToLowerInvariant().Contains("rue"); guard++) yield return Tap(a.dpad.right);
+            Debug.Log("[Colors] map chosen: " + menu.Panel.ValueOf(0));
             yield return Tap(a.startButton);
             yield return Frames(10);
             Assert.AreEqual(MenuSession.MatchScene, SceneManager.GetActiveScene().name);
@@ -309,6 +332,9 @@ namespace CanapRena.Tests.PlayMode
                     foreach (var m in r.sharedMaterials)
                         if (m != null && m.name.Contains("_Joueur") && m.HasProperty("_BaseColor") && ((Vector4)(want - m.GetColor("_BaseColor"))).magnitude < 0.01f) weaponDyed = true;
                 Assert.IsTrue(weaponDyed, "the weapon of player " + id + " has the colour of the player");
+                // the ring under the feet is put on by the presentation, possibly before the colours were final: it must follow them
+                bool RingHas() { var ring = agent.transform.Find("PlayerRing"); return ring != null && ring.TryGetComponent<MeshRenderer>(out var rr) && ((Vector4)(want - rr.sharedMaterial.color)).magnitude < 0.02f; }
+                yield return WaitFor(RingHas, 10f, "the ring under player " + id + " has the colour of the player");
             }
             yield return Frames(20);
             yield return UiPlaceholderCaptureTests.Shot("couleurs-combat");
