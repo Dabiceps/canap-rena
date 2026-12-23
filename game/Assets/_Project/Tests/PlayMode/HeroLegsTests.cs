@@ -201,7 +201,7 @@ namespace CanapRena.Tests.PlayMode
         {
             // the clip alone, struck standing, may do more (the disc spins): the movement adds little to it
             float back = 62f, feet = 80f, slide = 0.6f;
-            if (clip != null) { back = Mathf.Max(back, Twist(clip) + 10f); feet = Mathf.Max(feet, FeetTwist(clip) + 25f); slide = Mathf.Max(slide, Slide(clip) + 0.3f); }
+            if (clip != null) { back = Mathf.Max(back, Twist(clip) + 10f); feet = Mathf.Max(feet, FeetTwist(clip) + 20f); slide = Mathf.Max(slide, Slide(clip) + 0.3f); }
             if (Twist(v) > back) problems.Add($"{what}: {Twist(v):0} deg between the hips and the shoulders");
             if (FeetTwist(v) > feet) problems.Add($"{what}: {FeetTwist(v):0} deg between a foot and the hips");
             if (Slide(v) > slide) problems.Add($"{what}: a standing foot slides at {Slide(v):0.00} m/s");
