@@ -496,6 +496,39 @@ namespace CanapRena.Tests.PlayMode
             return best < float.MaxValue;
         }
 
+        /// <summary>Every spell of the catalogue in a real match: cast, pressed again, with a foe in front and the effects on. It starts, and nothing is thrown.</summary>
+        [UnityTest, Timeout(400000)]
+        public IEnumerator EverySpell_IsCast_WithoutError()
+        {
+            yield return Begin("RUE");
+            Time.captureFramerate = 60;
+            var problems = new List<string>();
+            string now = "start";
+            void Listen(string text, string trace, LogType type) { if (type == LogType.Exception || type == LogType.Error || type == LogType.Assert) problems.Add($"{now}: {text}"); }
+            Application.logMessageReceived += Listen;
+            LogAssert.ignoreFailingMessages = true; // told together at the end, with the name of the spell
+            try
+            {
+                foreach (var spell in KitCatalog.Spells())
+                {
+                    now = spell.id;
+                    yield return Stage("WEAPON_LIGHT", 2.4f);
+                    _hero.Kit.SetSpell(0, spell);
+                    int before = _hero.SpellsCast;
+                    yield return Wait(0.1f);
+                    _hands[1].Next.Spell = true;
+                    yield return Wait(0.5f);
+                    if (_hero.SpellsCast == before) problems.Add(now + ": not cast");
+                    _hands[1].Next.Spell = true; // a turn, a recall, a second time
+                    yield return Wait(1.4f);
+                    Debug.Log($"[Spells] {now}{(spell.draftable ? "" : " (not drawn)")}: cast {_hero.SpellsCast - before}, hits {_events.Count(e => e.Kind == GameplayEventKind.Hit)}");
+                }
+            }
+            finally { Application.logMessageReceived -= Listen; LogAssert.ignoreFailingMessages = false; Time.captureFramerate = 0; }
+            yield return Unload();
+            Assert.IsEmpty(problems, string.Join("; ", problems.Distinct().Take(12)));
+        }
+
         // ---- rules ----
 
         [UnityTest, Timeout(300000)]
