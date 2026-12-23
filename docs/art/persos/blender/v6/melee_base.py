@@ -47,10 +47,12 @@ class Sq:
         """Le coude et le genou plient autour de leur vrai axe, celui de la pose de repos : pas de vrille au milieu du membre."""
         u, l = (RESTE[x].to_3x3() @ Vector((0, 1, 0)) for x in (n1, n2)); n0 = u.cross(l).normalized(); d0 = u if o == n1 else l; d = d.normalized()
         f = lambda y, z: Matrix((y, z, y.cross(z))).transposed(); s.M[o] = Matrix.Translation(h) @ (f(d, n) @ f(d0, n0).transposed() @ RESTE[o].to_3x3()).to_4x4()
-    def tourne_main(s, c, R3):
+    def tourne_main(s, c, R3, suite=None):
         """La main prend l'orientation voulue ; l'avant-bras prend la moitie de la torsion, pour que la peau ne vrille pas au poignet."""
         av, ha = 'LowerArm' + c, 'Hand' + c; ax = (s.M[av].to_3x3() @ Vector((0, 1, 0))).normalized(); q = (R3 @ s.porte(ha).to_3x3().inverted()).to_quaternion()
-        t = 2 * math.atan2(Vector((q.x, q.y, q.z)).dot(ax), q.w); t = (t + pi) % (2 * pi) - pi; h = s.M[av].translation.copy()
+        t = 2 * math.atan2(Vector((q.x, q.y, q.z)).dot(ax), q.w); t = (t + pi) % (2 * pi) - pi
+        if suite is not None: a = suite.get('t' + c, t); t += 2 * pi * round((a - t) / (2 * pi)); suite['t' + c] = t   # d'une image a l'autre la torsion est continue : pas de demi-tour en passant 180
+        h = s.M[av].translation.copy()
         s.M[av] = Matrix.Translation(h) @ (Matrix.Rotation(t * .5, 3, ax) @ s.M[av].to_3x3()).to_4x4(); s.M[ha] = Matrix.Translation(s.porte(ha).translation) @ R3.to_4x4()
         return degrees((R3 @ Vector((0, 1, 0))).angle(ax)), degrees(abs(t))
     def ferme(s, c, d):
@@ -106,7 +108,7 @@ def serre(S, c, rayon=.045):
     return pire
 def bras(S, k, arme, suite=None):
     """Main droite sur l'arme, puis main gauche sur l'arme ou libre. Renvoie les ecarts et les angles de poignet."""
-    W = os_arme(Vector(k['a']), repere(k['axe'], k['avant']), arme); H = W @ PRISE['.R'].inverted(); ed = S.membre('UpperArm.R', 'LowerArm.R', H.translation, k['cd']); pd, td = S.tourne_main('.R', H.to_3x3().normalized()); S.ferme('.R', k['dr'])
+    W = os_arme(Vector(k['a']), repere(k['axe'], k['avant']), arme); H = W @ PRISE['.R'].inverted(); ed = S.membre('UpperArm.R', 'LowerArm.R', H.translation, k['cd']); pd, td = S.tourne_main('.R', H.to_3x3().normalized(), suite); S.ferme('.R', k['dr'])
     S.M['Weapon.R'] = S.porte('Weapon.R'); A = S.M['Weapon.R'] @ VERS @ PEN[arme]; r = dict(droite=ed, poignetD=pd, torsionD=td, gauche=0, poignetG=0, torsionG=0, arme=A)
     S.membre('UpperArm.L', 'LowerArm.L', k['main'], k['cg']); S.vise('Hand.L', k['dg']); L = ('UpperArm.L', 'LowerArm.L', 'Hand.L'); libre = [S.M[n].to_quaternion() for n in L]
     if k['g'] > 0:
@@ -135,20 +137,26 @@ def bras(S, k, arme, suite=None):
             tenue = [S.M[n].to_quaternion() for n in L]
             for n, q0, q1 in zip(L, libre, tenue): S.M[n] = Matrix.Translation(S.porte(n).translation) @ q0.slerp(q1, k['g']).to_matrix().to_4x4()
     S.ferme('.L', k['dl']); return r
-def corps(k, arme, suite=None): S = Sq(); tronc(S, k); bas = jambes(S, k); epaules(S, k); r = bras(S, k, arme, suite); r['bas'] = bas; r['S'] = S; return r
-def cherche(S, k, arme, tol, av=None):
+def sur_epaule(S, k, Y=Quaternion()):
+    """L'arme repose sur l'epaule droite et la suit. pose : (ecart entre l'articulation de l'epaule et le point d'appui de la lame, distance de la main a cet appui)."""
+    return tuple(S.porte('UpperArm.R').translation + Y @ Vector(k['pose'][:3]) - Vector(k['axe']).normalized() * k['pose'][3])
+def corps(k, arme, suite=None):
+    S = Sq(); tronc(S, k); bas = jambes(S, k); epaules(S, k)
+    if 'pose' in k: k = {**k, 'a': sur_epaule(S, k)}
+    r = bras(S, k, arme, suite); r['bas'] = bas; r['S'] = S; return r
+def cherche(S, k, arme, tol, av=None, vrille=.8):
     """Tourne l'arme autour de son axe (de tol degres au plus) et le coude autour du bras, pour que le poignet droit plie et se torde le moins possible.
-    av : le tranchant et le coude de la cle d'avant, pour ne pas changer de prise en route. Renvoie (tranchant, coude, cout)."""
+    av : le tranchant et le coude de la cle d'avant, pour ne pas changer de prise en route. Renvoie (tranchant, coude, cout). vrille : prix d'un degre de torsion ; bas, l'avant-bras tourne plutot que de casser le poignet."""
     H = S.porte('UpperArm.R').translation; W = Vector(k['a']); d = (W - H).normalized(); p0 = Vector(k['cd']); p0 = (p0 - d * p0.dot(d)).normalized(); R0 = repere(k['axe'], k['avant']); best = None; T = Sq()
     for e in range(-80, 81, 20):
         p = Quaternion(d, radians(e)) @ p0
         for j in range(-int(tol // 10), int(tol // 10) + 1):
             v = R0 @ Matrix.Rotation(radians(10 * j), 3, 'Z') @ Vector((1, 0, 0)); T.M = dict(S.M); r = bras(T, {**k, 'avant': v, 'cd': p, 'g': 0}, arme)
-            m = max(0, r['poignetD'] - 35) + .8 * max(0, r['torsionD'] - 70) + abs(j) * .15 + abs(e) * .12 + 300 * r['droite'] + 900 * serre(T, '.R')
+            m = max(0, r['poignetD'] - 35) + vrille * max(0, r['torsionD'] - 70) + abs(j) * .15 + abs(e) * .12 + 300 * r['droite'] + 900 * serre(T, '.R')
             if av is not None: m += .10 * degrees(v.angle(av[0])) + .06 * degrees(p.angle(av[1]))
             if best is None or m < best[2]: best = (v, p, m, round(r['poignetD']), round(r['torsionD']))
     return best
-def aise(k, arme, tol, av=None): S = Sq(); tronc(S, k); jambes(S, k); epaules(S, k); return cherche(S, k, arme, tol, av)
+def aise(k, arme, tol, av=None, vrille=.8): S = Sq(); tronc(S, k); jambes(S, k); epaules(S, k); return cherche(S, k, arme, tol, av, vrille)
 def coude_gauche(k, arme, av=None):
     """Main gauche sur l'arme : cherche la place du coude gauche, hors du buste."""
     S = Sq(); tronc(S, k); jambes(S, k); epaules(S, k); H = S.porte('UpperArm.L').translation; M = os_arme(Vector(k['a']), repere(k['axe'], k['avant']), arme) @ VERS @ PEN[arme]; d = (M @ Vector((0, 0, k['s'])) - H).normalized(); p0 = Vector(k['cg']); p0 = (p0 - d * p0.dot(d)).normalized(); best = None; T = Sq()
@@ -172,7 +180,7 @@ def pistes(base, cles, duree):
     T = {n: [(0, v)] for n, v in base.items()}
     for t, k in cles:
         for n, v in k.items():
-            if n == 'tol': continue
+            if n in ('tol', 'vrille'): continue
             if t <= 0: T[n][0] = (0, v)
             else: T[n].append((t, v))
     for n in T:
@@ -209,7 +217,9 @@ def cuire(nom, S_, ips):
 def dit(nom, R, ips):
     pire = lambda c: max((round(r[c], 3), i) for i, r in enumerate(R)); print(f'  {nom} : (pire, image) main droite trop loin (m)', pire('droite'), '; main gauche', pire('gauche'), '; poignets D', pire('poignetD'), 'G', pire('poignetG'), '; torsion D', pire('torsionD'), '; bassin baisse (m)', pire('bas'))
 # ------------------------------------------------------------------ les trois clips
-def regle(arme, base, tol): b = aise(base, arme, tol); print('  prise en garde : poignet, torsion', b[3:]); k = {**base, 'avant': tuple(b[0]), 'cd': tuple(b[1])}; return {**k, 'cg': tuple(coude_gauche(k, arme))} if k['g'] else k
+def regle(arme, base, tol):
+    if 'pose' in base: S = Sq(); tronc(S, base); jambes(S, base); epaules(S, base); base = {**base, 'a': sur_epaule(S, base)}
+    b = aise(base, arme, tol); print('  prise en garde : poignet, torsion', b[3:]); k = {**base, 'avant': tuple(b[0]), 'cd': tuple(b[1])}; return {**k, 'cg': tuple(coude_gauche(k, arme))} if k['g'] else k
 def garde(arme, base, osc, duree):
     n = int(round(duree * 30)); su = {}; R = [corps(plus(base, osc, (i % n) / n), arme, su) for i in range(2 * n + 1)][n:]; dit('garde', R, 30); cuire('Garde-' + arme, [r['S'] for r in R], 30)
 def suit_coude(K, tps, cles, arme):
@@ -224,11 +234,12 @@ def suit_coude(K, tps, cles, arme):
         for i in range(i0, i1 + 1):
             u = (i - i0) / max(1, i1 - i0); g = math.atan2(D[i].dot(av[i].cross(ar[i])), av[i].dot(ar[i])); K[i]['cg'] = tuple(Quaternion(D[i], g * u * u * (3 - 2 * u)) @ av[i])
 def coup(arme, nom, base, cles, duree, instants, tol=0):
+    base = {n: v for n, v in base.items() if n != 'pose'}
     F = pistes(base, cles, duree)
     if tol:                                                                     # poignets d'abord ; 'tol' dans une cle limite l'ecart du tranchant
         A_ = [(0, Vector(base['avant']), Vector(base['cd']).normalized())]; dit_ = []
         for t, k in cles:
-            if 'a' in k or 'axe' in k: b = aise(lit(F, t), arme, k.get('tol', tol), A_[-1][1:3]); A_.append((t, b[0], b[1])); dit_.append((t, b[3], b[4]))
+            if 'a' in k or 'axe' in k: b = aise(lit(F, t), arme, k.get('tol', tol), A_[-1][1:3], k.get('vrille', .8)); A_.append((t, b[0], b[1])); dit_.append((t, b[3], b[4]))
         A_.append((duree, *A_[0][1:])); F['avant'] = pchip([x[0] for x in A_], [x[1] for x in A_]); F['cd'] = pchip([x[0] for x in A_], [x[2] for x in A_]); print('  cles (temps, poignet, torsion)', dit_)
         if base['g']:
             G_ = [(0, Vector(base['cg']).normalized())]
@@ -265,6 +276,7 @@ def course(arme, port, osc, buste=(0, 0, 0), garde_buste=.6, tete=(0, 0, 0), bra
         Y = rz(l_ * suit)
         for x in ('axe', 'avant', 'cd', 'cg', 'dg'): k[x] = tuple(Y @ Vector(k[x]))
         epaules(S, k)
+        if 'pose' in k: k['a'] = sur_epaule(S, k, Y)
         if i < 0:                                                               # premier tour : on cherche le sens du manche le plus naturel, garde ensuite
             b = cherche(S, k, arme, tol); Yi = Y.inverted(); print('  prise en course : poignet, torsion', b[3:]); port = {**port, 'avant': tuple(Yi @ b[0]), 'cd': tuple(Yi @ b[1])}; continue
         r = bras(S, k, arme, su); r['bas'] = 0

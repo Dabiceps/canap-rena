@@ -1,5 +1,5 @@
 """Relit les FBX livres : mesures, puis images cote / jeu / face pour les planches et la video.
-blender -b --factory-startup -P v6/melee_controle.py -- <arme> <dossier des fbx> <dossier des images> [garde] [course] [coup] [vite] [video] [silhouette] [avant] [centre]
+blender -b --factory-startup -P v6/melee_controle.py -- <arme> <dossier des fbx> <dossier des images> [garde] [course] [coup] [vite] [video] [silhouette] [avant] [centre] [grand]
 avant : mesure et rend les anciens clips (garde et course communes) avec la meme arme."""
 import bpy, os, sys, math
 import numpy as np
@@ -111,7 +111,7 @@ elif 'video' in OPT:                                                            
             montre(q, i)
             for v in 'cj': rendu(f'{q}_{v}{i:03d}', *VUES[v])
 else:
-    sc.render.resolution_x = sc.render.resolution_y = 270
+    G_ = 1.8 if 'grand' in OPT else 1; sc.render.resolution_x = sc.render.resolution_y = round(270 * G_); VUES = VUES if G_ == 1 else dict(c=(90, 6, (0, -.45, 1.0), 88), j=(25, 50, (0, -.45, .85), 88), f=(-20, 12, (0, -.2, 1.05), 92)) if ARME != "dague" else dict(c=(90, 6, (0, -.35, .85), 110), j=(25, 50, (0, -.35, .8), 110), f=(-20, 12, (0, -.2, .88), 110))
     for q in QUOI:
         N = SC[q][2][1] - SC[q][2][0]; n = 9 if 'complet' in OPT else 5; K = [round(j * N / n) for j in range(n)] if q != 'coup' else sorted({round(x * 60) for x in dict(legere=(0, .033, .06, .08, .1, .13, .16, .25, .33), dague=(0, .0167, .0333, .05, .0667, .0833, .1167, .165, .2), lance=(0, .06, .1, .13, .15, .1833, .25, .38, .5), lourde=(0, .12, .2, .25, .3, .35, .45, .65, .82))[ARME]})
         for j, i in enumerate(K):
