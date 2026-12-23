@@ -35,3 +35,16 @@ Clips faits par `distance_clips.py`, relus et mesurés par `distance_vues.py`. F
 - `StringHold` ne change pas : (0,225 ; -0,02 ; 0). La main y est en garde aussi, corde au repos, mais pas en course.
 - Main droite sur la poignée, `BowTilt` inchangé.
 - Twist `Arc` : `0f, -46f, 0.05f, -46f, 0.42f, -55f, 0.8f, -62f, 0.8667f, -65f, 1.15f, -46f`
+
+## Disque
+| Clip | Durée | Repères |
+|---|---|---|
+| `garde-disque` | 2 s, boucle | corps de profil, disque ramené sur le côté droit, bras gauche vers la cible, pied gauche devant |
+| `course-disque` | 0,933 s, boucle | disque qui traîne derrière la hanche droite |
+| `disque` | 0,45 s | élan jusqu'à 0,05 ; **départ du disque à 0,1167**, main devant, disque à plat ; suivi du geste jusqu'à 0,27 ; garde à 0,45 |
+| `rattrape` | 0,40 s | main tendue à 0,06 ; **prise à 0,15** ; le corps absorbe jusqu'à 0,30 ; garde à 0,40 |
+
+- Une seule main sur l'arme, la droite. `DiscTilt` inchangé. `Reach` de la main gauche : aucun.
+- Pendant que le disque vole, garde et course se jouent telles quelles, main droite vide.
+- Twist `Disque` : `0f, 48f, 0.05f, 18f, 0.0833f, -6f, 0.1167f, -22f, 0.2f, -36f, 0.27f, -40f, 0.36f, 4f, 0.45f, 48f`
+- Twist `Rattrape` : `0f, 48f, 0.06f, 18f, 0.12f, 8f, 0.22f, 33f, 0.3f, 52f, 0.4f, 48f`
