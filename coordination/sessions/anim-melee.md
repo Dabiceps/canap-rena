@@ -39,3 +39,30 @@
 - Lourde, coup : la main droite se plie fort au décollage (103°, image 3), et l'avant-bras droit est très tourné après l'impact (200°), sans défaut visible de près.
 - Lourde, course : la main gauche s'écarte de la poignée de 2,7 cm au pire (image 16).
 - Rien n'a été vu dans Unity.
+
+## Le buste travaille (2026-12-23)
+Retour du client : buste toujours droit, frappe sans élan. Garde, course et coup refaits pour les quatre armes, d'après `POSTURES.md` et les planches 279, 350 et 360 de Muybridge.
+
+Bascule du buste pendant le coup, en degrés (+ = vers l'avant), et voyage de la tête :
+
+| Arme | Charge | Dégâts | Fin | Tête | Cibles |
+|---|---|---|---|---|---|
+| Lourde | +2 → **-28** | 26 → **38** | 44 → **66** | 68 → **132 cm** | -15 / 30 / 55 / 35 cm |
+| Lance | +4 → **-28** | 20 → **38** | 26 → **54** | 68 → **135 cm** | -12 / 35 / 45 / 35 cm |
+| Légère | +5 → **-10** | 15 → **28** | 19 → **50** | 35 → **86 cm** | -8 / 22 / 35 / 25 cm |
+| Dague | +24 → **+4** | 24 → **38** | 30 → **53** | 20 → **86 cm** | +8 / 38 / 45 / 25 cm |
+
+- Les cibles sont dépassées exprès : à la valeur de la fiche, l'élan ne se voyait pas assez en silhouette.
+- **Course** : pieds identiques au millimètre, bassin incliné. Le buste s'enfonce à chaque appui (14 à 17° d'écart, avant : 4 à 8°) et roule d'un pied à l'autre.
+- **Contrat** : `melee-temps.md`. Changent : les quatre `Twist`, la règle du bassin en course, la portée de la lance.
+- **Socle** : `ar` et `mr` placent les mains depuis le milieu des épaules, pour qu'elles suivent le buste ; `foulee` et `bassin` animent la course.
+- **Contrôle** : lignes BUSTE, TETE et CIBLES. Option `sil=coup:11,coup:27` : silhouettes pleines et images normales, de côté et en vue de jeu.
+- **Images** : `planches-v6/melee/<arme>-avant-apres.png` et `buste-avant-apres.mp4` (muette). Les anciennes vidéos et `silhouettes.png` sont retirées, elles montraient les clips d'avant.
+
+**À surveiller**
+- La tête et le bassin voyagent bien plus loin du centre du joueur qu'avant, alors que la zone touchée ne bouge pas. À juger en jeu.
+- Coup en courant : la bascule donnée par le bassin est perdue si seul le haut du corps joue le clip.
+- La charge de la dague dure une image et celle de la légère deux : à vitesse réelle, c'est surtout la fin du geste qui se lit.
+- En course, la bascule moyenne reste au-dessus de la cible (39 à 67° contre 18 à 24°) : la course du jeu était déjà aussi penchée, la redresser aurait refait le défaut.
+- Lourde, coup : avant-bras droit contre le torse au décollage (7,1 cm mesurés, comme avant), poignet gauche très plié aux dégâts (121°, avant 113°). Rien de choquant de près.
+- Rien n'a été vu dans Unity.

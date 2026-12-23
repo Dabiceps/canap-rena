@@ -109,21 +109,22 @@ if PRES:
         for v, az, el in (('a', -35, 10), ('b', 30, 15), ('c', 100, 10), ('d', -100, 15)): rendu(f'pres_{v}{j}', az, el, tuple(z + Vector((0, -.1, 0))), 220)
         j += 1
 elif SIL:                                                                       # l'image normale (cc, cj), puis l'aplat (sc, sj)
-    b = bpy.data.materials.new('aplat'); b.use_nodes = True; t = b.node_tree; t.nodes.clear(); e_ = t.nodes.new('ShaderNodeEmission'); e_.inputs[0].default_value = (.85, .85, .85, 1); t.links.new(e_.outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs[0]); sc.render.resolution_x = sc.render.resolution_y = 300
+    b = bpy.data.materials.new('aplat'); b.use_nodes = True; t = b.node_tree; t.nodes.clear(); e_ = t.nodes.new('ShaderNodeEmission'); e_.inputs[0].default_value = (.85, .85, .85, 1); t.links.new(e_.outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs[0]); sc.render.resolution_x = sc.render.resolution_y = 300; y_, fo = dict(lance=(-.85, 60), lourde=(-.45, 70), dague=(-.45, 95), legere=(-.45, 86))[ARME]
     for j, x in enumerate(SIL.split(',')):
         q, i = x.split(':'); montre(q, int(i))
         for p, mat in (('c', None), ('s', b)) if 'aplat' not in OPT else (('s', b),):
-            bpy.context.view_layer.material_override = mat; so_.hide_render = p == 's'; rendu(f'{p}c{j:02d}', 90, 6, (0, -.40, 1.0), 82); rendu(f'{p}j{j:02d}', 25, 50, (0, -.40, .85), 82)
+            bpy.context.view_layer.material_override = mat; so_.hide_render = p == 's'; rendu(f'{p}c{j:02d}', 90, 6, (0, y_, 1.0), fo); rendu(f'{p}j{j:02d}', 25, 50, (0, y_, .85), fo)
 elif 'silhouette' in OPT:                                                        # aplat clair, vue de jeu, meme echelle pour toutes les armes : garde, course, impact
     b = bpy.data.materials.new('aplat'); b.use_nodes = True; t = b.node_tree; t.nodes.clear(); e_ = t.nodes.new('ShaderNodeEmission'); e_.inputs[0].default_value = (.85, .85, .85, 1); t.links.new(e_.outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs[0]); bpy.context.view_layer.material_override = b; so_.hide_render = True; sc.render.resolution_x = sc.render.resolution_y = 300
     for q, i in (('garde', 0), ('course', 14), ('coup', round(TEMPS[0] * 60)), ('coup', round(TEMPS[1] * 60))): montre(q, i); rendu(f'sil{(q, i) == ("coup", round(TEMPS[1] * 60)) and 3 or QUOI.index(q)}', 25, 50, (0, -.75, .85), 72)
-elif 'video' in OPT:                                                             # course puis garde, puis le coup a vitesse reelle et au ralenti ; images numerotees par clip
+elif 'video' in OPT:                                                             # meme cadre que les silhouettes ; course puis garde, puis le coup a vitesse reelle et au ralenti ; images numerotees par clip
     sc.render.resolution_x = sc.render.resolution_y = 360
     for q in QUOI:
         N = SC[q][2][1] - SC[q][2][0]
         for i in range(N + (q == 'coup')):
             montre(q, i)
-            for v in 'cj': rendu(f'{q}_{v}{i:03d}', *VUES[v])
+            y_, fo = dict(lance=(-.85, 60), lourde=(-.45, 70), dague=(-.45, 95), legere=(-.45, 86))[ARME]
+            for v, a in dict(c=(90, 6, (0, y_, 1.0), fo), j=(25, 50, (0, y_, .85), fo)).items(): rendu(f'{q}_{v}{i:03d}', *a)
 else:
     G_ = 1.8 if 'grand' in OPT else 1; sc.render.resolution_x = sc.render.resolution_y = round(270 * G_); VUES = VUES if G_ == 1 else dict(c=(90, 6, (0, -.45, 1.0), 88), j=(25, 50, (0, -.45, .85), 88), f=(-20, 12, (0, -.2, 1.05), 92)) if ARME != "dague" else dict(c=(90, 6, (0, -.35, .85), 110), j=(25, 50, (0, -.35, .8), 110), f=(-20, 12, (0, -.2, .88), 110))
     for q in QUOI:
