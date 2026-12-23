@@ -47,7 +47,7 @@ namespace CanapRena.Presentation
             return Magic;
         }
 
-        enum Shape { Sphere, Cube, Cylinder, Disc, Ring, Spike, WaveSheet }
+        enum Shape { Sphere, Cube, Cylinder, Disc, Ring, Spike, WaveSheet, Arc }
 
         sealed class Item
         {
@@ -71,7 +71,7 @@ namespace CanapRena.Presentation
         readonly int[] _used;
         readonly List<Mark> _marks = new List<Mark>(32);
         readonly Dictionary<int, float> _telegraph = new Dictionary<int, float>();
-        Mesh _disc, _ring, _spike, _wave;
+        Mesh _disc, _ring, _spike, _wave, _arc;
         bool _blackout;
         float _ambient;
         Color _ambientColor;
@@ -566,7 +566,8 @@ namespace CanapRena.Presentation
             if (shape == Shape.Ring) filter.sharedMesh = _ring != null ? _ring : _ring = SectorMesh(0.9f, 1f, 360f, 40);
             if (shape == Shape.WaveSheet) filter.sharedMesh = _wave != null ? _wave : _wave = WaveMesh();
             if (shape == Shape.Spike) filter.sharedMesh = _spike != null ? _spike : _spike = SpikeMesh();
-            if (shape == Shape.Disc || shape == Shape.Ring)
+            if (shape == Shape.Arc) filter.sharedMesh = _arc != null ? _arc : _arc = SectorMesh(0.86f, 1f, 200f, 20);
+            if (shape == Shape.Disc || shape == Shape.Ring || shape == Shape.Arc)
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return new Item { T = go.transform, R = renderer };
         }

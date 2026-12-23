@@ -53,6 +53,16 @@ namespace CanapRena.Gameplay
             => world.CastWave(caster, carrier, tags, aim);
     }
 
+    /// <summary>A slow whirl that draws bodies and shots a little; its core spits out to the side (Tornade).</summary>
+    [Serializable]
+    public sealed class TornadoShape : SpellShape
+    {
+        public float pullSpeed = 1.5f;
+        public float pullRadius = 3f;
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.CastTornado(caster, carrier, tags, aim, pullSpeed, pullRadius);
+    }
+
     /// <summary>An instant line (Éclair).</summary>
     [Serializable]
     public sealed class LineShape : SpellShape

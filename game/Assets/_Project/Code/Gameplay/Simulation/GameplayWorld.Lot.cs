@@ -17,12 +17,14 @@ namespace CanapRena.Gameplay
         void StepLot(float dt)
         {
             StepWaves(dt);
+            StepTornadoes(dt);
             Settle();
         }
 
         void ClearLot()
         {
             _waves.Clear();
+            _tornadoes.Clear();
         }
 
         /// <summary>

@@ -27,6 +27,29 @@ namespace CanapRena.Presentation
         void DrawLot(GameplayWorld world)
         {
             DrawWaves(world);
+            DrawTornadoes(world);
+        }
+
+        // ---- wind: four thin curved strokes that turn, almost nothing ----
+
+        void DrawTornadoes(GameplayWorld world)
+        {
+            var list = world.Tornadoes;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var t = list[i];
+                for (int n = 0; n < 4; n++) // the funnel: the lowest stroke is the size of the core
+                    Draw(Shape.Arc, t.Position + new Vector3(Mathf.Sin(_time * 3f + n) * 0.06f, 0.12f + 0.42f * n, Mathf.Cos(_time * 3f + n) * 0.06f),
+                        Quaternion.Euler(0f, _time * (620f - 60f * n) + 130f * n, 0f), Flat(t.CoreRadius * (1f + 0.22f * n)), n % 2 == 0 ? Wind : White);
+                for (int n = 0; n < 3; n++) // how far it draws: short strokes sliding inward on the ground
+                {
+                    float k = Mathf.Repeat(_time * 0.6f + n / 3f, 1f);
+                    float a = (_time * 90f + n * 120f) * Mathf.Deg2Rad;
+                    float r = Mathf.Lerp(t.PullRadius, t.CoreRadius, k);
+                    var dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                    Draw(Shape.Cube, Ground(t.Position + dir * r), Quaternion.LookRotation(Vector3.Cross(dir, Vector3.up) - dir * 0.6f, Vector3.up), new Vector3(0.05f, 0.02f, 0.6f), Wind);
+                }
+            }
         }
 
         // ---- water: a low sheet, a shiny curved edge, no point ----

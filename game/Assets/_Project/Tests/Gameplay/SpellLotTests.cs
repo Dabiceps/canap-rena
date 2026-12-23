@@ -229,6 +229,61 @@ namespace CanapRena.Tests.Gameplay
             Assert.Less(b.Position.z, 2.5f, "pulled instead of pushed");
         }
 
+        // ---- Tornade ----
+
+        [Test]
+        public void Tornado_DrawsALittle_ThenItsCoreSpitsToTheSide()
+        {
+            var s = new Scene("SPELL_TORNADO");
+            var near = s.Dummy(2.6f, 4f);
+            var onTheWay = s.Dummy(0.2f, 6f);
+            s.Press();
+            s.Run(1f);
+            Assert.Less(near.Position.x, 2.5f, "drawn, slowly");
+            Assert.Greater(near.Position.x, 0.8f, "never a trap");
+            s.Run(2.2f);
+            Assert.AreEqual(8f, s.Blows(onTheWay), 0.01f, "once");
+            Assert.Greater(Mathf.Abs(onTheWay.Position.x), 1.2f, "spat out to the side");
+        }
+
+        [Test]
+        public void Tornado_WalkingAwayIsEnough_AndItsCasterIsSafe()
+        {
+            var s = new Scene("SPELL_TORNADO");
+            var walker = s.Dummy(0.3f, 4f);
+            s.Press();
+            s.Run(3f, t => s.Next[1].Move = new Vector2(1f, 0f));
+            Assert.AreEqual(Full, walker.Health);
+            Assert.AreEqual(Full, s.Hero.Health);
+            Assert.AreEqual(0f, s.Hero.Position.magnitude, 0.01f);
+        }
+
+        [Test]
+        public void Tornado_BendsAShot()
+        {
+            var s = new Scene("SPELL_TORNADO");
+            var shooter = s.Dummy(-6f, 5f);
+            shooter.Kit.SetSpell(0, Spell("SPELL_FIREBALL"));
+            var far = s.Dummy(6f, 5f);
+            s.Press();
+            s.Run(2f, t => { if (t == 100) { s.Next[1].Spell = true; s.Next[1].Aim = new Vector2(1f, 0f); } });
+            Assert.AreEqual(Full, far.Health, "the ball was turned away");
+        }
+
+        [Test]
+        public void Tornado_WithRicochet_ReachesTheNext_WithLifesteal_HealsTheCaster()
+        {
+            var s = new Scene("SPELL_TORNADO", "AUG_PROJ_BOUNCE", "AUG_DEF_VAMP");
+            var taken = s.Dummy(0f, 3f);
+            var next = s.Dummy(2.4f, 4.5f);
+            s.World.DamageSelf(s.Hero.Id, 100f, AugTag.None);
+            s.Press();
+            s.Run(1.5f);
+            Assert.Greater(s.Blows(taken), 0f);
+            Assert.Greater(s.Blows(next), 0f, "the ricochet");
+            Assert.Greater(s.Hero.Health, Full - 100f, "healed by the blow");
+        }
+
         [Test]
         public void EverySpellOfTheLot_TakesEverySpellCard()
         {
@@ -242,6 +297,6 @@ namespace CanapRena.Tests.Gameplay
                 }
         }
 
-        static readonly string[] Lot = { "SPELL_SPLIT_SPIKE", "SPELL_WAVE" };
+        static readonly string[] Lot = { "SPELL_SPLIT_SPIKE", "SPELL_WAVE", "SPELL_TORNADO" };
     }
 }
