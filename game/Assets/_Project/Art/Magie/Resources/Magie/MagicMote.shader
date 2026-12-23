@@ -1,0 +1,39 @@
+// All the small flying things, in one mesh: each corner says what it is. uv = -1..1, info.x = kind, y = seed, z = part of its life
+// kinds: 0 drop of fire, 1 puff of dust, 2 splinter of ice, 3 drop of water, 4 leaf, 5 spark, 6 grit, 7 drop of ink, 8 soft glow
+Shader "CanapRena/Magic/Mote"
+{
+    SubShader
+    {
+        Tags { "RenderType" = "Transparent" "Queue" = "Transparent+5" "RenderPipeline" = "UniversalPipeline" }
+        Pass
+        {
+            Tags { "LightMode" = "UniversalForward" }
+            Cull Off ZWrite Off Blend One OneMinusSrcAlpha
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 4.5
+            #include "Magic.hlsl"
+            struct In { float3 pos : POSITION; float4 col : COLOR; float2 uv : TEXCOORD0; float3 info : TEXCOORD1; };
+            struct Out { float4 pos : SV_POSITION; float4 col : COLOR; float2 uv : TEXCOORD0; nointerpolation float3 info : TEXCOORD1; };
+            Out vert(In v) { Out o; o.pos = Closer(v.pos, .05); o.col = v.col; o.uv = v.uv; o.info = v.info; return o; }
+            float4 frag(Out i) : SV_Target
+            {
+                float2 p = i.uv; int k = (int)(i.info.x + .5); float a = 0, m = max(fwidth(p.y), .02); float3 c = i.col.rgb;
+                if (k == 1) { float r = length(p), n = bruit(p * 1.7 + i.info.y * 40) + .5 * bruit(p * 3.6 + i.info.y * 70); a = smoothstep(1, .25, r + .45 * n + .25 * i.info.z); a *= a; c *= .88 + .22 * (p.y * .6 + n); }
+                else if (k == 2) { float d = 1 - abs(p.x) - abs(p.y); a = smoothstep(0, m * 1.5, d); c = lerp(c, float3(.85, .97, 1), step(0, p.y - p.x * .3) * .7); }
+                else if (k == 4) { float w = .62 * (1 - p.x * p.x); float d = w - abs(p.y - .12 * p.x * p.x); a = smoothstep(0, m * 1.5, d); c *= p.y > 0 ? 1.15 : .72; c *= lerp(.6, 1, smoothstep(.03, .10, abs(p.y))); }
+                else if (k == 5) { float d = (1 - abs(p.x)) - abs(p.y); a = smoothstep(0, .5, d); c = lerp(c, 1.2, smoothstep(.45, .8, d)); }
+                else if (k == 6) { float s = i.info.y; float d = min(min(1 - abs(p.x + .15 * s), .78 + .2 * s - abs(p.y)), 1.15 - abs(p.x * .8 + p.y * (.6 + s * .5))); a = smoothstep(0, m * 1.5, d); c *= p.y + p.x * .4 > -.1 ? 1.2 : .62; }
+                else if (k == 8) { float g = saturate(1 - length(p)); return float4(c * g * g * i.col.a, 0); }
+                else
+                {   // a drop, its point behind
+                    float w = (1 - .55 * p.x * -1) * .55 * sqrt(max(1 - p.x * p.x, 0)); w *= p.x > 0 ? 1 : 1 + p.x * .75; float d = w - abs(p.y); a = smoothstep(0, max(m * 1.5, .12), d);
+                    if (k == 0) c = lerp(c, float3(1, .72, .12), smoothstep(.18, .42, d) * (1 - i.info.z)); else if (k == 3) c = lerp(c, float3(.85, 1, .97), smoothstep(.1, .3, p.y + .1) * .7);
+                }
+                a *= i.col.a; return float4(c * a, a);
+            }
+            ENDHLSL
+        }
+    }
+}
