@@ -15,8 +15,27 @@
 
 ## Pas fait
 - Rien n'a été vu dans Unity. Les `.meta` des 8 nouveaux FBX sont à créer par l'éditeur.
-- Épée légère : la lame est à 24° à droite de l'axe à l'instant des dégâts ; elle croise l'axe 0,02 s plus tard.
-- Épée lourde : le pommeau frôle le ventre juste après l'impact (images 17 à 22), les mesures donnent jusqu'à 4 cm. Pas vu de trou dans les vues de près.
 - Épée légère, garde : vue de face depuis la caméra de jeu, la lame pointe vers l'objectif et paraît courte.
 - Planches : les taches noires des lignes « avant » viennent du rendu de contrôle, pas des anciens clips.
 - Pas de version pour un héros femme ni de deuxième coup d'enchaînement.
+
+## Lance reprise par le talon (2026-12-23)
+- Retour du client : elle était tenue presque par la pointe. Garde, course et estoc refaits, main droite devant le talon, main gauche avant le milieu.
+- La prise recule de 0,72 m le long de la hampe. Valeur et formule dans `melee-temps.md`, à appliquer dans `HeroWeapon.cs` par anim-corps. Les nouveaux clips et ce décalage vont ensemble.
+- Pointe à 2,45 m aux dégâts et 2,71 m bras tendu, pour une portée de 3,00 m. Règles et modèle inchangés.
+- Comparaison : `planches-v6/melee/lance-prise.png`. Dans `melee_controle.py`, l'option `centre` montre l'ancienne prise.
+- À surveiller : la main gauche s'écarte de la hampe de 2,1 cm au pire (image 10) ; l'avant-bras droit est très tourné bras tendu (162°), sans défaut visible de près.
+
+## Lourde, dague et légère retouchées (2026-12-23)
+- **Lourde** : lame à plat posée sur l'épaule en garde et en course, garde de l'épée sous le menton et non plus au visage. Coup : grand arc bras allongés, fin basse à gauche, pointe à 0,2 m du sol.
+- **Dague** : en garde, lame à plat devant la hanche, pointe vers la cible, visible d'en haut. Coup : même fente, 9 cm plus loin aux dégâts.
+- **Légère** : lame à 2° de l'axe aux dégâts (24° avant), taille qui finit ouverte sur la gauche. Garde et course inchangées.
+- **Contrat** : seules les trois tables `Twist` changent (`melee-temps.md`). Durées, instants, noms, prise et appuis identiques. FBX changés : `garde-lourde`, `course-lourde`, `lourde`, `garde-dague`, `dague`, `frappe`.
+- **Socle** (`melee_base.py`) : `pose` fait reposer l'arme sur l'épaule ; `vrille` laisse tourner l'avant-bras plutôt que casser le poignet ; la torsion reste continue au-delà de 180°. La lance n'a pas été régénérée.
+- **Images** : `planches-v6/melee/<arme>-avant-apres.png` et `retouche-avant-apres.mp4`. L'ancienne vidéo `melee-avant-apres.mp4` n'est plus à jour que pour la lance. Option `grand` de `melee_controle.py` : cadrage des planches.
+
+**À surveiller**
+- Lourde, coup : l'avant-bras droit frôle le torse au décollage (images 3 à 15, 7 cm mesurés, contre 5 avant), le pommeau frôle le ventre (images 17 à 37, 4 cm comme avant). Rien de choquant de près.
+- Lourde, coup : la main droite se plie fort au décollage (103°, image 3), et l'avant-bras droit est très tourné après l'impact (200°), sans défaut visible de près.
+- Lourde, course : la main gauche s'écarte de la poignée de 2,7 cm au pire (image 16).
+- Rien n'a été vu dans Unity.
