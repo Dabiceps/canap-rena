@@ -1,0 +1,299 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using CanapRena.Core;
+using CanapRena.Core.Augmentations;
+using CanapRena.Gameplay;
+using CanapRena.Match;
+using CanapRena.Presentation;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+namespace CanapRena.Tests.PlayMode
+{
+    /// <summary>
+    /// The real effects of the spells and of the passives (MagicView) in a real match with four players: drawn in place of the grey shapes, given back when over.
+    /// VFX_FILM = folder: images of each scene, 30 a second, seen by the camera of the game. VFX_SCENES = names, separated by commas (all if empty). VFX_MAP = a map of Resources/Maps.
+    /// VFX_PERF = file: cost of an image, effects on and grey shapes.
+    /// </summary>
+    public class SpellVfxTests : MatchTestBase
+    {
+        const string ScenePath = "Assets/_Project/Scenes/Dev/RueTest.unity";
+
+        sealed class Scripted : PlayerCommandSource
+        {
+            public Vector2 Aim, Move;
+            public int Slot = -1;
+            public bool Strike;
+            public override PlayerCommand ReadCommand()
+            {
+                var c = new PlayerCommand { Aim = Aim, Move = Move, Strike = Strike, Spell = Slot == 0, Spell2 = Slot == 1, Spell3 = Slot == 2 };
+                Slot = -1; Strike = false;
+                return c;
+            }
+        }
+
+        readonly Scripted[] _hands = new Scripted[4];
+        GameplayWorld _world;
+        MagicView _magic;
+        Vector3 _spot, _along, _side;
+        string _film;
+        int _image, _frame;
+
+        protected override string CaptureFolder => null;
+
+        [TearDown]
+        public void Forget()
+        {
+            MatchSettings.Reset();
+            MagicView.Active = true;
+            GameOptions.ReducedFlashes = false;
+            Time.captureFramerate = 0;
+            Time.timeScale = 1f;
+        }
+
+        static SpellDefinition Spell(string id) => KitCatalog.Spells().First(s => s.id == id);
+
+        static AugmentationDefinition Card(string id)
+        {
+            Assert.IsTrue(AugmentationRegistry.Discover().TryGet(id, out var def), id);
+            return def;
+        }
+
+        IEnumerator Begin(string map = null)
+        {
+            AudioListener.volume = 0f;
+            if (!string.IsNullOrEmpty(map)) MatchSettings.MapId = map;
+            yield return StartMatch(ScenePath, new Gamepad[3]);
+            _world = GameplayWorldHost.Instance.World;
+            var round = Object.FindAnyObjectByType<MatchHost>().Round; // longer than a round: the edge of the map must not fall. A copy, the asset is not touched
+            var field = typeof(RoundController).GetField("_tuning", BindingFlags.NonPublic | BindingFlags.Instance);
+            var calm = Object.Instantiate((RoundTuning)field.GetValue(round));
+            calm.suddenDeathStart = 100000f; calm.hardCapSeconds = 0f;
+            field.SetValue(round, calm);
+            FindRoom();
+            var agents = Object.FindObjectsByType<PlayerAgent>(FindObjectsSortMode.None);
+            for (int i = 0; i < 4; i++)
+            {
+                var agent = agents.First(a => a.Simulation == _world.Players[i]);
+                _hands[i] = agent.gameObject.AddComponent<Scripted>();
+                typeof(PlayerAgent).GetField("commandSource", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(agent, _hands[i]);
+                foreach (var w in KitCatalog.Weapons()) if (w.id == "WEAPON_LIGHT") _world.Players[i].Kit.SetWeapon(w);
+            }
+            var director = Object.FindAnyObjectByType<PresentationDirector>();
+            _magic = ((PlaceholderView)typeof(PresentationDirector).GetField("_placeholders", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(director)).Magie;
+            Place();
+            yield return new WaitForSeconds(1.2f);
+        }
+
+        /// <summary>A flat strip of floor, 9 m along the screen and 4 m wide, the nearest to the middle of the map.</summary>
+        void FindRoom()
+        {
+            var cam = Camera.main.transform; var terrain = _world.Terrain; float best = float.MaxValue;
+            var middle = new Vector3(terrain.Width * 0.5f, 0f, terrain.Depth * 0.5f);
+            foreach (var stick in new[] { new Vector2(1f, 0f), new Vector2(-1f, 0f), new Vector2(0.9f, 0.4f), new Vector2(-0.9f, 0.4f), new Vector2(0.8f, 0.6f), new Vector2(-0.8f, 0.6f) })
+            {
+                var d = CanapRena.Input.GroundMove.FromCamera(stick, cam.forward, cam.up); var along = new Vector3(d.x, 0f, d.y).normalized; var side = new Vector3(-along.z, 0f, along.x);
+                for (float x = 1.5f; x < terrain.Width; x += 0.5f)
+                    for (float z = 1.5f; z < terrain.Depth; z += 0.5f)
+                    {
+                        if (!terrain.TryGetGroundHeight(x, z, out float y)) continue;
+                        var from = new Vector3(x, y, z); float far = (from + along * 4f - middle).magnitude;
+                        for (float a = -1f; a <= 8f; a += 0.5f)
+                            for (float b = -1.5f; b <= 1.5f; b += 0.5f)
+                            {
+                                var at = from + along * a + side * b;
+                                if (!terrain.TryGetGroundHeight(at.x, at.z, out float h) || Mathf.Abs(h - y) > 0.3f || terrain.IsBlockedAt(at.x, at.z, y + 0.1f, y + 2f, out _)) far += 100f;
+                            }
+                        if (far < best) { best = far; _spot = from; _along = along; _side = side; }
+                    }
+            }
+            Debug.Log($"[Vfx] strip {_spot} toward {_along}, score {best}");
+        }
+
+        Vector3 At(float along, float side) => _spot + _along * along + _side * side;
+
+        /// <summary>Everyone alive, whole and in their place: the caster on the left, the others along the strip.</summary>
+        void Place(params Vector2[] at)
+        {
+            var usual = new[] { new Vector2(0f, 0f), new Vector2(4f, 0f), new Vector2(6.2f, 1.5f), new Vector2(7f, -1.4f) };
+            for (int i = 0; i < 4; i++)
+            {
+                var v = i < at.Length ? at[i] : usual[i]; var p = _world.Players[i];
+                p.Respawn(At(v.x, v.y)); p.Teleport(At(v.x, v.y));
+                if (_hands[i] == null) continue;
+                _hands[i].Aim = Flat(i == 0 ? _along : -_along); _hands[i].Move = Vector2.zero;
+            }
+        }
+
+        static Vector2 Flat(Vector3 v) => new Vector2(v.x, v.z);
+        void Aim(int player, Vector3 d) => _hands[player].Aim = Flat(d.normalized);
+        void Press(int player, int slot = 0) => _hands[player].Slot = slot;
+
+        IEnumerator Film(string scene, float seconds)
+        {
+            for (int n = Mathf.RoundToInt(seconds * 60f); n > 0; n--)
+            {
+                yield return null;
+                if (_film == null || _frame++ % 2 != 0) continue;
+                File.WriteAllBytes(Path.Combine(_film, $"{scene}-{_image++:000}.jpg"), Picture(1920, 1080).EncodeToJPG(93));
+            }
+        }
+
+        IEnumerator Scene(string name)
+        {
+            _image = 0; _frame = 0;
+            string spell = name == "boule" || name == "boule-calme" ? "SPELL_FIREBALL" : name == "eclair" ? "SPELL_LIGHTNING" : name == "zigzag" ? "SPELL_ZIGZAG" : name == "pic" ? "SPELL_SPLIT_SPIKE" : name == "vague" ? "SPELL_WAVE"
+                : name == "muraille" ? "SPELL_WALL" : name == "tornade" ? "SPELL_TORNADO" : name == "visavis" ? "SPELL_SHADOW_OPPOSITE" : null;
+            if (spell != null) for (int i = 0; i < 4; i++) for (int s = 0; s < 3; s++) _world.Players[i].Kit.SetSpell(s, Spell(spell));
+            Vector2[] at = name == "pic" ? new[] { new Vector2(0f, 0f), new Vector2(3.2f, 0f), new Vector2(6.0f, 1.1f), new Vector2(6.2f, -1.1f) } : name == "muraille" ? new[] { new Vector2(0f, 0f), new Vector2(3.9f, 0.2f), new Vector2(6.4f, 1.5f), new Vector2(7f, -1f) }
+                : name == "visavis" ? new[] { new Vector2(0f, 0f), new Vector2(3.6f, 0.9f), new Vector2(6.6f, 1.4f), new Vector2(7.4f, -1.2f) } : name == "passifs" || name == "passifs2" ? new[] { new Vector2(0.5f, 0f), new Vector2(3f, 0f), new Vector2(5.5f, 0f), new Vector2(8f, 0f) } : new Vector2[0];
+            Place(at);
+            _film = null;
+            yield return Film(name, 1.3f); // the camera settles
+            Place(at);
+            _film = Environment.GetEnvironmentVariable("VFX_FILM");
+            if (string.IsNullOrEmpty(_film)) _film = null; else Directory.CreateDirectory(_film);
+            yield return Film(name, 0.1f);
+            switch (name)
+            {
+                case "zigzag":
+                    Aim(0, _along + _side * 0.8f); Press(0); yield return Film(name, 0.34f);
+                    Aim(0, _along - _side * 1.1f); Press(0); yield return Film(name, 0.24f);
+                    Aim(0, _along + _side * 0.5f); Press(0); yield return Film(name, 0.9f);
+                    break;
+                case "muraille":
+                    Press(0); yield return Film(name, 0.9f);
+                    int cells = 0; for (int i = 0; i < _world.TemporarySlotCount; i++) if (_world.TryGetPillar(i, out _, out _, out _)) cells++;
+                    Debug.Log($"[Vfx] wall: {cells} cells, distance {(_world.Walls.Count > 0 ? (_world.Walls[0].Center - _world.Players[0].Position).magnitude : 0f)}");
+                    Press(0); yield return Film(name, 1.7f);
+                    break;
+                case "visavis":
+                    Press(0); yield return Film(name, 0.7f);
+                    _hands[0].Move = Flat(_side) * 0.8f; yield return Film(name, 0.25f);
+                    _hands[0].Move = Vector2.zero; _hands[0].Strike = true; yield return Film(name, 0.9f);
+                    _hands[1].Aim = Flat(_world.Shadows.Count > 0 ? (_world.Shadows[0].Position - _world.Players[1].Position).normalized : _along); _hands[1].Strike = true;
+                    yield return Film(name, 0.8f);
+                    break;
+                case "passifs": case "passifs2":
+                {
+                    string[] cards = name == "passifs" ? new[] { "AUG_ELEM_FIRE", "AUG_ELEM_FROST", "AUG_ELEM_SHOCK", "AUG_ELEM_WATER" } : new string[0];
+                    for (int i = 0; i < cards.Length; i++) _world.Players[i].Kit.Place(Card(cards[i]), Carrier.Strike);
+                    var lay = typeof(GameplayWorld).GetMethod("LayPassive", BindingFlags.NonPublic | BindingFlags.Instance);
+                    AugTag[] families = name == "passifs" ? new[] { AugTag.FIRE, AugTag.FROST, AugTag.SHOCK, AugTag.WATER } : new[] { AugTag.FROST, AugTag.STONE, AugTag.WIND, AugTag.SHADOW };
+                    void Lay(int target, AugTag family) => lay.Invoke(_world, new object[] { _world.Players[(target + 1) % 4], _world.Players[target], family, false, _side, null });
+                    for (int i = 0; i < 4; i++) Lay(i, families[i]);
+                    if (name == "passifs2") { Lay(0, AugTag.FROST); yield return Film(name, 0.3f); Lay(0, AugTag.FROST); }
+                    else { yield return Film(name, 0.3f); Lay(1, AugTag.FROST); }
+                    yield return Film(name, 1.6f);
+                    for (int i = 0; i < cards.Length; i++) _world.Players[i].Kit.Loadout(Carrier.Strike).Remove(Card(cards[i]));
+                    break;
+                }
+                case "zones":
+                    _world.Spawn(new SpawnRequest { OwnerId = 0, Kind = OffensiveKind.Explosion, Position = At(1.5f, 0f), Radius = 1.1f, Tags = AugTag.FIRE });
+                    _world.Spawn(new SpawnRequest { OwnerId = 0, Kind = OffensiveKind.Explosion, Position = At(4.5f, 0f), Radius = 1.6f, Tags = AugTag.FROST });
+                    yield return Film(name, 0.7f);
+                    _world.Spawn(new SpawnRequest { OwnerId = 0, Kind = OffensiveKind.Explosion, Position = At(1.5f, 0f), Radius = 1.6f, Tags = AugTag.SHOCK });
+                    _world.Spawn(new SpawnRequest { OwnerId = 0, Kind = OffensiveKind.Explosion, Position = At(4.5f, 0f), Radius = 2.2f, Tags = AugTag.FIRE });
+                    yield return Film(name, 0.9f);
+                    break;
+                default:
+                    GameOptions.ReducedFlashes = name == "boule-calme";
+                    Press(0);
+                    yield return Film(name, name == "tornade" ? 3.4f : name == "vague" ? 2.0f : 1.6f);
+                    GameOptions.ReducedFlashes = false;
+                    break;
+            }
+            _film = null;
+            yield return Film(name, name == "visavis" || name == "muraille" ? 3.5f : 1.6f); // everything ends
+        }
+
+        static readonly string[] All = { "boule", "eclair", "zigzag", "pic", "vague", "muraille", "tornade", "visavis", "passifs", "passifs2", "zones" };
+
+        [UnityTest, Timeout(900000)]
+        public IEnumerator EverySpell_IsDrawn_AndGivesEverythingBack()
+        {
+            string only = Environment.GetEnvironmentVariable("VFX_SCENES");
+            yield return Begin(Environment.GetEnvironmentVariable("VFX_MAP"));
+            CanvasesToCamera(Camera.main);
+            Time.captureFramerate = 60;
+            Assert.IsTrue(_magic.Ready, "every shader is there");
+            int made = _magic.Created;
+            foreach (string scene in string.IsNullOrEmpty(only) ? All : only.Split(','))
+            {
+                int most = 0; var run = Scene(scene);
+                while (run.MoveNext())
+                {
+                    if (run.Current is IEnumerator inner) while (inner.MoveNext()) { yield return inner.Current; most = Mathf.Max(most, _magic.Drawn); }
+                    else yield return run.Current;
+                }
+                Debug.Log($"[Vfx] {scene}: {most} shapes at most");
+                Assert.Greater(most, 2, scene + ": drawn");
+                for (int i = 0; i < 400 && (_magic.Drawn > 0 || _magic.Motes > 0); i++) yield return null;
+                Assert.AreEqual(0, _magic.Drawn, scene + ": nothing left on screen");
+                Assert.AreEqual(0, _magic.Moments, scene + ": no moment left");
+                Assert.AreEqual(0, _magic.Motes, scene + ": no dust left");
+            }
+            Assert.AreEqual(made, _magic.Created, "nothing made while playing");
+            yield return Unload();
+        }
+
+        static Texture2D _tex;
+        static Texture2D Picture(int w, int h)
+        {
+            var cam = Camera.main; var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32);
+            cam.targetTexture = rt; cam.Render(); cam.targetTexture = null;
+            RenderTexture.active = rt;
+            if (_tex == null) _tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            _tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            RenderTexture.active = null; RenderTexture.ReleaseTemporary(rt);
+            return _tex;
+        }
+
+        [UnityTest, Timeout(900000)]
+        public IEnumerator Perf_FourPlayers()
+        {
+            string file = Environment.GetEnvironmentVariable("VFX_PERF");
+            if (string.IsNullOrEmpty(file)) yield break;
+            yield return Begin(Environment.GetEnvironmentVariable("VFX_MAP"));
+            var cam = Camera.main; var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32); var pixel = new Texture2D(1, 1, TextureFormat.RGB24, false);
+            cam.targetTexture = rt;
+            var sw = new System.Diagnostics.Stopwatch(); double script = 0;
+            double Wait() { script = sw.Elapsed.TotalMilliseconds; RenderTexture.active = rt; pixel.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); RenderTexture.active = null; double ms = sw.Elapsed.TotalMilliseconds; sw.Restart(); return ms; }
+            void Say(string line) { File.AppendAllText(file, line + "\n"); Debug.Log("[Perf] " + line); }
+            Say($"{SystemInfo.graphicsDeviceName} | {SystemInfo.processorType} | {SystemInfo.graphicsDeviceType}");
+            var at = new[] { new Vector2(0f, -1.2f), new Vector2(7f, -1.2f), new Vector2(0f, 1.2f), new Vector2(7f, 1.2f) };
+            string[] spells = { "SPELL_FIREBALL", "SPELL_LIGHTNING", "SPELL_ZIGZAG", "SPELL_SPLIT_SPIKE", "SPELL_WAVE", "SPELL_WALL", "SPELL_TORNADO", "SPELL_SHADOW_OPPOSITE" };
+            for (int i = 0; i < 90; i++) { yield return null; Wait(); }
+            for (int pass = 0; pass < 6; pass++)
+            {
+                MagicView.Active = pass % 2 == 1;
+                var all = new List<double>(); double cpu = 0; int turn = 0, most = 0, motes = 0; float next = 0f;
+                for (int i = 0; i < 40; i++) { yield return null; Wait(); }
+                while (all.Count < 900)
+                {
+                    if (Time.time >= next)
+                    {   // four spells at once, twice a second, all of them in turn
+                        next = Time.time + 0.5f;
+                        Place(at);
+                        for (int p = 0; p < 4; p++) { _world.Players[p].Kit.SetSpell(turn % 3, Spell(spells[(turn * 4 + p) % 8])); Aim(p, p % 2 == 0 ? _along : -_along); Press(p, turn % 3); }
+                        turn++;
+                    }
+                    yield return null;
+                    all.Add(Wait()); cpu += script; most = Mathf.Max(most, _magic.Drawn); motes = Mathf.Max(motes, _magic.Motes);
+                }
+                var sorted = all.OrderBy(v => v).ToList();
+                Say(FormattableString.Invariant($"{(MagicView.Active ? "vrais effets" : "formes grises")} | 4 sorts lances ensemble toutes les 0,5 s | {all.Count} images | moyenne {all.Average():0.00} ms (dont {all.Average() - cpu / all.Count:0.00} d'attente de la carte graphique) | mediane {sorted[450]:0.00} | 95 % sous {sorted[855]:0.00} | pire {sorted[899]:0.0} | formes au plus {most}, particules {motes}"));
+            }
+            MagicView.Active = true;
+            cam.targetTexture = null; rt.Release();
+            yield return Unload();
+        }
+    }
+}
