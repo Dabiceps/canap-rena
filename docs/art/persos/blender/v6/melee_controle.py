@@ -1,5 +1,5 @@
 """Relit les FBX livres : mesures, puis images cote / jeu / face pour les planches et la video.
-blender -b --factory-startup -P v6/melee_controle.py -- <arme> <dossier des fbx> <dossier des images> [garde] [course] [coup] [vite] [video] [avant]
+blender -b --factory-startup -P v6/melee_controle.py -- <arme> <dossier des fbx> <dossier des images> [garde] [course] [coup] [vite] [video] [silhouette] [avant]
 avant : mesure et rend les anciens clips (garde et course communes) avec la meme arme."""
 import bpy, os, sys, math
 import numpy as np
@@ -78,7 +78,7 @@ def mesure(q):
             d = PT[i]; print(f'  {nom} image {i} : pointe a {degrees(math.atan2(d.x, -d.y)):.0f} deg de l avant, {math.hypot(d.x, d.y):.2f} m, haut {d.z:.2f} ; main droite {-HA[i].y:.2f} m devant ; lacet bassin {lacet("Hips", i):.0f} buste {lacet("Chest", i):.0f} tete {lacet("Head", i):.0f}')
         v = lambda L: [round((b - a).length * ips, 1) for a, b in zip(L, L[1:])]; print('  vitesse pointe m/s', v(PT)); print('  lacet bassin', [round(lacet('Hips', i)) for i in range(N)]); print('  lacet buste ', [round(lacet('Chest', i)) for i in range(N)])
 PRES = next((x[5:] for x in OPT if x.startswith('pres=')), None)                 # pres=coup:16,course:0 : vues de pres, sans mesure
-if not PRES:
+if not PRES and 'silhouette' not in OPT and 'video' not in OPT:
     for q in QUOI: mesure(q)
 if 'vite' in OPT: sys.exit()
 # ------------------------------------------------------------------ images : le meme rendu que controle.py
@@ -98,6 +98,9 @@ if PRES:
         q, i = x.split(':'); montre(q, int(i)); z = (SC[q][0].matrix_world @ SC[q][0].pose.bones['Chest'].head)
         for v, az, el in (('a', -35, 10), ('b', 30, 15), ('c', 100, 10), ('d', -100, 15)): rendu(f'pres_{v}{j}', az, el, tuple(z + Vector((0, -.1, 0))), 220)
         j += 1
+elif 'silhouette' in OPT:                                                        # aplat clair, vue de jeu, meme echelle pour toutes les armes : garde, course, impact
+    b = bpy.data.materials.new('aplat'); b.use_nodes = True; t = b.node_tree; t.nodes.clear(); e_ = t.nodes.new('ShaderNodeEmission'); e_.inputs[0].default_value = (.85, .85, .85, 1); t.links.new(e_.outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs[0]); bpy.context.view_layer.material_override = b; so_.hide_render = True; sc.render.resolution_x = sc.render.resolution_y = 300
+    for q, i in (('garde', 0), ('course', 14), ('coup', round(TEMPS[0] * 60)), ('coup', round(TEMPS[1] * 60))): montre(q, i); rendu(f'sil{(q, i) == ("coup", round(TEMPS[1] * 60)) and 3 or QUOI.index(q)}', 25, 50, (0, -.35, .85), 88)
 elif 'video' in OPT:                                                             # course puis garde, puis le coup a vitesse reelle et au ralenti ; images numerotees par clip
     sc.render.resolution_x = sc.render.resolution_y = 360
     for q in QUOI:
