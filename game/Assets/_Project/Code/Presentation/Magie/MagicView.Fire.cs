@@ -45,7 +45,7 @@ namespace CanapRena.Presentation
             float x = e.T + 0.004f, s = area ? e.Size / DrawnRadius : e.Size, high = e.Extra;
             var foot = Up(e.P, Floor);
             float glow = Mathf.Exp(-x / 0.20f), flat = FeelOptions.ReducedFlashes ? 0.35f : 1f;
-            FireGlow(e.P, 3.8f * s, 2.0f * glow * flat);
+            FireGlow(e.P, 3.0f * s, 1.7f * glow * flat);
             _pool.Lamp(Up(e.P, 0.9f), FireLamp, 8f * glow, 4.5f * s);
             _pool.Draw(Look.Shade, foot, Quaternion.identity, Flat((area ? 2.1f : 1.5f) * s * DrawnRadius), 0, new Vector4(0.30f, 0.20f, 0.20f, 0.60f * Smooth(0f, 0.08f, x) * (1f - Smooth(0.4f, 1f, e.T / e.Life))), new Vector4(3f, 1f, e.Seed, 0.6f));
             if (e.T == 0f)
@@ -67,7 +67,7 @@ namespace CanapRena.Presentation
             }
             var heart = Up(e.P, high > 0f ? high : 0.82f);
             float ball = area ? Mathf.Clamp(s, 0.8f, 1.2f) : Mathf.Max(0.55f, s);
-            if (x < 0.13f) _pool.Draw(Look.Fire, heart, FacingEye(heart), Vector3.one * (1.7f * ball), 6, new Vector4(4f, x, x, 0.95f), new Vector4(ball, 0f), Vector4.zero, new Vector4(1f, 0f, 0f));
+            if (x < 0.15f) _pool.Draw(Look.Fire, heart, FacingEye(heart), Vector3.one * (1.7f * ball), 6, new Vector4(4f, x, x, 0.95f * (1f - Smooth(0.085f, 0.15f, x))), new Vector4(ball, 0f), Vector4.zero, new Vector4(1f, 0f, 0f));
             if (x < 0.034f && !FeelOptions.ReducedFlashes) _pool.Draw(Look.Fire, heart, FacingEye(heart), Vector3.one * (2.4f * ball * 0.8f), 7, new Vector4(5f, x, x, 1f), new Vector4(ball * 0.8f, 0f), new Vector4(e.Seed, 0f), new Vector4(1f, 0f, 0f));
         }
 

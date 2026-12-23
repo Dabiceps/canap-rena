@@ -120,7 +120,15 @@ namespace CanapRena.Presentation
 
         void DrawRock(Track t)
         {
-            float r = Mathf.Max(0.22f, t.Radius); var o = Up(t.P, ShotHeight - r);
+            float r = Mathf.Max(0.22f, t.Radius);
+            if (r > 0.7f)
+            {   // a copy as wide as the wall: a row of blocks along its true width
+                var side = Side(t.D); int n = Mathf.CeilToInt(r * 2f / 0.5f);
+                for (int i = 0; i < n; i++) { float x = Mathf.Lerp(-r, r, (i + 0.5f) / n), s = 0.40f + 0.12f * Mathf.Sin(i * 2.3f + t.Id); Block(Up(t.P, 0f) + side * x, Along(t.D) * Quaternion.Euler(0f, 22f * Mathf.Sin(i * 1.7f), 0f), Vector3.one * s, t.Id + i); }
+                _pool.Draw(Look.Shade, Up(t.P, Floor), Along(t.D), new Vector3(r * 2.2f, 1f, 1f), 0, new Vector4(0.45f, 0.42f, 0.5f, 0.6f), new Vector4(0f, 0f, 0f, 0.6f));
+                return;
+            }
+            var o = Up(t.P, ShotHeight - r);
             Block(o, Along(t.D) * Quaternion.Euler(0f, 25f, 0f), Vector3.one * (r * 1.9f), t.Id);
             _pool.Draw(Look.Shade, Up(t.P, Floor), Quaternion.identity, Flat(r * 3f), 0, new Vector4(0.45f, 0.42f, 0.5f, 0.7f), new Vector4(0f, 0f, 0f, 0.8f));
             if (_motes.Rand() < _dt * 30f) Puffs(Up(t.P, 0.7f), -t.D, 1, 0.4f, 0.2f);

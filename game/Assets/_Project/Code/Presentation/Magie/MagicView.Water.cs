@@ -93,6 +93,17 @@ namespace CanapRena.Presentation
         void DrawWaterShot(Track t)
         {
             var o = Up(t.P, ShotHeight); float r = Mathf.Max(0.2f, t.Radius);
+            if (r > 0.7f)
+            {   // a copy as wide as the wave: a low row of drops along its true width, not one huge ball
+                var side = Side(t.D); int n = Mathf.CeilToInt(r * 2f / 0.42f);
+                for (int i = 0; i <= n; i++)
+                {
+                    float x = Mathf.Lerp(-r, r, i / (float)n), bend = 0.35f * (x / r) * (x / r); var at = Up(t.P, 0.30f + 0.08f * Mathf.Sin(_time * 11f + i * 1.9f)) + side * x - t.D * bend;
+                    _motes.Put(Mote.WaterDrop, at, t.D, 0.46f, 1.5f, new Color(0.30f, 0.68f, 0.60f, 0.95f), i * 0.13f); _motes.Put(Mote.WaterDrop, at - t.D * 0.34f, t.D, 0.30f, 1.6f, DropColor, i * 0.17f);
+                }
+                _pool.Draw(Look.Shade, Up(t.P - t.D * 0.2f, Floor), Along(t.D), new Vector3(r * 2f, 1f, 0.9f), 0, new Vector4(WetShade.x, WetShade.y, WetShade.z, 0.6f), new Vector4(0f, 0f, 0f, 0.6f));
+                return;
+            }
             for (int i = 0; i < 7; i++) _motes.Put(Mote.WaterDrop, o - t.D * (r * 0.45f * i) + Vector3.up * (0.06f * Mathf.Sin(_time * 14f + i * 1.7f)), t.D, r * (2.3f - 0.26f * i), 1.3f, i == 0 ? new Color(0.30f, 0.68f, 0.60f, 0.95f) : DropColor, i * 0.13f);
             if (_motes.Rand() < _dt * 30f) Drops(o, t.D, 1, 1f, t.P.y);
         }

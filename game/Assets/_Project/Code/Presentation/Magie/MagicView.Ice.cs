@@ -95,17 +95,28 @@ namespace CanapRena.Presentation
             }
         }
 
-        // The ice around a body gives way: big pieces fall outward.
+        // The block gives way: the pieces it was cut into fall outward, land, stay an instant and go.
         void PlayShellBreak(ref Effect e)
         {
-            float k = e.T / e.Life;
-            for (int i = 0; i < 8; i++)
+            float t = e.T, fade = 1f - Smooth(0.68f, 1f, t / e.Life); var turn = BlockTurn(e.Subject, e.D);
+            for (int i = 0; i < MagicMeshes.Pieces; i++)
             {
-                float a = i * 2.4f + e.Seed; var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); float y = 0.35f + 0.2f * (i % 6) + 1.6f * e.T - 7f * e.T * e.T;
-                var at = e.P + d * (0.45f + 2.2f * e.T) + Vector3.up * Mathf.Max(0.06f, y); var turn = Quaternion.Euler(a * 57f + 400f * e.T, i * 50f, 300f * e.T);
-                float s = 0.42f * (1f - Smooth(0.6f, 1f, k));
-                _pool.Draw(Look.IceA + i % 3, at, turn, new Vector3(s * 0.8f, s * 1.3f, s * 0.8f), 5, new Vector4(0.92f, i, 0.4f, 0.8f));
+                var middle = MagicMeshes.PieceAt[i]; var from = turn * middle; var out_ = Planar(from + turn * new Vector3(0.05f * (i - 2.5f), 0f, 0f));
+                float up = 1.1f + 0.5f * (i % 3), low = 0.17f, high = Mathf.Max(0.01f, from.y - low), lands = (up + Mathf.Sqrt(up * up + 2f * 13f * high)) / 13f, fly = Mathf.Min(t, lands), after = Mathf.Max(0f, t - lands);
+                float far = (1.5f + 0.35f * (i * 2 % 3)) * (fly + 0.10f * (1f - Mathf.Exp(-after * 9f)));
+                var at = e.P + new Vector3(from.x, from.y + up * fly - 6.5f * fly * fly, from.z) + out_ * far;
+                if (after > 0f) at.y = e.P.y + low + 0.06f * Mathf.Abs(Mathf.Sin(Mathf.Min(1f, after / 0.13f) * Mathf.PI));
+                var spin = Quaternion.AngleAxis((150f + 45f * (i % 3)) * (fly + 0.25f * Mathf.Min(after, 0.13f)), Side(out_));
+                _pool.Draw(Look.Piece0 + i, at, spin * turn, Vector3.one * (0.94f - 0.12f * (1f - fade)), 5, new Vector4(fade, 0f, 0.10f, 0f));
             }
+        }
+
+        /// <summary>The band of frost a spike leaves behind it: what is inside slows. Exactly as wide as the rule says; thin, on the ground, and drawn back into its edges when it ends.</summary>
+        void FrostBand(Vector3 from, Vector3 to, float halfWidth, float remaining, float duration, float seed)
+        {
+            var way = Planar2(to - from); float l = way.magnitude; var d = l > 0.02f ? way / l : Vector3.forward;
+            float set = Smooth(0f, 0.18f, duration - remaining), end = Smooth(0f, 0.55f, remaining);
+            _pool.Draw(Look.Ground, Up((from + to) * 0.5f, Floor - 0.002f), Along(d), new Vector3(halfWidth * 2f + 0.06f, 1f, l + halfWidth * 2f + 0.06f), 1, new Vector4(8f, _time, end, Mathf.Clamp01(set)), new Vector4(halfWidth, 0f, seed, 0f));
         }
     }
 }

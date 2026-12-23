@@ -1,7 +1,7 @@
 // Marks lying on the ground, one per family. p in metres, x along the direction of the spell. Edges fade or break up: the ground shows through.
 // _A: mode, time, growth 0-1, strength. _B: radius or half width, second length (foam: metres run), seed, fade 0-1. _C.rgb: colour (dust of the map)
 // modes: 0 frost plates | 1 lane of the lightning (half width _B.x) | 2 foam and puddle (half width _B.x) | 3 draught (outer _B.x, core _B.y)
-//        4 ink | 5 dust ring | 6 ink stroke (reach _B.x) | 7 arcs crawling in a circle
+//        4 ink | 5 dust ring | 6 ink stroke (reach _B.x) | 7 arcs crawling in a circle | 8 band of frost (half width _B.x, growth = what is left of it)
 Shader "CanapRena/Magic/Ground"
 {
     SubShader
@@ -107,11 +107,28 @@ Shader "CanapRena/Magic/Ground"
                 return s;
             }
 
+            // thin frost along a line, exactly as wide as what it slows: a clear edge, cut needles growing inward from it, a light film between
+            float4 Band(float2 p, float m)
+            {
+                float w = _B.x, L = ObjectSize().z * .5 - w, left = _A.z; float2 q = float2(max(abs(p.x) - L, 0), p.y); float d = w - length(q); float4 s = 0;
+                float inside = smoothstep(0, .02 + m, d); Over(s, float3(.52, .74, .86), inside * lerp(.10, .24, smoothstep(w, 0, d)) * left);
+                float need = 0;
+                [unroll] for (int k = -1; k <= 1; k++)
+                {   // needles lean toward where the spike went; unequal, some missing
+                    float side = p.y > 0 ? 1 : -1, cell = .19, id = floor((p.x - d * .55) / cell) + k, r = h1(id * 1.7 + side * 31 + _B.z), len = w * (.25 + .60 * r * r) * smoothstep(.0, .9, left) * step(.12, r);
+                    float x = (p.x - d * .55) - (id + .5 + .35 * (r - .5)) * cell, wide = .030 * (1 - saturate(d / max(len, .01)));
+                    need = max(need, (1 - smoothstep(wide, wide + max(m, .008), abs(x))) * step(d, len));
+                }
+                Over(s, float3(.80, .95, 1), need * inside * .62 * smoothstep(0, .25, left));
+                Over(s, float3(.88, .98, 1), (1 - smoothstep(.012, .012 + max(m, .014), abs(d - .02))) * .80 * smoothstep(0, .35, left));
+                return s;
+            }
+
             float4 frag(MagicOut i) : SV_Target
             {
                 int mode = (int)(_A.x + .5); float2 p = i.p; float m = Pixel(p); float4 c = 0;
                 if (mode == 0) c = Frost(p, m); else if (mode == 1) c = Lane(p, m); else if (mode == 2) c = Foam(p, m); else if (mode == 3) c = Draught(p, m);
-                else if (mode == 4) c = Ink(p, m); else if (mode == 5) c = Dust(p, m); else if (mode == 6) c = Stroke(p, m); else c = Crawl(p, m);
+                else if (mode == 4) c = Ink(p, m); else if (mode == 5) c = Dust(p, m); else if (mode == 6) c = Stroke(p, m); else if (mode == 7) c = Crawl(p, m); else c = Band(p, m);
                 return c * _A.w;
             }
             ENDHLSL
