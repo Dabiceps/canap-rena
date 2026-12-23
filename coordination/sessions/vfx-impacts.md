@@ -11,6 +11,10 @@ Coups, sang, mort, parade, dash, pas, chute et traînées d'armes : plus de cube
 - Dans `PresentationDirector.OnEvent`, les cas des sorts (`Cast`, `ProjectileImpact`, `ZoneStarted`, `Explosion`, `FuseLit`, `StatusApplied`, `StatusLock`) n'ont pas changé.
 - Les traînées lisent la lame sur le modèle (`HeroWeapon.Model`) et les pas viennent de `HeroMotion.FootPlanted` : à revérifier si les animations changent.
 
+## Vérifié le 2026-12-23
+- EditMode complet : 729 verts, 1 sauté. PlayMode complet : 55 verts, 1 sauté. Aucun échec.
+- Images regardées sur la rue, le dragon (terre) et l'argile claire (`MAIN`).
+
 ## Reste à faire, hors de cette tâche
 - Une ligne « Sang » dans le menu des options (`GameOptions`, clé `opt.blood`).
 - Avec les flashs réduits, le corps blanc du coup reçu reste affiché : il vient de `HeroMotion`.
