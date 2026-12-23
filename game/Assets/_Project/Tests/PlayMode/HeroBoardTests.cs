@@ -101,7 +101,8 @@ namespace CanapRena.Tests.PlayMode
             }
             IEnumerator Ready(string weapon)
             {
-                Release(pads[0].buttonWest); Release(pads[0].leftShoulder); Set(pads[0].leftTrigger, 0f);
+                // one change per image: two in the same one, and the second brings the first back
+                Release(pads[0].buttonWest); yield return null; Release(pads[0].leftShoulder); yield return null; Set(pads[0].leftTrigger, 0f); yield return null;
                 hero.Kit.SetWeapon(KitCatalog.Weapons().First(w => w.id == weapon));
                 hero.Respawn(Start);
                 Set(pads[0].leftStick, along); yield return Wait(4); Set(pads[0].leftStick, Vector2.zero); yield return Wait(60);
@@ -114,9 +115,9 @@ namespace CanapRena.Tests.PlayMode
                 {
                     string w = weapon.Substring(7).ToLowerInvariant();
                     yield return Ready(weapon);
-                    Set(pads[0].leftStick, along); Press(pads[0].buttonSouth);
+                    Set(pads[0].leftStick, along); yield return null; Press(pads[0].buttonSouth);
                     yield return Film("m0-dash-" + w, 2, 4, 7, 10, 13, 17, 21);
-                    Release(pads[0].buttonSouth); Set(pads[0].leftStick, Vector2.zero);
+                    Release(pads[0].buttonSouth); yield return null; Set(pads[0].leftStick, Vector2.zero); yield return null;
                     for (int side = 0; side < 4; side++)
                         foreach (bool heavy in new[] { false, true })
                         {
@@ -166,7 +167,7 @@ namespace CanapRena.Tests.PlayMode
                 yield return Film("m8-chute", 6, 12, 18, 24, 30, 36, 42);
                 yield return Ready("WEAPON_LIGHT");
                 foreach (int id in new[] { 0, 2, 3 }) world.DealDirectDamage(hero.Id, id, 10000f, Core.Augmentations.AugTag.None);
-                yield return Film("m9-victoire", 12, 24, 34, 42, 54, 72, 110);
+                yield return Film("m9-victoire", 24, 60, 80, 100, 120, 150, 200);
             }
             finally { Time.captureFramerate = 0; }
             yield return Unload();

@@ -67,6 +67,8 @@ namespace CanapRena.MapArt
         public float StrikeWeight { get; private set; }
         /// <summary>The crossbow is being reloaded: it follows the hands, it does not aim.</summary>
         public bool Reloading => _gesture == HeroGesture.Reload && StrikeWeight > 0f;
+        /// <summary>The hand has put the new bolts in: they show from there, a little before the simulation counts them.</summary>
+        public bool BoltsIn => Reloading && _strikeTime >= 0.95f;
         /// <summary>The weapon follows the fist, it does not aim: parrying, parried, or lifted by the winner.</summary>
         public bool Busy => _gesture != HeroGesture.Of(_model) && StrikeWeight > 0f;
         /// <summary>The free hand belongs on the bow string (0-1); it lets go with the arrow.</summary>

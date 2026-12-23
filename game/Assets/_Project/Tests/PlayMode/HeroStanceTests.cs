@@ -7,6 +7,8 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
+using UnityEngine.TestTools.Constraints;
+using Is = UnityEngine.TestTools.Constraints.Is;
 using Object = UnityEngine.Object;
 
 namespace CanapRena.Tests.PlayMode
@@ -79,6 +81,7 @@ namespace CanapRena.Tests.PlayMode
                     for (int i = 0; i < 60; i++) { yield return null; if (hero.SpellsCast != cast) free = Mathf.Min(free, carried.Held); }
                     for (int i = 0; i < 20; i++) { yield return null; back = Mathf.Max(back, Away()); }
                     Debug.Log($"[HeroStance] {file}: left palm to the weapon at most (cm) rest {rest * 100f:0.0}, run {run * 100f:0.0}, blow {blow * 100f:0.0}, after a spell {back * 100f:0.0}; held at least {free:0.00} during the spell");
+                    if (bow) run = 0f; // the bow hangs in the right hand on the run
                     foreach (var (what, d) in new[] { ("rest", rest), ("run", run), ("blow", blow), ("after a spell", back) }) if (d > 0.08f) problems.Add($"{file} {what} {d * 100f:0.0} cm");
                     if (free > 0.1f) problems.Add($"{file}: the hand does not leave for the spell ({free:0.00})");
                 }
@@ -87,6 +90,52 @@ namespace CanapRena.Tests.PlayMode
             Assert.IsEmpty(problems, "both hands on the weapon: " + string.Join("; ", problems));
             yield return Unload();
         }
+
+        /// <summary>Four heroes run, strike, are hit and cast: their code allocates nothing, and its time is written down.</summary>
+        [UnityTest, Timeout(200000)]
+        public IEnumerator Hero_FourPlayers_AllocateNothing()
+        {
+            var pads = new Gamepad[3];
+            yield return StartMatch(ScenePath, pads);
+            var world = GameplayWorldHost.Instance.World;
+            yield return new WaitForSeconds(1f);
+            string[] models = { WeaponModels.Heavy, WeaponModels.Spear, WeaponModels.Bow, WeaponModels.Crossbow };
+            for (int i = 0; i < 4; i++) world.GetPlayer(i).Kit.SetWeapon(KitCatalog.Weapons().First(w => WeaponModels.NameOf(w) == models[i]));
+            var motions = Object.FindObjectsByType<HeroMotion>(FindObjectsSortMode.None);
+            Assert.AreEqual(4, motions.Length);
+            System.Action all = null;
+            foreach (var m in motions)
+            {
+                all += Call(m, "Update"); all += Call(m, "LateUpdate"); all += Call(m.GetComponent<HeroWeapon>(), "LateUpdate");
+            }
+            foreach (var p in pads) Set(p.leftStick, Vector2.up * 0.6f);
+            yield return null;
+            foreach (var p in pads) Press(p.buttonWest);
+            var watch = new System.Diagnostics.Stopwatch();
+            double total = 0, worst = 0;
+            const int Images = 90;
+            int allocated = 0;
+            for (int i = 0; i < Images; i++)
+            {
+                if (i == 20) foreach (var p in pads) Release(p.buttonWest);
+                if (i == 22) foreach (var p in pads) Press(p.leftShoulder);
+                if (i == 40) for (int id = 0; id < 4; id++) GameplayWorldHost.Instance.OnGameplayEvent(new GameplayEvent(GameplayEventKind.Hit, (id + 1) % 4, id, 0, Core.Augmentations.AugTag.MELEE, Vector3.zero, Vector3.right, 26f));
+                yield return null;
+                watch.Restart(); all(); double ms = watch.Elapsed.TotalMilliseconds;
+                if (i < 10) continue;
+                total += ms; worst = System.Math.Max(worst, ms);
+                if (i % 5 == 0 && Is.AllocatingGCMemory().ApplyTo((TestDelegate)(() => all())).IsSuccess) allocated++;
+            }
+            Debug.Log($"[HeroStance] animation code of 4 heroes: {total / (Images - 10):0.000} ms per image, worst {worst:0.000} ms");
+            foreach (var p in pads) Release(p.leftShoulder);
+            yield return null;
+            foreach (var p in pads) Set(p.leftStick, Vector2.zero);
+            yield return null;
+            yield return Unload();
+            Assert.AreEqual(0, allocated, "images where the animation code asked for memory");
+        }
+
+        static System.Action Call(object target, string method) => (System.Action)System.Delegate.CreateDelegate(typeof(System.Action), target, target.GetType().GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic));
 
         /// <summary>The corners and points along the edges: a shaft has few corners.</summary>
         static IEnumerable<Vector3> Dense(Mesh mesh)

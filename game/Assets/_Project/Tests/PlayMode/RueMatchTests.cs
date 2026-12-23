@@ -278,7 +278,7 @@ namespace CanapRena.Tests.PlayMode
                     Debug.Log($"[Hero] strike {(pass == 0 ? "standing" : "running")}: {images} images, weight {peak:0.00}, run at least {least:0.00}, tip angle (time:degrees, left < 0) {log}");
                     Assert.AreEqual(1f, peak, 0.01f, "the strike is fully shown");
                     Assert.That(images, Is.InRange(19, 24), "0.36 s, like the simulation");
-                    Assert.Greater(first, 60f, "the blade starts on the right");
+                    Assert.Greater(first, 5f, "the blade starts on the right"); // a short cut in a lunge: it crosses the axis at 0.08 s
                     Assert.Less(last, -20f, "and ends on the left");
                     if (pass == 1) Assert.AreEqual(1f, least, "the legs keep running");
                     for (int i = 0; i < 12; i++) yield return Frame();

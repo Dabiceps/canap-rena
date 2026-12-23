@@ -5,7 +5,7 @@ def plus(p, *d): return tuple(a + b for a, b in zip(p, d))
 C = {}
 # ---- coup recu. p = sens de la poussee (x : vers sa gauche, y : vers son dos). Le buste part, le bassin suit, la tete et les bras trainent
 def recu(p, lourd):
-    x, y = p; f = 1.0 if lourd else .55; T = (0, .034, .10, .22, .36, .56) if lourd else (0, .034, .07, .14, .22, .32)
+    x, y = p; f = 1.0 if lourd else .8; T = (0, .034, .10, .22, .36, .56) if lourd else (0, .034, .09, .18, .29, .42)
     o = 1 if y >= 0 else -1; tw = -16 * f if y > 0 else (14 * f if y < 0 else 26 * f * x)                                    # l'epaule touchee s'ouvre
     a, m = G['a'], G['main']
     choc = dict(b=(.07 * f * x, .01 + .09 * f * y, -.085 - .05 * f), hx=4 - 12 * f * y, sx=6 - 20 * f * y, cx=4 - 20 * f * y, hy=8 * f * x, sy=26 * f * x, cz=-8 + tw, hz=24 + tw * .4,
@@ -49,10 +49,10 @@ C['Sort-sol'] = ([(0, dict(G, main=(.18, -.50, .95), dg=(0, -.7, -.7), dl=(6, 8,
     (.20, dict(main=(.14, -.58, .56), dg=(0, -.8, .5), b=(.02, -.07, -.32), hx=19, sx=17, cx=12, tx=-10)),                                         # la paume releve ce qui sort du sol
     (.30, dict(main=(.21, -.42, 1.02), dl=(20, 30, 5), hz=16, cz=-14, hx=9, sx=10, cx=7, b=(.01, -.02, -.17), a=(-.42, -.06, 1.10), pd=(-.215, .19, .02), fd=0)), (.40, G)], [0, 2, 4, 6, 8, 12, 15, 18, 24], False)
 # ---- victoire : il ramasse le poids, puis l'arme au ciel ; de 1,0 a 1,6 il respire (repris en boucle, aller et retour)
-CIEL = dict(a=(-.30, -.12, 1.98), axe=(-.10, -.14, 1), avant=(0, -1, -.2), cd=(-1, .4, 0), main=(.37, -.02, 1.02), dg=(-.5, -.5, -.6), dl=(62, 80, 20), cg=(1, .7, .1), b=(.03, -.02, -.035), hz=4, hx=-3, sx=-6, cx=-10, sy=4, cz=2, tx=-10, ty=-4,
+CIEL = dict(a=(-.38, -.10, 1.93), axe=(-.22, -.04, .97), avant=(0, -1, -.2), cd=(-1, .4, 0), main=(.37, -.02, 1.02), dg=(-.5, -.5, -.6), dl=(62, 80, 20), cg=(1, .7, .1), b=(.03, -.02, -.035), hz=4, hx=-3, sx=-6, cx=-10, sy=4, cz=2, tx=-10, ty=-4,
             pg=(.20, -.12, 0), pd=(-.22, .10, 0), lg=20, ld=-26)
 C['Victoire'] = ([(0, G), (.22, dict(a=(-.42, -.02, .92), axe=(-.35, -.75, -.35), avant=(0, -.5, -1), b=(0, .02, -.19), hx=14, sx=14, cx=10, cz=-20, tx=6, main=(.32, -.30, 1.05), dl=(50, 65, 15))),
     (.31, dict(a=(-.46, -.34, 1.42), axe=(-.35, -.70, .60), avant=(0, -.7, -.7), cd=(-1, .2, -.3), b=(.01, 0, -.12), hx=6, sx=5, cx=2, cz=-10)),
-    (.40, dict(CIEL, a=(-.29, -.14, 2.03), b=(.03, -.04, -.005), cx=-14, sx=-8)), (.55, dict(CIEL, a=(-.30, -.11, 1.95), b=(.03, -.01, -.055))), (.80, CIEL), (1.0, CIEL),
-    (1.6, dict(CIEL, a=(-.31, -.10, 1.965), b=(.035, -.015, -.045), cx=-7, sx=-5, tx=-7, main=(.365, -.03, 1.00)))], [0, 8, 13, 20, 24, 33, 48, 70, 96], False)
+    (.40, dict(CIEL, a=(-.38, -.12, 1.99), b=(.03, -.04, -.005), cx=-14, sx=-8)), (.55, dict(CIEL, a=(-.38, -.09, 1.90), b=(.03, -.01, -.055))), (.80, CIEL), (1.0, CIEL),
+    (1.6, dict(CIEL, a=(-.38, -.08, 1.915), b=(.035, -.015, -.045), cx=-7, sx=-5, tx=-7, main=(.365, -.03, 1.00)))], [0, 8, 13, 20, 24, 33, 48, 70, 96], False)
 lance(C)

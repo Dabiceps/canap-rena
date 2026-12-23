@@ -18,7 +18,7 @@ namespace CanapRena.MapArt
         }
 
         public static readonly HeroGesture
-            Swing = new HeroGesture("Frappe", 0.06f, 0.16f, 0.36f, 0.24f),
+            Swing = new HeroGesture("Frappe", 0.06f, 0.16f, 0.36f, 0.29f),
             Thrust = new HeroGesture("Lance", 0.15f, 0.25f, 0.55f, 0.42f),
             Heavy = new HeroGesture("Lourde", 0.30f, 0.45f, 0.90f, 0.76f),
             Stab = new HeroGesture("Dague", 0.05f, 0.1167f, 0.2167f, 0.16f),

@@ -15,7 +15,7 @@ namespace CanapRena.MapArt
         // Tilt in the hand when the weapon follows the fist, measured on the hero by docs/art/armes/blender/controle_armes.py
         // (degrees around X then Y there; X then Z here). The blades have theirs in the model.
         static readonly Quaternion BowTilt = Tilt(-30f, 30f), DiscTilt = Tilt(10f, -30f);
-        const float AimTime = 0.05f, AimMost = 30f, Pull = 0.35f, Nocked = 0.02f; // Pull: as in the clip of the bow (gestes.py)
+        const float AimTime = 0.05f, AimMost = 30f, Pull = 0.43f, Nocked = 0.02f; // Pull: as in the clip of the bow (distance_clips.py)
         /// <summary>Where a closed left hand holds something, in the frame of its bone.</summary>
         public static readonly Vector3 LeftGrip = new Vector3(0.028f, 0.0935f, -0.0226f);
         static readonly Vector3 StringHold = new Vector3(0.225f, -0.02f, 0f); // the string at rest, in the frame of the bow
@@ -24,9 +24,9 @@ namespace CanapRena.MapArt
         readonly Dictionary<string, GameObject> _models = new Dictionary<string, GameObject>();
         PlayerAgent _agent;
         HeroMotion _motion;
-        Transform _hand, _arrow, _armL, _foreL, _handL;
+        Transform _hand, _arrow, _arrowLine, _armL, _foreL, _handL;
         GameObject _shown;
-        readonly Transform[] _bolts = new Transform[3];
+        readonly Transform[] _bolts = new Transform[3], _boltLines = new Transform[3]; // with their outlines
         Mesh _string;
         Vector3[] _rest, _drawn;
         int _id;
@@ -100,7 +100,7 @@ namespace CanapRena.MapArt
             if (Model == WeaponModels.Bow) Draw(sim, weapon);
             if (Model == WeaponModels.Crossbow)
                 for (int i = 0; i < _bolts.Length; i++)
-                    if (_bolts[i] != null) Show(_bolts[i], sim.Ammo < 0 || i < sim.Ammo);
+                    if (_bolts[i] != null) Show(_bolts[i], _boltLines[i], sim.Ammo < 0 || i < sim.Ammo || _motion.BoltsIn);
             // both hands on the weapon: the left one goes where the clip holds it, whatever the back and the arms have done since
             float cord = Model == WeaponModels.Bow ? _motion.FreeHandOnString : 0f, held2 = HeroStance.BothHands(Model) && alive ? _motion.LeftHand(out _at, out _turn) * (1f - cord) : 0f;
             Held = Mathf.Max(held2, cord);
@@ -133,7 +133,7 @@ namespace CanapRena.MapArt
                 _shown = _models[model] = WeaponModels.Create(model, _id, _hand);
                 if (_shown == null) return;
                 if (model == WeaponModels.Bow) TakeBow();
-                if (model == WeaponModels.Crossbow) for (int i = 0; i < _bolts.Length; i++) _bolts[i] = Part(WeaponModels.Bolt + i);
+                if (model == WeaponModels.Crossbow) for (int i = 0; i < _bolts.Length; i++) { _bolts[i] = Part(WeaponModels.Bolt + i); _boltLines[i] = LineOf(_bolts[i]); }
             }
             _shown.SetActive(true);
         }
@@ -144,16 +144,18 @@ namespace CanapRena.MapArt
             return null;
         }
 
-        static void Show(Transform part, bool on)
+        static Transform LineOf(Transform part) => part != null && part.parent != null ? part.parent.Find(part.name + WeaponModels.OutlineSuffix) : null;
+
+        static void Show(Transform part, Transform line, bool on)
         {
             if (part.gameObject.activeSelf != on) part.gameObject.SetActive(on);
-            var line = part.parent != null ? part.parent.Find(part.name + WeaponModels.OutlineSuffix) : null;
             if (line != null && line.gameObject.activeSelf != on) line.gameObject.SetActive(on);
         }
 
         void TakeBow()
         {
             _arrow = Part(WeaponModels.Arrow);
+            _arrowLine = LineOf(_arrow);
             var cord = Part(WeaponModels.BowString);
             if (cord == null) return;
             _string = cord.GetComponent<MeshFilter>().mesh; // its own copy: it bends
@@ -170,10 +172,9 @@ namespace CanapRena.MapArt
             float pull = nocked && weapon != null ? Mathf.Lerp(Nocked, 1f, sim.BowCharge / Mathf.Max(0.01f, weapon.chargeSeconds)) : 0f;
             if (_arrow != null)
             {
-                Show(_arrow, nocked);
+                Show(_arrow, _arrowLine, nocked);
                 _arrow.localPosition = -WeaponModels.Front * (pull * Pull);
-                var line = _arrow.parent.Find(_arrow.name + WeaponModels.OutlineSuffix);
-                if (line != null) line.localPosition = _arrow.localPosition;
+                if (_arrowLine != null) _arrowLine.localPosition = _arrow.localPosition;
             }
             if (_string == null || Mathf.Approximately(pull, _pull)) return;
             _pull = pull;
