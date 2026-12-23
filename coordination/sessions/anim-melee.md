@@ -20,3 +20,10 @@
 - Épée légère, garde : vue de face depuis la caméra de jeu, la lame pointe vers l'objectif et paraît courte.
 - Planches : les taches noires des lignes « avant » viennent du rendu de contrôle, pas des anciens clips.
 - Pas de version pour un héros femme ni de deuxième coup d'enchaînement.
+
+## Lance reprise par le talon (2026-12-23)
+- Retour du client : elle était tenue presque par la pointe. Garde, course et estoc refaits, main droite devant le talon, main gauche avant le milieu.
+- La prise recule de 0,72 m le long de la hampe. Valeur et formule dans `melee-temps.md`, à appliquer dans `HeroWeapon.cs` par anim-corps. Les nouveaux clips et ce décalage vont ensemble.
+- Pointe à 2,45 m aux dégâts et 2,71 m bras tendu, pour une portée de 3,00 m. Règles et modèle inchangés.
+- Comparaison : `planches-v6/melee/lance-prise.png`. Dans `melee_controle.py`, l'option `centre` montre l'ancienne prise.
+- À surveiller : la main gauche s'écarte de la hampe de 2,1 cm au pire (image 10) ; l'avant-bras droit est très tourné bras tendu (162°), sans défaut visible de près.

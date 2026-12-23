@@ -8,7 +8,7 @@ Contrat entre anim-melee (clips) et anim-corps (code). Les fichiers sont dans `g
 - **Garde et course** : une par arme, en boucle. La première image de chaque garde est la pose de départ et de fin du coup.
 - **Course** : bassin et pieds identiques à `heros-homme-course.fbx`, os par os. Même cycle (0,9333 s), mêmes appuis (0,04 gauche, 0,54 droite), même vitesse de pied : `RunSpeed`, `RunCycle`, `FootA`, `FootB` ne changent pas. La phase doit être gardée en changeant d'arme.
 - **`Twist`** : à remplacer par la table de chaque arme. Les anciennes valeurs supposaient un bassin tourné dans l'autre sens. `Eyes` = 0 partout : la tête regarde déjà la cible.
-- **Prise** : l'arme reste attachée à `Weapon.R`, sans rotation ajoutée. La prise dans la main ne change pas.
+- **Prise** : l'arme reste attachée à `Weapon.R`, sans rotation ajoutée. La prise dans la main ne change pas, sauf pour la lance (voir sa section).
 
 ## Dague
 | Clip | Durée | Début du coup | Impact | Fin du coup | Début du retour |
@@ -39,9 +39,20 @@ Contrat entre anim-melee (clips) et anim-corps (code). Les fichiers sont dans `g
 | `course-lance` | 0,9333 s en boucle, 60 i/s | | | | |
 | `lance` | 0,55 s, 60 i/s | 0,10 | 0,15 | 0,25 | 0,25 |
 
-- **Tenue** : de profil, pied gauche devant, hampe à la hanche, main gauche loin devant.
-- **Coup** : recul sur la jambe arrière, puis fente du pied gauche (48 cm) ; la hampe coulisse dans la main gauche. Bras tendu à 0,18, tenu jusqu'à 0,25.
+- **Tenue** : de profil, pied gauche devant. Main droite à la hanche, juste devant le talon ; main gauche 0,42 m plus haut, avant le milieu de la hampe. Tout le fer et la moitié de la hampe dépassent devant.
+- **Coup** : recul sur la jambe arrière, puis fente du pied gauche (48 cm) ; la hampe coulisse dans la main gauche, qui finit à 0,15 m de la droite. Bras tendu à 0,18, tenu jusqu'à 0,25.
 - **`Twist`** : `0f, 44f, 0.06f, 54f, 0.1f, 34f, 0.125f, 10f, 0.15f, -4f, 0.18f, -14f, 0.25f, -14f, 0.38f, 16f, 0.55f, 44f`
+- **Prise à déplacer dans `HeroWeapon.cs`** (lance seulement, sinon les mains tiennent le vide) :
+  - Avancer le modèle de **+0,72 m le long de la hampe, vers la pointe**. Le poing tient alors le manchon arrière, au lieu du milieu.
+  - Position locale du modèle sous `Weapon.R`, rotation inchangée : `Tilt(-30f, 10f) * Vector3.up * 0.72f`, soit `(-0.108, 0.614, -0.360)`.
+  - Dans le repère Blender du modèle : `(0.108, 0.360, 0.614)`, l'axe de la hampe étant +Z incliné de (-30, 10) degrés.
+  - Contrôle : la pointe doit être à 1,935 m du poing, l'embout à 0,245 m derrière. Calculé d'après l'inclinaison du modèle, pas essayé dans Unity.
+- **Portée** (`WEAPON_SPEAR.range` = 3,00 m depuis le centre du joueur, plus le rayon de la cible) :
+
+| Instant | Pointe devant le centre | Écart à 3,00 m |
+|---|---|---|
+| Dégâts, 0,15 | 2,45 m (avant : 1,69 m) | 0,55 m |
+| Bras tendu, 0,18 à 0,25 | 2,71 m | 0,29 m |
 
 ## Épée légère
 | Clip | Durée | Début du coup | Impact | Fin du coup | Début du retour |

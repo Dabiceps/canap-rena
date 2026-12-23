@@ -1,5 +1,5 @@
 """Relit les FBX livres : mesures, puis images cote / jeu / face pour les planches et la video.
-blender -b --factory-startup -P v6/melee_controle.py -- <arme> <dossier des fbx> <dossier des images> [garde] [course] [coup] [vite] [video] [silhouette] [avant]
+blender -b --factory-startup -P v6/melee_controle.py -- <arme> <dossier des fbx> <dossier des images> [garde] [course] [coup] [vite] [video] [silhouette] [avant] [centre]
 avant : mesure et rend les anciens clips (garde et course communes) avec la meme arme."""
 import bpy, os, sys, math
 import numpy as np
@@ -14,6 +14,7 @@ MODELE = dict(legere='EpeeLegere', lourde='EpeeLourde', dague='Dague', lance='La
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 with bpy.data.libraries.load(os.path.join(PERSO, '..', 'armes', 'blender', 'epee-legere.blend' if ARME == 'legere' else 'armes.blend')) as (s, d): d.objects = [MODELE]
 A = d.objects[0]; sc.collection.objects.link(A); VERS = Matrix.Rotation(-pi / 2, 4, 'X'); pen = lambda a, b: Matrix.Rotation(radians(b), 4, 'Y') @ Matrix.Rotation(radians(a), 4, 'X'); PEN = dict(lance=pen(-30, 10), lourde=pen(-30, 10), dague=pen(0, 10), legere=pen(15, 0))[ARME]
+RECUL = 0 if AVANT or 'centre' in OPT else dict(lance=.72).get(ARME, 0); DEC = Matrix.Translation(PEN @ Vector((0, 0, RECUL))); BOUT += RECUL   # prise reculee le long de la hampe (melee-temps.md) ; centre : l'ancienne prise, pour comparer
 AV = [v.co.copy() for v in A.data.vertices]; AF = [tuple(p.vertices) for p in A.data.polygons]
 def zone(n):
     n = n.lower(); return 'tete' if 'head' in n or 'neck' in n else 'jambes' if any(k in n for k in ('leg', 'foot', 'toe')) else 'avantbras' + n[-2:] if any(k in n for k in ('lowerarm', 'hand', 'thumb', 'finger', 'weapon')) else 'haut' if any(k in n for k in ('arm', 'shoulder')) else 'tissu' if n.startswith(('pan', 'bout')) else 'tronc'
@@ -43,7 +44,7 @@ def mesure(q):
     for i in range(N):
         sc.frame_set(f0 + i); dg = bpy.context.evaluated_depsgraph_get(); P = R.pose.bones
         for o in OS: Q[o].append((r3(W @ P[o].matrix) @ R0[o]).to_quaternion())
-        m = W @ P['Weapon.R'].matrix; m = Matrix.Translation(m.translation) @ r3(m).to_4x4() @ VERS; I = m @ PEN; b = I @ Vector((0, 0, BOUT)); PT.append(b); HA.append(I.translation); TE.append((W @ P['Head'].head).copy())
+        m = W @ P['Weapon.R'].matrix; m = Matrix.Translation(m.translation) @ r3(m).to_4x4() @ VERS; I = m @ PEN; m = m @ DEC; b = I @ Vector((0, 0, BOUT)); PT.append(b); HA.append(I.translation); TE.append((W @ P['Head'].head).copy())
         for c in OR: OR[c].append((W @ P['Toes' + c].head).copy())
         # la paume gauche : le meme point que l'os d'arme, en miroir ; distance a l'axe du manche, et ou elle est le long du manche
         g = W @ P['Hand.L'].matrix @ (W @ R.data.bones['Hand.L'].matrix_local).inverted() @ Matrix.Scale(-1, 4, (1, 0, 0)) @ (W @ R.data.bones['Weapon.R'].matrix_local); l = I.inverted() @ g.translation; MA.append((math.hypot(l.x, l.y), l.z))
@@ -89,9 +90,10 @@ for mt in A.data.materials:                                                    #
 bpy.ops.mesh.primitive_circle_add(vertices=64, radius=.55, fill_type='NGON', location=(0, 0, -.004)); so_ = bpy.context.object; ms = bpy.data.materials.new('sol'); ms.use_nodes = True; ms.node_tree.nodes.clear(); e_ = ms.node_tree.nodes.new('ShaderNodeEmission'); e_.inputs[0].default_value = (.10, .09, .16, 1); ms.node_tree.links.new(e_.outputs[0], ms.node_tree.nodes.new('ShaderNodeOutputMaterial').inputs[0]); so_.data.materials.append(ms)
 sc.eevee.taa_render_samples = 6; sc.render.image_settings.file_format = 'PNG'
 VUES = dict(c=(90, 6, (0, -.38, .85), 128), j=(25, 50, (0, -.32, .75), 128), f=(-20, 12, (0, -.2, .88), 128)) if ARME == 'dague' else dict(c=(90, 6, (0, -.40, 1.0), 88), j=(25, 50, (0, -.35, .85), 88), f=(-20, 12, (0, -.2, 1.05), 92))
+if ARME == 'lance': VUES = dict(c=(90, 6, (0, -.95, 1.0), 66), j=(25, 50, (0, -.95, .85), 66), f=(-20, 12, (0, -.6, 1.05), 70))   # plus large : 2,7 m devant
 def montre(q, i):
     for x, (r_, h_, _, _) in SC.items(): h_.hide_render = x != q
-    R, H, (f0, _), ips = SC[q]; sc.render.fps = ips; sc.frame_set(f0 + i); m_ = R.matrix_world @ R.pose.bones['Weapon.R'].matrix; A.matrix_world = Matrix.Translation(m_.translation) @ m_.to_3x3().normalized().to_4x4() @ VERS
+    R, H, (f0, _), ips = SC[q]; sc.render.fps = ips; sc.frame_set(f0 + i); m_ = R.matrix_world @ R.pose.bones['Weapon.R'].matrix; A.matrix_world = Matrix.Translation(m_.translation) @ m_.to_3x3().normalized().to_4x4() @ VERS @ DEC
 if PRES:
     sc.render.resolution_x = sc.render.resolution_y = 420; j = 0
     for x in PRES.split(','):
@@ -100,7 +102,7 @@ if PRES:
         j += 1
 elif 'silhouette' in OPT:                                                        # aplat clair, vue de jeu, meme echelle pour toutes les armes : garde, course, impact
     b = bpy.data.materials.new('aplat'); b.use_nodes = True; t = b.node_tree; t.nodes.clear(); e_ = t.nodes.new('ShaderNodeEmission'); e_.inputs[0].default_value = (.85, .85, .85, 1); t.links.new(e_.outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs[0]); bpy.context.view_layer.material_override = b; so_.hide_render = True; sc.render.resolution_x = sc.render.resolution_y = 300
-    for q, i in (('garde', 0), ('course', 14), ('coup', round(TEMPS[0] * 60)), ('coup', round(TEMPS[1] * 60))): montre(q, i); rendu(f'sil{(q, i) == ("coup", round(TEMPS[1] * 60)) and 3 or QUOI.index(q)}', 25, 50, (0, -.35, .85), 88)
+    for q, i in (('garde', 0), ('course', 14), ('coup', round(TEMPS[0] * 60)), ('coup', round(TEMPS[1] * 60))): montre(q, i); rendu(f'sil{(q, i) == ("coup", round(TEMPS[1] * 60)) and 3 or QUOI.index(q)}', 25, 50, (0, -.75, .85), 72)
 elif 'video' in OPT:                                                             # course puis garde, puis le coup a vitesse reelle et au ralenti ; images numerotees par clip
     sc.render.resolution_x = sc.render.resolution_y = 360
     for q in QUOI:
