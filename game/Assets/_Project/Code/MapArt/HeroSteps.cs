@@ -12,10 +12,10 @@ namespace CanapRena.MapArt
         struct Foot { public Vector3 Ball, From; public float Yaw, FromYaw, Air, Time, Far; public bool Up; }
 
         /// <summary>What a standing foot covers under the body (m), how far it may be from the pose standing (m), and turned from it (degrees).</summary>
-        const float Stride = 0.68f, Loose = 0.10f, Settled = 0.035f, Turned = 32f;
+        const float Stride = 0.68f, Loose = 0.10f, Settled = 0.035f, Turned = 22f;
 
         readonly Foot[] _feet = new Foot[2];
-        readonly Vector3[] _local = new Vector3[2], _slow = new Vector3[2], _want = new Vector3[2];
+        readonly Vector3[] _local = new Vector3[2], _want = new Vector3[2];
         readonly float[] _score = new float[2], _clipSpeed = new float[2];
         float _still;
         bool _known;
@@ -45,28 +45,26 @@ namespace CanapRena.MapArt
 
         /// <summary>
         /// One image. <paramref name="balls"/> and <paramref name="yaws"/>: the ball of each foot and its way in the pose of the clip.
-        /// <paramref name="calm"/> (0-1): blows that repeat, the feet do not follow the clip any more.
         /// </summary>
-        public void Step(float dt, Vector3 velocity, Quaternion facing, Vector3 centre, Vector3[] balls, float[] yaws, float calm)
+        public void Step(float dt, Vector3 velocity, Quaternion facing, Vector3 centre, Vector3[] balls, float[] yaws)
         {
             Landed = false;
             if (dt <= 0f) return;
             velocity.y = 0f;
             float speed = velocity.magnitude, stands = Mathf.Clamp(Stride / Mathf.Max(speed, 0.1f), 0.1f, 0.3f), swing = Mathf.Lerp(0.17f, 0.23f, (speed - 2f) / 4f);
             var lead = velocity * (stands * 0.5f);
-            _still = speed < 0.2f && calm < 0.1f ? _still + dt : 0f;
+            _still = speed < 0.2f ? _still + dt : 0f;
             // the faster it goes, the closer the feet are to the body: what remains is the stride
-            float narrow = Mathf.Lerp(1f, 0.5f, speed / 4f), loose = _still > 0.12f ? Settled : Loose + 0.25f * calm;
+            float narrow = Mathf.Lerp(1f, 0.5f, speed / 4f), loose = _still > 0.12f ? Settled : Loose;
             var back = Quaternion.Inverse(facing);
             for (int i = 0; i < 2; i++)
             {
                 var local = back * (balls[i] - centre);
                 local.y = 0f;
-                if (!_known) { _local[i] = _slow[i] = local; }
+                if (!_known) _local[i] = local;
                 _clipSpeed[i] = (local - _local[i]).magnitude / dt;
                 _local[i] = local;
-                _slow[i] = Vector3.Lerp(calm > 0f ? _slow[i] : local, local, 1f - Mathf.Exp(-dt / 0.35f));
-                _want[i] = centre + facing * (Vector3.Lerp(local, _slow[i], calm) * narrow);
+                _want[i] = centre + facing * (local * narrow);
             }
             _known = true;
             float limit = Mathf.Max(loose, speed * stands);
@@ -78,8 +76,8 @@ namespace CanapRena.MapArt
                 float turned = Mathf.Abs(Mathf.DeltaAngle(yaws[i], _feet[i].Yaw)), far = (d - lead).magnitude;
                 if (_feet[i].Up || far > Settled || turned > 6f) AtRest = false;
                 _score[i] = _feet[i].Up ? 0f : Mathf.Max(far / limit, turned / (_still > 0.12f ? 6f : Turned));
-                if (!_feet[i].Up && calm < 0.5f && _clipSpeed[i] > 1.2f && far > 0.05f) _score[i] = Mathf.Max(_score[i], 1.5f); // the lunge of the blow
-                if (far > 1f) { _feet[i].Ball = _want[i]; _feet[i].Yaw = yaws[i]; _feet[i].Up = false; _score[i] = 0f; } // carried away
+                if (!_feet[i].Up && _clipSpeed[i] > 1.2f && far > 0.05f) _score[i] = Mathf.Max(_score[i], 1.5f); // the lunge of the blow
+                if (d.magnitude > (_feet[i].Up ? 3f : 1.6f)) { _feet[i].Ball = _want[i]; _feet[i].Yaw = yaws[i]; _feet[i].Up = false; _score[i] = 0f; } // carried away
             }
             int next = _score[0] >= _score[1] ? 0 : 1, other = 1 - next;
             // fast, both feet leave the ground for an instant

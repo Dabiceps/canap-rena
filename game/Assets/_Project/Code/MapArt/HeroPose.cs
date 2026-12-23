@@ -18,9 +18,6 @@ namespace CanapRena.MapArt
         readonly Transform[] _toes = new Transform[2];
         readonly Vector3[] _balls = new Vector3[2];
         readonly float[] _yaws = new float[2];
-        Quaternion _slowHips, _slowChest, _slowHead;
-        Vector3 _slowAt;
-        bool _calmed;
         Vector3 _hipsShown, _hipsGap;
         float _join, _joinTime = -1f;
         bool _known, _asked, _moved;
@@ -102,27 +99,6 @@ namespace CanapRena.MapArt
             _hips.rotation = Quaternion.AngleAxis(degrees, Vector3.up) * _hips.rotation;
             _spine.rotation = Quaternion.AngleAxis(degrees * -0.5f, Vector3.up) * _spine.rotation;
             _chest.rotation = chest;
-            _moved = true;
-        }
-
-        /// <summary>
-        /// Blows that repeat: the hips stay almost still, the chest moves half as much, the look stays on the target; the arm does the rest.
-        /// <paramref name="place"/>: how much of the place of the hips is held too (not on the run, which bounces).
-        /// </summary>
-        public void Calm(Quaternion facing, float dt, float weight, float place)
-        {
-            if (weight <= 0f) { _calmed = false; return; }
-            var back = Quaternion.Inverse(facing);
-            Quaternion hips = back * _hips.rotation, chest = back * _chest.rotation, head = back * _head.rotation;
-            var at = back * (_hips.position - _root.position);
-            if (!_calmed) { _calmed = true; _slowHips = hips; _slowChest = chest; _slowHead = head; _slowAt = at; }
-            float follow = 1f - Mathf.Exp(-dt / 0.3f);
-            _slowHips = Quaternion.Slerp(_slowHips, hips, follow); _slowChest = Quaternion.Slerp(_slowChest, chest, follow); _slowHead = Quaternion.Slerp(_slowHead, head, follow);
-            _slowAt = Vector3.Lerp(_slowAt, at, follow);
-            _hips.rotation = facing * Quaternion.Slerp(hips, _slowHips, 0.85f * weight);
-            _hips.position += facing * ((_slowAt - at) * (0.8f * weight * place));
-            _chest.rotation = facing * Quaternion.Slerp(chest, _slowChest, 0.6f * weight);
-            _head.rotation = facing * Quaternion.Slerp(head, _slowHead, 0.8f * weight);
             _moved = true;
         }
 

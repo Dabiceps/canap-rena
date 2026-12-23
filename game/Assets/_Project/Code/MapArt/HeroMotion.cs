@@ -34,8 +34,8 @@ namespace CanapRena.MapArt
         const float AsideFrom = 65f, AsideTo = 50f, SlowBlow = 0.75f;
         /// <summary>How long the body takes to go from the run to the steps and back (s), and how much it opens toward a move to the side (degrees).</summary>
         const float StepsIn = 0.06f, StepsOut = 0.11f, Opens = 28f, Aslant = 9f;
-        /// <summary>The dagger repeats when a blow starts this soon after the last one (s); after the last, the body takes this long to come back.</summary>
-        const float RepeatGap = 0.07f, RepeatOut = 0.2f;
+        /// <summary>The dagger repeats when a blow starts this soon after the last one (s); after the last on the run, the run takes over in this time.</summary>
+        const float RepeatGap = 0.07f, StabOut = 0.15f;
         /// <summary>
         /// The run clips do not bend the back alike (36 to 39 degrees with a blade, 21 with a bow): this brings the straight run of all weapons
         /// between 25 and 40 (HeroBodyTests).
@@ -78,8 +78,9 @@ namespace CanapRena.MapArt
         bool _stepping, _aside, _begun;
         float _stepped, _feetOwn, _lastLook, _turning;
         // the dagger that repeats
-        int _strikeId = -1, _chain;
-        float _calm, _sinceBlow = 9f;
+        int _strikeId = -1;
+        float _sinceBlow = 9f;
+        HeroGesture _stab = HeroGesture.Stab;
         // reactions: seconds since they began (past the end = over)
         float _hurtTime = 9f, _hurtForce, _hurtAngle, _parriedTime = 9f, _counterTime = 9f, _idle;
         int _parriedStrike;
@@ -107,7 +108,7 @@ namespace CanapRena.MapArt
         /// <summary>The hand has put the new bolts in: they show from there, a little before the simulation counts them.</summary>
         public bool BoltsIn => Reloading && _strikeTime >= 0.95f;
         /// <summary>The weapon follows the fist, it does not aim: parrying, parried, or lifted by the winner.</summary>
-        public bool Busy => _gesture != HeroGesture.Of(_model) && !Repeats && StrikeWeight > 0f;
+        public bool Busy => _gesture != HeroGesture.Of(_model) && StrikeWeight > 0f;
         /// <summary>The free hand belongs on the bow string (0-1); it lets go with the arrow.</summary>
         public float FreeHandOnString => (_gesture == HeroGesture.Bow && _strikeTime <= HeroGesture.FullDraw ? StrikeWeight : 0f) * (1f - SpellWeight);
         /// <summary>The reaction to the last hit: how strongly it is shown (0-1), for the tests.</summary>
@@ -271,7 +272,7 @@ namespace CanapRena.MapArt
             if (model != _model) Take(model);
             StepDown(sim, dt);
             StepDash(sim, dt);
-            StepChain(sim, dt);
+            _sinceBlow += dt;
             StepRun(sim, dt);
             StepStrike(sim, dt);
             StepSpell(sim, dt);
@@ -329,7 +330,7 @@ namespace CanapRena.MapArt
             var weapon = sim.Kit != null ? sim.Kit.Weapon : null;
             bool slow = sim.IsStriking && (weapon != null ? weapon.moveSpeedFactor : sim.Tuning.strikeMoveSpeedFactor) < SlowBlow;
             bool can = !_down && sim.State == PlayerLifeState.Alive && sim.Action != PlayerAction.Dash && DashWeight < 0.3f;
-            bool want = can && (runs ? slow || _aside : _turning > 0f || _calm > 0f && StrikeWeight > 0f || _stepping && !_steps.AtRest);
+            bool want = can && (runs ? slow || _aside : _turning > 0f || _stepping && !_steps.AtRest);
             if (want && !_stepping) _begun = false;
             // the run goes on from the foot that carries the body
             if (!want && _stepping && runs) _phase = (_steps.LeftCarries ? FootA : FootB) + 0.08f;
@@ -353,7 +354,7 @@ namespace CanapRena.MapArt
             }
             if (_stepping)
             {
-                _steps.Step(dt, _legs, facing, centre, balls, yaws, _calm);
+                _steps.Step(dt, _legs, facing, centre, balls, yaws);
                 if (_steps.Landed && _legs.sqrMagnitude > 0.25f) FootPlanted?.Invoke(_agent.Simulation.Id);
             }
             var hips = _pose.Hips.position;
@@ -367,29 +368,35 @@ namespace CanapRena.MapArt
             _pose.PlaceFoot(1, right, yawR, heelR, own);
         }
 
-        /// <summary>The dagger held or tapped fast: after the first blow the body stays engaged, only the last one comes back to the guard.</summary>
-        void StepChain(PlayerSimulation sim, float dt)
+        /// <summary>The blow of the weapon. The dagger goes on from the side where the last one ended, when it follows closely enough.</summary>
+        void ChooseBlow(PlayerSimulation sim, float dt)
         {
-            bool stabs = _model == WeaponModels.Dagger && sim.State == PlayerLifeState.Alive, striking = stabs && sim.IsStriking;
-            if (striking && sim.CurrentStrikeId != _strikeId)
+            if (_model != WeaponModels.Dagger) { Choose(HeroGesture.Of(_model)); return; }
+            if (sim.CurrentStrikeId != _strikeId)
             {
+                bool follows = _sinceBlow < RepeatGap;
                 _strikeId = sim.CurrentStrikeId;
-                _chain = _sinceBlow < RepeatGap ? _chain + 1 : 0;
+                _stab = !follows ? HeroGesture.Stab : _stab == HeroGesture.StabA ? HeroGesture.StabB : HeroGesture.StabA;
+                // the poses are the same from one to the next: nothing to join, unless the way back had begun
+                Choose(_stab, follows ? _gesture == HeroGesture.StabEndA || _gesture == HeroGesture.StabEndB ? 0.06f : 0f : 0.07f);
+                if (follows) _strikeTime = 0f;
             }
-            _sinceBlow = striking ? 0f : _sinceBlow + dt;
-            bool more = stabs && sim.StrikeHeld && (striking ? sim.Action == PlayerAction.StrikeRecovery : _sinceBlow < RepeatGap);
-            bool calm = more || striking && _chain > 0;
-            _calm = stabs ? Mathf.MoveTowards(_calm, calm ? 1f : 0f, dt / (calm ? 0.05f : RepeatOut)) : 0f;
+            else Choose(_stab, 0.06f);
+            _sinceBlow = 0f;
         }
 
-        HeroGesture Blow()
+        /// <summary>The dagger after its blow: engaged while another may come, then back to the guard; on the run, the run takes over.</summary>
+        bool StepStabEnd(PlayerSimulation sim, bool free, float dt)
         {
-            if (_model == WeaponModels.Dagger && _chain > 0 && _clips.Find(HeroGesture.StabLeft.Name) != null && _clips.Find(HeroGesture.StabRight.Name) != null)
-                return _chain % 2 == 1 ? HeroGesture.StabLeft : HeroGesture.StabRight;
-            return HeroGesture.Of(_model);
+            bool engaged = _gesture == HeroGesture.Stab || _gesture == HeroGesture.StabA || _gesture == HeroGesture.StabB, ends = _gesture == HeroGesture.StabEndA || _gesture == HeroGesture.StabEndB;
+            if (_model != WeaponModels.Dagger || StrikeWeight <= 0f || !engaged && !ends) return false;
+            if (free && engaged && sim.StrikeHeld && _sinceBlow < RepeatGap) return true;
+            if (!free || Running > 0.5f || _hurtTime < 0.1f) { StrikeWeight = Mathf.MoveTowards(StrikeWeight, 0f, dt / StabOut); return true; }
+            if (engaged) { Choose(_gesture == HeroGesture.StabA ? HeroGesture.StabEndA : HeroGesture.StabEndB, 0f); _strikeTime = 0f; }
+            else if (_strikeTime >= _gesture.Length * 0.99f) return false;
+            Show(_strikeTime + dt, dt);
+            return true;
         }
-
-        bool Repeats => _gesture == HeroGesture.StabLeft || _gesture == HeroGesture.StabRight;
 
         /// <summary>Does the phase pass the mark during this step (forward or backward, around 1 too)?</summary>
         static bool Crosses(float from, float step, float mark)
@@ -485,10 +492,10 @@ namespace CanapRena.MapArt
         }
 
         /// <summary>The blow, the parry or the pose shown on the layers of the strike.</summary>
-        void Choose(HeroGesture gesture)
+        void Choose(HeroGesture gesture, float join = 0.07f)
         {
             if (gesture == _gesture && _strikeTrack != null) return;
-            if (StrikeWeight > 0.15f) _pose?.Join(0.07f);
+            if (StrikeWeight > 0.15f && join > 0f) _pose?.Join(join);
             _gesture = gesture;
             _strikeTrack = _clips.Find(gesture.Name);
         }
@@ -552,16 +559,14 @@ namespace CanapRena.MapArt
                     Show(_gesture.Length * (1f - Mathf.Max(0f, sim.ReloadRemaining - ahead) / weapon.reloadSeconds), dt * 0.4f);
                     return;
                 }
-                if (Repeats && _sinceBlow >= RepeatGap && StrikeWeight > 0f && _clips.Find(HeroGesture.StabEnd.Name) != null) { Choose(HeroGesture.StabEnd); _strikeTime = 0f; }
-                if (free && _gesture == HeroGesture.StabEnd && _strikeTrack != null && _strikeTime < _gesture.Length * 0.99f) { Show(_strikeTime + dt, dt); return; }
-                if (Repeats && _sinceBlow < RepeatGap) return; // the next blow may come
-                StrikeWeight = Mathf.MoveTowards(StrikeWeight, 0f, dt / (Repeats ? RepeatOut : StrikeOut));
+                if (StepStabEnd(sim, free, dt)) return;
+                StrikeWeight = Mathf.MoveTowards(StrikeWeight, 0f, dt / StrikeOut);
                 return;
             }
             _throwing = throws;
             _catching = false;
             _discOut = false;
-            Choose(Blow());
+            ChooseBlow(sim, dt);
             var g = _gesture;
             // The three phases of the clip are stretched on those of the simulation, whatever the tuning.
             float startup = weapon != null ? weapon.startup : sim.Tuning.strikeStartup, active = weapon != null ? weapon.active : sim.Tuning.strikeActive,
@@ -635,7 +640,6 @@ namespace CanapRena.MapArt
                 _pose.MoveHips(facing * new Vector3(weight.x * 0.8f, Mathf.Clamp(weight.y * 0.8f, -0.18f, 0.04f), weight.z * 0.95f) * blow);
             }
             float dt = _animator.speed > 0f ? Time.deltaTime : 0f;
-            _pose.Calm(facing, dt, Repeats ? 0f : _calm * StrikeWeight * up, 1f - run);
             PlaceFeet(facing, dt, up);
             if (_aside && _legs.sqrMagnitude > 0.1f) _pose.Lean(Quaternion.AngleAxis(Aslant * _stepped * (1f - StrikeWeight) * up * _legs.magnitude / RunSpeed, Vector3.Cross(Vector3.up, _legs)));
             if (_lean.sqrMagnitude > 0.01f)

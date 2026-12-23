@@ -144,7 +144,7 @@ namespace CanapRena.Tests.PlayMode
             Assert.IsEmpty(problems, string.Join("; ", problems));
         }
 
-        static string HeroGestureName(string model) => model == WeaponModels.Light ? "Frappe" : model == WeaponModels.Heavy ? "Lourde" : model == WeaponModels.Dagger ? "Dague" : model == WeaponModels.Spear ? "Lance" : model == WeaponModels.Bow ? "Arc" : model == WeaponModels.Crossbow ? "Arbalete" : "Disque";
+        static string HeroGestureName(string model) => model == WeaponModels.Light ? "Frappe" : model == WeaponModels.Heavy ? "Lourde" : model == WeaponModels.Dagger ? "Dague-ouvre" : model == WeaponModels.Spear ? "Lance" : model == WeaponModels.Bow ? "Arc" : model == WeaponModels.Crossbow ? "Arbalete" : "Disque";
 
         /// <summary>The whole body takes part in a start, a stop, a turn, a dash and a spell. HERO_BACK = file: the bend, image by image.</summary>
         [UnityTest, Timeout(200000)]

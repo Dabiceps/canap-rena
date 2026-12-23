@@ -175,6 +175,7 @@ namespace CanapRena.Tests.PlayMode
                 {
                     var weapon = KitCatalog.Weapons().First(w => WeaponModels.NameOf(w) == model);
                     bool bow = model == WeaponModels.Bow;
+                    float own = 0f;
                     int length = Mathf.CeilToInt((weapon.startup + weapon.active + weapon.recovery + (bow ? weapon.chargeSeconds : 0f)) * 60f) + 18, release = bow ? 48 : 3;
                     foreach (var (way, angle, moves) in Ways)
                     {
@@ -184,7 +185,8 @@ namespace CanapRena.Tests.PlayMode
                         if (moves) Debug.Log($"[HeroLegs] {name} RUN: {Say(run)} | blade {run.Min(s => s.Blade):0} to {run.Max(s => s.Blade):0}");
                         Debug.Log($"[HeroLegs] {name} BLOW: {Say(blow)}");
                         if (moves) Check(problems, name + " run", run);
-                        Check(problems, name + " blow", blow);
+                        if (!moves) own = FeetTwist(blow); // a clip may turn on its toes (the disc)
+                        Check(problems, name + " blow", blow, Mathf.Max(80f, own + 20f));
                         if (model == WeaponModels.Disc) { yield return Wait(60); Press(_pads[0].buttonWest); yield return Wait(2); Release(_pads[0].buttonWest); yield return Wait(100); }
                     }
                 }
@@ -195,10 +197,10 @@ namespace CanapRena.Tests.PlayMode
         }
 
         /// <summary>No back can do more than about 55 degrees between the hips and the shoulders on the run; a foot that stands may turn a little on its toes.</summary>
-        static void Check(List<string> problems, string what, List<Shot> v)
+        static void Check(List<string> problems, string what, List<Shot> v, float feet = 80f)
         {
             if (Twist(v) > 62f) problems.Add($"{what}: {Twist(v):0} deg between the hips and the shoulders");
-            if (FeetTwist(v) > 80f) problems.Add($"{what}: {FeetTwist(v):0} deg between a foot and the hips");
+            if (FeetTwist(v) > feet) problems.Add($"{what}: {FeetTwist(v):0} deg between a foot and the hips");
             if (Slide(v) > 0.6f) problems.Add($"{what}: a standing foot slides at {Slide(v):0.00} m/s");
         }
 

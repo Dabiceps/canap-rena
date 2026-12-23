@@ -21,11 +21,12 @@ namespace CanapRena.MapArt
             Swing = new HeroGesture("Frappe", 0.06f, 0.16f, 0.36f, 0.29f),
             Thrust = new HeroGesture("Lance", 0.15f, 0.25f, 0.55f, 0.42f),
             Heavy = new HeroGesture("Lourde", 0.30f, 0.45f, 0.90f, 0.76f),
-            Stab = new HeroGesture("Dague", 0.05f, 0.1167f, 0.2167f, 0.16f),
-            /// <summary>The dagger that repeats: from one side to the other, without the guard; then the way back to it. Clips that may not exist yet.</summary>
-            StabLeft = new HeroGesture("DagueGauche", 0.05f, 0.1167f, 0.2167f, 0.2167f),
-            StabRight = new HeroGesture("DagueDroite", 0.05f, 0.1167f, 0.2167f, 0.2167f),
-            StabEnd = new HeroGesture("DagueFin", 0f, 0f, 0.25f, 0.17f),
+            /// <summary>The dagger, from one side to the other: the big gesture that opens, then A and B as long as it goes on, engaged to the end; then the way back.</summary>
+            Stab = new HeroGesture("Dague-ouvre", 0.05f, 0.1167f, 0.2167f, 0.2167f),
+            StabA = new HeroGesture("Dague-a", 0.05f, 0.1167f, 0.2167f, 0.2167f),
+            StabB = new HeroGesture("Dague-b", 0.05f, 0.1167f, 0.2167f, 0.2167f),
+            StabEndA = new HeroGesture("Dague-fin-a", 0f, 0f, 0.20f, 0.14f),
+            StabEndB = new HeroGesture("Dague-fin-b", 0f, 0f, 0.20f, 0.14f),
             Bow = new HeroGesture("Arc", 0.10f, 0.8667f, 1.15f, 1.0f),
             Crossbow = new HeroGesture("Arbalete", 0.0833f, 0.15f, 0.2667f, 0.22f),
             Reload = new HeroGesture("Recharge", 0f, 0f, 1.25f, 1.12f),
