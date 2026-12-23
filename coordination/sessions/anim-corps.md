@@ -27,3 +27,20 @@ Les coups reçus et le buste des sorts s'ajoutent au mouvement en cours : ils ne
 
 ## Refaire les images
 `v6/unity.sh <dossier> PlayMode HeroBoardTests` avec `HERO_BOARD=<dossier>`, puis `v6/planche.sh`.
+
+## Vérifié (2026-12-23)
+- PlayMode complet 56/56, EditMode complet 729 verts, 1 ignoré. `Kit_TheBladeIsInFront_WhenTheDamageFalls` vert.
+- Main gauche à 3,4 cm au plus de l'arme au repos, en course, au coup et après un sort (`HeroStanceTests`).
+- Code d'animation des 4 persos : 0,09 ms par image, aucune allocation. Les 7 maps à 4 joueurs : 3,6 à 4,6 ms par image au départ du round. Pas de mesure « avant » pour comparer.
+- Images et vidéo muette : `docs/art/persos/planches-v6/jeu/`.
+
+## Changé dans les tests
+- `Hero_RunsAndStrikes_LikeTheSimulation` : la lame de l'épée légère doit partir de la droite de plus de 5° (60° avant). La nouvelle taille est courte et croise l'axe à 0,08 s.
+- `Kit_WeaponGestures_ImageByImage` : corde de l'arc tirée à 0,43 m (0,35 avant).
+
+## Doutes
+- **Victoire** : épée redressée après le dernier passage de tests ; vue dans Blender sous 4 angles (`victoire-4-angles.png`), pas revue en jeu.
+- **Paré, contre, coups reçus** : captures obtenues en envoyant l'événement du jeu à la main, pas par un vrai échange entre deux joueurs.
+- **Coup léger de face** : discret vu d'en haut, le flash blanc et le recul portent l'essentiel.
+- **Épée légère en courant** : la lame passe de derrière à devant en 3 images, durée imposée par le coup.
+- **Mort vers l'arrière** : ancien clip gardé.
