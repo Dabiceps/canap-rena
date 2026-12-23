@@ -23,6 +23,34 @@ namespace CanapRena.Presentation
             return true;
         }
 
+        /// <summary>The moving things of the lot, read from the world each frame.</summary>
+        void DrawLot(GameplayWorld world)
+        {
+            DrawWaves(world);
+        }
+
+        // ---- water: a low sheet, a shiny curved edge, no point ----
+
+        void DrawWaves(GameplayWorld world)
+        {
+            var waves = world.Waves;
+            for (int i = 0; i < waves.Count; i++)
+            {
+                var w = waves[i];
+                var look = Quaternion.LookRotation(w.Direction, Vector3.up);
+                float lane = w.HalfWidth * 2f / WaveState.Lanes;
+                for (int n = 0; n < WaveState.Lanes; n++)
+                {
+                    if (!w.Open[n]) continue;
+                    var at = Ground(w.LanePoint(n)) - w.Direction * 0.35f;
+                    float bulge = 1f - 0.25f * Mathf.Abs(n - (WaveState.Lanes - 1) * 0.5f) / (WaveState.Lanes * 0.5f); // higher in the middle
+                    Draw(Shape.WaveSheet, at, look, new Vector3(lane, 0.6f * bulge, 0.9f), Water);
+                    Draw(Shape.Cube, at + Vector3.up * (0.6f * bulge) + w.Direction * 0.3f, look, new Vector3(lane, 0.06f, 0.14f), White); // the lip
+                    Draw(Shape.Cube, at - w.Direction * 0.5f, look, new Vector3(lane, 0.02f, 1.1f), Water); // the wet ground it leaves behind
+                }
+            }
+        }
+
         void OnSpellMoment(GameplayEvent e)
         {
             if ((e.Tags & AugTag.FROST) != 0)
@@ -47,6 +75,22 @@ namespace CanapRena.Presentation
                 vertices[n++] = tail; vertices[n++] = b; vertices[n++] = a;
             }
             return Facets(vertices);
+        }
+
+        /// <summary>A rolled sheet along X: flat behind, rising and leaning over in front. One unit wide and high.</summary>
+        static Mesh WaveMesh()
+        {
+            Vector2[] profile = { new Vector2(-0.5f, 0f), new Vector2(-0.1f, 0.28f), new Vector2(0.15f, 0.72f), new Vector2(0.42f, 1f), new Vector2(0.3f, 0.6f), new Vector2(0.25f, 0f) }; // z, y
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d) { vertices.Add(a); vertices.Add(b); vertices.Add(c); vertices.Add(a); vertices.Add(c); vertices.Add(d); }
+            Vector3 At(int i, float x) => new Vector3(x, profile[i].y, profile[i].x);
+            for (int i = 0; i + 1 < profile.Length; i++) Quad(At(i, -0.5f), At(i + 1, -0.5f), At(i + 1, 0.5f), At(i, 0.5f));
+            for (int i = 1; i + 1 < profile.Length; i++)
+            {
+                vertices.Add(At(0, 0.5f)); vertices.Add(At(i, 0.5f)); vertices.Add(At(i + 1, 0.5f));
+                vertices.Add(At(0, -0.5f)); vertices.Add(At(i + 1, -0.5f)); vertices.Add(At(i, -0.5f));
+            }
+            return Facets(vertices.ToArray());
         }
 
         /// <summary>A mesh of separate triangles (one flat normal each).</summary>

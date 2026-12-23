@@ -212,6 +212,7 @@ namespace CanapRena.Gameplay
             Settle();
             StepOrbs(dt);
             StepWells(dt);
+            StepLot(dt);
             StepDiscs(dt);
             StepMines(dt);
             StepDecoys(dt);
@@ -560,7 +561,7 @@ namespace CanapRena.Gameplay
             spawned.CastPending = true;
             spawned.IgnoreTargetId = _impactTargetId;
             // A copy made at the cast (Fourche) is a spike too; what is born from an impact is a plain shot.
-            if (_impactTargetId < 0 && request.Generation == 1 && Carriers.IsSpell(request.Carrier)
+            if (_impacting == 0 && request.Generation == 1 && Carriers.IsSpell(request.Carrier)
                 && owner.Kit.Spell(Carriers.SpellSlot(request.Carrier))?.shape is SplitSpikeShape spike) spawned.SplitShards = spike.shards;
         }
 
@@ -952,7 +953,10 @@ namespace CanapRena.Gameplay
                         Mathf.FloorToInt(position.z - dir.z * ImpactBackoff), kind, seconds, max)) return true;
                 if (TryPlaceCell(terrain, ownerId, Mathf.FloorToInt(position.x + dir.x * ImpactBackoff),
                         Mathf.FloorToInt(position.z + dir.z * ImpactBackoff), kind, seconds, max)) return true;
-                return TryPlaceCell(terrain, ownerId, Mathf.FloorToInt(position.x), Mathf.FloorToInt(position.z), kind, seconds, max);
+                if (TryPlaceCell(terrain, ownerId, Mathf.FloorToInt(position.x), Mathf.FloorToInt(position.z), kind, seconds, max)) return true;
+                // The strong moment of a spell happens on a body: the block rises behind it.
+                return _inMoment && TryPlaceCell(terrain, ownerId, Mathf.FloorToInt(position.x + dir.x * MomentBlockBehind),
+                    Mathf.FloorToInt(position.z + dir.z * MomentBlockBehind), kind, seconds, max);
             }
             bool placed = false;
             int lastX = int.MinValue, lastZ = int.MinValue;
@@ -1428,6 +1432,7 @@ namespace CanapRena.Gameplay
             var owner = GetPlayer(p.OwnerId);
             if (owner == null || owner.IsRemoved) return;
             _impactTargetId = hitTargetId;
+            _impacting++;
             int explosions = _pendingExplosions.Count;
             Trigger(owner, TriggerKind.OnImpact, p.Carrier, new TriggerArgs
             {
@@ -1435,6 +1440,7 @@ namespace CanapRena.Gameplay
                 Position = p.Position, Direction = direction, Amount = p.Damage,
             });
             _impactTargetId = -1;
+            _impacting--;
             SurgeImpact(owner, p.Generation, p.Position, explosions);
         }
 

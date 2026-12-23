@@ -27,6 +27,10 @@ namespace CanapRena.Presentation
         public static readonly Color Vampire = new Color32(0xE0, 0x31, 0x5A, 0xFF);
         public static readonly Color Terrain = new Color32(0xB9, 0x8A, 0x4E, 0xFF);
         public static readonly Color Defense = new Color32(0x93, 0xA5, 0xC0, 0xFF);
+        public static readonly Color Water = new Color32(0x1E, 0x8C, 0xA8, 0xFF);
+        public static readonly Color Stone = new Color32(0x86, 0x7C, 0x70, 0xFF);
+        public static readonly Color Wind = new Color32(0xCF, 0xDC, 0xD6, 0xFF);
+        public static readonly Color Shadow = new Color32(0x24, 0x20, 0x30, 0xFF);
         static readonly Color Dark = new Color32(0x1B, 0x15, 0x28, 0xFF);
         static readonly Color White = new Color32(0xF4, 0xF4, 0xF4, 0xFF);
         static readonly Color Gold = new Color32(0xFF, 0xC8, 0x2E, 0xFF);
@@ -36,10 +40,14 @@ namespace CanapRena.Presentation
             if ((tags & AugTag.FIRE) != 0) return Fire;
             if ((tags & AugTag.FROST) != 0) return Frost;
             if ((tags & AugTag.SHOCK) != 0) return Shock;
+            if ((tags & AugTag.WATER) != 0) return Water;
+            if ((tags & AugTag.STONE) != 0) return Stone;
+            if ((tags & AugTag.WIND) != 0) return Wind;
+            if ((tags & AugTag.SHADOW) != 0) return Shadow;
             return Magic;
         }
 
-        enum Shape { Sphere, Cube, Cylinder, Disc, Ring, Spike }
+        enum Shape { Sphere, Cube, Cylinder, Disc, Ring, Spike, WaveSheet }
 
         sealed class Item
         {
@@ -63,7 +71,7 @@ namespace CanapRena.Presentation
         readonly int[] _used;
         readonly List<Mark> _marks = new List<Mark>(32);
         readonly Dictionary<int, float> _telegraph = new Dictionary<int, float>();
-        Mesh _disc, _ring, _spike;
+        Mesh _disc, _ring, _spike, _wave;
         bool _blackout;
         float _ambient;
         Color _ambientColor;
@@ -93,6 +101,7 @@ namespace CanapRena.Presentation
                 DrawDiscs(world);
                 DrawZones(world);
                 DrawDeployed(world);
+                DrawLot(world);
                 DrawPlayers(world, dt);
                 DrawPillars(world);
                 DrawArena(world);
@@ -555,6 +564,7 @@ namespace CanapRena.Presentation
             var renderer = go.GetComponent<Renderer>();
             if (shape == Shape.Disc) filter.sharedMesh = _disc != null ? _disc : _disc = SectorMesh(0f, 1f, 360f, 32);
             if (shape == Shape.Ring) filter.sharedMesh = _ring != null ? _ring : _ring = SectorMesh(0.9f, 1f, 360f, 40);
+            if (shape == Shape.WaveSheet) filter.sharedMesh = _wave != null ? _wave : _wave = WaveMesh();
             if (shape == Shape.Spike) filter.sharedMesh = _spike != null ? _spike : _spike = SpikeMesh();
             if (shape == Shape.Disc || shape == Shape.Ring)
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

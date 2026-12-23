@@ -45,6 +45,14 @@ namespace CanapRena.Gameplay
             => world.LaunchSpell(caster, carrier, tags, aim, shards);
     }
 
+    /// <summary>A low wall of water that rolls ahead and carries everyone (Vague).</summary>
+    [Serializable]
+    public sealed class WaveShape : SpellShape
+    {
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.CastWave(caster, carrier, tags, aim);
+    }
+
     /// <summary>An instant line (Éclair).</summary>
     [Serializable]
     public sealed class LineShape : SpellShape

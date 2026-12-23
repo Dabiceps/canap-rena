@@ -11,18 +11,18 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6e138137fdacc6242a1517581f3659e5, type: 3}
   m_Name: SPELL_WAVE
-  m_EditorClassIdentifier: 
+  m_EditorClassIdentifier:
   id: SPELL_WAVE
   nameKey: SPELL_WAVE.name
   descKey: SPELL_WAVE.desc
-  form: 2
-  element: 0
-  cooldown: 3.5
+  form: 256
+  element: 8388608
+  cooldown: 4
   damage: 5
-  speed: 0
-  range: 4.5
-  radius: 0.25
-  knockback: 14
+  speed: 8
+  range: 5
+  radius: 1.5
+  knockback: 8.37
   pierce: 0
   duration: 4
   arc: 100
@@ -32,5 +32,5 @@ MonoBehaviour:
     version: 2
     RefIds:
     - rid: 1000
-      type: {class: ConeShape, ns: CanapRena.Gameplay, asm: CanapRena.Gameplay}
+      type: {class: WaveShape, ns: CanapRena.Gameplay, asm: CanapRena.Gameplay}
       data: 

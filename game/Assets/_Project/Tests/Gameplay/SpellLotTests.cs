@@ -172,5 +172,76 @@ namespace CanapRena.Tests.Gameplay
             Assert.AreEqual(1, s.Count(GameplayEventKind.Explosion));
             Assert.Greater(s.Blows(front), 10f);
         }
+
+        // ---- Vague ----
+
+        [Test]
+        public void Wave_CarriesEveryoneInFront_TwoAndAHalfMetres()
+        {
+            var s = new Scene("SPELL_WAVE");
+            var middle = s.Dummy(0f, 3f);
+            var edge = s.Dummy(1.4f, 4f);
+            var aside = s.Dummy(2.4f, 3f);
+            var tooFar = s.Dummy(0f, 7.5f);
+            s.Press();
+            s.Run(1.5f);
+            Assert.AreEqual(5f, s.Blows(middle), 0.01f);
+            Assert.AreEqual(5f, s.Blows(edge), 0.01f);
+            Assert.AreEqual(5.7f, middle.Position.z, 0.25f, "2.5 m farther, a little more with the health just lost");
+            Assert.AreEqual(Full, aside.Health, "3 m wide, no more");
+            Assert.AreEqual(Full, tooFar.Health, "5 m and it is over");
+        }
+
+        [Test]
+        public void Wave_ABlockShelters_AndADashGoesThrough()
+        {
+            var s = new Scene("SPELL_WAVE");
+            s.World.Terrain = Floor((x, z) => x == 12 && z == 12 ? TerrainCellKind.Block : TerrainCellKind.Floor);
+            s.Hero.Teleport(new Vector3(12.5f, 0f, 10f));
+            var sheltered = s.Dummy(12.5f, 13.6f);
+            var beside = s.Dummy(13.9f, 13.6f);
+            s.Press();
+            s.Run(1f);
+            Assert.AreEqual(Full, sheltered.Health, "behind the block");
+            Assert.AreEqual(Full - 5f, beside.Health, 0.01f, "the rest of the wave goes on");
+
+            s = new Scene("SPELL_WAVE");
+            var dasher = s.Dummy(0f, 3f);
+            s.Press();
+            s.Run(1f, t => { if (t == 20) { s.Next[1].Dash = true; s.Next[1].Move = new Vector2(0f, -1f); } });
+            Assert.AreEqual(Full, dasher.Health, "crossed while dashing");
+        }
+
+        [Test]
+        public void Wave_WithEcho_ComesBackOnThePlace_WithGrapple_BringsThemToYou()
+        {
+            var s = new Scene("SPELL_WAVE", "AUG_PRISM_ECHO");
+            var b = s.Dummy(0f, 2f);
+            s.Dummy(0f, 4f);
+            s.Press();
+            s.Run(1.2f);
+            Assert.GreaterOrEqual(s.Count(GameplayEventKind.Explosion), 1, "the echo of the contact");
+
+            s = new Scene("SPELL_WAVE", "AUG_GRAPPLE");
+            b = s.Dummy(0f, 3f);
+            s.Press();
+            s.Run(1.2f);
+            Assert.Less(b.Position.z, 2.5f, "pulled instead of pushed");
+        }
+
+        [Test]
+        public void EverySpellOfTheLot_TakesEverySpellCard()
+        {
+            Card("AUG_ELEM_FROST");
+            foreach (string id in Lot)
+                foreach (var card in _registry.All)
+                {
+                    if (!card.transformation || (card.accepts & CarrierMask.Spell) == 0) continue;
+                    var s = new Scene(id);
+                    Assert.IsTrue(s.Hero.Kit.CanPlace(card, Carrier.Spell1), card.id + " on " + id);
+                }
+        }
+
+        static readonly string[] Lot = { "SPELL_SPLIT_SPIKE", "SPELL_WAVE" };
     }
 }

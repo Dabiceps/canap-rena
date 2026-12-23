@@ -19,6 +19,12 @@ namespace CanapRena.Core.Augmentations
         public CarrierMask accepts = CarrierMask.All;
         [UnityEngine.Tooltip("On a spell: the forms of spell it works with (1 projectile, 2 area, 4 zone, 8 wall, 16 well, 32 double, 64 orb; 127 = all). Gameplay.SpellForm, kept as a number here because Core cannot see Gameplay.")]
         public int spellForms = 255;
+        /// <summary>Gameplay.SpellForm.Moment: a spell whose cards all act at its strong moment (SORTS_V3 §3). It refuses none.</summary>
+        public const int MomentForm = 256;
+
+        /// <summary>True when this card works with a spell of that form.</summary>
+        public bool AcceptsForm(int form) => (form & (spellForms | MomentForm)) != 0;
+
         [UnityEngine.Tooltip("The card acts through a hit (element, lifesteal, kill). On a dash, a parry or a well, which hit no one by themselves, it makes them touch: the dash path, the parried attacker and its neighbours, the bodies inside the well take a light hit that carries the card.")]
         public bool contact;
         [UnityEngine.Tooltip("Weapon card (ARMES §7): taking it swaps the wielded weapon for this one (id of a WeaponDefinition). The card is not kept.")]

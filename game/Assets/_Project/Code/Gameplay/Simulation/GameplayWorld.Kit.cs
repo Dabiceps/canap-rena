@@ -48,6 +48,7 @@ namespace CanapRena.Gameplay
         {
             if (owner == null || owner.IsRemoved) return;
             _impactTargetId = hitTargetId;
+            _impacting++;
             int explosions = _pendingExplosions.Count;
             Trigger(owner, TriggerKind.OnImpact, carrier, new TriggerArgs
             {
@@ -55,6 +56,7 @@ namespace CanapRena.Gameplay
                 Position = position, Direction = direction, Amount = amount,
             });
             _impactTargetId = -1;
+            _impacting--;
             SurgeImpact(owner, 0, position, explosions);
         }
 

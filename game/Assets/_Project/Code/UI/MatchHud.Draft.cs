@@ -610,7 +610,7 @@ namespace CanapRena.UI
             {
                 var spell = kit.Spell(Carriers.SpellSlot(carrier));
                 if (spell == null) return UiStrings.PortEmpty;
-                if (((int)spell.form & card.spellForms) == 0)
+                if (!card.AcceptsForm((int)spell.form))
                 {
                     var sb = new StringBuilder();
                     AugmentationTexts.AppendName(sb, spell.id);
