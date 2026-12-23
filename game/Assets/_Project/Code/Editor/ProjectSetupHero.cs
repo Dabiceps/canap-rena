@@ -110,14 +110,14 @@ namespace CanapRena.EditorTools
                 State(0, HeroStance.GuardOf(weapon), stances[HeroStance.GuardOf(weapon)]);
                 State(1, HeroStance.RunOf(weapon), stances[HeroStance.RunOf(weapon)]);
             }
-            foreach (var s in new[] { ("parade", "Parade"), ("victoire", "Victoire") })
+            foreach (var s in new[] { ("parade", "Parade"), ("contre", "Contre"), ("paree", "Paree"), ("victoire", "Victoire") })
             {
                 var clip = Extra(s.Item1, s.Item2, false, null);
                 if (clip != null) { State(2, s.Item2, clip); State(3, s.Item2, clip); }
             }
             // the reactions have no layer: HeroPose adds them to the pose
             var reactions = new HashSet<string> { "Sort", "SortSol" };
-            foreach (var s in new[] { ("paree", "Paree"), ("contre", "Contre") }.Concat(new[] { "avant", "droite", "arriere", "gauche" }.SelectMany(d => new[] { ("touche-" + d, "Touche" + Capital(d)), ("touche-lourd-" + d, "ToucheLourd" + Capital(d)) })))
+            foreach (var s in new[] { "avant", "droite", "arriere", "gauche" }.SelectMany(d => new[] { ("touche-" + d, "Touche" + Capital(d)), ("touche-lourd-" + d, "ToucheLourd" + Capital(d)) }))
                 if (Extra(s.Item1, s.Item2, false, null) != null) reactions.Add(s.Item2);
 
             // the gestures of the weapons (gestes.py): more states on the two layers of the strike

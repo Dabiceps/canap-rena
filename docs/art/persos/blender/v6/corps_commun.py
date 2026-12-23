@@ -37,6 +37,13 @@ def sol(P, marge=-.012):
         for n in ('b', 'a', 'main'): v = k[n]; k[n] = (v[0], v[1], v[2] + h / K_)
         for n in ('pg', 'pd'): v = k[n]; k[n] = (v[0], v[1], v[2] + h * (1 if k['hx'] > 50 else 0))
     print('VERIF sol : remontee max', round(max(H), 3), 'm')
+def a_portee(P):
+    """Une main ne peut pas etre plus loin que le bras : la cible revient vers l'epaule, sans a-coup."""
+    for k in P:
+        for _ in range(3):
+            poser(k); e = k['ed']
+            if e < .004: break
+            d = (Vector(k['a']) * K_ - rep('UpperArm.R').head).normalized() * (e + .012 * min(1, e / .02)); k['a'] = tuple(Vector(k['a']) - d / K_)
 def pellicule(nom, P, images, large=100):
     """Une image vue du jeu et une de profil par moment."""
     LA.hide_render = True; sc.render.resolution_x = sc.render.resolution_y = 300
@@ -52,12 +59,13 @@ def a_coups(nom, P):
         sc.frame_set(i)
         for b in RIG.pose.bones:
             if not b.name.startswith(('Pan', 'Bout', 'Thumb', 'Finger')): R.setdefault(b.name, []).append(b.matrix.to_quaternion())
-    pire = max((abs(q[i].rotation_difference(q[i + 1]).angle - q[i - 1].rotation_difference(q[i]).angle) * 57.3, n, i) for n, q in R.items() for i in range(1, len(q) - 1))
-    print('VERIF', nom, len(P), 'images ; pire a-coup', round(pire[0]), 'deg/image2', pire[1], 'image', pire[2], '; main droite loin de sa cible (cm)', round(max(k['ed'] for k in P) * 100, 1), '; poignet droit max', round(max(k['fd_'] for k in P)))
+    an = lambda a, b: min(x := a.rotation_difference(b).angle, 2 * pi - x) * 57.3
+    pire = max((abs(an(q[i], q[i + 1]) - an(q[i - 1], q[i])), n, i) for n, q in R.items() for i in range(1, len(q) - 1))
+    print('VERIF', nom, len(P), 'images ; pire a-coup', round(pire[0]), 'deg/image2', pire[1], 'image', pire[2], '; main droite loin de sa cible (cm)', round(max(k['ed'] for k in P) * 100, 1), '; poignet droit max', *max((round(k['fd_']), 'image', i) for i, k in enumerate(P)))
 def lance(CLIPS):
     """CLIPS : nom -> (fichier, cles, images de la planche, au sol ?)"""
     for nom in (CLIPS if QUOI == ['tout'] else [q for q in QUOI if q in CLIPS]):
-        cles, images, pose_au_sol = CLIPS[nom]; P = fini(cles)
+        cles, images, pose_au_sol = CLIPS[nom]; P = fini(cles); a_portee(P)
         if pose_au_sol: sol(P)
         cuire(nom, P); a_coups(nom, P)
         if not VITE: pellicule(nom, P, images)

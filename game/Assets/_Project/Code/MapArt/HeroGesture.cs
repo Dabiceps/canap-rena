@@ -29,6 +29,10 @@ namespace CanapRena.MapArt
             Catch = new HeroGesture("Rattrape", 0.15f, 0.15f, 0.40f, 0.26f),
             /// <summary>Startup = the window, Length = the open guard after a parry that caught nothing.</summary>
             Parry = new HeroGesture("Parade", 0.20f, 0.20f, 0.45f, 0.38f),
+            /// <summary>The blow was parried: the weapon flies back with the arm, a step to stay up.</summary>
+            Parried = new HeroGesture("Paree", 0f, 0f, 0.52f, 0.34f),
+            /// <summary>The parry caught a blow: the shock goes into the arms, then they push back.</summary>
+            Counter = new HeroGesture("Contre", 0f, 0f, 0.34f, 0.18f),
             /// <summary>Held until the winner moves.</summary>
             Victory = new HeroGesture("Victoire", 0f, 0f, 1.6f, 1.6f);
 

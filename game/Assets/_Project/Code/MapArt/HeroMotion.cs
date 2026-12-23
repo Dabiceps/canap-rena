@@ -40,7 +40,7 @@ namespace CanapRena.MapArt
         Animator _animator;
         Transform _armL, _handL;
         HeroPose _pose;
-        HeroClips.Track _guardTrack, _runTrack, _strikeTrack, _spellTrack, _groundTrack, _parriedTrack, _counterTrack;
+        HeroClips.Track _guardTrack, _runTrack, _strikeTrack, _spellTrack, _groundTrack;
         readonly HeroClips.Track[] _light = new HeroClips.Track[4], _heavy = new HeroClips.Track[4];
         HeroClips _clips;
         string _model;
@@ -56,6 +56,7 @@ namespace CanapRena.MapArt
         Vector3 _legs, _body, _lean;
         // reactions: seconds since they began (past the end = over)
         float _hurtTime = 9f, _hurtForce, _hurtAngle, _parriedTime = 9f, _counterTime = 9f, _idle;
+        int _parriedStrike;
         bool _hurtHeavy;
         Vector3 _hitDirection;
         float _hitAmount;
@@ -66,12 +67,10 @@ namespace CanapRena.MapArt
         public float StrikeWeight { get; private set; }
         /// <summary>The crossbow is being reloaded: it follows the hands, it does not aim.</summary>
         public bool Reloading => _gesture == HeroGesture.Reload && StrikeWeight > 0f;
-        /// <summary>The weapon follows the fist, it does not aim: parrying, or lifted by the winner.</summary>
-        public bool Busy => (_gesture == HeroGesture.Parry || _gesture == HeroGesture.Victory) && StrikeWeight > 0f;
+        /// <summary>The weapon follows the fist, it does not aim: parrying, parried, or lifted by the winner.</summary>
+        public bool Busy => _gesture != HeroGesture.Of(_model) && StrikeWeight > 0f;
         /// <summary>The free hand belongs on the bow string (0-1); it lets go with the arrow.</summary>
         public float FreeHandOnString => (_gesture == HeroGesture.Bow && _strikeTime <= HeroGesture.FullDraw ? StrikeWeight : 0f) * (1f - SpellWeight);
-        /// <summary>How far the shot lifts the nose of the crossbow (degrees).</summary>
-        public float Recoil => _gesture != HeroGesture.Crossbow ? 0f : StrikeWeight * 13f * Mathf.SmoothStep(0f, 1f, (_strikeTime - _gesture.Startup) / 0.033f) * (1f - Mathf.SmoothStep(0f, 1f, (_strikeTime - 0.1167f) / 0.15f));
         /// <summary>The reaction to the last hit: how strongly it is shown (0-1), for the tests.</summary>
         public float HurtWeight => Shown(_hurtTime, _hurtHeavy ? _heavy[0] : _light[0]) * _hurtForce;
         /// <summary>The state played by the guard, for the tests.</summary>
@@ -94,7 +93,7 @@ namespace CanapRena.MapArt
             _pose = HeroPose.Of(transform);
             _clips = Resources.Load<HeroClips>(HeroClips.ResourceName);
             if (_clips == null) { Debug.LogError("[Hero] no HerosHommeClips: run CanapRena/Build hero character."); return; }
-            _spellTrack = _clips.Find("Sort"); _groundTrack = _clips.Find("SortSol"); _parriedTrack = _clips.Find("Paree"); _counterTrack = _clips.Find("Contre");
+            _spellTrack = _clips.Find("Sort"); _groundTrack = _clips.Find("SortSol");
             for (int i = 0; i < 4; i++) { _light[i] = _clips.Find("Touche" + Sides[i]); _heavy[i] = _clips.Find("ToucheLourd" + Sides[i]); }
             Take(WeaponModels.NameOf(agent != null && agent.Simulation != null && agent.Simulation.Kit != null ? agent.Simulation.Kit.Weapon : null));
         }
@@ -126,8 +125,8 @@ namespace CanapRena.MapArt
             float run = Mathf.SmoothStep(0f, 1f, RunWeight);
             if (run > 0f && _runTrack != null && _runTrack.HasHand) Mix(ref weight, ref at, ref turn, _runTrack, _phase * _runTrack.length, run);
             if (StrikeWeight > 0f && _strikeTrack != null && _strikeTrack.HasHand) Mix(ref weight, ref at, ref turn, _strikeTrack, _strikeTime, StrikeWeight);
-            else if (_gesture == HeroGesture.Victory) weight *= 1f - StrikeWeight;
-            return weight * (1f - SpellWeight) * (1f - Mathf.Max(FallWeight, DeathWeight));
+            else if (_gesture == HeroGesture.Victory || _gesture == HeroGesture.Parried) weight *= 1f - StrikeWeight;
+            return weight * (1f - SpellWeight) * (1f - DashWeight) * (1f - Mathf.Max(FallWeight, DeathWeight));
         }
 
         static void Mix(ref float weight, ref Vector3 at, ref Quaternion turn, HeroClips.Track track, float time, float share)
@@ -170,7 +169,7 @@ namespace CanapRena.MapArt
                 _hitAmount = e.Amount;
             }
             else if (e.Kind == GameplayEventKind.Parried && e.PlayerId == sim.Id) _counterTime = 0f;
-            else if (e.Kind == GameplayEventKind.Parried && e.OtherId == sim.Id && (e.Position - sim.Position).sqrMagnitude < 12f && sim.IsStriking) _parriedTime = 0f; // a blow, not a shot sent back from afar
+            else if (e.Kind == GameplayEventKind.Parried && e.OtherId == sim.Id && (e.Position - sim.Position).sqrMagnitude < 12f && sim.IsStriking) { _parriedTime = 0f; _parriedStrike = sim.CurrentStrikeId; } // a blow, not a shot sent back from afar
         }
 
         void OnParried(int id)
@@ -397,8 +396,18 @@ namespace CanapRena.MapArt
             _idle = won && RunWeight <= 0f ? _idle + dt : 0f;
             if (_idle < 0.2f) return false;
             Choose(HeroGesture.Victory);
-            Show(_idle - 0.2f, dt * 0.25f);
+            float t = _idle - 0.2f, end = _gesture.Length, breath = 0.6f; // then he breathes: the end of the clip, back and forth
+            Show(t < end ? t : end - breath * Mathf.SmoothStep(0f, 1f, Mathf.PingPong((t - end) / breath * 0.6f, 1f)), dt * 0.25f);
             return true;
+        }
+
+        /// <summary>A blow that met a weapon: the one who struck is thrown open, the one who parried pushes back. A new action ends it at once.</summary>
+        bool StepClash(PlayerSimulation sim, float dt)
+        {
+            if (sim.State != PlayerLifeState.Alive || sim.Action == PlayerAction.Dash) return false;
+            if (_parriedTime < HeroGesture.Parried.Length && (!sim.IsStriking || sim.CurrentStrikeId == _parriedStrike)) { Choose(HeroGesture.Parried); Show(_parriedTime, dt); return true; }
+            if (_counterTime < HeroGesture.Counter.Length && !sim.IsStriking) { Choose(HeroGesture.Counter); Show(_counterTime, dt); return true; }
+            return false;
         }
 
         void StepStrike(PlayerSimulation sim, float dt)
@@ -407,7 +416,7 @@ namespace CanapRena.MapArt
             bool throws = weapon != null && weapon.kind == WeaponKind.Disc;
             bool free = sim.State == PlayerLifeState.Alive && sim.Action != PlayerAction.Dash;
             float ahead = Mathf.Clamp(Time.time - Time.fixedTime, 0f, Time.fixedDeltaTime);
-            if (StepParry(sim, ahead, dt)) { _throwing = _catching = false; return; }
+            if (StepClash(sim, dt) || StepParry(sim, ahead, dt)) { _throwing = _catching = false; return; }
             if (!sim.IsStriking)
             {
                 if (StepVictory(sim, dt)) return;
@@ -539,8 +548,6 @@ namespace CanapRena.MapArt
                 _pose.Add(clips[a], _hurtTime, hurt * (1f - b), arms, facing);
                 _pose.Add(clips[(a + 1) % 4], _hurtTime, hurt * b, arms, facing);
             }
-            _pose.Add(_parriedTrack, _parriedTime, Shown(_parriedTime, _parriedTrack) * up, 1f, facing);
-            _pose.Add(_counterTrack, _counterTime, Shown(_counterTime, _counterTrack) * up, 1f, facing);
             // the shoulder and the chest go behind the hand that casts; a blow struck at the same time keeps the body
             var spell = _onGround ? _groundTrack : _spellTrack;
             if (SpellWeight > 0f && spell != null) _pose.Add(spell, _spellTime, Shown(_spellTime, spell) * up * (1f - 0.7f * StrikeWeight), 0f, facing);

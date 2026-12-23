@@ -6,7 +6,7 @@ namespace CanapRena.MapArt
 {
     /// <summary>
     /// The weapon in the hand of a hero: always the one of the simulation (Kit.Weapon), also after a card changes it. Looks only.
-    /// The bow and the crossbow point where the player aims, standing or shooting; the other weapons follow the fist. The disc leaves
+    /// The weapon follows the fist, as in its clips; the bow and the crossbow turn a little in it to shoot exactly where the player aims. The disc leaves
     /// the hand while it is out, the bow shows its arrow and its string while it is drawn, the crossbow shows the bolts that are left.
     /// </summary>
     [DefaultExecutionOrder(50)] // after HeroMotion: the arm is in its final pose
@@ -15,7 +15,7 @@ namespace CanapRena.MapArt
         // Tilt in the hand when the weapon follows the fist, measured on the hero by docs/art/armes/blender/controle_armes.py
         // (degrees around X then Y there; X then Z here). The blades have theirs in the model.
         static readonly Quaternion BowTilt = Tilt(-30f, 30f), DiscTilt = Tilt(10f, -30f);
-        const float AimTime = 0.08f, Pull = 0.35f, Nocked = 0.02f; // Pull: as in the clip of the bow (gestes.py)
+        const float AimTime = 0.05f, AimMost = 30f, Pull = 0.35f, Nocked = 0.02f; // Pull: as in the clip of the bow (gestes.py)
         /// <summary>Where a closed left hand holds something, in the frame of its bone.</summary>
         public static readonly Vector3 LeftGrip = new Vector3(0.028f, 0.0935f, -0.0226f);
         static readonly Vector3 StringHold = new Vector3(0.225f, -0.02f, 0f); // the string at rest, in the frame of the bow
@@ -86,13 +86,16 @@ namespace CanapRena.MapArt
             }
 
             bool aims = Model == WeaponModels.Bow || Model == WeaponModels.Crossbow;
-            bool aimed = aims && alive && sim.Action != PlayerAction.Dash && !_motion.Reloading && !_motion.Busy && (sim.IsStriking || _motion.RunWeight < 0.5f);
+            bool aimed = aims && alive && sim.Action != PlayerAction.Dash && !_motion.Reloading && !_motion.Busy && sim.IsStriking;
             _aim = Mathf.MoveTowards(_aim, aimed ? 1f : 0f, Time.deltaTime / AimTime);
             var held = _hand.rotation * HeldTurn(Model);
-            // Front (-X) to the aim, the grip upright
-            var level = _aim > 0f ? Quaternion.LookRotation(Vector3.Cross(-_agent.transform.forward, Vector3.up), Vector3.up) : held;
-            if (Model == WeaponModels.Crossbow && _motion.Recoil > 0f) level = Quaternion.AngleAxis(-_motion.Recoil, _agent.transform.right) * level;
-            _shown.transform.rotation = Quaternion.Slerp(held, level, Mathf.SmoothStep(0f, 1f, _aim));
+            if (_aim > 0f)
+            {
+                // sideways only: the clip lifts and lowers the nose
+                float off = Vector3.SignedAngle(Flat(held * WeaponModels.Front), _agent.transform.forward, Vector3.up);
+                held = Quaternion.AngleAxis(Mathf.Clamp(off, -AimMost, AimMost) * Mathf.SmoothStep(0f, 1f, _aim), Vector3.up) * held;
+            }
+            _shown.transform.rotation = held;
 
             if (Model == WeaponModels.Bow) Draw(sim, weapon);
             if (Model == WeaponModels.Crossbow)
@@ -104,6 +107,8 @@ namespace CanapRena.MapArt
             if (held2 > 0f) Reach(_shown.transform.TransformPoint(_at), _shown.transform.rotation * _turn, held2);
             if (cord > 0f) Reach(_shown.transform.TransformPoint(StringHold - WeaponModels.Front * (Mathf.Max(0f, _pull) * Pull)) - _handL.rotation * LeftGrip, _handL.rotation, cord);
         }
+
+        static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
 
         Vector3 _at;
         Quaternion _turn;
