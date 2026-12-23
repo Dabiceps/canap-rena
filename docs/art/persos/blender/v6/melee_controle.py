@@ -7,7 +7,7 @@ from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 from math import radians, degrees, sin, cos, pi
 ICI = os.path.dirname(os.path.abspath(__file__)); PERSO = os.path.dirname(os.path.dirname(ICI)); ARG = sys.argv[sys.argv.index('--') + 1:]; ARME, FBX, OUT = ARG[:3]; OPT = ARG[3:]; os.makedirs(OUT, exist_ok=True)
-QUOI = [x for x in ('garde', 'course', 'coup') if x in OPT] or ['garde', 'course', 'coup']; AVANT = 'avant' in OPT
+QUOI = [x for x in ('garde', 'course', 'coup') if x in OPT or any(o.startswith('sil=') and x + ':' in o for o in OPT)] or ['garde', 'course', 'coup']; AVANT = 'avant' in OPT
 COUP = dict(legere='frappe', lourde='lourde', dague='dague', lance='lance')[ARME]; FICH = dict(garde='garde' if AVANT else f'garde-{ARME}', course='course' if AVANT else f'course-{ARME}', coup=COUP)
 TEMPS = dict(legere=(.06, .16), lourde=(.30, .45), dague=(.05, .1167), lance=(.15, .25))[ARME]                       # armement, fin du coup : HeroMotion.Gesture
 MODELE = dict(legere='EpeeLegere', lourde='EpeeLourde', dague='Dague', lance='Lance')[ARME]; BOUT = dict(legere=1.12, lourde=1.45, dague=.58, lance=1.20)[ARME]
@@ -18,12 +18,13 @@ RECUL = 0 if AVANT or 'centre' in OPT else dict(lance=.72).get(ARME, 0); DEC = M
 AV = [v.co.copy() for v in A.data.vertices]; AF = [tuple(p.vertices) for p in A.data.polygons]
 def zone(n):
     n = n.lower(); return 'tete' if 'head' in n or 'neck' in n else 'jambes' if any(k in n for k in ('leg', 'foot', 'toe')) else 'avantbras' + n[-2:] if any(k in n for k in ('lowerarm', 'hand', 'thumb', 'finger', 'weapon')) else 'haut' if any(k in n for k in ('arm', 'shoulder')) else 'tissu' if n.startswith(('pan', 'bout')) else 'tronc'
+CIBLES = dict(lourde=(-15, 30, 55, 35), lance=(-12, 35, 45, 35), legere=(-8, 22, 35, 25), dague=(8, 38, 45, 25))   # POSTURES.md : bascule du buste a la charge, a l'impact, a la fin (+ = vers l'avant), voyage de la tete en cm
 SC = {}
 for q in QUOI:                                                                 # un perso par clip
     av = set(bpy.data.objects); sc.render.fps = 30 if q == 'garde' else 60; bpy.ops.import_scene.fbx(filepath=os.path.join(FBX, f'heros-homme-{FICH[q]}.fbx')); neuf = [o for o in bpy.data.objects if o not in av]
     R = next(o for o in neuf if o.type == 'ARMATURE'); H = max((o for o in neuf if o.type == 'MESH'), key=lambda o: len(o.data.vertices)); SC[q] = (R, H, tuple(map(int, R.animation_data.action.frame_range)), sc.render.fps)
 REF = None
-if 'course' in QUOI and not AVANT:
+if 'course' in QUOI and not AVANT and not any(o.startswith('sil=') for o in OPT):
     av = set(bpy.data.objects); sc.render.fps = 60; bpy.ops.import_scene.fbx(filepath=os.path.join(FBX, 'heros-homme-course.fbx')); REF = next(o for o in bpy.data.objects if o not in av and o.type == 'ARMATURE')
     for o in bpy.data.objects: o.hide_render = o.hide_render or o not in av
 OS = ['Hips', 'Spine', 'Chest', 'Head'] + [n + c for c in ('.L', '.R') for n in ('UpperArm', 'LowerArm', 'Hand', 'UpperLeg', 'LowerLeg', 'Foot')]
@@ -36,6 +37,7 @@ def profond(P, B):
     return round(d * 100, 1)
 def mesure(q):
     PROF = {}
+    for x, (r_, h_, _, _) in SC.items(): h_.hide_viewport = x != q
     R, H, (f0, f1), ips = SC[q]; N = f1 - f0 + 1; W = R.matrix_world; r3 = lambda m: m.to_3x3().normalized(); R0 = {o: r3(W @ R.data.bones[o].matrix_local).inverted() for o in OS}
     NG = {g.index: g.name for g in H.vertex_groups}; VZ = [zone(NG[max(v.groups, key=lambda g: g.weight).group]) if v.groups else 'tronc' for v in H.data.vertices]; FA = {}
     for p in H.data.polygons: FA.setdefault(VZ[p.vertices[0]], []).append(tuple(p.vertices))
@@ -73,13 +75,19 @@ def mesure(q):
     for o in OS:
         w = [(a.inverted() @ (b if a.dot(b) > 0 else -b)).to_exponential_map() * 180 / pi for a, b in zip(Q[o], Q[o][1:])]; w and sac.append((round(max((b - a).length for a, b in zip(w, w[1:])), 1), o))
     print('  lacet du buste, extremes', round(min(lacet('Chest', i) for i in range(N))), round(max(lacet('Chest', i) for i in range(N))), '; penche du buste', round(np.mean([degrees(math.atan2(-(Q['Chest'][i] @ Vector((0, 0, 1))).y, (Q['Chest'][i] @ Vector((0, 0, 1))).z)) for i in range(N)])));  print('  a-coups max (deg/image2)', sorted(sac, reverse=True)[:4], '; point bas du corps (m)', round(min(bas), 3), round(max(bas), 3)); print('  traverse', {k: (len(v), v[0], v[-1], f'{PROF.get(k, 0)} cm') for k, v in tr.items()} or 'rien')
+    haut_ = [Q['Chest'][i] @ Vector((0, 0, 1)) for i in range(N)]; PE = [degrees(math.atan2(-v.y, v.z)) for v in haut_]; CO = [degrees(math.atan2(-v.x, math.hypot(v.y, v.z))) for v in haut_]; pb = [(lambda v: degrees(math.atan2(-v.y, v.z)))(Q['Hips'][i] @ Vector((0, 0, 1))) for i in range(N)]
+    ou = lambda L, f: (round(f(L)), L.index(f(L))); ty = [-p.y * 100 for p in TE]; ep_ = [(sc.frame_set(f0 + i), ((W @ R.pose.bones['UpperArm.R'].head).z - (W @ R.pose.bones['UpperArm.L'].head).z) * 100)[1] for i in range(N)]
+    print('  BUSTE (deg, image) bascule arriere', ou(PE, min), 'avant', ou(PE, max), '; cote gauche', ou(CO, min), 'droite', ou(CO, max), '; bassin bascule', ou(pb, min), ou(pb, max), '; courbure buste - bassin', round(min(a - b for a, b in zip(PE, pb))), round(max(a - b for a, b in zip(PE, pb))))
+    print('  TETE voyage', round(max(ty) - min(ty)), 'cm vers l avant, de l image', ty.index(min(ty)), 'a', ty.index(max(ty)), ';', round((max(p.z for p in TE) - min(p.z for p in TE)) * 100), 'cm de haut ;', round((max(p.x for p in TE) - min(p.x for p in TE)) * 100), 'cm de cote ; epaule droite - gauche en hauteur (cm)', ou(ep_, min), ou(ep_, max))
+    if q == 'coup': c_ = CIBLES[ARME]; j_ = round(TEMPS[0] * ips); print('  CIBLES', ARME, ': charge', c_[0], '->', round(min(PE[:j_ + 1])), '; impact', c_[1], '->', round(PE[j_]), '; fin', c_[2], '->', round(max(PE)), '; tete', c_[3], 'cm ->', round(max(ty) - min(ty)))
     if q == 'coup':
         T = lambda x: min(N - 1, round(x * ips))
         for nom, i in (('depart', 0), ('degats', T(TEMPS[0])), ('fin du coup', T(TEMPS[1])), ('fin', N - 1)):
             d = PT[i]; print(f'  {nom} image {i} : pointe a {degrees(math.atan2(d.x, -d.y)):.0f} deg de l avant, {math.hypot(d.x, d.y):.2f} m, haut {d.z:.2f} ; main droite {-HA[i].y:.2f} m devant ; lacet bassin {lacet("Hips", i):.0f} buste {lacet("Chest", i):.0f} tete {lacet("Head", i):.0f}')
         v = lambda L: [round((b - a).length * ips, 1) for a, b in zip(L, L[1:])]; print('  vitesse pointe m/s', v(PT)); print('  lacet bassin', [round(lacet('Hips', i)) for i in range(N)]); print('  lacet buste ', [round(lacet('Chest', i)) for i in range(N)])
 PRES = next((x[5:] for x in OPT if x.startswith('pres=')), None)                 # pres=coup:16,course:0 : vues de pres, sans mesure
-if not PRES and 'silhouette' not in OPT and 'video' not in OPT:
+SIL = next((x[4:] for x in OPT if x.startswith('sil=')), None)                 # sil=garde:0,coup:10 : silhouettes pleines, de cote (sc) et en vue de jeu (sj)
+if not PRES and not SIL and 'silhouette' not in OPT and 'video' not in OPT:
     for q in QUOI: mesure(q)
 if 'vite' in OPT: sys.exit()
 # ------------------------------------------------------------------ images : le meme rendu que controle.py
@@ -92,7 +100,7 @@ sc.eevee.taa_render_samples = 6; sc.render.image_settings.file_format = 'PNG'
 VUES = dict(c=(90, 6, (0, -.38, .85), 128), j=(25, 50, (0, -.32, .75), 128), f=(-20, 12, (0, -.2, .88), 128)) if ARME == 'dague' else dict(c=(90, 6, (0, -.40, 1.0), 88), j=(25, 50, (0, -.35, .85), 88), f=(-20, 12, (0, -.2, 1.05), 92))
 if ARME == 'lance': VUES = dict(c=(90, 6, (0, -.95, 1.0), 66), j=(25, 50, (0, -.95, .85), 66), f=(-20, 12, (0, -.6, 1.05), 70))   # plus large : 2,7 m devant
 def montre(q, i):
-    for x, (r_, h_, _, _) in SC.items(): h_.hide_render = x != q
+    for x, (r_, h_, _, _) in SC.items(): h_.hide_render = h_.hide_viewport = x != q                # cache aussi a l'ecran : Blender ne calcule que le clip montre
     R, H, (f0, _), ips = SC[q]; sc.render.fps = ips; sc.frame_set(f0 + i); m_ = R.matrix_world @ R.pose.bones['Weapon.R'].matrix; A.matrix_world = Matrix.Translation(m_.translation) @ m_.to_3x3().normalized().to_4x4() @ VERS @ DEC
 if PRES:
     sc.render.resolution_x = sc.render.resolution_y = 420; j = 0
@@ -100,6 +108,12 @@ if PRES:
         q, i = x.split(':'); montre(q, int(i)); z = (SC[q][0].matrix_world @ SC[q][0].pose.bones['Chest'].head)
         for v, az, el in (('a', -35, 10), ('b', 30, 15), ('c', 100, 10), ('d', -100, 15)): rendu(f'pres_{v}{j}', az, el, tuple(z + Vector((0, -.1, 0))), 220)
         j += 1
+elif SIL:                                                                       # l'image normale (cc, cj), puis l'aplat (sc, sj)
+    b = bpy.data.materials.new('aplat'); b.use_nodes = True; t = b.node_tree; t.nodes.clear(); e_ = t.nodes.new('ShaderNodeEmission'); e_.inputs[0].default_value = (.85, .85, .85, 1); t.links.new(e_.outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs[0]); sc.render.resolution_x = sc.render.resolution_y = 300
+    for j, x in enumerate(SIL.split(',')):
+        q, i = x.split(':'); montre(q, int(i))
+        for p, mat in (('c', None), ('s', b)) if 'aplat' not in OPT else (('s', b),):
+            bpy.context.view_layer.material_override = mat; so_.hide_render = p == 's'; rendu(f'{p}c{j:02d}', 90, 6, (0, -.40, 1.0), 82); rendu(f'{p}j{j:02d}', 25, 50, (0, -.40, .85), 82)
 elif 'silhouette' in OPT:                                                        # aplat clair, vue de jeu, meme echelle pour toutes les armes : garde, course, impact
     b = bpy.data.materials.new('aplat'); b.use_nodes = True; t = b.node_tree; t.nodes.clear(); e_ = t.nodes.new('ShaderNodeEmission'); e_.inputs[0].default_value = (.85, .85, .85, 1); t.links.new(e_.outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs[0]); bpy.context.view_layer.material_override = b; so_.hide_render = True; sc.render.resolution_x = sc.render.resolution_y = 300
     for q, i in (('garde', 0), ('course', 14), ('coup', round(TEMPS[0] * 60)), ('coup', round(TEMPS[1] * 60))): montre(q, i); rendu(f'sil{(q, i) == ("coup", round(TEMPS[1] * 60)) and 3 or QUOI.index(q)}', 25, 50, (0, -.75, .85), 72)
