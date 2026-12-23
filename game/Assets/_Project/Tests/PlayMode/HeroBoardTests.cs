@@ -78,6 +78,100 @@ namespace CanapRena.Tests.PlayMode
             yield return Unload();
         }
 
+        /// <summary>The movements of the body: dash, hits from the four sides (light, heavy), parry, blow parried, spells, deaths, fall, winner.</summary>
+        [UnityTest, Timeout(400000)]
+        public IEnumerator Board_Body()
+        {
+            if (string.IsNullOrEmpty(CaptureFolder)) Assert.Ignore("HERO_BOARD is not set");
+            var pads = new Gamepad[3];
+            yield return StartMatch(ScenePath, pads);
+            var host = GameplayWorldHost.Instance;
+            var world = host.World;
+            var hero = world.GetPlayer(1);
+            for (int i = 0; i < 3; i++) world.GetPlayer(i == 1 ? 3 : i).Teleport(new Vector3(9f + i * 2f, 1f, 11.5f));
+            hero.Teleport(Start);
+            yield return new WaitForSeconds(2f);
+            var body = Object.FindObjectsByType<PlayerAgent>(FindObjectsSortMode.None).First(a => a.Simulation == hero).transform;
+            Vector3 camRight = Camera.main.transform.right, camUp = Vector3.Cross(camRight, Vector3.up);
+            var along = new Vector2(Vector3.Dot(Vector3.right, camRight), Vector3.Dot(Vector3.right, camUp)).normalized;
+            IEnumerator Film(string name, params int[] at)
+            {
+                int image = 0;
+                for (int k = 0; k < at.Length; k++) { while (image < at[k]) { yield return null; image++; } Shoot(body, $"{name}-{k}"); }
+            }
+            IEnumerator Ready(string weapon)
+            {
+                Release(pads[0].buttonWest); Release(pads[0].leftShoulder); Set(pads[0].leftTrigger, 0f);
+                hero.Kit.SetWeapon(KitCatalog.Weapons().First(w => w.id == weapon));
+                hero.Respawn(Start);
+                Set(pads[0].leftStick, along); yield return Wait(4); Set(pads[0].leftStick, Vector2.zero); yield return Wait(60);
+            }
+            void Tell(GameplayEventKind kind, int player, int other, Vector3 direction, float amount) => host.OnGameplayEvent(new GameplayEvent(kind, player, other, 0, Core.Augmentations.AugTag.MELEE, hero.Position, direction, amount));
+            Time.captureFramerate = 60;
+            try
+            {
+                foreach (string weapon in new[] { "WEAPON_LIGHT", "WEAPON_CROSSBOW" })
+                {
+                    string w = weapon.Substring(7).ToLowerInvariant();
+                    yield return Ready(weapon);
+                    Set(pads[0].leftStick, along); Press(pads[0].buttonSouth);
+                    yield return Film("m0-dash-" + w, 2, 4, 7, 10, 13, 17, 21);
+                    Release(pads[0].buttonSouth); Set(pads[0].leftStick, Vector2.zero);
+                    for (int side = 0; side < 4; side++)
+                        foreach (bool heavy in new[] { false, true })
+                        {
+                            yield return Ready(weapon);
+                            var push = Quaternion.AngleAxis(90f * side, Vector3.up) * -body.forward; // struck from the front, its right, behind, its left
+                            Tell(GameplayEventKind.Hit, 0, hero.Id, push, heavy ? 26f : 12f);
+                            yield return Film($"m{(heavy ? 2 : 1)}{side}-{w}", 2, 6, 9, 13, 18, 25, 34);
+                        }
+                    yield return Ready(weapon);
+                    Set(pads[0].leftTrigger, 1f);
+                    yield return Film("m3-parade-" + w, 2, 5, 9, 14, 18, 23, 29);
+                    yield return Ready(weapon);
+                    Set(pads[0].leftTrigger, 1f);
+                    yield return Wait(8);
+                    Tell(GameplayEventKind.Parried, hero.Id, 0, body.forward, 0f);
+                    yield return Film("m4-contre-" + w, 1, 3, 5, 8, 12, 17, 22);
+                }
+                foreach (string weapon in new[] { "WEAPON_LIGHT", "WEAPON_HEAVY", "WEAPON_DAGGER", "WEAPON_SPEAR" })
+                {
+                    yield return Ready(weapon);
+                    Press(pads[0].buttonWest);
+                    for (int i = 0; i < 60 && hero.Action != PlayerAction.StrikeActive; i++) yield return null;
+                    Tell(GameplayEventKind.Parried, 0, hero.Id, -body.forward, 0f);
+                    yield return Film("m5-paree-" + weapon.Substring(7).ToLowerInvariant(), 1, 4, 7, 11, 16, 22, 30);
+                }
+                foreach (bool ground in new[] { false, true })
+                    foreach (string weapon in new[] { "WEAPON_LIGHT", "WEAPON_SPEAR" })
+                    {
+                        yield return Ready(weapon);
+                        hero.Kit.SetSpell(0, KitCatalog.Spells().First(s => ground ? (s.form & (SpellForm.Zone | SpellForm.Wall)) != 0 : s.form == SpellForm.Projectile));
+                        int cast = hero.SpellsCast;
+                        Press(pads[0].leftShoulder); yield return Wait(2); Release(pads[0].leftShoulder);
+                        for (int i = 0; i < 40 && hero.SpellsCast == cast; i++) yield return null;
+                        yield return Film($"m6-sort{(ground ? "-sol" : "")}-{weapon.Substring(7).ToLowerInvariant()}", 1, 4, 7, 10, 14, 18, 23);
+                        world.ClearProjectiles();
+                    }
+                foreach (bool behind in new[] { false, true })
+                {
+                    yield return Ready("WEAPON_LIGHT");
+                    world.GetPlayer(0).Teleport(hero.Position + body.forward * (behind ? -1.6f : 1.6f));
+                    world.DealDirectDamage(0, hero.Id, 10000f, Core.Augmentations.AugTag.MELEE, 6f);
+                    yield return Film(behind ? "m7-mort-dos" : "m7-mort-face", 3, 12, 20, 28, 36, 48, 80);
+                    Assert.AreEqual(PlayerLifeState.Dead, hero.State);
+                }
+                yield return Ready("WEAPON_LIGHT");
+                hero.Teleport(new Vector3(-30f, 1f, 8f));
+                yield return Film("m8-chute", 6, 12, 18, 24, 30, 36, 42);
+                yield return Ready("WEAPON_LIGHT");
+                foreach (int id in new[] { 0, 2, 3 }) world.DealDirectDamage(hero.Id, id, 10000f, Core.Augmentations.AugTag.None);
+                yield return Film("m9-victoire", 12, 24, 34, 42, 54, 72, 110);
+            }
+            finally { Time.captureFramerate = 0; }
+            yield return Unload();
+        }
+
         static IEnumerator Wait(int images) { for (int i = 0; i < images; i++) yield return null; }
 
         /// <summary>Two square pictures: the angle of the game (j-), and the profile (c-).</summary>
