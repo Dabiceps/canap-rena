@@ -13,7 +13,7 @@ namespace CanapRena.MapArt
         readonly Transform[] _legs = new Transform[6], _upper = new Transform[HeroClips.Upper.Length], _joined;
         readonly Quaternion[] _shown, _gap;
         readonly Vector3[] _feet = new Vector3[2];
-        readonly float[] _reach = new float[2];
+        readonly float[] _reach = new float[2], _carries = new float[2];
         readonly Quaternion[] _feetTurn = new Quaternion[2], _sole = new Quaternion[2];
         readonly Transform[] _toes = new Transform[2];
         readonly Vector3[] _balls = new Vector3[2];
@@ -81,9 +81,10 @@ namespace CanapRena.MapArt
         public readonly Vector3[] ShownBalls = new Vector3[2];
         public readonly float[] ShownYaws = new float[2], ShownHeels = new float[2];
 
-        /// <summary>Puts a foot elsewhere than the clip, after <see cref="Feet"/>: its ball there (y = above that of the clip), turned that way, the heel raised.</summary>
-        public void PlaceFoot(int i, Vector3 ball, float yaw, float heel, float weight)
+        /// <summary>Puts a foot elsewhere than the clip, after <see cref="Feet"/>: its ball there (y = above that of the clip), turned that way, the heel raised. <paramref name="carries"/>: how much the body rests on it.</summary>
+        public void PlaceFoot(int i, Vector3 ball, float yaw, float heel, float weight, float carries)
         {
+            _carries[i] = carries;
             var to = Quaternion.AngleAxis(Mathf.DeltaAngle(_yaws[i], yaw), Vector3.up);
             var toes = _feetTurn[i] * _sole[i] * Vector3.forward;
             float already = Mathf.Asin(Mathf.Clamp(-toes.y, -1f, 1f)) * Mathf.Rad2Deg;
@@ -161,7 +162,7 @@ namespace CanapRena.MapArt
             for (int turn = 0; turn < 6; turn++)
                 for (int i = 0; i < 2; i++)
                 {
-                    float stands = 1f - Mathf.SmoothStep(0f, 1f, (_feet[i].y - _root.position.y - 0.16f) / 0.12f);
+                    float stands = Mathf.Lerp(1f - Mathf.SmoothStep(0f, 1f, (_feet[i].y - _root.position.y - 0.16f) / 0.12f), _carries[i], _own);
                     var leg = _feet[i] - _legs[i * 3].position;
                     float far = leg.magnitude - _reach[i];
                     if (far > 0f && stands > 0f) _hips.position += leg.normalized * (far * stands);

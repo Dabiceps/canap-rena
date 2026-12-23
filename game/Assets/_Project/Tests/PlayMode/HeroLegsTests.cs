@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using CanapRena.Gameplay;
 using CanapRena.MapArt;
 using NUnit.Framework;
@@ -38,7 +37,7 @@ namespace CanapRena.Tests.PlayMode
         /// <summary>One image: angles in degrees from the way the player looks (+ = to his right), distances in metres.</summary>
         struct Shot
         {
-            public float Hips, Shoulders, FootL, FootR, SlideL, SlideR, Jump, Bend, Over, Blade, Speed, Blow;
+            public float Hips, Shoulders, FootL, FootR, SlideL, SlideR, Jump, Bend, Over, Blade, Speed, Blow, Ahead;
             public bool DownL, DownR;
         }
 
@@ -70,7 +69,7 @@ namespace CanapRena.Tests.PlayMode
                 Shoulders = Mathf.DeltaAngle(look, Across(_b["Shoulder.L"].position, _b["Shoulder.R"].position)),
                 FootL = Mathf.DeltaAngle(look, Yaw(toeL - _b["Foot.L"].position)), FootR = Mathf.DeltaAngle(look, Yaw(toeR - _b["Foot.R"].position)),
                 Over = new Vector2(hips.x - feet.x, hips.z - feet.z).magnitude, Speed = new Vector2(_agent.position.x - _was.x, _agent.position.z - _was.z).magnitude / Time.deltaTime,
-                Blow = _motion.StrikeWeight,
+                Blow = _motion.StrikeWeight, Ahead = Vector3.Dot(toeL - toeR, _agent.forward),
             };
             var up = Quaternion.Inverse(_agent.rotation) * (_b["Neck"].position - hips);
             s.Bend = Mathf.Atan2(up.z, up.y) * Mathf.Rad2Deg;
@@ -150,7 +149,15 @@ namespace CanapRena.Tests.PlayMode
         static string Say(List<Shot> v)
         {
             var slides = v.SelectMany(s => new[] { (s.DownL, s.SlideL), (s.DownR, s.SlideR) }).Where(x => x.Item1).Select(x => x.Item2).ToList();
-            return $"twist hips-shoulders {Twist(v):0}, feet-hips {FeetTwist(v):0} | standing foot {slides.Count * 100f / (2 * v.Count):0}% slides {(slides.Count > 0 ? slides.Average() : 0f):0.00} m/s, worst {(slides.Count > 0 ? slides.Max() : 0f):0.0} | jump {v.Max(s => s.Jump):0} | bend {v.Min(s => s.Bend):0} to {v.Max(s => s.Bend):0} | hips off the feet {v.Max(s => s.Over) * 100f:0} cm";
+            return $"twist hips-shoulders {Twist(v):0}, feet-hips {FeetTwist(v):0} | standing foot {slides.Count * 100f / (2 * v.Count):0}% slides {(slides.Count > 0 ? slides.Average() : 0f):0.00} m/s, worst {(slides.Count > 0 ? slides.Max() : 0f):0.0} | jump {v.Max(s => s.Jump):0} | bend {v.Min(s => s.Bend):0} to {v.Max(s => s.Bend):0} | hips off the feet {v.Max(s => s.Over) * 100f:0} cm | {Steps(v):0.0} steps/s";
+        }
+
+        /// <summary>How many times a second a foot goes past the other, forward: the long stride of the run under a blow does it once or twice.</summary>
+        static float Steps(List<Shot> v)
+        {
+            int passes = 0, side = 0;
+            foreach (var s in v) { int now = s.Ahead > 0.1f ? 1 : s.Ahead < -0.1f ? -1 : side; if (side != 0 && now != side) passes++; side = now; }
+            return passes * 60f / v.Count;
         }
 
         static float Twist(List<Shot> v) => v.Max(s => Mathf.Abs(Mathf.DeltaAngle(s.Hips, s.Shoulders)));
@@ -187,6 +194,7 @@ namespace CanapRena.Tests.PlayMode
                         if (moves) Check(problems, name + " run", run);
                         if (!moves) own = blow;
                         Check(problems, name + " blow", blow, own);
+                        if (way == "avant" && model == WeaponModels.Disc && Steps(blow) < 3f) problems.Add($"{name}: {Steps(blow):0.0} steps a second under the throw");
                         if (model == WeaponModels.Disc) { yield return Wait(60); Press(_pads[0].buttonWest); yield return Wait(2); Release(_pads[0].buttonWest); yield return Wait(100); }
                     }
                 }
@@ -228,6 +236,7 @@ namespace CanapRena.Tests.PlayMode
                     if (hips > 260f) problems.Add($"{way}: the hips turn {hips:0} deg/s");
                     if (bend > 160f) problems.Add($"{way}: the back bends {bend:0} deg/s");
                     Check(problems, "rafale-" + way, burst);
+                    if (way == "avant" && Steps(middle) < 3f) problems.Add($"rafale-{way}: {Steps(middle):0.0} steps a second");
                 }
             }
             finally { Time.captureFramerate = 0; }
@@ -242,14 +251,13 @@ namespace CanapRena.Tests.PlayMode
             if (!string.IsNullOrEmpty(Folder)) Directory.CreateDirectory(Folder);
             yield return Begin();
             var problems = new List<string>();
-            var way = typeof(PlayerSimulation).GetProperty(nameof(PlayerSimulation.ActionDirection));
             Time.captureFramerate = 60;
             try
             {
                 foreach (var (name, moves) in new[] { ("arret", false), ("recul", true) })
                 {
                     var v = new List<Shot>();
-                    // 200 degrees in 0.7 s, one way; the stick turns too, for a simulation that lets it
+                    // 200 degrees in 0.7 s, one way: the aim is free while the bow is drawn
                     yield return Film(WeaponModels.Bow, name, 180f, moves, "arc-vise-" + name, 80, i =>
                     {
                         if (i == 0) Press(_pads[0].buttonWest);
@@ -258,7 +266,6 @@ namespace CanapRena.Tests.PlayMode
                         {
                             var look = Quaternion.AngleAxis(-200f * (i - 8) / 42f, Vector3.up) * Vector3.right;
                             Set(_pads[0].rightStick, Stick(look));
-                            if (_hero.IsStriking) way.SetValue(_hero, look);
                         }
                     }, null, v);
                     Debug.Log($"[HeroLegs] arc-vise-{name}: {Say(v)}");

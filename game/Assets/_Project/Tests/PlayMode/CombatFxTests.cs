@@ -23,7 +23,7 @@ namespace CanapRena.Tests.PlayMode
     /// FX_VIDEO = folder: every image of a choreography, 60 a second, one folder per map (docs/art/vfx/combat/planches.sh makes the boards and the film).
     /// FX_MAPS = maps of the choreography (default RUE,DRAGON). FX_SCENES = only the scenes whose name contains one of these words.
     /// FX_PERF = file: cost of an image, effects drawn or not, and the work of CombatFx alone (counted in both); then blows and spells together.
-    /// ENSEMBLE = folder: the seven weapons at rest, running and striking, then four players with blows, spells and a death (60 a second).
+    /// ENSEMBLE = folder: the seven weapons standing then running, the bow that turns, the disc thrown from above, three spells, then four players with blows, spells and a death (60 a second).
     /// </summary>
     public class CombatFxTests : MatchTestBase
     {
@@ -294,11 +294,11 @@ namespace CanapRena.Tests.PlayMode
         Vector3 _lens;
 
         /// <summary>The picture of the game camera in 5120 x 2880, cut around a place that it follows softly: closer, same angle.</summary>
-        IEnumerator Near(string scene, int images, Func<Vector3> centre, Action<int> play)
+        IEnumerator Near(string scene, int images, Func<Vector3> centre, Action<int> play, Func<int, bool> over = null)
         {
             string folder = Path.Combine(_folder, scene);
             Directory.CreateDirectory(folder);
-            for (int i = 0; i < images; i++)
+            for (int i = 0; i < images && (over == null || !over(i)); i++)
             {
                 play?.Invoke(i);
                 yield return null;
@@ -323,12 +323,16 @@ namespace CanapRena.Tests.PlayMode
             _tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
             Camera.main.targetTexture = _rt;
             Time.captureFramerate = 60;
-            // each weapon: at rest, then it runs to its target and strikes; then the same blow filmed faster, so slower when shown at 60 a second
-            foreach (var (scene, weapon, gap, images, slow, seconds) in new[] {
-                ("1-epee-legere", "WEAPON_LIGHT", 1.3f, 36, 4, 0.42f), ("2-epee-lourde", "WEAPON_HEAVY", 1.5f, 66, 3, 1.1f), ("3-dague", "WEAPON_DAGGER", 1.1f, 32, 5, 0.3f), ("4-lance", "WEAPON_SPEAR", 2.0f, 44, 4, 0.6f),
-                ("5-arc", "WEAPON_BOW", 3.4f, 72, 3, 0.7f), ("6-arbalete", "WEAPON_CROSSBOW", 3.4f, 40, 4, 0.42f), ("7-disque", "WEAPON_DISC", 3.2f, 48, 4, 0.55f) })
+            // each weapon: a blow standing, then it runs and strikes without stopping (the dagger is held down both times); then the blow on the run
+            // filmed faster, so slower when shown at 60 a second
+            foreach (var (scene, weapon, gap, slow, seconds) in new[] {
+                ("1-epee-legere", "WEAPON_LIGHT", 1.3f, 3, 0.45f), ("2-epee-lourde", "WEAPON_HEAVY", 1.5f, 2, 1.0f), ("3-dague", "WEAPON_DAGGER", 2.8f, 3, 0.55f), ("4-lance", "WEAPON_SPEAR", 2.0f, 3, 0.55f),
+                ("5-arc", "WEAPON_BOW", 3.4f, 3, 0.55f), ("6-arbalete", "WEAPON_CROSSBOW", 3.4f, 3, 0.42f), ("7-disque", "WEAPON_DISC", 3.2f, 3, 0.55f) })
             {
                 if (!Wanted(scene)) continue;
+                var w = Weapon(weapon);
+                bool bow = w.kind == WeaponKind.Bow, disc = w.kind == WeaponKind.Disc, dagger = weapon == "WEAPON_DAGGER", shot = bow || disc || w.kind == WeaponKind.Crossbow;
+                int hold = bow || dagger ? 46 : 0, blow = hold + Mathf.CeilToInt((w.startup + w.active + w.recovery) * 60f), touch = hold + Mathf.CeilToInt((w.startup + w.active) * 60f);
                 foreach (bool slowed in new[] { false, true })
                 {
                     Time.captureFramerate = 60;
@@ -337,16 +341,37 @@ namespace CanapRena.Tests.PlayMode
                     _world.GetPlayer(2).Teleport(At(1.2f, 2.4f)); _world.GetPlayer(3).Teleport(At(-1f, 2.4f));
                     _hands[1].Aim = Flat(_along);
                     yield return Wait(0.3f);
-                    int struck = -1;
+                    int run = -1, struck = -1, caught = 0;
+                    bool called = false;
                     void Play(int i)
                     {
-                        bool there = Vector3.Dot(_hero.Position - _spot, _along) > -0.05f;
-                        if (i == 24) _hands[1].Move = Flat(_along);
-                        if (struck < 0 && i > 24 && there) { struck = i; _hands[1].Move = Vector2.zero; _hands[1].Next.Strike = true; }
-                        if (struck >= 0 && weapon == "WEAPON_BOW" && i < struck + 46) _hands[1].Next.StrikeHeld = true;
+                        if (!slowed && run < 0)
+                        {
+                            if (i == 4) _hands[1].Next.Strike = true;
+                            if (i >= 4 && i < 4 + hold) _hands[1].Next.StrikeHeld = true;
+                            bool done = i > 4 + blow + 10;
+                            if (disc)
+                            {
+                                var thrown = _world.DiscOf(1);
+                                if (thrown != null && thrown.Phase == DiscPhase.Planted && !called) { called = true; _hands[1].Next.Strike = true; }
+                                done = called && thrown == null && ++caught > 16;
+                            }
+                            if (!done) return;
+                        }
+                        if (run < 0) { run = i; _hands[1].Move = Flat(_along); }
+                        bool there = shot || dagger ? i >= run + (bow ? 10 : 18) : Vector3.Dot(_hero.Position - _spot, _along) > -0.05f - 6f * w.moveSpeedFactor * w.startup;
+                        if (struck < 0 && there) { struck = i; _hands[1].Next.Strike = true; }
+                        if (struck < 0) return;
+                        if (i < struck + hold) _hands[1].Next.StrikeHeld = true;
+                        if (i >= struck + touch + 6) _hands[1].Move = Vector2.zero;
                     }
-                    if (!slowed) { yield return Near(scene, 56 + images, () => _hero.Position + _along * 0.7f, Play); Debug.Log($"[Fx] ensemble {scene}: strikes at image {struck}"); continue; }
-                    int start = 0, before = weapon == "WEAPON_BOW" ? 24 : 0;
+                    if (!slowed)
+                    {
+                        yield return Near(scene, 400, () => _hero.Position + _along * 0.7f, Play, i => struck >= 0 && i > struck + blow + 16);
+                        Debug.Log($"[Fx] ensemble {scene}: runs at image {run}, strikes at {struck}, hits {_events.Count(e => e.Kind == GameplayEventKind.Hit)}");
+                        continue;
+                    }
+                    int start = 0, before = bow ? 30 : 0;
                     for (; start < 200 && (struck < 0 || start < struck + before); start++) { Play(start); if (struck < 0 || start < struck + before) yield return null; }
                     Time.captureFramerate = 60 * slow;
                     int first = start;
@@ -354,13 +379,53 @@ namespace CanapRena.Tests.PlayMode
                     Time.captureFramerate = 60;
                 }
             }
-            if (Wanted("9-disques"))
+            if (Wanted("a-arc-tourne"))
             {
-                // four flat discs side by side: do they cross the neighbours?
-                yield return Stage("WEAPON_DISC", 1.1f);
-                for (int i = 0; i < 4; i++) { _world.GetPlayer(i).Kit.SetWeapon(Weapon("WEAPON_DISC")); _world.GetPlayer(i).Teleport(At(-2.6f + (i % 2) * 1.1f, (i / 2) * 1.1f - 0.5f)); _hands[i].Aim = Flat(_along); }
+                yield return Stage("WEAPON_BOW", 2.6f);
+                _hero.Teleport(At(-0.5f, 0.3f)); _foe.Teleport(At(3.1f, 0.3f));
+                _world.GetPlayer(2).Teleport(At(1.2f, 2.4f)); _world.GetPlayer(3).Teleport(At(-1f, 2.4f));
+                _hands[1].Aim = Flat(-_along);
+                yield return Wait(0.4f);
+                yield return Near("a-arc-tourne", 104, () => _hero.Position + _along * 0.5f, i =>
+                {
+                    if (i == 6) _hands[1].Next.Strike = true;
+                    if (i >= 6 && i < 72) _hands[1].Next.StrikeHeld = true;
+                    _hands[1].Aim = Flat(Quaternion.AngleAxis(-180f * Mathf.Clamp01((i - 14) / 48f), Vector3.up) * -_along); // by the side of the camera
+                });
+            }
+            // thrown from a higher floor of the street: over the lower street, and into the open house
+            foreach (var (scene, x, z) in new[] { ("b-disque-haut", 18.6f, 6.6f), ("c-disque-haut", 28.5f, 12.5f) })
+            {
+                if (!Wanted(scene)) continue;
+                yield return Stage("WEAPON_DISC", 2.6f);
+                Vector3 On(float a, float b) { _world.Terrain.TryGetGroundHeight(a, b, out float y); return new Vector3(a, y, b); }
+                var top = On(x, z);
+                _hero.Respawn(top); _foe.Respawn(On(x + 1.6f, z + 0.8f)); _world.GetPlayer(2).Respawn(On(x + 1.6f, z - 0.8f)); _world.GetPlayer(3).Respawn(On(x + 2.6f, z));
+                _hands[1].Aim = Flat(-_along); _hands[0].Aim = _hands[2].Aim = _hands[3].Aim = Flat(-_along);
+                yield return Wait(1.6f);
+                yield return Near(scene, 120, () => top - _along * 3f + Vector3.down * 0.8f, i => { if (i == 6) _hands[1].Next.Strike = true; });
+                var fallen = _world.DiscOf(1);
+                Debug.Log($"[Fx] ensemble {scene}: from {top}, disc {(fallen != null ? fallen.Phase + " at " + fallen.Position : "gone")}");
+            }
+            foreach (var (scene, spell, images) in new[] { ("d-gel", null, 190), ("e-zigzag", "SPELL_ZIGZAG", 100), ("f-pic", "SPELL_SPLIT_SPIKE", 170) })
+            {
+                if (!Wanted(scene)) continue;
+                yield return Stage("WEAPON_LIGHT", 2.6f);
+                if (spell != null) _hero.Kit.SetSpell(0, Spell(spell));
+                _hero.Teleport(At(-2.6f, 0f)); _foe.Teleport(At(spell == null ? 0.4f : 0.9f, 0f));
+                _world.GetPlayer(2).Teleport(At(3.2f, 1.1f)); _world.GetPlayer(3).Teleport(At(3.3f, -1.1f));
                 yield return Wait(0.3f);
-                yield return Near("9-disques", 70, () => _world.GetPlayer(1).Position, i => { if (i == 20) foreach (var h in _hands) h.Move = Flat(_along); });
+                var lay = typeof(GameplayWorld).GetMethod("LayPassive", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                yield return Near(scene, images, () => At(spell == null ? 0f : 0.4f, 0f), i =>
+                {
+                    if (spell == null) { if (i == 4 || i == 11 || i == 18) lay.Invoke(_world, new object[] { _hero, _foe, AugTag.FROST, false, _along, null }); return; }
+                    if (spell == "SPELL_ZIGZAG") // out, then two turns
+                    {
+                        _hands[1].Aim = Flat(i < 22 ? _along + _side * 0.8f : i < 37 ? _along - _side * 1.1f : _along + _side * 0.5f);
+                        if (i == 24 || i == 38) _hands[1].Next.Spell = true;
+                    }
+                    if (i == 4) _hands[1].Next.Spell = true;
+                });
             }
             if (Wanted("8-melee"))
             {

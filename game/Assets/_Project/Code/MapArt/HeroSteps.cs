@@ -30,6 +30,9 @@ namespace CanapRena.MapArt
         /// <summary>0 = both feet stand, 1 = the top of a step.</summary>
         public float Lift => Mathf.Max(_feet[0].Up ? Mathf.Sin(Mathf.PI * _feet[0].Air) : 0f, _feet[1].Up ? Mathf.Sin(Mathf.PI * _feet[1].Air) : 0f);
 
+        /// <summary>How much the body rests on this foot (0-1): all of it while it stands, none in the middle of a step.</summary>
+        public float Carries(int i) => !_feet[i].Up ? 1f : Mathf.Max(1f - Mathf.SmoothStep(0f, 1f, _feet[i].Air / 0.2f), Mathf.SmoothStep(0f, 1f, (_feet[i].Air - 0.75f) / 0.25f));
+
         /// <summary>Starts from the feet shown now.</summary>
         public void Start(int i, Vector3 ball, float yaw, float heel, float floor, Vector3 velocity, Vector3 centre)
         {

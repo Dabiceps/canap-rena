@@ -28,10 +28,10 @@ namespace CanapRena.MapArt
         /// <summary>Share of a turn of the torso given by the hips: looking elsewhere than where the legs go, and in a blow.</summary>
         const float HipsAim = 0.4f, HipsBlow = 0.8f;
         /// <summary>
-        /// The run is for going where one looks, fast. Beyond this angle between the two (degrees, with some slack to come back to it), or in a
-        /// blow that slows the player under this share of his speed, the clip of the guard or of the blow is shown whole and the feet step.
+        /// The run is for going where one looks. Beyond this angle between the two (degrees, with some slack to come back to it), or in a
+        /// blow, whatever the speed, the clip of the guard or of the blow is shown whole and the feet step: the long stride of the run would be frozen under it.
         /// </summary>
-        const float AsideFrom = 65f, AsideTo = 50f, SlowBlow = 0.75f;
+        const float AsideFrom = 65f, AsideTo = 50f;
         /// <summary>How long the body takes to go from the run to the steps and back (s), and how much it opens toward a move to the side (degrees).</summary>
         const float StepsIn = 0.04f, StepsOut = 0.11f, Opens = 28f, Aslant = 9f;
         /// <summary>The dagger repeats when a blow starts this soon after the last one (s); after the last on the run, the run takes over in this time.</summary>
@@ -327,10 +327,10 @@ namespace CanapRena.MapArt
             _lastLook = look;
             _turning = turn > 50f && !runs ? 0.1f : _turning - dt;
             _aside = runs && Mathf.Abs(yaw) > (_aside ? AsideTo : AsideFrom);
-            var weapon = sim.Kit != null ? sim.Kit.Weapon : null;
-            bool slow = sim.IsStriking && (weapon != null ? weapon.moveSpeedFactor : sim.Tuning.strikeMoveSpeedFactor) < SlowBlow;
+            // between two blows of the dagger, and while the arm finishes to throw the disc, the feet go on
+            bool blow = sim.IsStriking || _sinceBlow < RepeatGap || _throwing && StrikeWeight > 0.5f;
             bool can = !_down && sim.State == PlayerLifeState.Alive && sim.Action != PlayerAction.Dash && DashWeight < 0.3f;
-            bool want = can && (runs ? slow || _aside : _turning > 0f || _stepping && !_steps.AtRest);
+            bool want = can && (runs ? blow || _aside : _turning > 0f || _stepping && !_steps.AtRest);
             if (want && !_stepping) _begun = false;
             // the run goes on from the foot that carries the body
             if (!want && _stepping && runs) _phase = (_steps.LeftCarries ? FootA : FootB) + 0.08f;
@@ -364,8 +364,8 @@ namespace CanapRena.MapArt
             float ahead = Vector3.Dot(left - right - (balls[0] - balls[1]), facing * Vector3.forward), moving = Mathf.Clamp01(_legs.magnitude / 2f) * own;
             _pose.TwistHips(Mathf.Clamp(ahead * 24f, -10f, 10f) * moving * (1f - 0.5f * StrikeWeight));
             _pose.MoveHips(Vector3.up * ((_steps.Lift - 0.6f) * 0.035f * moving));
-            _pose.PlaceFoot(0, left, yawL, heelL, own);
-            _pose.PlaceFoot(1, right, yawR, heelR, own);
+            _pose.PlaceFoot(0, left, yawL, heelL, own, _steps.Carries(0));
+            _pose.PlaceFoot(1, right, yawR, heelR, own, _steps.Carries(1));
         }
 
         /// <summary>The blow of the weapon. The dagger goes on from the side where the last one ended, when it follows closely enough.</summary>
@@ -391,7 +391,7 @@ namespace CanapRena.MapArt
             bool engaged = _gesture == HeroGesture.Stab || _gesture == HeroGesture.StabA || _gesture == HeroGesture.StabB, ends = _gesture == HeroGesture.StabEndA || _gesture == HeroGesture.StabEndB;
             if (_model != WeaponModels.Dagger || StrikeWeight <= 0f || !engaged && !ends) return false;
             if (free && engaged && sim.StrikeHeld && _sinceBlow < RepeatGap) return true;
-            if (!free || Running > 0.5f || _hurtTime < 0.1f) { StrikeWeight = Mathf.MoveTowards(StrikeWeight, 0f, dt / StabOut); return true; }
+            if (!free || RunWeight > 0.5f && !_aside || _hurtTime < 0.1f) { StrikeWeight = Mathf.MoveTowards(StrikeWeight, 0f, dt / StabOut); return true; }
             if (engaged) { Choose(_gesture == HeroGesture.StabA ? HeroGesture.StabEndA : HeroGesture.StabEndB, 0f); _strikeTime = 0f; }
             else if (_strikeTime >= _gesture.Length * 0.99f) return false;
             Show(_strikeTime + dt, dt);
