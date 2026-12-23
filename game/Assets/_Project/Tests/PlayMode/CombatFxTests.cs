@@ -340,7 +340,7 @@ namespace CanapRena.Tests.PlayMode
                     _hero.Teleport(At(-3f, 0.7f)); _foe.Teleport(At(0.1f + gap, 0.7f)); // clear of the lamp
                     _world.GetPlayer(2).Teleport(At(1.2f, 2.4f)); _world.GetPlayer(3).Teleport(At(-1f, 2.4f));
                     _hands[1].Aim = Flat(_along);
-                    yield return Wait(0.3f);
+                    yield return Wait(slowed ? 0.3f : 1.2f); // the camera settles
                     int run = -1, struck = -1, caught = 0;
                     bool called = false;
                     void Play(int i)
@@ -393,28 +393,28 @@ namespace CanapRena.Tests.PlayMode
                     _hands[1].Aim = Flat(Quaternion.AngleAxis(-180f * Mathf.Clamp01((i - 14) / 48f), Vector3.up) * -_along); // by the side of the camera
                 });
             }
-            // thrown from a higher floor of the street: over the lower street, and into the open house
-            foreach (var (scene, x, z) in new[] { ("b-disque-haut", 18.6f, 6.6f), ("c-disque-haut", 28.5f, 12.5f) })
+            _tex = new Texture2D(1600, 900, TextureFormat.RGB24, false); // wider: the way of a disc and of a spell
+            // thrown from a higher floor of the street, over the lower one
+            if (Wanted("b-disque-haut"))
             {
-                if (!Wanted(scene)) continue;
                 yield return Stage("WEAPON_DISC", 2.6f);
                 Vector3 On(float a, float b) { _world.Terrain.TryGetGroundHeight(a, b, out float y); return new Vector3(a, y, b); }
-                var top = On(x, z);
-                _hero.Respawn(top); _foe.Respawn(On(x + 1.6f, z + 0.8f)); _world.GetPlayer(2).Respawn(On(x + 1.6f, z - 0.8f)); _world.GetPlayer(3).Respawn(On(x + 2.6f, z));
-                _hands[1].Aim = Flat(-_along); _hands[0].Aim = _hands[2].Aim = _hands[3].Aim = Flat(-_along);
+                var top = On(18.6f, 6.6f);
+                _hero.Respawn(top); _foe.Respawn(On(20.2f, 7.4f)); _world.GetPlayer(2).Respawn(On(20.2f, 5.8f)); _world.GetPlayer(3).Respawn(On(21.2f, 6.6f));
+                foreach (var hand in _hands) hand.Aim = Flat(-_along);
                 yield return Wait(1.6f);
-                yield return Near(scene, 120, () => top - _along * 3f + Vector3.down * 0.8f, i => { if (i == 6) _hands[1].Next.Strike = true; });
+                yield return Near("b-disque-haut", 90, () => top - _along * 3f + Vector3.down * 0.6f, i => { if (i == 6) _hands[1].Next.Strike = true; });
                 var fallen = _world.DiscOf(1);
-                Debug.Log($"[Fx] ensemble {scene}: from {top}, disc {(fallen != null ? fallen.Phase + " at " + fallen.Position : "gone")}");
+                Debug.Log($"[Fx] ensemble b-disque-haut: from {top}, disc {(fallen != null ? fallen.Phase + " at " + fallen.Position : "gone")}");
             }
-            foreach (var (scene, spell, images) in new[] { ("d-gel", null, 190), ("e-zigzag", "SPELL_ZIGZAG", 100), ("f-pic", "SPELL_SPLIT_SPIKE", 170) })
+            foreach (var (scene, spell, images) in new[] { ("d-gel", null, 140), ("e-zigzag", "SPELL_ZIGZAG", 90), ("f-pic", "SPELL_SPLIT_SPIKE", 140) })
             {
                 if (!Wanted(scene)) continue;
                 yield return Stage("WEAPON_LIGHT", 2.6f);
                 if (spell != null) _hero.Kit.SetSpell(0, Spell(spell));
                 _hero.Teleport(At(-2.6f, 0f)); _foe.Teleport(At(spell == null ? 0.4f : 0.9f, 0f));
                 _world.GetPlayer(2).Teleport(At(3.2f, 1.1f)); _world.GetPlayer(3).Teleport(At(3.3f, -1.1f));
-                yield return Wait(0.3f);
+                yield return Wait(1.2f);
                 var lay = typeof(GameplayWorld).GetMethod("LayPassive", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
                 yield return Near(scene, images, () => At(spell == null ? 0f : 0.4f, 0f), i =>
                 {
@@ -432,7 +432,6 @@ namespace CanapRena.Tests.PlayMode
                 string[] weapons = { "WEAPON_HEAVY", "WEAPON_SPEAR", "WEAPON_LIGHT", "WEAPON_BOW" };
                 string[] spells = { "SPELL_FIREBALL", "SPELL_LIGHTNING", "SPELL_WAVE", "SPELL_ZIGZAG" };
                 float[] reach = { 1.5f, 2.2f, 1.3f, 3.6f };
-                _tex = new Texture2D(1600, 900, TextureFormat.RGB24, false);
                 yield return Stage("WEAPON_SPEAR", 2.4f);
                 Vector3[] from = { At(1.8f, -0.3f), At(-1.4f, -0.3f), At(-1.6f, 1.9f), At(2.6f, 1.9f) };
                 for (int i = 0; i < 4; i++)
