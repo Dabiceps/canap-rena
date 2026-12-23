@@ -34,6 +34,9 @@ namespace CanapRena.Gameplay
         public System.Collections.Generic.List<Vector3> Corners;
         /// <summary>The mirrored shot of a shadow: its landing is the strong moment of the shadow spell.</summary>
         public bool ShadowShot;
+        /// <summary>A shot of the weapon: what it puts in the gauge of its target (base damage, cards not counted) and the attack it belongs to.</summary>
+        public float Gauge, FarGauge;
+        public int AttackId;
         /// <summary>Rebounds left on bouncing surfaces (stat Bounces at creation).</summary>
         public int BouncesLeft;
         /// <summary>Fraction of damage lost per rebound (stat BounceDamageFalloff at creation).</summary>

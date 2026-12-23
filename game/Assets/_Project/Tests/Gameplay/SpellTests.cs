@@ -165,7 +165,7 @@ namespace CanapRena.Tests.Gameplay
             var b = Dummy(world, 0f, 3f);
             var c = Dummy(world, 0f, 5f);
             Cast(world, 0.5f);
-            Assert.AreEqual(1000f, c.Health, "still on its way after 0.5 s");
+            Assert.AreEqual(996f, c.Health, 0.01f, "still on its way after 0.5 s: only the arc that leaps from the first one (4)");
             Cast(world, 1.5f);
             Assert.Less(b.Health, 1000f);
             Assert.Less(c.Health, 1000f);

@@ -34,19 +34,6 @@ namespace CanapRena.Gameplay
             });
         }
 
-        /// <summary>What a fire, ice or lightning spell does without any card: a burn, a slow, a jolt.</summary>
-        void ApplyBaseElement(PlayerSimulation attacker, PlayerSimulation target, in HitInfo hit)
-        {
-            if (!Carriers.IsSpell(hit.Carrier) || target.State != PlayerLifeState.Alive || hit.Tags.HasAny(AugTag.REACTION)) return;
-            var t = target.Tuning;
-            if (hit.Tags.HasAny(AugTag.FIRE))
-                ApplyStatus(new StatusRequest { SourceId = attacker.Id, TargetId = target.Id, StatusId = "burn", Tags = AugTag.FIRE, Duration = t.baseBurnSeconds, DamagePerSecond = t.baseBurnPerSecond, MaxStacks = 1 });
-            if (hit.Tags.HasAny(AugTag.FROST))
-                ApplyStatus(new StatusRequest { SourceId = attacker.Id, TargetId = target.Id, StatusId = "frost", Tags = AugTag.FROST, Duration = t.baseFrostSeconds, SlowPerStack = t.baseFrostSlow, MaxStacks = t.baseFrostStacks, LockDuration = t.baseFrostLock });
-            if (hit.Tags.HasAny(AugTag.SHOCK))
-                ApplyStatus(new StatusRequest { SourceId = attacker.Id, TargetId = target.Id, StatusId = "shock", Tags = AugTag.SHOCK, Duration = t.baseShockSeconds, MaxStacks = 1 });
-        }
-
         HitInfo SpellHit(PlayerSimulation caster, Carrier carrier, AugTag tags, StatSheet stats, Vector3 direction)
             => new HitInfo
             {

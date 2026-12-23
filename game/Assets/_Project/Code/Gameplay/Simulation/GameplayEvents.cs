@@ -71,6 +71,8 @@ namespace CanapRena.Gameplay
         ShadowStrike = 30,
         /// <summary>A shadow was broken by a blow. PlayerId = its caster, OtherId = who broke it, Position.</summary>
         ShadowBroken = 31,
+        /// <summary>Ombre collée: the blow just received comes again at Position after Amount seconds. PlayerId = attacker, OtherId = target, Direction.</summary>
+        ShadowCopy = 32,
     }
 
     public enum DeathCause

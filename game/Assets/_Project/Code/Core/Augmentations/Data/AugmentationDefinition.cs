@@ -19,6 +19,9 @@ namespace CanapRena.Core.Augmentations
         public CarrierMask accepts = CarrierMask.All;
         [UnityEngine.Tooltip("On a spell: the forms of spell it works with (1 projectile, 2 area, 4 zone, 8 wall, 16 well, 32 double, 64 orb; 127 = all). Gameplay.SpellForm, kept as a number here because Core cannot see Gameplay.")]
         public int spellForms = 255;
+        [UnityEngine.Tooltip("Element card: the family passive it lays on whoever its carrier touches (SORTS_V3 §4). On the weapon it goes through the gauge of the target, elsewhere it acts at each touch.")]
+        public AugTag passive;
+
         /// <summary>Gameplay.SpellForm.Moment: a spell whose cards all act at its strong moment (SORTS_V3 §3). It refuses none.</summary>
         public const int MomentForm = 256;
 

@@ -18,6 +18,7 @@ namespace CanapRena.Gameplay
 
     public sealed partial class GameplayWorld
     {
+        const int DiscAttackBase = 1 << 24; // the way out and the way back are two attacks
         readonly List<DiscState> _discs = new List<DiscState>(4);
         public IReadOnlyList<DiscState> Discs => _discs;
 
@@ -69,6 +70,9 @@ namespace CanapRena.Gameplay
                 var p = CreateProjectile(shooter.Id, origin, dir, AugTag.PROJ, 0, dmg, speed, 0.18f,
                     knockback * shooter.Kit.Stats(Carrier.Strike).Get(StatIds.Knockback, AugTag.MELEE), range);
                 _carrier = previous;
+                p.Gauge = dmg / boost;
+                p.FarGauge = weapon.farDamage;
+                p.AttackId = shooter.CurrentStrikeId;
                 if (weapon.kind == WeaponKind.Crossbow) { p.FarDamage = weapon.farDamage; p.NearRange = weapon.nearRange; }
                 if (perfect) { p.PierceLeft = 99; p.HitIds = p.HitIds ?? new List<int>(4); }
                 Emit(new GameplayEvent(GameplayEventKind.Cast, shooter.Id, -1, p.Id, AugTag.PROJ, origin, dir, -1f));
@@ -177,6 +181,7 @@ namespace CanapRena.Gameplay
                 {
                     AttackerId = owner.Id, Carrier = Carrier.Strike, SubjectId = disc.Id, Tags = AugTag.PROJ | AugTag.MELEE,
                     Damage = Mathf.Min(damage, owner.Tuning.maxHitDamage), Knockback = knockback, Direction = disc.Direction,
+                    Gauge = damage / boost, AttackId = disc.Id * 2 + (disc.Phase == DiscPhase.Out ? 0 : 1) + DiscAttackBase,
                 };
                 if (ApplyHit(owner, target, hit))
                 {

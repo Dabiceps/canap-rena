@@ -498,6 +498,7 @@ namespace CanapRena.Presentation
                 }
                 case GameplayEventKind.ShadowStrike:
                 case GameplayEventKind.ShadowBroken:
+                case GameplayEventKind.ShadowCopy:
                     OnShadowEvent(e);
                     break;
                 case GameplayEventKind.SpellMoment:

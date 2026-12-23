@@ -67,6 +67,7 @@ namespace CanapRena.Gameplay
                     {
                         AttackerId = owner.Id, Carrier = pulse.Carrier, Tags = pulse.Tags, Generation = pulse.Generation,
                         Damage = pulse.Damage, Direction = direction, Knockback = 2f,
+                        Gauge = pulse.Carrier == Carrier.Strike ? pulse.Damage / StrikeBoost(owner) : 0f, AttackId = -1 - i,
                     });
                 }
                 _carrier = previous;
@@ -206,7 +207,8 @@ namespace CanapRena.Gameplay
             public int OwnerId, SubjectId, Generation;
             public Carrier Carrier;
             public AugTag Tags;
-            public float Damage, Knockback, TimeLeft;
+            public float Damage, Knockback, TimeLeft, Gauge;
+            public int AttackId;
             public Vector3 Position, Direction;
         }
 
@@ -225,7 +227,7 @@ namespace CanapRena.Gameplay
                 _fuses[i] = new FuseState
                 {
                     Active = true, OwnerId = attacker.Id, SubjectId = hit.SubjectId, Generation = hit.Generation, Carrier = hit.Carrier, Tags = hit.Tags,
-                    Damage = hit.Damage, Knockback = hit.Knockback, TimeLeft = FuseDelay, Position = target.Position, Direction = hit.Direction,
+                    Damage = hit.Damage, Knockback = hit.Knockback, TimeLeft = FuseDelay, Gauge = hit.Gauge, AttackId = hit.AttackId, Position = target.Position, Direction = hit.Direction,
                 };
                 Emit(new GameplayEvent(GameplayEventKind.FuseLit, attacker.Id, target.Id, hit.SubjectId, hit.Tags, target.Position, hit.Direction, FuseDelay));
                 return true;
@@ -261,7 +263,7 @@ namespace CanapRena.Gameplay
                     ApplyHit(owner, target, new HitInfo
                     {
                         AttackerId = owner.Id, SubjectId = f.SubjectId, Tags = f.Tags, Carrier = f.Carrier, Generation = f.Generation,
-                        Damage = Mathf.Min(f.Damage * FuseFactor, owner.Tuning.maxHitDamage), Knockback = f.Knockback, Direction = f.Direction,
+                        Damage = Mathf.Min(f.Damage * FuseFactor, owner.Tuning.maxHitDamage), Knockback = f.Knockback, Direction = f.Direction, Gauge = f.Gauge, AttackId = f.AttackId,
                     });
                 }
                 _fuseFiring = false;
@@ -434,7 +436,8 @@ namespace CanapRena.Gameplay
             var previous = _carrier;
             _carrier = carrier;
             Emit(new GameplayEvent(GameplayEventKind.LineStrike, ownerId, -1, 10, tags, from, direction, Mathf.Sqrt(bestSqr)));
-            ApplyHit(owner, best, new HitInfo { AttackerId = ownerId, Carrier = carrier, Tags = tags, Generation = generation, Damage = damage, Direction = direction, Knockback = 2f });
+            ApplyHit(owner, best, new HitInfo { AttackerId = ownerId, Carrier = carrier, Tags = tags, Generation = generation, Damage = damage, Direction = direction, Knockback = 2f,
+                Gauge = carrier == Carrier.Strike ? damage / StrikeBoost(owner) : 0f, AttackId = NextObjectId() });
             _carrier = previous;
             return best.Id;
         }

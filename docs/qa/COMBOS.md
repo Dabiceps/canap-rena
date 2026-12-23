@@ -6,50 +6,51 @@
 - **✖** : la carte déclare qu'elle n'accepte pas ce porteur (`accepts`), le kit refuse de la poser.
 - **⚠** : acceptée mais sans effet mesurable : c'est un défaut, le test échoue.
 
-| Carte | Frappe | Dash | Parade | Boule de feu | Souffle | Braises | Pique | Mur | Cercle | Éclair | Orbe | Poteau | Onde | Puits | Doublure |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ALL_OR_NOTHING | ✔ HPE | ✖ | ✖ | ✔ HPE | ✔ HPE | ✔ HEP | ✔ HPE | ✔ E | ✔ HPSE | ✔ H | ✔ HPSEO | ✔ HE | ✔ HPE | ✖ | ✔ E |
-| DASH_BLINK | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
-| DASH_DECOY | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
-| DASH_DOUBLE | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
-| DASH_GUARD | ✖ | ✔ HE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
-| DASH_IMPACT | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
-| DASH_MINE | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
-| DASH_TRAIL | ✖ | ✔ HE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
-| DEF_VAMP | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HEP | ✔ HEP | ✔ HE | ✔ HEP | ✖ | ✔ HPSE | ✔ HPE | ✔ HEP | ✔ HEP | ✔ HE | ✔ HEP | ✖ |
-| ELEM_FIRE | ✔ HE | ✔ HPE | ✔ HPE | ✔ HE | ✔ HE | ✔ HSEP | ✔ HE | ✖ | ✔ HPSE | ✔ HE | ✔ HSEP | ✔ HSE | ✔ HSE | ✔ HEP | ✖ |
-| ELEM_FROST | ✔ E | ✔ HPE | ✔ HPE | ✔ E | ✔ E | ✔ HPE | ✔ E | ✖ | ✔ SE | ✔ E | ✔ SE | ✔ HPSE | ✔ SE | ✔ HEP | ✖ |
-| ELEM_SHOCK | ✔ HE | ✔ HPE | ✔ HPE | ✔ HEP | ✔ HE | ✔ HSEP | ✔ HPE | ✖ | ✔ HPSE | ✔ HE | ✔ HEP | ✔ HSE | ✔ HPSE | ✔ HEP | ✖ |
-| FLAMEBACK | ✔ E | ✔ HE | ✔ E | ✔ HEP | ✔ HE | ✔ HEP | ✔ HE | ✔ HEP | ✔ HEP | ✔ HE | ✔ HEP | ✔ EH | ✔ EH | ✔ EHP | ✔ HEP |
-| FUSE | ✔ HPE | ✖ | ✖ | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✖ | ✔ HPSE | ✔ HEP | ✔ HPSE | ✖ | ✔ HPE | ✖ | ✔ HE |
-| GRAPPLE | ✔ HPE | ✖ | ✖ | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✖ | ✔ PHSE | ✔ P | ✔ PHSE | ✖ | ✔ HPE | ✖ | ✖ |
-| KILL_FIREWORK | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ O | ✖ | ✔ HPE | ✖ | ✔ HPSE | ✔ HE | ✔ HPSE | ✖ | ✔ O | ✔ HEP | ✖ |
-| MELEE_ARC | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
-| MELEE_BAT | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
-| MELEE_REFLECT | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
-| MELEE_THIRD | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
-| MELEE_WAVE | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
-| PRISM_CHAIN | ✔ E | ✔ HPE | ✖ | ✔ HPSE | ✔ E | ✔ E | ✔ E | ✔ EHP | ✔ HPE | ✔ EHPS | ✔ E | ✔ E | ✔ EHP | ✔ E | ✔ EHP |
-| PRISM_ECHO | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPSE | ✔ HPE | ✔ HPEO | ✔ HPE | ✔ HPE | ✔ HEP | ✔ HPE |
-| PRISM_NOVA | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ PE | ✔ HPSE | ✔ HPE | ✔ HPSE | ✔ HPE | ✔ HPE | ✔ PE | ✔ PE |
-| PROJ_BIG | ✔ HPE | ✔ HPE | ✔ E | ✔ HP | ✔ HP | ✔ HEP | ✔ H | ✔ E | ✔ HPES | ✔ H | ✔ H | ✔ HE | ✔ HPE | ✔ PHE | ✖ |
-| PROJ_BOOMERANG | ✔ HPE | ✔ HPE | ✔ HPE | ✔ O | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✔ E | ✔ HPE | ✖ | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPEO |
-| PROJ_BOUNCE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
-| PROJ_EXPLODE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPSE | ✔ HPES | ✔ HPE | ✔ EHP | ✔ HPE | ✔ HPES | ✔ HPE | ✔ E | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
-| PROJ_MULTI | ✔ HPE | ✔ E | ✔ E | ✔ HPE | ✔ O | ✔ HEO | ✔ HPE | ✔ EO | ✔ HPSE | ✔ OHE | ✔ HPEO | ✔ HEO | ✔ HPEO | ✔ PEH | ✔ HE |
-| PROJ_PIERCE | ✔ HPE | ✔ E | ✔ HE | ✔ HPE | ✔ HPE | ✔ HEP | ✖ | ✔ HE | ✔ HPE | ✔ HE | ✖ | ✔ HE | ✔ HPE | ✔ HE | ✔ HE |
-| PROJ_SEEK | ✔ P | ✔ P | ✖ | ✔ HPE | ✔ HPSE | ✔ HE | ✖ | ✔ E | ✖ | ✔ HSE | ✖ | ✔ HE | ✔ PHE | ✔ HPE | ✔ HE |
-| PROJ_SPLIT | ✔ HPE | ✔ E | ✔ PE | ✔ HPEO | ✔ O | ✔ HEO | ✔ HPEO | ✔ EO | ✔ HPSE | ✔ OHE | ✔ EHP | ✔ EO | ✔ HPEO | ✔ PE | ✔ E |
-| PROJ_TRAIL | ✔ HPE | ✔ HE | ✔ E | ✔ HEP | ✔ HPE | ✔ HEP | ✔ HE | ✔ EH | ✔ HPE | ✔ HE | ✔ HE | ✔ HE | ✔ HE | ✔ HEP | ✔ HEP |
-| RELAY | ✔ HPE | ✖ | ✖ | ✔ HPE | ✔ HPE | ✔ HPESO | ✔ HPE | ✖ | ✔ HPES | ✔ HPE | ✔ HPSEO | ✔ HPSE | ✔ HPE | ✖ | ✔ HPE |
-| SPELL_MAGNET | ✖ | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✔ HPEO | ✖ | ✖ | ✖ | ✖ |
-| SWAP | ✔ HPE | ✖ | ✖ | ✔ HPSE | ✔ HPSE | ✔ HPE | ✔ HPSE | ✖ | ✔ HPSE | ✔ HPSE | ✔ HPSE | ✔ HPE | ✔ HPE | ✖ | ✔ HPE |
-| TERRAIN_ICEBRIDGE | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
-| TERRAIN_PILLAR | ✖ | ✖ | ✖ | ✔ EP | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
+| Carte | Frappe | Dash | Parade | Boule de feu | Souffle | Braises | Pique | Mur | Cercle | Éclair | Orbe | Poteau | Vague | Puits | Doublure | Pic fendu | Tornade | Zigzag | Muraille | Vis-à-vis |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ALL_OR_NOTHING | ✔ HPE | ✖ | ✖ | ✔ HPE | ✔ HPE | ✔ HEP | ✔ HPE | ✔ E | ✔ HPSE | ✔ H | ✔ HPSEO | ✔ HE | ✔ HPSE | ✖ | ✔ E | ✔ HPE | ✔ HP | ✔ HPE | ✔ HP | ✔ HPE |
+| DASH_BLINK | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
+| DASH_DECOY | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
+| DASH_DOUBLE | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
+| DASH_GUARD | ✖ | ✔ HE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
+| DASH_IMPACT | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
+| DASH_MINE | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
+| DASH_TRAIL | ✖ | ✔ HE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
+| DEF_VAMP | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HEP | ✔ HEP | ✔ HE | ✔ HEP | ✖ | ✔ HPSE | ✔ HPE | ✔ HEP | ✔ HEP | ✔ HEP | ✔ HEP | ✖ | ✔ HEP | ✔ HE | ✔ HEP | ✔ HE | ✔ HE |
+| ELEM_FIRE | ✔ HE | ✔ HPE | ✔ HPE | ✔ HE | ✔ HE | ✔ HSEP | ✔ HE | ✖ | ✔ HPSE | ✔ HE | ✔ HPSE | ✔ HSE | ✔ HSE | ✔ HEP | ✖ | ✔ HE | ✔ HE | ✔ HE | ✔ HE | ✔ HEP |
+| ELEM_FROST | ✔ E | ✔ HPE | ✔ HPE | ✔ E | ✔ E | ✔ HPE | ✔ E | ✖ | ✔ SE | ✔ E | ✔ SE | ✔ HPSE | ✔ SE | ✔ HEP | ✖ | ✔ E | ✔ E | ✔ E | ✔ E | ✔ E |
+| ELEM_SHOCK | ✔ HE | ✔ HPE | ✔ HPE | ✔ HEP | ✔ HE | ✔ HSEP | ✔ HPE | ✖ | ✔ HPSE | ✔ HE | ✔ HEP | ✔ HSE | ✔ HPSE | ✔ HEP | ✖ | ✔ HEP | ✔ HEP | ✔ HE | ✔ HE | ✔ HPE |
+| ELEM_WATER | ✔ PE | ✔ HPE | ✔ HPE | ✔ PE | ✔ PE | ✔ SE | ✔ PE | ✖ | ✔ SE | ✔ PE | ✔ PSE | ✔ SE | ✔ P | ✔ HPE | ✖ | ✔ PE | ✔ EP | ✔ E | ✔ PE | ✔ PE |
+| FLAMEBACK | ✔ E | ✔ HE | ✔ E | ✔ HEP | ✔ HE | ✔ HEP | ✔ HE | ✔ HEP | ✔ HEP | ✔ HE | ✔ HEP | ✔ EH | ✔ EHP | ✔ EHP | ✔ HEP | ✔ HEP | ✔ EH | ✔ HEP | ✔ EH | ✔ EH |
+| FUSE | ✔ HPE | ✖ | ✖ | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✖ | ✔ HPSE | ✔ HEP | ✔ HPSE | ✖ | ✔ HPSE | ✖ | ✔ HE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPSE |
+| GRAPPLE | ✔ HPE | ✖ | ✖ | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✖ | ✔ PHSE | ✔ P | ✔ HPES | ✖ | ✔ HPSE | ✖ | ✖ | ✔ HPSE | ✔ HPE | ✔ HPE | ✔ P | ✔ HPE |
+| KILL_FIREWORK | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ O | ✖ | ✔ HPE | ✖ | ✔ HPSE | ✔ HE | ✔ HPSE | ✖ | ✔ HPE | ✔ HEP | ✖ | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
+| MELEE_ARC | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
+| MELEE_BAT | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
+| MELEE_REFLECT | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
+| MELEE_THIRD | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
+| MELEE_WAVE | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
+| PRISM_CHAIN | ✔ E | ✔ HPE | ✖ | ✔ HPSE | ✔ E | ✔ E | ✔ E | ✔ EHP | ✔ HPE | ✔ EHPS | ✔ E | ✔ E | ✔ EHPS | ✔ E | ✔ EHP | ✔ HPE | ✔ E | ✔ E | ✔ EHP | ✔ E |
+| PRISM_ECHO | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPSE | ✔ HPE | ✔ HPEO | ✔ HPE | ✔ HPE | ✔ HEP | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
+| PRISM_NOVA | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ PE | ✔ HPSE | ✔ HPE | ✔ HPSE | ✔ HPE | ✔ HPE | ✔ PE | ✔ PE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
+| PROJ_BIG | ✔ HPE | ✔ HPE | ✔ E | ✔ HP | ✔ HP | ✔ HEP | ✔ H | ✔ E | ✔ HPES | ✔ H | ✔ HEP | ✔ HE | ✔ HPE | ✔ PHE | ✖ | ✔ HPE | ✔ HP | ✔ HE | ✔ HPE | ✔ HPE |
+| PROJ_BOOMERANG | ✔ HPE | ✔ HPE | ✔ HPE | ✔ O | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✔ E | ✔ HPE | ✖ | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
+| PROJ_BOUNCE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPSE | ✔ HPE | ✔ HPSE | ✔ HPE | ✔ HPE |
+| PROJ_EXPLODE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPSE | ✔ HPES | ✔ HPE | ✔ EHP | ✔ HPE | ✔ HPES | ✔ HPE | ✔ E | ✔ HPE | ✔ HPES | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
+| PROJ_MULTI | ✔ HPE | ✔ E | ✔ E | ✔ HPE | ✔ O | ✔ HEO | ✔ HPE | ✔ EO | ✔ HPSE | ✔ OHE | ✔ HPEO | ✔ HEO | ✔ HPES | ✔ PEH | ✔ HE | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ HPEO | ✔ OHPE |
+| PROJ_PIERCE | ✔ HPE | ✔ E | ✔ HE | ✔ HPE | ✔ HPE | ✔ HEP | ✖ | ✔ HE | ✔ HPE | ✔ HE | ✖ | ✔ HE | ✔ HPE | ✔ HE | ✔ HE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HE | ✔ HPE |
+| PROJ_SEEK | ✔ P | ✔ P | ✖ | ✔ HPE | ✔ HPSE | ✔ HE | ✖ | ✔ E | ✖ | ✔ HSE | ✖ | ✔ HE | ✔ PHSE | ✔ HPE | ✔ HE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
+| PROJ_SPLIT | ✔ HPE | ✔ E | ✔ PE | ✔ HPEO | ✔ O | ✔ HEO | ✔ HPEO | ✔ EO | ✔ HPSE | ✔ OHE | ✔ EHP | ✔ HEO | ✔ HPES | ✔ PE | ✔ E | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ OHPE | ✔ OHPE |
+| PROJ_TRAIL | ✔ HPE | ✔ HE | ✔ E | ✔ HEP | ✔ HPE | ✔ HEP | ✔ HE | ✔ EH | ✔ HPE | ✔ HE | ✔ HE | ✔ HE | ✔ HEP | ✔ HEP | ✔ HEP | ✔ HE | ✔ HE | ✔ HE | ✔ HE | ✔ HPE |
+| RELAY | ✔ HPE | ✖ | ✖ | ✔ HPE | ✔ HPE | ✔ HPESO | ✔ HPE | ✖ | ✔ HPES | ✔ HPE | ✔ HPSEO | ✔ HPSE | ✔ HPSEO | ✖ | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
+| SPELL_MAGNET | ✖ | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✔ HPEO | ✖ | ✔ HPSE | ✖ | ✖ | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ HPEO | ✔ HPEO |
+| SWAP | ✔ HPE | ✖ | ✖ | ✔ HPSE | ✔ HPSE | ✔ HPE | ✔ HPSE | ✖ | ✔ HPSE | ✔ HPSE | ✔ HPSE | ✔ HPE | ✔ HPSE | ✖ | ✔ HPE | ✔ HPE | ✔ P | ✔ HPE | ✔ P | ✔ HPE |
+| TERRAIN_ICEBRIDGE | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
+| TERRAIN_PILLAR | ✖ | ✖ | ✖ | ✔ EP | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✔ HPES | ✖ | ✖ | ✔ EP | ✔ HPE | ✔ EP | ✔ PE | ✔ PE |
 
-38 transformations, 15 contextes : 314 combinaisons lisibles, 256 refusées par la carte, 0 sans effet.
+39 transformations, 20 contextes : 459 combinaisons lisibles, 321 refusées par la carte, 0 sans effet.
 
-Cartes générales (hors cartes d'arme et de dash, qui restent propres à leur porteur) : 301 lisibles sur 375 cases, soit 80 %.
+Cartes générales (hors cartes d'arme et de dash, qui restent propres à leur porteur) : 446 lisibles sur 520 cases, soit 85 %.
 
 ## Pourquoi un ✖
 
@@ -65,6 +66,7 @@ Cartes générales (hors cartes d'arme et de dash, qui restent propres à leur p
 - **ELEM_FIRE** : Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là).
 - **ELEM_FROST** : Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là).
 - **ELEM_SHOCK** : Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là).
+- **ELEM_WATER** : Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là).
 - **FUSE** : Ne vaut que sur la frappe et les sorts qui touchent d'un coup : le dash et la parade ne touchent personne, les zones, le mur et le puits non plus.
 - **GRAPPLE** : Ne vaut que sur la frappe et les sorts qui repoussent (tir, éclair, souffle, cercle) : le dash, la parade, le mur, les zones, le puits et la doublure ne repoussent personne.
 - **KILL_FIREWORK** : Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là). Refuse aussi les sorts de zone : une zone ne transmet pas l'élimination à la carte (à reprendre).

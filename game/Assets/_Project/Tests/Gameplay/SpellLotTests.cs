@@ -302,7 +302,7 @@ namespace CanapRena.Tests.Gameplay
             });
             Assert.AreEqual(3, s.Count(GameplayEventKind.SpellMoment, -1), "three turns, no more");
             Assert.AreEqual(Full, straight.Health);
-            Assert.AreEqual(22f, s.Blows(target), 0.01f, "10 + 3 x 4");
+            Assert.AreEqual(22f + 4f, s.Blows(target), 0.01f, "10 + 3 x 4, then the arc that comes back (nobody near)");
         }
 
         [Test]

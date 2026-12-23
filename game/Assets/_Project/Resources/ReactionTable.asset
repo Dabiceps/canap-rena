@@ -52,3 +52,17 @@ MonoBehaviour:
     projectileDamage: 0
     projectileRange: 0
     outputTags: 5128
+  - id: REACT_ICE_GRIP
+    tagA: 8388608
+    tagB: 2048
+    requireLock: 0
+    consumeA: 1
+    consumeB: 1
+    directDamage: 0
+    explosionDamage: 0
+    explosionRadius: 0
+    projectileCount: 0
+    projectileDamage: 0
+    projectileRange: 0
+    lockSeconds: 0.8
+    outputTags: 8390656

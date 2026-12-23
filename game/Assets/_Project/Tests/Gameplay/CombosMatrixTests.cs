@@ -39,9 +39,14 @@ namespace CanapRena.Tests.Gameplay
             new Context { Name = "Éclair", Carrier = Carrier.Spell1, Spell = "SPELL_LIGHTNING" },
             new Context { Name = "Orbe", Carrier = Carrier.Spell1, Spell = "SPELL_STORM_ORB" },
             new Context { Name = "Poteau", Carrier = Carrier.Spell1, Spell = "SPELL_POLE" },
-            new Context { Name = "Onde", Carrier = Carrier.Spell1, Spell = "SPELL_WAVE" },
+            new Context { Name = "Vague", Carrier = Carrier.Spell1, Spell = "SPELL_WAVE" },
             new Context { Name = "Puits", Carrier = Carrier.Spell1, Spell = "SPELL_WELL" },
             new Context { Name = "Doublure", Carrier = Carrier.Spell1, Spell = "SPELL_DOUBLE" },
+            new Context { Name = "Pic fendu", Carrier = Carrier.Spell1, Spell = "SPELL_SPLIT_SPIKE" },
+            new Context { Name = "Tornade", Carrier = Carrier.Spell1, Spell = "SPELL_TORNADO" },
+            new Context { Name = "Zigzag", Carrier = Carrier.Spell1, Spell = "SPELL_ZIGZAG" },
+            new Context { Name = "Muraille", Carrier = Carrier.Spell1, Spell = "SPELL_WALL" },
+            new Context { Name = "Vis-à-vis", Carrier = Carrier.Spell1, Spell = "SPELL_SHADOW_OPPOSITE" },
         };
 
         static RecordingGameplaySink LastSink;
@@ -96,7 +101,7 @@ namespace CanapRena.Tests.Gameplay
             {
                 var weak = GameplayTestFactory.Tuning();
                 weak.maxHealth = 5f;
-                world.AddPlayer(weak, origin + new Vector3(-0.1f, 0f, 0.9f));         // dies from any hit: kills happen
+                world.AddPlayer(weak, origin + (context.Spell == "SPELL_WALL" || context.Spell == "SPELL_SHADOW_OPPOSITE" ? new Vector3(-0.5f, 0f, 3.8f) : new Vector3(-0.1f, 0f, 0.9f)));         // dies from any hit: kills happen
             }
             if (card != null)
             {
@@ -116,7 +121,7 @@ namespace CanapRena.Tests.Gameplay
             for (int t = 0; t < Steps; t++)
             {
                 float time = t * Dt;
-                var c = new PlayerCommand { Aim = context.Carrier >= Carrier.Spell1 || ranged ? (at(1.8f) ? new Vector2(1f, 0f) : at(2.6f) ? new Vector2(-0.35f, 1f).normalized : at(6.1f) ? new Vector2(0f, -1f) : at(0.05f) && offAxis ? new Vector2(0.55f, 1f).normalized : new Vector2(0f, 1f)) : new Vector2(0f, 1f) };
+                var c = new PlayerCommand { Aim = context.Carrier >= Carrier.Spell1 || ranged ? (at(1.8f) ? new Vector2(1f, 0f) : at(2.6f) ? new Vector2(-0.35f, 1f).normalized : at(6.1f) ? (context.Spell == "SPELL_ZIGZAG" || context.Spell == "SPELL_SPLIT_SPIKE" ? new Vector2(1f, 0f) : new Vector2(0f, -1f)) : at(0.05f) && offAxis ? new Vector2(0.55f, 1f).normalized : new Vector2(0f, 1f)) : new Vector2(0f, 1f) };
                 bool at(float s) => t == Mathf.RoundToInt(s / Dt);
                 switch (context.Carrier)
                 {
@@ -124,7 +129,10 @@ namespace CanapRena.Tests.Gameplay
                     case Carrier.Dash: c.Dash = at(0.05f) || at(0.25f) || at(2.0f) || at(2.2f) || at(4.1f) || at(4.3f) || at(6.1f);
                         c.Move = c.Dash ? new Vector2(0f, 1f) : Vector2.zero; break;
                     case Carrier.Parry: c.Parry = at(0.1f) || at(0.95f); break;
-                    default: c.Spell = at(0.05f) || at(1.0f) || at(1.8f) || at(2.6f) || at(6.1f); break;
+                    default: c.Spell = at(0.05f) || at(1.0f) || at(1.8f) || at(2.6f) || at(6.1f);
+                        if (context.Spell == "SPELL_ZIGZAG" && at(5f)) { c.Spell = true; c.Aim = offAxis ? new Vector2(0f, -1f) : new Vector2(1f, 0f); } // to the wall, or to the end of its 14 m before the exchange ends
+                        if (context.Spell == "SPELL_SHADOW_OPPOSITE") c.Strike = at(0.4f) || at(0.8f) || at(2.1f) || at(3.0f); // this spell acts when the weapon does
+                        break;
                 }
                 world.SetCommand(hero.Id, c);
                 world.SetCommand(enemy.Id, new PlayerCommand { Strike = context.Carrier == Carrier.Parry ? at(0.15f) || at(1.0f) : context.Carrier == Carrier.Dash && (at(0.9f) || at(2.3f) || at(4.3f)), Spell = at(0.83f), Aim = new Vector2(0f, -1f) });
@@ -132,6 +140,8 @@ namespace CanapRena.Tests.Gameplay
                 bool hurt = context.Carrier == Carrier.Dash ? t % 25 == 2
                     : context.Carrier >= Carrier.Spell1 ? at(0.02f) || at(1.4f) || at(2.2f) : at(0.02f) || at(0.6f) || at(1.0f);
                 if (hurt) world.ApplyHit(behind, hero, new HitInfo { AttackerId = behind.Id, Damage = 15f, Direction = Vector3.forward });
+                // Averse shows on the pushes that follow: somebody pushes the one in front.
+                if (card != null && card.passive == AugTag.WATER && at(1.7f)) world.ApplyHit(side, far, new HitInfo { AttackerId = side.Id, Damage = 1f, Knockback = 5f, Direction = Vector3.right });
                 world.Step(Dt);
                 if (DebugTrace && t % 20 == 0) TraceLine += (hero.Position.z - origin.z).ToString("0.0") + (hero.State == PlayerLifeState.Alive ? " " : "x ");
             }

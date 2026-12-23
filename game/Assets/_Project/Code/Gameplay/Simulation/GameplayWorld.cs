@@ -254,9 +254,12 @@ namespace CanapRena.Gameplay
         bool ApplyHitScaled(PlayerSimulation attacker, PlayerSimulation target, in HitInfo hit)
         {
             if (!_fuseFiring && attacker != null && attacker != target && target != null && LightFuse(attacker, target, in hit)) return true; // Mèche: the blow goes off later
-            if (target == null || !target.ReceiveHit(hit)) return false;
+            if (target == null) return false;
+            bool shadowed = attacker != null && attacker != target && hit.Damage > 0f && target.Statuses.HasTag(AugTag.SHADOW);
+            if (!target.ReceiveHit(hit)) return false;
+            if (shadowed) QueueShadowCopy(attacker, target, in hit);
             int attackerId = attacker != null ? attacker.Id : -1;
-            if (attacker != null && attacker != target) ApplyBaseElement(attacker, target, in hit);
+            if (attacker != null && attacker != target) ApplyPassives(attacker, target, in hit);
             if (attacker != null && attacker != target)
             {
                 var t = target.Tuning;
@@ -271,6 +274,7 @@ namespace CanapRena.Gameplay
                 Position = target.Position, Direction = hit.Direction, Amount = hit.Damage,
                 Strength = hit.Tags.HasAny(AugTag.MELEE) && attacker.Kit.Weapon != null ? hit.Damage / attacker.Tuning.referenceStrikeDamage : 0f,
             });
+            if (attacker != null && attacker != target && (hit.Tags & AugTag.WIND) != 0) target.AlignDrift(); // Grappin, Batte: it drifts the way it really goes
             if (attacker != null && attacker != target && target.Health > 0f) // a killing blow throws nothing back (review J2-3 point 3)
                 target.Loadout.Dispatch(TriggerKind.OnHurt, new TriggerArgs
                 {
@@ -313,7 +317,7 @@ namespace CanapRena.Gameplay
             public AugTag Tags;
             public float Damage, Speed, Radius, Knockback, Range;
             public int SplitShards, Turns;
-            public float TurnDamage;
+            public float TurnDamage, Gauge;
         }
 
         const int MaxRecasts = 16;
@@ -332,6 +336,7 @@ namespace CanapRena.Gameplay
                 {
                     Active = true, OwnerId = playerId, TimeLeft = delaySeconds, Direction = source.Direction, Carrier = source.Carrier, Tags = source.Tags,
                     Damage = source.Damage * damageFactor, Speed = source.Speed, Radius = source.Radius, Knockback = source.Knockback, Range = source.InitialRange, SplitShards = source.SplitShards, Turns = source.TurnsLeft, TurnDamage = source.TurnDamage * damageFactor,
+                    Gauge = source.Gauge * damageFactor,
                 };
                 return;
             }
@@ -360,6 +365,8 @@ namespace CanapRena.Gameplay
                 _carrier = previous;
                 echo.CastPending = true;
                 echo.SplitShards = r.SplitShards;
+                echo.Gauge = r.Gauge; // a new attack, with its reduced damage
+                echo.AttackId = echo.Id;
                 if (r.Turns > 0) { MakeZigzag(echo, r.Turns, 0f); echo.TurnDamage = r.TurnDamage; }
             }
         }
@@ -419,6 +426,7 @@ namespace CanapRena.Gameplay
         {
             var table = Reactions;
             if (table == null || table.reactions == null || target.State != PlayerLifeState.Alive) return;
+            if (target.ReactionPause > 0f) return;
             var lines = table.reactions;
             var statuses = target.Statuses;
             for (int i = 0; i < lines.Count; i++)
@@ -428,6 +436,7 @@ namespace CanapRena.Gameplay
                 // Only a line whose tags include the status just applied can fire (an older pair never fires late).
                 if (!request.Tags.HasAny(def.tagA | def.tagB)) continue;
                 if (def.requireLock && !statuses.IsLocked) continue;
+                if (def.lockSeconds > 0f && !statuses.CanFreeze) continue;
                 int a = statuses.FindByTag(def.tagA, -1, def.requireLock);
                 if (a < 0) continue;
                 int b = statuses.FindByTag(def.tagB, a, def.requireLock);
@@ -448,6 +457,10 @@ namespace CanapRena.Gameplay
             bool consumeLo = lo == a ? def.consumeA : def.consumeB;
             if (consumeHi) statuses.RemoveAt(hi);
             if (consumeLo) statuses.RemoveAt(lo);
+
+            target.ReactionPause = ReactionPauseSeconds;
+            if (def.lockSeconds > 0f)
+                target.Freeze(new StatusRequest { SourceId = request.SourceId, TargetId = target.Id, StatusId = StatusSet.FrozenId, Tags = def.outputTags & ~AugTag.WATER, LockDuration = def.lockSeconds });
 
             int creditedId = request.SourceId;
             var credited = GetPlayer(creditedId);
@@ -562,6 +575,7 @@ namespace CanapRena.Gameplay
             _carrier = previous;
             spawned.CastPending = true;
             spawned.IgnoreTargetId = _impactTargetId;
+            if (request.Carrier == Carrier.Strike) { spawned.Gauge = request.Damage / StrikeBoost(owner); spawned.AttackId = owner.CurrentStrikeId; } // the side shots of a blow fill the gauge of the others
             // A copy made at the cast (Fourche) is a spike too; what is born from an impact is a plain shot.
             if (_impacting == 0 && request.Generation == 1 && Carriers.IsSpell(request.Carrier)
                 && owner.Kit.HasSpell(Carriers.SpellSlot(request.Carrier)))
@@ -852,6 +866,7 @@ namespace CanapRena.Gameplay
                 var attacker = GetPlayer(d.OwnerId);
                 if (target == null || d.Amount <= 0f) continue;
                 Emit(new GameplayEvent(GameplayEventKind.Hit, d.OwnerId, target.Id, d.GroupId, d.Tags, target.Position, Vector3.zero, d.Amount, continuous: true));
+                if (attacker != null) ApplyPassives(attacker, target, new HitInfo { AttackerId = d.OwnerId, SubjectId = d.GroupId, Carrier = d.Carrier, Tags = d.Tags & ~Families, Generation = d.Generation, Damage = d.Amount }); // the cards of a zone
                 if (attacker != null) Trigger(attacker, TriggerKind.OnHit, d.Carrier, new TriggerArgs
                 {
                     SubjectTags = d.Tags, SubjectId = d.GroupId, TargetId = target.Id, Generation = d.Generation,
@@ -1219,7 +1234,7 @@ namespace CanapRena.Gameplay
                         Damage = Mathf.Min(stats.Get(StatIds.StrikeDamage, tags) * multiplier, attacker.Tuning.maxHitDamage),
                         Knockback = (weapon != null && weapon.thirdKnockback > 0f && attacker.StrikeChain % 3 == 0
                             ? weapon.thirdKnockback : stats.Get(StatIds.StrikeKnockback, tags)) * stats.Get(StatIds.Knockback, tags),
-                        Direction = pushDirection,
+                        Direction = pushDirection, Gauge = stats.GetBase(StatIds.StrikeDamage) * multiplier, AttackId = attacker.CurrentStrikeId,
                     };
                     if (ApplyHit(attacker, target, hit))
                     {
@@ -1288,6 +1303,7 @@ namespace CanapRena.Gameplay
                     {
                         AttackerId = p.OwnerId, SubjectId = p.Id, Tags = p.Tags, Generation = p.Generation,
                         Damage = p.FarDamage > 0f && p.InitialRange - p.RemainingDistance > p.NearRange ? p.FarDamage : p.Damage, Knockback = p.Knockback, Direction = p.Direction, Carrier = p.Carrier,
+                        Gauge = p.FarDamage > 0f && p.InitialRange - p.RemainingDistance > p.NearRange ? p.FarGauge : p.Gauge, AttackId = p.AttackId,
                     };
                     if (target.IsParrying && !target.IsInvulnerable)
                     {

@@ -497,11 +497,14 @@ namespace CanapRena.Tests.Gameplay
         // ---- the real asset ----
 
         [Test]
-        public void ReactionTableAsset_HoldsTheThreeGddLines()
+        public void ReactionTableAsset_HoldsTheThreeGddLines_AndIceGrip()
         {
             var table = Resources.Load<ReactionTable>("ReactionTable");
             Assert.IsNotNull(table, "Resources/ReactionTable.asset");
-            Assert.AreEqual(3, table.reactions.Count);
+            Assert.AreEqual(4, table.reactions.Count);
+            Assert.AreEqual(AugTag.WATER, table.reactions[3].tagA);
+            Assert.AreEqual(Frost, table.reactions[3].tagB);
+            Assert.AreEqual(0.8f, table.reactions[3].lockSeconds);
             var ids = new HashSet<string>();
             foreach (var r in table.reactions) Assert.IsTrue(ids.Add(r.id), "unique id " + r.id);
 
@@ -531,7 +534,7 @@ namespace CanapRena.Tests.Gameplay
                 Assert.AreNotEqual(AugTag.None, r.tagA);
                 Assert.AreNotEqual(AugTag.None, r.tagB);
                 Assert.AreNotEqual(r.tagA, r.tagB);
-                Assert.IsTrue(r.directDamage > 0f || r.explosionDamage > 0f || r.projectileDamage > 0f, r.id + " has an output");
+                Assert.IsTrue(r.lockSeconds > 0f || r.directDamage > 0f || r.explosionDamage > 0f || r.projectileDamage > 0f, r.id + " has an output");
             }
         }
     }

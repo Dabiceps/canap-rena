@@ -93,6 +93,12 @@ namespace CanapRena.Presentation
                     Add(Shape.Cube, e.Position + FaceCamera() * new Vector3(i * 0.35f, 0.7f - 0.15f * Mathf.Abs(i), 0f), FaceCamera() * Quaternion.Euler(0f, 0f, 30f * i + 12f), new Vector3(0.22f, 0.6f, 0.02f), Shadow, 0.25f);
                 return;
             }
+            if (e.Kind == GameplayEventKind.ShadowCopy)
+            {   // where the blow will come again: a dark cross on the ground until it falls
+                for (int i = -1; i <= 1; i += 2)
+                    Add(Shape.Cube, Ground(e.Position) + Vector3.up * 0.02f, Quaternion.Euler(0f, 45f * i, 0f), new Vector3(0.14f, 0.02f, 1.1f), Shadow, e.Amount);
+                return;
+            }
             // the blow: a dark flat stroke, as long as the reach
             Add(Shape.Cube, Ground(e.Position + e.Direction * (e.Amount * 0.5f)) + Vector3.up * 0.6f, Quaternion.LookRotation(Planar(e.Direction), Vector3.up), new Vector3(0.5f, 0.03f, e.Amount), Shadow, 0.14f);
         }
