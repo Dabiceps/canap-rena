@@ -42,3 +42,14 @@ Contrat entre anim-melee (clips) et anim-corps (code). Les fichiers sont dans `g
 - **Tenue** : de profil, pied gauche devant, hampe à la hanche, main gauche loin devant.
 - **Coup** : recul sur la jambe arrière, puis fente du pied gauche (48 cm) ; la hampe coulisse dans la main gauche. Bras tendu à 0,18, tenu jusqu'à 0,25.
 - **`Twist`** : `0f, 44f, 0.06f, 54f, 0.1f, 34f, 0.125f, 10f, 0.15f, -4f, 0.18f, -14f, 0.25f, -14f, 0.38f, 16f, 0.55f, 44f`
+
+## Épée légère
+| Clip | Durée | Début du coup | Impact | Fin du coup | Début du retour |
+|---|---|---|---|---|---|
+| `garde-legere` | 1,8 s en boucle, 30 i/s | | | | |
+| `course-legere` | 0,9333 s en boucle, 60 i/s | | | | |
+| `frappe` | 0,36 s, 60 i/s | 0,033 | 0,06 | 0,16 | 0,21 |
+
+- **Tenue** : escrime : pied droit devant, lame pointée vers la cible, main gauche en arrière. En course, la lame traîne basse derrière la hanche droite.
+- **Coup** : fente du pied droit (22 cm), taille de droite à gauche ; la lame croise l'axe à 0,08 et finit à gauche. Le clip dure 0,3667 s (22 images), comme arrondi à l'image.
+- **`Twist`** : `0f, -34f, 0.025f, -14f, 0.06f, -16f, 0.09f, -34f, 0.13f, -48f, 0.16f, -52f, 0.21f, -52f, 0.28f, -43f, 0.36f, -34f`
