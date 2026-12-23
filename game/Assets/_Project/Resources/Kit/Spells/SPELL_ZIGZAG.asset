@@ -15,6 +15,7 @@ MonoBehaviour:
   id: SPELL_ZIGZAG
   nameKey: SPELL_ZIGZAG.name
   descKey: SPELL_ZIGZAG.desc
+  draftable: 1
   form: 256
   element: 4096
   cooldown: 4.5

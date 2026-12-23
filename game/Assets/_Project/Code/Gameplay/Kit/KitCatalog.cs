@@ -13,6 +13,9 @@ namespace CanapRena.Gameplay
             return all;
         }
 
+        /// <summary>The spells the draft offers. The others stay playable from data and tests, they are only no longer drawn.</summary>
+        public static SpellDefinition[] DraftSpells() => Array.FindAll(Spells(), s => s.draftable);
+
         public static SpellDefinition[] Spells()
         {
             var all = Resources.LoadAll<SpellDefinition>("Kit/Spells");

@@ -308,7 +308,7 @@ namespace CanapRena.Match
             IDraftChooser chooser = _demo ? new DemoDraftChooser(matchSeed)
                 : RequestedBots > 0 ? new SeededRandomDraftChooser(matchSeed) : (IDraftChooser)null;
             _round.ConfigureDraft(registry.All, matchSeed, chooser, rules);
-            if (useKit && MatchSettings.KitEnabled) _round.ConfigureKit(KitCatalog.Weapons(), KitCatalog.Spells());
+            if (useKit && MatchSettings.KitEnabled) _round.ConfigureKit(KitCatalog.Weapons(), KitCatalog.DraftSpells());
             Debug.Log($"[MatchHost] draft: {registry.All.Count} augmentations, seed {matchSeed}{(_demo ? ", demo" : "")}.", this);
         }
 

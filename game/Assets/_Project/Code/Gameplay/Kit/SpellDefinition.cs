@@ -10,6 +10,8 @@ namespace CanapRena.Gameplay
         public string id;
         public string nameKey;
         public string descKey;
+        [Tooltip("Offered by the draft.")]
+        public bool draftable;
         [Tooltip("FIRE, FROST, SHOCK or none (pure magic).")]
         public AugTag element;
         public SpellForm form = SpellForm.Projectile;

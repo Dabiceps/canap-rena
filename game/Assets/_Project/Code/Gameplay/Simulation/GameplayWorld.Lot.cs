@@ -27,6 +27,7 @@ namespace CanapRena.Gameplay
 
         void StepLot(float dt)
         {
+            StepLines(dt);
             StepWaves(dt);
             StepTornadoes(dt);
             StepWalls(dt);
@@ -37,6 +38,7 @@ namespace CanapRena.Gameplay
 
         void ClearLot()
         {
+            _lines.Clear();
             _waves.Clear();
             _tornadoes.Clear();
             _walls.Clear();

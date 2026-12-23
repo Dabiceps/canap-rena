@@ -99,8 +99,11 @@ namespace CanapRena.Gameplay
     [Serializable]
     public sealed class LineShape : SpellShape
     {
+        [UnityEngine.Tooltip("Seconds the thin thread shows where the line will strike.")]
+        public float warning;
+
         internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
-            => world.CastLine(caster, carrier, tags, aim);
+            => world.CastLine(caster, carrier, tags, aim, warning);
     }
 
     /// <summary>A well that pulls bodies and shots in (Puits).</summary>

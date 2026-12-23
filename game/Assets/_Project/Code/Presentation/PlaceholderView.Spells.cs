@@ -64,6 +64,11 @@ namespace CanapRena.Presentation
             DrawTornadoes(world);
             DrawWalls(world);
             DrawShadows(world);
+            for (int i = 0; i < world.Lines.Count; i++) // Éclair: the thread shows where it will strike
+            {
+                var line = world.Lines[i];
+                Draw(Shape.Cube, line.From + line.Direction * (line.Length * 0.5f) + Vector3.up * 0.8f, Quaternion.LookRotation(line.Direction, Vector3.up), new Vector3(0.05f, 0.05f, line.Length), Element(line.Tags));
+            }
         }
 
         // ---- shadow: a flat cutout standing up, smaller than a player, no ring, no face, its caster's sign cut through the chest ----

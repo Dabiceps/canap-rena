@@ -15,6 +15,7 @@ MonoBehaviour:
   id: SPELL_WALL
   nameKey: SPELL_WALL.name
   descKey: SPELL_WALL.desc
+  draftable: 1
   form: 256
   element: 16777216
   cooldown: 7

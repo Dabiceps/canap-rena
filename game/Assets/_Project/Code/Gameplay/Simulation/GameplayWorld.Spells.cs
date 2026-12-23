@@ -69,19 +69,64 @@ namespace CanapRena.Gameplay
             Emit(new GameplayEvent(GameplayEventKind.Explosion, caster.Id, -1, 0, tags, caster.Position + (circle ? Vector3.zero : aim * (range * 0.5f)), aim, circle ? radius : range * 0.5f));
         }
 
-        internal void CastLine(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+        /// <summary>A line on its way: the thread shows it, then it strikes the same place, wherever the caster went.</summary>
+        public sealed class PendingLine
+        {
+            public int OwnerId;
+            public Carrier Carrier;
+            public AugTag Tags;
+            public Vector3 From, Direction;
+            public float Length, HalfWidth, Damage, Left;
+        }
+
+        readonly List<PendingLine> _lines = new List<PendingLine>(4);
+        public IReadOnlyList<PendingLine> Lines => _lines;
+
+        internal void CastLine(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim, float warning)
         {
             BeginSpell(carrier, out _);
             var stats = caster.Kit.Stats(carrier);
-            float range = stats.Get(StatIds.SpellRange, tags);
-            float damage = stats.Get(StatIds.SpellDamage, tags);
-            float half = Mathf.Max(0.1f, stats.Get(StatIds.SpellRadius, tags));
+            float range = stats.Get(StatIds.SpellRange, tags), length = 0f;
+            while (length < range && !LineBlocked(caster.Position + aim * Mathf.Min(range, length + 0.1f))) length += 0.1f; // a block stops it
+            var line = new PendingLine
+            {
+                OwnerId = caster.Id, Carrier = carrier, Tags = tags, From = caster.Position, Direction = aim, Length = Mathf.Min(length, range),
+                HalfWidth = Mathf.Max(0.1f, stats.Get(StatIds.SpellRadius, tags)), Damage = stats.Get(StatIds.SpellDamage, tags) * _castFactor, Left = warning,
+            };
+            EndSpell(caster, carrier, tags, aim, line.Damage);
+            if (warning > 0f) { _lines.Add(line); return; }
+            float factor = _castFactor;
+            _castFactor = 1f; // already in the line
+            FireLine(line);
+            _castFactor = factor;
+        }
+
+        bool LineBlocked(Vector3 at) => Terrain != null && SolidAt(Terrain, at.x, at.z, at.y, 0.1f, 0.9f);
+
+        void FireLine(PendingLine line)
+        {
+            var caster = GetPlayer(line.OwnerId);
+            if (caster == null || caster.IsRemoved || line.Length <= 0f) return;
             var before = new List<float>(_players.Count);
             for (int i = 0; i < _players.Count; i++) before.Add(_players[i].Health);
-            LineStrike(caster.Id, caster.Position, caster.Position + aim * range, half, damage, tags, 0);
-            EndSpell(caster, carrier, tags, aim, damage);
-            for (int i = 0; i < _players.Count; i++)
-                if (_players[i].Health < before[i]) DispatchCarrierImpact(caster, carrier, tags, -1, _players[i].Id, _players[i].Position, aim, damage);
+            var previous = _carrier;
+            _carrier = line.Carrier;
+            LineStrike(caster.Id, line.From, line.From + line.Direction * line.Length, line.HalfWidth, line.Damage, line.Tags, 0);
+            for (int i = 0; i < before.Count; i++)
+                if (_players[i].Health < before[i]) DispatchCarrierImpact(caster, line.Carrier, line.Tags, -1, _players[i].Id, _players[i].Position, line.Direction, line.Damage);
+            _carrier = previous;
+        }
+
+        void StepLines(float dt)
+        {
+            for (int i = 0; i < _lines.Count; i++)
+            {
+                var line = _lines[i];
+                line.Left -= dt;
+                if (line.Left > Epsilon) continue;
+                _lines.RemoveAt(i--);
+                FireLine(line);
+            }
         }
 
         internal void CastZone(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)

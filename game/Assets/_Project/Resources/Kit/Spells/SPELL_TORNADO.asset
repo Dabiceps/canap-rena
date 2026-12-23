@@ -15,6 +15,7 @@ MonoBehaviour:
   id: SPELL_TORNADO
   nameKey: SPELL_TORNADO.name
   descKey: SPELL_TORNADO.desc
+  draftable: 1
   form: 256
   element: 33554432
   cooldown: 7

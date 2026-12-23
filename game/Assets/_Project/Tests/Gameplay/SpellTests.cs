@@ -148,13 +148,41 @@ namespace CanapRena.Tests.Gameplay
         }
 
         [Test]
-        public void Lightning_HitsAtOnce_AtTenMetres()
+        public void Lightning_ShowsItsThreadForAQuarterSecond_ThenHits_AtTenMetres()
         {
             var world = GameplayTestFactory.World();
             Caster(world, "SPELL_LIGHTNING");
             var b = Dummy(world, 0f, 10f);
-            Cast(world, Dt);
-            Assert.AreEqual(1000f - 16f, b.Health, 0.01f, "same step, no flight");
+            Cast(world, 0.2f);
+            Assert.AreEqual(1, world.Lines.Count, "the thread");
+            Assert.AreEqual(1000f, b.Health);
+            for (int i = 0; i < 8; i++) world.Step(Dt);
+            Assert.AreEqual(1000f - 16f, b.Health, 0.01f, "then the whole line at once");
+        }
+
+        [Test]
+        public void Lightning_IsStoppedByABlock_AndCanBeSteppedOutOf()
+        {
+            var world = GameplayTestFactory.World();
+            Caster(world, "SPELL_LIGHTNING");
+            var b = Dummy(world, 0f, 6f);
+            Cast(world, 0.1f);
+            b.Teleport(new Vector3(1.5f, 0f, 6f));
+            for (int i = 0; i < 30; i++) world.Step(Dt);
+            Assert.AreEqual(1000f, b.Health, "out of the thread in time");
+
+            const int size = 15;
+            var cells = new TerrainCellKind[size * size];
+            var heights = new float[size * size];
+            for (int i = 0; i < cells.Length; i++) cells[i] = TerrainCellKind.Floor;
+            cells[6 * size + 5] = TerrainCellKind.Block;
+            heights[6 * size + 5] = 3f;
+            world = GameplayTestFactory.World();
+            world.Terrain = new GridTerrain(size, size, cells, new int[size * size], heights);
+            Caster(world, "SPELL_LIGHTNING").Teleport(new Vector3(5.5f, 0f, 2.5f));
+            b = Dummy(world, 5.5f, 9.5f);
+            Cast(world, 0.5f);
+            Assert.AreEqual(1000f, b.Health, "behind the block");
         }
 
         [Test]
