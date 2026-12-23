@@ -12,6 +12,7 @@ Une pose est un dictionnaire de canaux :
   cd, cg                 ou partent les coudes
   g, s                   main gauche sur l'arme (0 a 1), a quelle distance de la droite le long de l'arme
   main, dg               main gauche libre : poignet, direction
+  ar, mr                 dans une cle ou une garde, a la place de a et main : la meme chose, comptee depuis le milieu des epaules (le bras suit le buste quand il bascule)
   dr, dl                 doigts (premiere phalange, deuxieme, pouce)
 Dans un coup, chaque canal n'a de cles que la ou il est nomme : le bassin peut donc partir avant le buste, et le buste avant l'arme."""
 import bpy, os, sys, math, shutil
@@ -140,6 +141,14 @@ def bras(S, k, arme, suite=None):
 def sur_epaule(S, k, Y=Quaternion()):
     """L'arme repose sur l'epaule droite et la suit. pose : (ecart entre l'articulation de l'epaule et le point d'appui de la lame, distance de la main a cet appui)."""
     return tuple(S.porte('UpperArm.R').translation + Y @ Vector(k['pose'][:3]) - Vector(k['axe']).normalized() * k['pose'][3])
+def milieu(k):
+    S = Sq(); tronc(S, k); jambes(S, k); epaules(S, k); return (S.porte('UpperArm.L').translation + S.porte('UpperArm.R').translation) / 2
+def depuis_epaules(k, d):
+    """Remplace ar et mr par a et main, une fois la pose du corps connue."""
+    d = dict(d); m = milieu(k) if 'ar' in d or 'mr' in d else None
+    for x, y in (('ar', 'a'), ('mr', 'main')):
+        if x in d: d[y] = tuple(m + Vector(d.pop(x)))
+    return d
 def corps(k, arme, suite=None):
     S = Sq(); tronc(S, k); bas = jambes(S, k); epaules(S, k)
     if 'pose' in k: k = {**k, 'a': sur_epaule(S, k)}
@@ -218,6 +227,7 @@ def dit(nom, R, ips):
     pire = lambda c: max((round(r[c], 3), i) for i, r in enumerate(R)); print(f'  {nom} : (pire, image) main droite trop loin (m)', pire('droite'), '; main gauche', pire('gauche'), '; poignets D', pire('poignetD'), 'G', pire('poignetG'), '; torsion D', pire('torsionD'), '; bassin baisse (m)', pire('bas'))
 # ------------------------------------------------------------------ les trois clips
 def regle(arme, base, tol):
+    base = depuis_epaules(base, base)
     if 'pose' in base: S = Sq(); tronc(S, base); jambes(S, base); epaules(S, base); base = {**base, 'a': sur_epaule(S, base)}
     b = aise(base, arme, tol); print('  prise en garde : poignet, torsion', b[3:]); k = {**base, 'avant': tuple(b[0]), 'cd': tuple(b[1])}; return {**k, 'cg': tuple(coude_gauche(k, arme))} if k['g'] else k
 def garde(arme, base, osc, duree):
@@ -235,7 +245,8 @@ def suit_coude(K, tps, cles, arme):
             u = (i - i0) / max(1, i1 - i0); g = math.atan2(D[i].dot(av[i].cross(ar[i])), av[i].dot(ar[i])); K[i]['cg'] = tuple(Quaternion(D[i], g * u * u * (3 - 2 * u)) @ av[i])
 def coup(arme, nom, base, cles, duree, instants, tol=0):
     base = {n: v for n, v in base.items() if n != 'pose'}
-    F = pistes(base, cles, duree)
+    F = pistes(base, [(t, {n: v for n, v in k.items() if n not in ('ar', 'mr')}) for t, k in cles], duree); cles = [(t, depuis_epaules(lit(F, t), k)) for t, k in cles]; F = pistes(base, cles, duree)
+    if 'ou' in ARGS: print('  bras depuis le milieu des epaules', [(t, tuple(round(x, 2) for x in Vector(k['a']) - milieu(lit(F, t)))) for t, k in cles if 'a' in k]); return
     if tol:                                                                     # poignets d'abord ; 'tol' dans une cle limite l'ecart du tranchant
         A_ = [(0, Vector(base['avant']), Vector(base['cd']).normalized())]; dit_ = []
         for t, k in cles:
@@ -261,17 +272,21 @@ def lire_course():
     for o in neuf: bpy.data.objects.remove(o)
     return _course
 BAS_DU_CORPS = ['Hips'] + [n + c for n in ('UpperLeg', 'LowerLeg', 'Foot', 'Toes') for c in ('.L', '.R')]
-def course(arme, port, osc, buste=(0, 0, 0), garde_buste=.6, tete=(0, 0, 0), bras_gauche=False, tol=0, suit=1):
-    """Les jambes et le bassin sont ceux de la course du jeu, au degre pres : memes appuis, meme vitesse de pied. Le haut du corps porte l'arme.
+def course(arme, port, osc, buste=(0, 0, 0), garde_buste=.6, tete=(0, 0, 0), bras_gauche=False, tol=0, suit=1, foulee=((0, 0, 0), (0, 0, 0), 0), bassin=0):
+    """Les pieds et la place du bassin sont ceux de la course du jeu : memes appuis, meme vitesse de pied. Le bassin s'incline, les genoux compensent. Le haut du corps porte l'arme.
+    foulee : ((lacet, plongee, roulis) du buste, les memes pour le bassin, retard) ; le corps se couche vers le pied qui porte et s'enfonce a chaque appui (0,04 gauche, 0,54 droite), nul en moyenne sur un tour. bassin : de combien il plonge en plus, tout du long.
     port : pose des canaux ep, a, axe, avant, main, dg... depuis la base du buste ; les mains tournent avec le buste, la direction de l'arme en suit une part (suit), et rien ne penche avec lui.
     garde_buste : part du balancement d'epaules de la course gardee ; bras_gauche : le bras libre reste celui de la course."""
     C = lire_course(); n = len(C) - 1; moy = lambda o: Quaternion(sum(((q if q.dot(C[0][o][0]) > 0 else -q) for q in [c[o][0] for c in C[:-1]]), Quaternion((0, 0, 0, 0)))).normalized(); mb, mt = moy('Chest'), moy('Head'); R = []
     su = {}
     for i, c in enumerate([C[0]] * bool(tol) + C[:-1] + C):                      # un tour pour rien : la main gauche trouve sa place, puis la boucle se ferme
         i -= bool(tol); S = Sq()
-        for o in BAS_DU_CORPS[:1]: S.met(o, c[o][0], c[o][1])
-        h = c['Hips'][0]; bu = tour(buste) @ mb.slerp(c['Chest'][0], garde_buste); S.met('Spine', h.slerp(bu, .5)); S.met('Chest', bu); te = tour(tete) @ mt.slerp(c['Head'][0], .5); S.met('Neck', bu.slerp(te, .5)); S.met('Head', te)
-        for o in BAS_DU_CORPS[1:]: S.met(o, c[o][0])
+        vit = lambda a, d: (a[0] * sin(2 * pi * (i / n - .29 - d)), a[1] * sin(2 * pi * (2 * i / n - .05 - 2 * d)), -a[2] * sin(2 * pi * (i / n + .10 - d)))
+        h = tour(tuple(a + b for a, b in zip((0, bassin, 0), vit(foulee[1], 0)))) @ c['Hips'][0]; S.met('Hips', h, c['Hips'][1]); bu = tour(tuple(a + b for a, b in zip(buste, vit(foulee[0], foulee[2])))) @ mb.slerp(c['Chest'][0], garde_buste); S.met('Spine', h.slerp(bu, .5)); S.met('Chest', bu); te = tour(tete) @ mt.slerp(c['Head'][0], .5); S.met('Neck', bu.slerp(te, .5)); S.met('Head', te)
+        for j in ('.L', '.R'):                                                  # le pied reste ou il est, le genou garde sa direction
+            hj = c['UpperLeg' + j][1]; gj, pj = c['LowerLeg' + j][1], c['Foot' + j][1]; v = (pj - hj).normalized(); S.membre('UpperLeg' + j, 'LowerLeg' + j, pj, gj - hj - v * v.dot(gj - hj))
+            for o in ('UpperLeg', 'LowerLeg'): S.met(o + j, (lambda d0, d1: d0.rotation_difference(d1))(c[o + j][0] @ (RESTE[o + j].to_3x3() @ Vector((0, 1, 0))), S.M[o + j].to_3x3() @ Vector((0, 1, 0))) @ c[o + j][0])   # memes torsions que dans la course du jeu
+            for o in ('Foot', 'Toes'): S.met(o + j, c[o + j][0])
         k = plus(port, osc, i / n); O = S.M['Chest'].translation; v = bu @ Vector((0, -1, 0)); l_ = degrees(math.atan2(v.x, -v.y)); Y = rz(l_); k['a'] = tuple(O + Y @ Vector(k['a'])); k['main'] = tuple(O + Y @ Vector(k['main']))
         Y = rz(l_ * suit)
         for x in ('axe', 'avant', 'cd', 'cg', 'dg'): k[x] = tuple(Y @ Vector(k[x]))
