@@ -256,6 +256,41 @@ namespace CanapRena.Tests.PlayMode
             return _tex;
         }
 
+        /// <summary>Four players casting the eight spells in turn: drawing the effects gives no work to the garbage collector.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Drawing_AllocatesNothing()
+        {
+            yield return Begin(null);
+            var at = new[] { new Vector2(0f, -1.2f), new Vector2(7f, -1.2f), new Vector2(0f, 1.2f), new Vector2(7f, 1.2f) };
+            string[] spells = { "SPELL_FIREBALL", "SPELL_LIGHTNING", "SPELL_ZIGZAG", "SPELL_SPLIT_SPIKE", "SPELL_WAVE", "SPELL_WALL", "SPELL_TORNADO", "SPELL_SHADOW_OPPOSITE" };
+            var recorder = UnityEngine.Profiling.Recorder.Get("GC.Alloc"); recorder.FilterToCurrentThread();
+            recorder.enabled = false; recorder.enabled = true; var witness = new byte[64]; recorder.enabled = false;
+            Assert.Greater(recorder.sampleBlockCount, 0, "the counter sees nothing"); GC.KeepAlive(witness);
+            int bad = 0, blocks = 0, most = 0, turn = 0; float next = 0f;
+            for (int i = 0; i < 900; i++)
+            {
+                if (Time.time >= next)
+                {
+                    next = Time.time + 0.5f; Place(at);
+                    for (int p = 0; p < 4; p++) { _world.Players[p].Kit.SetSpell(turn % 3, Spell(spells[(turn * 4 + p) % 8])); Aim(p, p % 2 == 0 ? _along : -_along); Press(p, turn % 3); }
+                    turn++;
+                }
+                yield return null;
+                float dt = Time.deltaTime;
+                recorder.enabled = true;
+                _magic.Begin(_world, dt);
+                for (int n = 0; n < _world.Projectiles.Count; n++) if (_world.Projectiles[n].Alive) _magic.Shot(_world.Projectiles[n]);
+                for (int n = 0; n < _world.Zones.Count; n++) if (_world.Zones[n] != null && _world.Zones[n].Active) _magic.Zone(_world.Zones[n]);
+                _magic.End();
+                recorder.enabled = false;
+                most = Mathf.Max(most, _magic.Drawn);
+                if (i >= 60 && recorder.sampleBlockCount > 0) { bad++; blocks += recorder.sampleBlockCount; }
+            }
+            Debug.Log($"[Vfx] allocations: {bad} images of 840, {blocks} blocks, {most} shapes at most");
+            yield return Unload();
+            Assert.Greater(most, 20); Assert.AreEqual(0, bad);
+        }
+
         [UnityTest, Timeout(900000)]
         public IEnumerator Perf_FourPlayers()
         {
