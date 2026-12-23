@@ -555,7 +555,7 @@ namespace CanapRena.Match
         }
 
         // "Sur quoi ?": the card (or the spell) goes on the action whose button is pressed; back returns to the offers.
-        static readonly Carrier[] CarrierOrder = { Carrier.Strike, Carrier.Dash, Carrier.Parry, Carrier.Spell1, Carrier.Spell2, Carrier.Spell3, Carrier.Spell4 };
+        static readonly Carrier[] CarrierOrder = { Carrier.Strike, Carrier.Dash, Carrier.Parry, Carrier.Spell1, Carrier.Spell2, Carrier.Spell3 };
 
         void ReadCarrierKeys(Keyboard k)
         {
@@ -563,7 +563,7 @@ namespace CanapRena.Match
             if (draft == null || (draft.Step != DraftStep.Carrier && draft.Step != DraftStep.SpellSlot)) return;
             if (k.backspaceKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame) { if (_round.CancelCarrier(_keyboardPlayerId)) UiCue.Raise(Cue.Back); return; }
             bool[] down = { k.jKey.wasPressedThisFrame, k.spaceKey.wasPressedThisFrame, k.fKey.wasPressedThisFrame, k.kKey.wasPressedThisFrame,
-                k.qKey.wasPressedThisFrame, k.eKey.wasPressedThisFrame, k.rKey.wasPressedThisFrame };
+                k.qKey.wasPressedThisFrame, k.eKey.wasPressedThisFrame };
             for (int c = 0; c < down.Length; c++)
             {
                 if (!down[c]) continue;
@@ -576,14 +576,14 @@ namespace CanapRena.Match
         void ReadCarrierPad(Gamepad pad, int id)
         {
             if (pad.buttonNorth.wasPressedThisFrame) { if (_round.CancelCarrier(id)) UiCue.Raise(Cue.Back); return; }
-            bool[] down = { pad.buttonWest.wasPressedThisFrame, pad.buttonSouth.wasPressedThisFrame, pad.buttonEast.wasPressedThisFrame, pad.leftShoulder.wasPressedThisFrame,
-                pad.rightShoulder.wasPressedThisFrame, pad.leftTrigger.wasPressedThisFrame, pad.rightTrigger.wasPressedThisFrame };
+            bool[] down = { pad.buttonWest.wasPressedThisFrame, pad.buttonSouth.wasPressedThisFrame, pad.buttonEast.wasPressedThisFrame || pad.leftTrigger.wasPressedThisFrame, pad.leftShoulder.wasPressedThisFrame,
+                pad.rightShoulder.wasPressedThisFrame, pad.rightTrigger.wasPressedThisFrame };
             for (int c = 0; c < down.Length; c++)
             {
                 if (!down[c]) continue;
                 if (_round.ChooseCarrier(id, CarrierOrder[c])) { UiCue.Raise(Cue.Place); return; }
                 // Circle is the parry; on a card that has no parry (or a spell) it is the way back (KIT §9)
-                if (c == 2 && CircleIsBack(id)) { if (_round.CancelCarrier(id)) UiCue.Raise(Cue.Back); return; }
+                if (c == 2 && pad.buttonEast.wasPressedThisFrame && CircleIsBack(id)) { if (_round.CancelCarrier(id)) UiCue.Raise(Cue.Back); return; }
                 _hud?.ShowRefusal(id, CarrierOrder[c]);
                 UiCue.Raise(Cue.Refused);
             }

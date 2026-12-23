@@ -47,8 +47,8 @@ namespace CanapRena.UI
                         case PadKey.Pick: return "1 2 3";
                         case PadKey.L1: return "K";
                         case PadKey.R1: return "Q";
-                        case PadKey.L2: return "E";
-                        default: return "R";
+                        case PadKey.L2: return "F";
+                        default: return "E";
                     }
             }
         }
