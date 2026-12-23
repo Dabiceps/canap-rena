@@ -65,6 +65,8 @@ namespace CanapRena.Gameplay
         PressRefused = 27,
         /// <summary>A Mèche was lit: the blow is held for Amount seconds. PlayerId = owner, OtherId = target, Position = where it will go off, Tags = the blow's tags.</summary>
         FuseLit = 28,
+        /// <summary>The strong moment of a spell (SORTS_V3 §3: a break, a turn, a fall, a contact), when its cards act. PlayerId = caster, OtherId = the player touched (-1 = none), Position, Direction, Amount = its size or count, Tags = the spell's.</summary>
+        SpellMoment = 29,
     }
 
     public enum DeathCause

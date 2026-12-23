@@ -20,6 +20,8 @@
     { "key": "SPELL_POLE.desc", "value": "Pose une zone qui électrise." },
     { "key": "SPELL_WAVE.name", "value": "Onde" },
     { "key": "SPELL_WAVE.desc", "value": "Un cône qui repousse." },
+    { "key": "SPELL_SPLIT_SPIKE.name", "value": "Pic fendu" },
+    { "key": "SPELL_SPLIT_SPIKE.desc", "value": "Casse sur le premier touché : les éclats partent dans son dos." },
     { "key": "SPELL_WELL.name", "value": "Puits" },
     { "key": "SPELL_WELL.desc", "value": "Attire les joueurs et les tirs." },
     { "key": "SPELL_DOUBLE.name", "value": "Doublure" },

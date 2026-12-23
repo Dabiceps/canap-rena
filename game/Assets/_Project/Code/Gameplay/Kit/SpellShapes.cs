@@ -36,6 +36,15 @@ namespace CanapRena.Gameplay
             => world.CastWall(caster, carrier, tags, aim);
     }
 
+    /// <summary>A spike that breaks on the first body: shards leave behind it (Pic fendu).</summary>
+    [Serializable]
+    public sealed class SplitSpikeShape : SpellShape
+    {
+        public int shards = 3;
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.LaunchSpell(caster, carrier, tags, aim, shards);
+    }
+
     /// <summary>An instant line (Éclair).</summary>
     [Serializable]
     public sealed class LineShape : SpellShape

@@ -43,21 +43,23 @@ namespace CanapRena.Tests.Gameplay
         }
 
         [Test]
-        public void TwelveSpells_FourElementsOfThree_CooldownsFrom07To8()
+        public void Catalog_KeepsEveryFormerSpell_CooldownsFrom07To9()
         {
-            var all = KitCatalog.Spells();
-            Assert.AreEqual(12, all.Length);
+            var ids = new System.Collections.Generic.List<string>();
             float min = 99f, max = 0f;
-            int fire = 0, frost = 0, shock = 0, magic = 0;
-            foreach (var s in all)
+            foreach (var s in KitCatalog.Spells())
             {
+                ids.Add(s.id);
                 min = Mathf.Min(min, s.cooldown); max = Mathf.Max(max, s.cooldown);
-                if (s.element == AugTag.FIRE) fire++; else if (s.element == AugTag.FROST) frost++; else if (s.element == AugTag.SHOCK) shock++; else magic++;
                 Assert.IsNotNull(s.shape, s.id);
+                Assert.AreNotEqual(SpellForm.None, s.form, s.id);
             }
+            // the first lot of SORTS_V3 leaves the former spells in the project: nothing is deleted, they only leave the draft
+            foreach (string id in new[] { "SPELL_FIREBALL", "SPELL_BREATH", "SPELL_EMBERS", "SPELL_ICE_SPIKE", "SPELL_FROST_WALL", "SPELL_COLD_CIRCLE",
+                         "SPELL_LIGHTNING", "SPELL_STORM_ORB", "SPELL_POLE", "SPELL_WAVE", "SPELL_WELL", "SPELL_DOUBLE" })
+                CollectionAssert.Contains(ids, id);
             Assert.AreEqual(0.7f, min, 1e-4f);
-            Assert.AreEqual(8f, max, 1e-4f);
-            Assert.AreEqual(new[] { 3, 3, 3, 3 }, new[] { fire, frost, shock, magic });
+            Assert.LessOrEqual(max, 9f + 1e-4f);
         }
 
         [Test]

@@ -23,6 +23,10 @@ namespace CanapRena.Gameplay
         public bool Alive = true;
         /// <summary>Aimant à sorts: 0 not looked at yet, 1 this projectile pulls its owner's others and merges them, 2 it does not.</summary>
         public sbyte SpellMagnet;
+        /// <summary>Pic fendu: it breaks on the first body it touches and this many shards (more on a chilled target) leave behind it. 0 = a plain shot.</summary>
+        public int SplitShards;
+        /// <summary>A shard of a broken spike: drawn as one, and its own landing wakes no card (the break already did).</summary>
+        public bool Shard;
         /// <summary>Rebounds left on bouncing surfaces (stat Bounces at creation).</summary>
         public int BouncesLeft;
         /// <summary>Fraction of damage lost per rebound (stat BounceDamageFalloff at creation).</summary>

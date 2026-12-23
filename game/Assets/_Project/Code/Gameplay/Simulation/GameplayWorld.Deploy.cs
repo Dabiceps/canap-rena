@@ -368,6 +368,7 @@ namespace CanapRena.Gameplay
                     stats.Get(StatIds.SpellDamage, tags) * share, stats.Get(StatIds.SpellSpeed, tags), stats.Get(StatIds.SpellRadius, tags),
                     stats.Get(StatIds.SpellKnockback, tags) * stats.Get(StatIds.Knockback, tags), stats.Get(StatIds.SpellRange, tags));
                 back.CastPending = true;
+                back.SplitShards = p.SplitShards;
                 Emit(new GameplayEvent(GameplayEventKind.Reflect, striker.Id, p.OwnerId, back.Id, back.Tags, position, forward));
             }
         }

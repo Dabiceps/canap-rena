@@ -311,6 +311,7 @@ namespace CanapRena.Gameplay
             public Carrier Carrier;
             public AugTag Tags;
             public float Damage, Speed, Radius, Knockback, Range;
+            public int SplitShards;
         }
 
         const int MaxRecasts = 16;
@@ -328,7 +329,7 @@ namespace CanapRena.Gameplay
                 _recasts[i] = new Recast
                 {
                     Active = true, OwnerId = playerId, TimeLeft = delaySeconds, Direction = source.Direction, Carrier = source.Carrier, Tags = source.Tags,
-                    Damage = source.Damage * damageFactor, Speed = source.Speed, Radius = source.Radius, Knockback = source.Knockback, Range = source.InitialRange,
+                    Damage = source.Damage * damageFactor, Speed = source.Speed, Radius = source.Radius, Knockback = source.Knockback, Range = source.InitialRange, SplitShards = source.SplitShards,
                 };
                 return;
             }
@@ -356,6 +357,7 @@ namespace CanapRena.Gameplay
                 var echo = CreateProjectile(owner.Id, owner.Position, r.Direction, r.Tags, 1, r.Damage, r.Speed, r.Radius, r.Knockback, r.Range);
                 _carrier = previous;
                 echo.CastPending = true;
+                echo.SplitShards = r.SplitShards;
             }
         }
 
@@ -557,6 +559,9 @@ namespace CanapRena.Gameplay
             _carrier = previous;
             spawned.CastPending = true;
             spawned.IgnoreTargetId = _impactTargetId;
+            // A copy made at the cast (Fourche) is a spike too; what is born from an impact is a plain shot.
+            if (_impactTargetId < 0 && request.Generation == 1 && Carriers.IsSpell(request.Carrier)
+                && owner.Kit.Spell(Carriers.SpellSlot(request.Carrier))?.shape is SplitSpikeShape spike) spawned.SplitShards = spike.shards;
         }
 
         internal ProjectileState CreateProjectile(int ownerId, Vector3 position, Vector3 direction, AugTag tags, int generation,
@@ -1274,10 +1279,12 @@ namespace CanapRena.Gameplay
                         ParryProjectile(p, target);
                         break;
                     }
+                    bool chilled = p.SplitShards > 0 && target.Statuses.HasTag(AugTag.FROST); // read before the spike adds its own mark
                     // An invulnerable (dashing) target lets the projectile through, to the next one on the path.
                     if (ApplyHit(GetPlayer(p.OwnerId), target, hit))
                     {
                         p.HitIds?.Add(target.Id);
+                        if (p.SplitShards > 0) BreakSpike(p, target, chilled);
                         if (p.PierceLeft > 0) { p.PierceLeft--; continue; }
                         p.Alive = false;
                         hitTargetId = target.Id;
@@ -1313,7 +1320,7 @@ namespace CanapRena.Gameplay
                     }
                     else p.Alive = false;
                 }
-                if (!p.Alive) DispatchImpact(p, impactDirection, hitTargetId);
+                if (!p.Alive && !p.Shard) DispatchImpact(p, impactDirection, hitTargetId);
             }
             _projectiles.RemoveAll(IsDead);
         }

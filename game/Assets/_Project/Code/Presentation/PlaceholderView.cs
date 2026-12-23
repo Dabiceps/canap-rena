@@ -13,7 +13,7 @@ namespace CanapRena.Presentation
     /// few short marks from events (explosion, lightning path, blink, reaction, arena events).
     /// The colour follows the element, never the player. Rings and sectors are drawn at the real damage size.
     /// </summary>
-    public sealed class PlaceholderView
+    public sealed partial class PlaceholderView
     {
         const float BodyHeight = 0.8f;
         const float HeadHeight = 1.9f;
@@ -39,7 +39,7 @@ namespace CanapRena.Presentation
             return Magic;
         }
 
-        enum Shape { Sphere, Cube, Cylinder, Disc, Ring }
+        enum Shape { Sphere, Cube, Cylinder, Disc, Ring, Spike }
 
         sealed class Item
         {
@@ -63,7 +63,7 @@ namespace CanapRena.Presentation
         readonly int[] _used;
         readonly List<Mark> _marks = new List<Mark>(32);
         readonly Dictionary<int, float> _telegraph = new Dictionary<int, float>();
-        Mesh _disc, _ring;
+        Mesh _disc, _ring, _spike;
         bool _blackout;
         float _ambient;
         Color _ambientColor;
@@ -117,6 +117,7 @@ namespace CanapRena.Presentation
                 if (!p.Alive) continue;
                 var pos = p.Position + Vector3.up * BodyHeight;
                 var color = Element(p.Tags);
+                if (DrawSpike(p)) continue;
                 float d = p.Radius * 2f;
                 var shooter = p.Carrier == Carrier.Strike ? world.GetPlayer(p.OwnerId) : null;
                 var shooterWeapon = shooter != null && shooter.Kit != null ? shooter.Kit.Weapon : null;
@@ -486,6 +487,9 @@ namespace CanapRena.Presentation
                     Add(Shape.Cube, at, Quaternion.identity, new Vector3(0.13f, 0.45f, 0.13f), Vampire, 0.5f);
                     break;
                 }
+                case GameplayEventKind.SpellMoment:
+                    OnSpellMoment(e);
+                    break;
                 case GameplayEventKind.DashTelegraph:
                     _telegraph[e.PlayerId] = e.Amount;
                     break;
@@ -551,6 +555,7 @@ namespace CanapRena.Presentation
             var renderer = go.GetComponent<Renderer>();
             if (shape == Shape.Disc) filter.sharedMesh = _disc != null ? _disc : _disc = SectorMesh(0f, 1f, 360f, 32);
             if (shape == Shape.Ring) filter.sharedMesh = _ring != null ? _ring : _ring = SectorMesh(0.9f, 1f, 360f, 40);
+            if (shape == Shape.Spike) filter.sharedMesh = _spike != null ? _spike : _spike = SpikeMesh();
             if (shape == Shape.Disc || shape == Shape.Ring)
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return new Item { T = go.transform, R = renderer };
