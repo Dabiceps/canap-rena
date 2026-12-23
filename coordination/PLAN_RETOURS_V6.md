@@ -1,10 +1,10 @@
 # Retours de jeu du client, 2026-12-23 : plan
 
-Statut : **planifié, rien n'est lancé.** Le client éteint son PC. Reprise sur son message.
+Statut : **lancé le 2026-12-24.**
 Version jouée : `b5d2047` (main local, non poussé). Retour arrière possible : étiquette `avant-animations-v6`.
 
 ## 0. À la reprise, avant tout
-- La suite PlayMode de l'état joué n'a jamais donné de résultat (EditMode : 729 sur 730, 1 ignoré). L'extinction l'a sans doute coupée : à relancer.
+- Suite PlayMode de l'état joué, finie juste avant l'extinction : 63 réussis sur 67, 4 ignorés, aucun échec.
 - Vérifier : verrou `respell-unity.lock` resté en place, scène `InitTestScene*` orpheline dans le worktree `anim-corps-37c61e`.
 - Le travail non enregistré de `anim-corps` est aussi dans le commit `9913ae6`. Repartir d'une branche à jour avec main.
 
@@ -27,7 +27,7 @@ Version jouée : `b5d2047` (main local, non poussé). Retour arrière possible :
 
 ## 3. Effets : enlever le côté « slop » (priorité 2)
 Validés, à ne pas refaire : Tornade, Éclair, Muraille, Vague, Vis-à-vis (son préféré pour l'instant). Muraille : « vraiment très très bien ».
-- **Gelé** : le plus net. Reprendre le glaçon de la page des sorts, que le client préfère.
+- **Gelé** : le plus net. Reprendre le glaçon de la page des sorts, que le client préfère : `docs/art/vfx/sorts/reference/glacon-prefere.png`.
 - **Zigzag** : angles et fin à refaire ; propre de près.
 - **Boule de feu** : petite passe de finition, elle plaît déjà.
 - **Zigzag + carte qui sépare en 3** : effet manquant, à ajouter.
