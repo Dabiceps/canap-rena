@@ -87,6 +87,14 @@ namespace CanapRena.Gameplay
         internal override void Recast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, Vector3 aim) => world.DropWall(caster, carrier);
     }
 
+    /// <summary>A shadow facing the caster that mirrors its steps and its weapon blows (Vis-à-vis). The damage of the asset is a percentage of the blow.</summary>
+    [Serializable]
+    public sealed class OppositeShadowShape : SpellShape
+    {
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.CastOppositeShadow(caster, carrier, tags, aim);
+    }
+
     /// <summary>An instant line (Éclair).</summary>
     [Serializable]
     public sealed class LineShape : SpellShape

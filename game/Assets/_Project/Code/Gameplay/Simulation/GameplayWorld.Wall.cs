@@ -120,6 +120,7 @@ namespace CanapRena.Gameplay
                 };
                 if (ApplyHit(owner, target, hit) && along < firstAlong) { first = target; firstAlong = along; }
             }
+            BreakShadowsAlong(owner.Id, w.Center, w.Center + w.Direction * w.Reach, w.HalfWidth * 0.8f);
             // One fall, one strong moment: on the nearest one touched, else in the middle of the slab.
             Vector3 middle = w.Center + w.Direction * (w.Reach * 0.5f);
             StrongMoment(owner, w.Carrier, w.Tags, w.Id, first != null ? first.Id : -1, first != null ? first.Position : middle, w.Direction, w.Damage, w.HalfWidth, middle);

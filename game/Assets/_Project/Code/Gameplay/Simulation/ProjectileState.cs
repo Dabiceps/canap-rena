@@ -32,6 +32,8 @@ namespace CanapRena.Gameplay
         public float TurnDamage;
         /// <summary>Zigzag: where it left and every corner since (null for anything else): the broken line it draws.</summary>
         public System.Collections.Generic.List<Vector3> Corners;
+        /// <summary>The mirrored shot of a shadow: its landing is the strong moment of the shadow spell.</summary>
+        public bool ShadowShot;
         /// <summary>Rebounds left on bouncing surfaces (stat Bounces at creation).</summary>
         public int BouncesLeft;
         /// <summary>Fraction of damage lost per rebound (stat BounceDamageFalloff at creation).</summary>

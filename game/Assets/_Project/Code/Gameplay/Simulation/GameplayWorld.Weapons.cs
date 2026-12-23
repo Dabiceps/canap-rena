@@ -167,6 +167,7 @@ namespace CanapRena.Gameplay
             float knockback = (disc.Phase == DiscPhase.Out ? weapon.knockback : weapon.knockback * 1.25f) * sheet.Get(StatIds.Knockback, AugTag.MELEE);
             float reach = 0.5f * sheet.Get(StatIds.StrikeRange, AugTag.MELEE) / Mathf.Max(0.01f, sheet.GetBase(StatIds.StrikeRange)); // a longer reach widens the disc
             if (sheet.Get(StatIds.StrikeReflect, AugTag.MELEE) > 0.5f) ReflectProjectiles(owner, reach + 0.5f, 180f, disc.Position, disc.Direction);
+            BreakShadowsAlong(owner.Id, disc.Position, disc.Position, reach);
             for (int t = 0; t < _players.Count; t++)
             {
                 var target = _players[t];

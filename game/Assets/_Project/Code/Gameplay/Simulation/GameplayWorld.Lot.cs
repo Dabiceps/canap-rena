@@ -30,6 +30,7 @@ namespace CanapRena.Gameplay
             StepWaves(dt);
             StepTornadoes(dt);
             StepWalls(dt);
+            StepShadows(dt);
             Settle();
         }
 
@@ -38,6 +39,7 @@ namespace CanapRena.Gameplay
             _waves.Clear();
             _tornadoes.Clear();
             _walls.Clear();
+            _shadows.Clear();
         }
 
         /// <summary>

@@ -1006,6 +1006,7 @@ namespace CanapRena.Gameplay
                     _world.FireWeapon(this, weapon, fraction, perfect);
                     if (weapon.kind == WeaponKind.Crossbow && Ammo > 0 && --Ammo == 0) ReloadRemaining = weapon.reloadSeconds;
                 }
+                _world.ShadowsStrike(this, weapon, weapon != null && weapon.chargeSeconds > 0f ? Mathf.Clamp01(_charge / weapon.chargeSeconds) : 1f);
                 _world.Trigger(this, TriggerKind.OnStrike, Carrier.Strike, new TriggerArgs
                 {
                     SubjectTags = AugTag.MELEE, SubjectId = CurrentStrikeId, TargetId = -1, Position = Position, Direction = ActionDirection, Chain = StrikeChain,

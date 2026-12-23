@@ -57,6 +57,7 @@ namespace CanapRena.Gameplay
                 for (int n = 0; n < WaveState.Lanes; n++)
                     if (w.Open[n] && LaneBlocked(w.LanePoint(n))) w.Open[n] = false;
                 if (!w.AnyOpen) { _waves.RemoveAt(i--); continue; }
+                for (int n = 0; n < WaveState.Lanes; n++) if (w.Open[n]) BreakShadowsAlong(w.OwnerId, w.LanePoint(n), w.LanePoint(n), w.HalfWidth / WaveState.Lanes);
                 for (int t = 0; t < _players.Count; t++)
                 {
                     var target = _players[t];

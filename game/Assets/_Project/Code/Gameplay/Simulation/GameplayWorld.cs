@@ -872,6 +872,7 @@ namespace CanapRena.Gameplay
                 if (owner == null || owner.IsRemoved) continue;
                 Emit(new GameplayEvent(GameplayEventKind.Explosion, owner.Id, -1, 0, r.Tags, r.Position, Vector3.zero, r.Radius));
                 DestroyTerrainBlocks(owner, in r);
+                BreakShadowsAlong(owner.Id, r.Position, r.Position, r.Radius);
                 // Effects reacting to an explosion queue theirs at the end of this list: handled by the same loop.
                 Trigger(owner, TriggerKind.OnExplosion, r.Carrier, new TriggerArgs
                 {
@@ -1145,19 +1146,21 @@ namespace CanapRena.Gameplay
         /// Line of sight for melee: samples the segment attacker to target at torso height (from a step above the feet to 60% of
         /// the body). A wall, a cover or a mound side on the segment cuts it; low blocks the player can step over do not.
         /// </summary>
-        bool HasLineOfSight(PlayerSimulation from, PlayerSimulation to)
+        bool HasLineOfSight(PlayerSimulation from, PlayerSimulation to) => HasLineOfSight(from.Position, to.Position, from.Tuning);
+
+        bool HasLineOfSight(Vector3 from, Vector3 to, PlayerTuning tuning)
         {
             var terrain = Terrain;
             if (terrain == null) return true;
-            float dx = to.Position.x - from.Position.x, dz = to.Position.z - from.Position.z;
+            float dx = to.x - from.x, dz = to.z - from.z;
             float length = Mathf.Sqrt(dx * dx + dz * dz);
             int n = Mathf.CeilToInt(length / LineOfSightSpacing);
-            float bottom = from.Tuning.stepHeight + TerrainCollision.StepSlack;
-            float top = Mathf.Max(bottom + 0.1f, from.Tuning.bodyHeight * 0.6f);
+            float bottom = tuning.stepHeight + TerrainCollision.StepSlack;
+            float top = Mathf.Max(bottom + 0.1f, tuning.bodyHeight * 0.6f);
             for (int i = 1; i < n; i++)
             {
                 float k = (float)i / n;
-                if (SolidAt(terrain, from.Position.x + dx * k, from.Position.z + dz * k, from.Position.y, bottom, top)) return false;
+                if (SolidAt(terrain, from.x + dx * k, from.z + dz * k, from.y, bottom, top)) return false;
             }
             return true;
         }
@@ -1178,6 +1181,7 @@ namespace CanapRena.Gameplay
                 if (weapon != null && weapon.breaksBlocks) BreakBlocksInArc(attacker, range, halfArc);
                 if (stats.Get(StatIds.StrikeReflect, tags) > 0.5f) ReflectProjectiles(attacker, range, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
                 Arena?.TryCatch(attacker, range, halfArc);
+                BreakShadowsInArc(attacker, range, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
                 for (int t = 0; t < _players.Count; t++)
                 {
                     var target = _players[t];
@@ -1302,6 +1306,7 @@ namespace CanapRena.Gameplay
                         break;
                     }
                 }
+                if (p.Alive && BreakShadowsAlong(p.OwnerId, start, p.Position, p.Radius)) p.Alive = false; // the shadow takes the shot
                 Vector3 impactDirection = p.Direction;
                 if (hitTerrain && p.Alive)
                 {
@@ -1443,7 +1448,7 @@ namespace CanapRena.Gameplay
             int explosions = _pendingExplosions.Count;
             Trigger(owner, TriggerKind.OnImpact, p.Carrier, new TriggerArgs
             {
-                SubjectTags = p.Tags, SubjectId = p.Id, TargetId = hitTargetId, Generation = p.Generation,
+                SubjectTags = p.ShadowShot ? p.Tags | AugTag.CARRIERHIT : p.Tags, SubjectId = p.Id, TargetId = hitTargetId, Generation = p.Generation,
                 Position = p.Position, Direction = direction, Amount = p.Damage,
             });
             _impactTargetId = -1;

@@ -31,6 +31,7 @@ namespace CanapRena.UI
             { "tornado", new[] { ("sa", "M4 12Q32 24 60 10"), ("sb", "M12 27Q32 37 52 25"), ("sa", "M20 41Q32 48 44 39"), ("sc", "M27 54Q32 58 38 53") } },
             { "zigzag", new[] { ("sa", "M4 54L22 34"), ("sb", "M22 34L34 48L46 22"), ("a", "M38 20L62 4L56 32L48 24Z") } },
             { "wall", new[] { ("a", "M4 58V24L20 16L34 24V58Z"), ("b", "M8 38H30V44H8ZM8 28H18V34H8Z"), ("sc", "M42 22Q58 26 56 48"), ("a", "M46 44L56 58L64 42Z") } },
+            { "opposite", new[] { ("a", "M8 60V30A10 10 0 1 1 26 30V60Z"), ("sc", "M32 6V60"), ("b", "M38 56V30A10 10 0 1 1 56 30V56L51 50L47 60L43 50Z") } },
             { "pole", new[] { ("a", "M28 8H36V60H28Z"), ("a", "M12 16H52V23H12Z"), ("b", "M16 23H22V34H16ZM42 23H48V34H42Z"), ("c", "M52 30L40 46H48L42 62L60 40H51L56 30Z") } }
         };
 
@@ -38,7 +39,7 @@ namespace CanapRena.UI
         {
             { "SPELL_FIREBALL", "bdf" }, { "SPELL_BREATH", "souffle" }, { "SPELL_ICE_SPIKE", "pique" }, { "SPELL_FROST_WALL", "mur" },
             { "SPELL_LIGHTNING", "eclair" }, { "SPELL_STORM_ORB", "orbe" }, { "SPELL_WAVE", "onde" }, { "SPELL_WELL", "puits" },
-            { "SPELL_DOUBLE", "echo" }, { "SPELL_EMBERS", "embers" }, { "SPELL_COLD_CIRCLE", "coldcircle" }, { "SPELL_POLE", "pole" }, { "SPELL_WALL", "wall" }, { "SPELL_ZIGZAG", "zigzag" }, { "SPELL_TORNADO", "tornado" },
+            { "SPELL_DOUBLE", "echo" }, { "SPELL_EMBERS", "embers" }, { "SPELL_COLD_CIRCLE", "coldcircle" }, { "SPELL_POLE", "pole" }, { "SPELL_SHADOW_OPPOSITE", "opposite" }, { "SPELL_WALL", "wall" }, { "SPELL_ZIGZAG", "zigzag" }, { "SPELL_TORNADO", "tornado" },
             { "SPELL_SPLIT_SPIKE", "splitspike" },
         };
 

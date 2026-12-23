@@ -419,6 +419,125 @@ namespace CanapRena.Tests.Gameplay
             Assert.Greater(s.Blows(front), once, "the echo");
         }
 
+        // ---- Vis-à-vis ----
+
+        static WeaponDefinition Weapon(string id)
+        {
+            foreach (var w in KitCatalog.Weapons()) if (w.id == id) return w;
+            Assert.Fail("missing weapon " + id);
+            return null;
+        }
+
+        static Scene ShadowScene(string weapon, params string[] cards)
+        {
+            var s = new Scene("SPELL_SHADOW_OPPOSITE", cards);
+            s.Hero.Kit.SetWeapon(Weapon(weapon));
+            return s;
+        }
+
+        [Test]
+        public void Opposite_MirrorsTheStepsAndHalfTheBlow()
+        {
+            var s = ShadowScene("WEAPON_LIGHT");
+            var between = s.Dummy(0f, 3.6f);
+            s.Press();
+            s.Run(0.05f);
+            var shadow = s.World.Shadows[0];
+            Assert.AreEqual(5f, shadow.Position.z, 0.05f);
+            Assert.Less(shadow.Facing.z, -0.99f, "it faces you");
+            s.Next[0].Strike = true;
+            s.Run(0.3f);
+            Assert.AreEqual(6f, s.Blows(between), 0.01f, "half of 12, the caster is too far to touch");
+            s.Run(0.3f, t => s.Next[0].Move = new Vector2(1f, 0f));
+            Assert.AreEqual(s.Hero.Position.x, shadow.Position.x, 0.05f, "you go to the side, it comes to face you");
+            float z = shadow.Position.z;
+            s.Run(0.3f, t => s.Next[0].Move = new Vector2(0f, 1f));
+            Assert.Less(shadow.Position.z, z - 0.5f, "you come closer, so does it");
+            s.Run(4f);
+            Assert.AreEqual(0, s.World.Shadows.Count, "four seconds");
+        }
+
+        [Test]
+        public void Opposite_EveryWeaponIsMirrored()
+        {
+            foreach (var weapon in KitCatalog.Weapons())
+            {
+                var s = ShadowScene(weapon.id);
+                var between = s.Dummy(0f, 4.2f);
+                s.Hero.Teleport(new Vector3(0f, 0f, -3f)); // the shot of the caster itself comes from the front and stops on the first body
+                var shield = s.Dummy(0f, -1.2f);
+                s.Hero.Teleport(new Vector3(0f, 0f, 0f));
+                shield.Teleport(new Vector3(0f, 0f, 1.6f));
+                s.Press();
+                s.Run(0.05f);
+                s.Next[0].Strike = true;
+                s.Run(0.8f);
+                Assert.Greater(s.Count(GameplayEventKind.ShadowStrike), 0, weapon.id);
+                Assert.Greater(s.Blows(between), 0f, weapon.id + " of the shadow must touch");
+            }
+        }
+
+        [Test]
+        public void Opposite_BreaksInOneBlow_AndIsStoppedByTheVoid()
+        {
+            var s = ShadowScene("WEAPON_LIGHT");
+            var enemy = s.Dummy(0f, 6.2f);
+            s.Press();
+            s.Run(0.05f);
+            s.Next[1].Strike = true;
+            s.Next[1].Aim = new Vector2(0f, -1f);
+            s.Run(0.3f);
+            Assert.AreEqual(0, s.World.Shadows.Count);
+            Assert.AreEqual(1, s.Count(GameplayEventKind.ShadowBroken));
+
+            s = ShadowScene("WEAPON_LIGHT");
+            s.World.Terrain = Floor((x, z) => x > 14 ? TerrainCellKind.Void : TerrainCellKind.Floor);
+            s.Hero.Teleport(new Vector3(12.5f, 0f, 5f));
+            s.Press();
+            s.Run(0.05f);
+            s.Run(1.2f, t => s.Next[0].Move = new Vector2(s.Hero.Position.x < 14.5f ? 1f : 0f, 0f));
+            Assert.Less(s.World.Shadows[0].Position.x, 15f);
+        }
+
+        [Test]
+        public void Opposite_NeverCopiesAnotherShadow()
+        {
+            var s = ShadowScene("WEAPON_LIGHT");
+            var other = s.Dummy(0f, 5f);
+            other.Kit.SetWeapon(Weapon("WEAPON_LIGHT"));
+            other.Kit.SetSpell(0, Spell("SPELL_SHADOW_OPPOSITE"));
+            s.Press();
+            s.Next[1].Spell = true;
+            s.Next[1].Aim = new Vector2(1f, 0f);
+            s.Run(0.05f);
+            Assert.AreEqual(2, s.World.Shadows.Count);
+            s.Next[0].Strike = true;
+            s.Run(0.3f);
+            Assert.AreEqual(1, s.Count(GameplayEventKind.ShadowStrike));
+        }
+
+        [Test]
+        public void Opposite_WithEcho_RedoesItsBlow_WithSwap_ExchangesWithTheTouched()
+        {
+            var s = ShadowScene("WEAPON_LIGHT", "AUG_PRISM_ECHO");
+            var between = s.Dummy(0f, 3.6f);
+            s.Press();
+            s.Run(0.05f);
+            s.Next[0].Strike = true;
+            s.Run(0.2f);
+            float once = s.Blows(between);
+            s.Run(0.5f);
+            Assert.Greater(s.Blows(between), once);
+
+            s = ShadowScene("WEAPON_LIGHT", "AUG_SWAP");
+            between = s.Dummy(0f, 3.6f);
+            s.Press();
+            s.Run(0.05f);
+            s.Next[0].Strike = true;
+            s.Run(0.3f);
+            Assert.Greater(s.Hero.Position.z, 3f, "you take the place of the one your shadow touched");
+        }
+
         [Test]
         public void EverySpellOfTheLot_TakesEverySpellCard()
         {
@@ -432,6 +551,6 @@ namespace CanapRena.Tests.Gameplay
                 }
         }
 
-        static readonly string[] Lot = { "SPELL_SPLIT_SPIKE", "SPELL_WAVE", "SPELL_TORNADO", "SPELL_ZIGZAG", "SPELL_WALL" };
+        static readonly string[] Lot = { "SPELL_SPLIT_SPIKE", "SPELL_WAVE", "SPELL_TORNADO", "SPELL_ZIGZAG", "SPELL_WALL", "SPELL_SHADOW_OPPOSITE" };
     }
 }

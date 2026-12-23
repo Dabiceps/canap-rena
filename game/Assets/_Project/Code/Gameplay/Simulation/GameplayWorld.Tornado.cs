@@ -49,6 +49,7 @@ namespace CanapRena.Gameplay
                 if (owner == null || owner.IsRemoved || travel <= Epsilon || LaneBlocked(next + w.Direction * 0.3f)) { _tornadoes.RemoveAt(i--); continue; }
                 w.Position = next;
                 w.Remaining -= travel;
+                BreakShadowsAlong(w.OwnerId, w.Position, w.Position, w.CoreRadius);
                 for (int t = 0; t < _players.Count; t++)
                 {
                     var target = _players[t];

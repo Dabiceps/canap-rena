@@ -63,6 +63,38 @@ namespace CanapRena.Presentation
             DrawWaves(world);
             DrawTornadoes(world);
             DrawWalls(world);
+            DrawShadows(world);
+        }
+
+        // ---- shadow: a flat cutout standing up, smaller than a player, no ring, no face, its caster's sign cut through the chest ----
+
+        void DrawShadows(GameplayWorld world)
+        {
+            var shadows = world.Shadows;
+            for (int i = 0; i < shadows.Count; i++)
+            {
+                var s = shadows[i];
+                if (s.Remaining < 0.5f && Mathf.Repeat(_time, 0.16f) < 0.06f) continue; // about to go
+                Draw(Shape.Shade0 + s.OwnerId % 4, s.Position + Vector3.up * GroundOffset, FaceCamera(), Vector3.one * (s.Radius / 0.4f), Shadow);
+            }
+        }
+
+        static Quaternion FaceCamera()
+        {
+            var cam = Camera.main;
+            return cam == null ? Quaternion.identity : Quaternion.LookRotation(Planar(cam.transform.forward), Vector3.up);
+        }
+
+        void OnShadowEvent(GameplayEvent e)
+        {
+            if (e.Kind == GameplayEventKind.ShadowBroken)
+            {   // torn: three rags falling apart
+                for (int i = -1; i <= 1; i++)
+                    Add(Shape.Cube, e.Position + FaceCamera() * new Vector3(i * 0.35f, 0.7f - 0.15f * Mathf.Abs(i), 0f), FaceCamera() * Quaternion.Euler(0f, 0f, 30f * i + 12f), new Vector3(0.22f, 0.6f, 0.02f), Shadow, 0.25f);
+                return;
+            }
+            // the blow: a dark flat stroke, as long as the reach
+            Add(Shape.Cube, Ground(e.Position + e.Direction * (e.Amount * 0.5f)) + Vector3.up * 0.6f, Quaternion.LookRotation(Planar(e.Direction), Vector3.up), new Vector3(0.5f, 0.03f, e.Amount), Shadow, 0.14f);
         }
 
         // ---- stone: few big lumps, no light. The blocks standing are drawn with the terrain ----
@@ -192,6 +224,41 @@ namespace CanapRena.Presentation
                 vertices.Add(At(0, 0.5f)); vertices.Add(At(i, 0.5f)); vertices.Add(At(i + 1, 0.5f));
                 vertices.Add(At(0, -0.5f)); vertices.Add(At(i + 1, -0.5f)); vertices.Add(At(i, -0.5f));
             }
+            return Facets(vertices.ToArray());
+        }
+
+        /// <summary>The silhouette of a shadow in the XY plane, 1.4 m high, with the sign of player <paramref name="sign"/> (circle, triangle, square, diamond) cut out: the ground shows through.</summary>
+        static Mesh ShadeMesh(int sign)
+        {
+            const float cell = 0.02f;
+            const int columns = 34, rows = 70;
+            bool Inside(float x, float y)
+            {
+                float ax = Mathf.Abs(x), top = y - 1.19f;
+                bool head = x * x + top * top < 0.2f * 0.2f;
+                float half = y > 0.9f ? Mathf.Lerp(0.26f, 0.12f, (y - 0.9f) / 0.14f) : Mathf.Lerp(0.33f, 0.26f, y / 0.9f);
+                bool body = y < 1.04f && ax < half && y > 0.06f + 0.24f * Mathf.PingPong((x + 1f) * 9f, 1f); // frayed bottom
+                if (!head && !body) return false;
+                float dx = ax, dy = y - 0.7f;
+                switch (sign)
+                {
+                    case 0: return dx * dx + dy * dy > 0.15f * 0.15f;
+                    case 1: return !(dy > -0.13f && dx < (0.17f - dy) * 0.56f);
+                    case 2: return Mathf.Max(dx, Mathf.Abs(dy)) > 0.13f;
+                    default: return dx + Mathf.Abs(dy) > 0.185f;
+                }
+            }
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < columns; c++)
+                {
+                    int from = c;
+                    while (c < columns && Inside((c - columns * 0.5f + 0.5f) * cell, (r + 0.5f) * cell)) c++;
+                    if (c == from) continue;
+                    float x0 = (from - columns * 0.5f) * cell, x1 = (c - columns * 0.5f) * cell, y0 = r * cell, y1 = y0 + cell;
+                    Vector3 a = new Vector3(x0, y0), b = new Vector3(x0, y1), d = new Vector3(x1, y1), e = new Vector3(x1, y0);
+                    vertices.AddRange(new[] { a, b, d, a, d, e, a, d, b, a, e, d }); // both faces
+                }
             return Facets(vertices.ToArray());
         }
 

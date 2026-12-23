@@ -67,6 +67,10 @@ namespace CanapRena.Gameplay
         FuseLit = 28,
         /// <summary>The strong moment of a spell (SORTS_V3 §3: a break, a turn, a fall, a contact), when its cards act. PlayerId = caster, OtherId = the player touched (-1 = none), Position, Direction, Amount = its size or count, Tags = the spell's.</summary>
         SpellMoment = 29,
+        /// <summary>A shadow strikes when its caster does (Vis-à-vis). PlayerId = caster, Position = the shadow, Direction, Amount = reach.</summary>
+        ShadowStrike = 30,
+        /// <summary>A shadow was broken by a blow. PlayerId = its caster, OtherId = who broke it, Position.</summary>
+        ShadowBroken = 31,
     }
 
     public enum DeathCause

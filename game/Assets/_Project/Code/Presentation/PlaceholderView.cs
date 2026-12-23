@@ -47,7 +47,7 @@ namespace CanapRena.Presentation
             return Magic;
         }
 
-        enum Shape { Sphere, Cube, Cylinder, Disc, Ring, Spike, WaveSheet, Arc }
+        enum Shape { Sphere, Cube, Cylinder, Disc, Ring, Spike, WaveSheet, Arc, Shade0, Shade1, Shade2, Shade3 }
 
         sealed class Item
         {
@@ -496,6 +496,10 @@ namespace CanapRena.Presentation
                     Add(Shape.Cube, at, Quaternion.identity, new Vector3(0.13f, 0.45f, 0.13f), Vampire, 0.5f);
                     break;
                 }
+                case GameplayEventKind.ShadowStrike:
+                case GameplayEventKind.ShadowBroken:
+                    OnShadowEvent(e);
+                    break;
                 case GameplayEventKind.SpellMoment:
                     OnSpellMoment(e);
                     break;
@@ -565,6 +569,7 @@ namespace CanapRena.Presentation
             if (shape == Shape.Disc) filter.sharedMesh = _disc != null ? _disc : _disc = SectorMesh(0f, 1f, 360f, 32);
             if (shape == Shape.Ring) filter.sharedMesh = _ring != null ? _ring : _ring = SectorMesh(0.9f, 1f, 360f, 40);
             if (shape == Shape.WaveSheet) filter.sharedMesh = _wave != null ? _wave : _wave = WaveMesh();
+            if (shape >= Shape.Shade0) filter.sharedMesh = ShadeMesh(shape - Shape.Shade0);
             if (shape == Shape.Spike) filter.sharedMesh = _spike != null ? _spike : _spike = SpikeMesh();
             if (shape == Shape.Arc) filter.sharedMesh = _arc != null ? _arc : _arc = SectorMesh(0.86f, 1f, 200f, 20);
             if (shape == Shape.Disc || shape == Shape.Ring || shape == Shape.Arc)

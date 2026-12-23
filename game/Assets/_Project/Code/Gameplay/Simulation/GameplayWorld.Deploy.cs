@@ -319,6 +319,7 @@ namespace CanapRena.Gameplay
             if (length < Epsilon) return;
             Vector3 dir = along / length;
             Emit(new GameplayEvent(GameplayEventKind.LineStrike, ownerId, -1, Mathf.RoundToInt(halfWidth * 100f), tags, from, dir, length));
+            BreakShadowsAlong(ownerId, from, to, halfWidth);
             for (int t = 0; t < _players.Count; t++)
             {
                 var target = _players[t];
