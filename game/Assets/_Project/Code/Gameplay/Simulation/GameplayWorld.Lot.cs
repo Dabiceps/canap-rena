@@ -29,6 +29,7 @@ namespace CanapRena.Gameplay
         {
             StepWaves(dt);
             StepTornadoes(dt);
+            StepWalls(dt);
             Settle();
         }
 
@@ -36,16 +37,17 @@ namespace CanapRena.Gameplay
         {
             _waves.Clear();
             _tornadoes.Clear();
+            _walls.Clear();
         }
 
         /// <summary>
         /// The strong moment of a spell (a contact, a turn, a fall): every card of its carrier acts here, whatever the shape (SORTS_V3 §3).
         /// <paramref name="targetId"/> = the player touched, -1 = the place only.
         /// </summary>
-        void StrongMoment(PlayerSimulation caster, Carrier carrier, AugTag tags, int subjectId, int targetId, Vector3 position, Vector3 direction, float damage, float shown = 1f)
+        void StrongMoment(PlayerSimulation caster, Carrier carrier, AugTag tags, int subjectId, int targetId, Vector3 position, Vector3 direction, float damage, float shown = 1f, Vector3? drawnAt = null)
         {
             if (caster == null || caster.IsRemoved) return;
-            Emit(new GameplayEvent(GameplayEventKind.SpellMoment, caster.Id, targetId, subjectId, tags, position, direction, shown));
+            Emit(new GameplayEvent(GameplayEventKind.SpellMoment, caster.Id, targetId, subjectId, tags, drawnAt ?? position, direction, shown));
             _inMoment = true;
             DispatchCarrierImpact(caster, carrier, tags, subjectId, targetId, position, direction, damage);
             _inMoment = false;

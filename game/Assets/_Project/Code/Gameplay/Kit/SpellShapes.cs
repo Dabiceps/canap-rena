@@ -75,6 +75,18 @@ namespace CanapRena.Gameplay
         internal override void Recast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, Vector3 aim) => world.TurnZigzag(caster, carrier, aim);
     }
 
+    /// <summary>A wall that rises ahead, a cover; pressed again it falls forward (Muraille).</summary>
+    [Serializable]
+    public sealed class FallingWallShape : SpellShape
+    {
+        public float distance = 2f;
+        public float fallSeconds = 0.4f;
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.RaiseWall(caster, carrier, tags, aim, distance, fallSeconds);
+        internal override bool CanRecast(GameplayWorld world, PlayerSimulation caster, Carrier carrier) => world.StandingWall(caster.Id, carrier) != null;
+        internal override void Recast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, Vector3 aim) => world.DropWall(caster, carrier);
+    }
+
     /// <summary>An instant line (Éclair).</summary>
     [Serializable]
     public sealed class LineShape : SpellShape

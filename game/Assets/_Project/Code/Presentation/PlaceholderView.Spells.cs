@@ -62,6 +62,43 @@ namespace CanapRena.Presentation
         {
             DrawWaves(world);
             DrawTornadoes(world);
+            DrawWalls(world);
+        }
+
+        // ---- stone: few big lumps, no light. The blocks standing are drawn with the terrain ----
+
+        void DrawWalls(GameplayWorld world)
+        {
+            var walls = world.Walls;
+            for (int i = 0; i < walls.Count; i++)
+            {
+                var w = walls[i];
+                var look = Quaternion.LookRotation(w.Direction, Vector3.up);
+                Vector3 side = new Vector3(w.Direction.z, 0f, -w.Direction.x), far = w.Center + w.Direction * w.Reach;
+                if (!w.Falling)
+                {   // where it would land: two corners on the ground
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        Draw(Shape.Cube, Ground(far + side * (s * (w.HalfWidth - 0.2f))), look, new Vector3(0.4f, 0.02f, 0.06f), White);
+                        Draw(Shape.Cube, Ground(far + side * (s * w.HalfWidth) - w.Direction * 0.2f), look, new Vector3(0.06f, 0.02f, 0.4f), White);
+                    }
+                    continue;
+                }
+                float k = 1f - w.FallLeft / Mathf.Max(0.01f, w.FallSeconds);
+                Draw(Shape.Cube, Ground(w.Center + w.Direction * (w.Reach * 0.5f)), look, new Vector3(w.HalfWidth * 2f, 0.03f, w.Reach), Mathf.Repeat(_time, 0.12f) < 0.06f ? White : Stone);
+                Slab(w.Center, w.Direction, w.HalfWidth, w.Reach, k * k * 88f);
+            }
+        }
+
+        /// <summary>The wall tilting over its foot: three big lumps side by side, as long as the area it hits.</summary>
+        void Slab(Vector3 foot, Vector3 direction, float halfWidth, float reach, float degrees)
+        {
+            var tilt = Quaternion.LookRotation(direction, Vector3.up) * Quaternion.Euler(degrees, 0f, 0f);
+            Vector3 side = new Vector3(direction.z, 0f, -direction.x), up = tilt * Vector3.up;
+            float height = Mathf.Lerp(1.1f, reach, degrees / 88f);
+            for (int n = -1; n <= 1; n++)
+                Draw(Shape.Cube, foot + side * (n * halfWidth * 0.667f) + up * (height * 0.5f) + Vector3.up * 0.2f, tilt,
+                    new Vector3(halfWidth * 0.63f, height * (n == 0 ? 1f : 0.93f), 0.4f), Stone);
         }
 
         // ---- wind: four thin curved strokes that turn, almost nothing ----
@@ -110,6 +147,12 @@ namespace CanapRena.Presentation
 
         void OnSpellMoment(GameplayEvent e)
         {
+            if ((e.Tags & AugTag.STONE) != 0)
+            {   // the wall flat on the ground, for a moment
+                var look = Quaternion.LookRotation(Planar(e.Direction), Vector3.up);
+                Add(Shape.Cube, e.Position + Vector3.up * 0.15f, look, new Vector3(e.Amount * 2f, 0.3f, 2f), Stone, 0.3f);
+                Add(Shape.Ring, Ground(e.Position), Quaternion.identity, Flat(e.Amount + 0.5f), White, 0.15f, grow: true);
+            }
             if ((e.Tags & AugTag.SHOCK) != 0) // a corner: a small spark, taller with each turn
                 Add(Shape.Cube, Ground(e.Position) + Vector3.up * 0.3f, Quaternion.Euler(0f, 45f, 20f), new Vector3(0.1f, 0.4f + 0.2f * e.Amount, 0.1f), White, 0.12f);
             if ((e.Tags & AugTag.FROST) != 0)

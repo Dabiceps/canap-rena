@@ -355,6 +355,70 @@ namespace CanapRena.Tests.Gameplay
             Assert.Greater(s.World.Projectiles.Count, before);
         }
 
+        // ---- Muraille ----
+
+        static Scene WallScene(params string[] cards)
+        {
+            var s = new Scene("SPELL_WALL", cards);
+            s.World.Terrain = Floor();
+            s.Hero.Teleport(new Vector3(12.5f, 0f, 10.5f));
+            return s;
+        }
+
+        [Test]
+        public void Wall_IsACover_ThenFallsForwardOnTheSecondPress()
+        {
+            var s = WallScene();
+            var front = s.Dummy(12.5f, 14f);
+            front.Kit.SetSpell(0, Spell("SPELL_FIREBALL"));
+            var side = s.Dummy(15.5f, 13.5f);
+            s.Press();
+            s.Run(1f, t => { if (t == 20) { s.Next[1].Spell = true; s.Next[1].Aim = new Vector2(0f, -1f); } });
+            Assert.AreEqual(Full, s.Hero.Health, "the wall took the ball");
+            for (int x = 11; x <= 13; x++) Assert.AreEqual(TemporaryKind.Pillar, s.World.Terrain.TemporaryAt(x, 12), "three cells, two metres ahead");
+            s.Press();
+            s.Run(0.35f);
+            Assert.AreEqual(Full, front.Health, "announced for 0.4 s");
+            s.Run(0.2f);
+            Assert.AreEqual(18f, s.Blows(front), 0.01f);
+            Assert.AreEqual(Full, side.Health);
+            Assert.AreEqual(TemporaryKind.None, s.World.Terrain.TemporaryAt(12, 12), "it is no longer standing");
+            Assert.AreEqual(0, s.Count(GameplayEventKind.PressRefused));
+        }
+
+        [Test]
+        public void Wall_LeavingItsFrontIsEnough_AndItGoesAwayAfterFiveSeconds()
+        {
+            var s = WallScene();
+            var front = s.Dummy(12.5f, 14f);
+            s.Press();
+            s.Run(0.2f);
+            s.Press();
+            s.Run(0.8f, t => s.Next[1].Move = new Vector2(0f, 1f));
+            Assert.AreEqual(Full, front.Health, "walked out during the warning");
+
+            s = WallScene();
+            s.Press();
+            s.Run(5.2f);
+            Assert.AreEqual(0, s.World.Walls.Count);
+            Assert.AreEqual(TemporaryKind.None, s.World.Terrain.TemporaryAt(12, 12));
+        }
+
+        [Test]
+        public void Wall_WithEcho_StrikesThePlaceAgain_WithFrost_ChillsTheTouched()
+        {
+            var s = WallScene("AUG_PRISM_ECHO", "AUG_ELEM_FROST");
+            var front = s.Dummy(12.5f, 14f);
+            s.Press();
+            s.Run(0.2f);
+            s.Press();
+            s.Run(0.5f);
+            Assert.IsTrue(front.Statuses.HasTag(AugTag.FROST));
+            float once = s.Blows(front);
+            s.Run(0.5f);
+            Assert.Greater(s.Blows(front), once, "the echo");
+        }
+
         [Test]
         public void EverySpellOfTheLot_TakesEverySpellCard()
         {
@@ -368,6 +432,6 @@ namespace CanapRena.Tests.Gameplay
                 }
         }
 
-        static readonly string[] Lot = { "SPELL_SPLIT_SPIKE", "SPELL_WAVE", "SPELL_TORNADO", "SPELL_ZIGZAG" };
+        static readonly string[] Lot = { "SPELL_SPLIT_SPIKE", "SPELL_WAVE", "SPELL_TORNADO", "SPELL_ZIGZAG", "SPELL_WALL" };
     }
 }
