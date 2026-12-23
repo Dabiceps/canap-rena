@@ -27,6 +27,11 @@ namespace CanapRena.Gameplay
         public int SplitShards;
         /// <summary>A shard of a broken spike: drawn as one, and its own landing wakes no card (the break already did).</summary>
         public bool Shard;
+        /// <summary>Zigzag: turns its caster can still give it by pressing again, and what each one adds to the damage.</summary>
+        public int TurnsLeft;
+        public float TurnDamage;
+        /// <summary>Zigzag: where it left and every corner since (null for anything else): the broken line it draws.</summary>
+        public System.Collections.Generic.List<Vector3> Corners;
         /// <summary>Rebounds left on bouncing surfaces (stat Bounces at creation).</summary>
         public int BouncesLeft;
         /// <summary>Fraction of damage lost per rebound (stat BounceDamageFalloff at creation).</summary>

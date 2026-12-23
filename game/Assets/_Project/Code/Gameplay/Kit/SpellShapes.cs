@@ -63,6 +63,18 @@ namespace CanapRena.Gameplay
             => world.CastTornado(caster, carrier, tags, aim, pullSpeed, pullRadius);
     }
 
+    /// <summary>A bolt on the ground; each press while it runs turns it sharply where the caster aims (Zigzag).</summary>
+    [Serializable]
+    public sealed class ZigzagShape : SpellShape
+    {
+        public int turns = 3;
+        public float damageShare = 0.4f;
+        internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+            => world.LaunchSpell(caster, carrier, tags, aim, 0, turns, damageShare);
+        internal override bool CanRecast(GameplayWorld world, PlayerSimulation caster, Carrier carrier) => world.CanTurnZigzag(caster, carrier);
+        internal override void Recast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, Vector3 aim) => world.TurnZigzag(caster, carrier, aim);
+    }
+
     /// <summary>An instant line (Éclair).</summary>
     [Serializable]
     public sealed class LineShape : SpellShape

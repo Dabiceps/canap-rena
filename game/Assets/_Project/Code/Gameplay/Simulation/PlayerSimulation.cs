@@ -349,19 +349,25 @@ namespace CanapRena.Gameplay
             _dashBuffer -= dt;
             float window = Mathf.Max(Tuning.inputBuffer, Epsilon);
             if (command.Strike) _strikeBuffer = window;
-            for (int i = 0; i < Carriers.SpellSlots; i++) if (command.SpellPressed(i)) _spellBuffers[i] = window;
+            int recast = 0; // slots whose spell is out and answers its button again
+            for (int i = 0; i < Carriers.SpellSlots; i++) if (command.SpellPressed(i))
+            {
+                if (_world.CanRecast(this, i)) { recast |= 1 << i; _spellBuffers[i] = 0f; }
+                else _spellBuffers[i] = window;
+            }
             if (command.Parry) _parryBuffer = window;
             StrikeHeld = command.StrikeHeld;
             StrikeHeldTime = StrikeHeld ? StrikeHeldTime + dt : 0f;
             SpellsHeld = command.SpellsHeld;
             StepParry(dt);
             if (command.Dash) _dashBuffer = window;
-            StepReadiness(in command);
+            StepReadiness(in command, recast);
 
             Vector3 move = ApplyDeadZone(command.Move);
             if (move.sqrMagnitude > 0f) Facing = move.normalized;
             AimActive = command.Aim.magnitude > Tuning.stickDeadZone;
             Aim = ComputeAim(command.Aim);
+            for (int i = 0; recast != 0 && i < Carriers.SpellSlots; i++) if ((recast & 1 << i) != 0) _world.RecastSlot(this, i);
 
             // Hit-stop (FEEL §3): only the movement of the target waits, every timer goes on. A dash that is ready ends it at once.
             bool frozen = FreezeRemaining > Epsilon;
@@ -667,7 +673,7 @@ namespace CanapRena.Gameplay
         }
 
         /// <summary>"Ready" once when a charge or a spell comes back, "refused" for a press that cannot work (FEEL §3, lot 7).</summary>
-        void StepReadiness(in PlayerCommand command)
+        void StepReadiness(in PlayerCommand command, int recast)
         {
             int charges = DashChargesLeft;
             if (_seenDashCharges >= 0 && _seenDashCharges == 0 && charges > 0)
@@ -686,7 +692,7 @@ namespace CanapRena.Gameplay
             int refused = -1;
             if (command.Dash && charges == 0 && DashCooldownRemaining > window) refused = 0;
             for (int i = 0; i < Carriers.SpellSlots && refused < 0; i++)
-                if (command.SpellPressed(i) && Kit.Spell(i) != null && _spellCooldowns[i] > window) refused = 1 + i;
+                if (command.SpellPressed(i) && (recast & 1 << i) == 0 && Kit.Spell(i) != null && _spellCooldowns[i] > window) refused = 1 + i;
             if (refused >= 0 && _world.Clock - _lastRefusedAt >= 0.5f - Epsilon)
             {
                 _lastRefusedAt = _world.Clock;

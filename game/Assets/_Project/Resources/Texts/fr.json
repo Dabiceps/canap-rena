@@ -24,6 +24,8 @@
     { "key": "SPELL_SPLIT_SPIKE.desc", "value": "Casse sur le premier touché : les éclats partent dans son dos." },
     { "key": "SPELL_TORNADO.name", "value": "Tornade" },
     { "key": "SPELL_TORNADO.desc", "value": "Avance lentement et attire un peu. Son cœur recrache sur le côté." },
+    { "key": "SPELL_ZIGZAG.name", "value": "Zigzag" },
+    { "key": "SPELL_ZIGZAG.desc", "value": "Réappuie pour le faire tourner, 3 fois. Chaque virage le rend plus fort." },
     { "key": "SPELL_WELL.name", "value": "Puits" },
     { "key": "SPELL_WELL.desc", "value": "Attire les joueurs et les tirs." },
     { "key": "SPELL_DOUBLE.name", "value": "Doublure" },

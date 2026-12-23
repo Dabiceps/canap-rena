@@ -312,7 +312,8 @@ namespace CanapRena.Gameplay
             public Carrier Carrier;
             public AugTag Tags;
             public float Damage, Speed, Radius, Knockback, Range;
-            public int SplitShards;
+            public int SplitShards, Turns;
+            public float TurnDamage;
         }
 
         const int MaxRecasts = 16;
@@ -330,7 +331,7 @@ namespace CanapRena.Gameplay
                 _recasts[i] = new Recast
                 {
                     Active = true, OwnerId = playerId, TimeLeft = delaySeconds, Direction = source.Direction, Carrier = source.Carrier, Tags = source.Tags,
-                    Damage = source.Damage * damageFactor, Speed = source.Speed, Radius = source.Radius, Knockback = source.Knockback, Range = source.InitialRange, SplitShards = source.SplitShards,
+                    Damage = source.Damage * damageFactor, Speed = source.Speed, Radius = source.Radius, Knockback = source.Knockback, Range = source.InitialRange, SplitShards = source.SplitShards, Turns = source.TurnsLeft, TurnDamage = source.TurnDamage * damageFactor,
                 };
                 return;
             }
@@ -359,6 +360,7 @@ namespace CanapRena.Gameplay
                 _carrier = previous;
                 echo.CastPending = true;
                 echo.SplitShards = r.SplitShards;
+                if (r.Turns > 0) { MakeZigzag(echo, r.Turns, 0f); echo.TurnDamage = r.TurnDamage; }
             }
         }
 
@@ -562,7 +564,12 @@ namespace CanapRena.Gameplay
             spawned.IgnoreTargetId = _impactTargetId;
             // A copy made at the cast (Fourche) is a spike too; what is born from an impact is a plain shot.
             if (_impacting == 0 && request.Generation == 1 && Carriers.IsSpell(request.Carrier)
-                && owner.Kit.Spell(Carriers.SpellSlot(request.Carrier))?.shape is SplitSpikeShape spike) spawned.SplitShards = spike.shards;
+                && owner.Kit.HasSpell(Carriers.SpellSlot(request.Carrier)))
+            {
+                var shape = owner.Kit.Spell(Carriers.SpellSlot(request.Carrier))?.shape;
+                if (shape is SplitSpikeShape spike) spawned.SplitShards = spike.shards;
+                if (shape is ZigzagShape zigzag) MakeZigzag(spawned, zigzag.turns, zigzag.damageShare);
+            }
         }
 
         internal ProjectileState CreateProjectile(int ownerId, Vector3 position, Vector3 direction, AugTag tags, int generation,

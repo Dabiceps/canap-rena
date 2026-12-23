@@ -126,7 +126,7 @@ namespace CanapRena.Presentation
                 if (!p.Alive) continue;
                 var pos = p.Position + Vector3.up * BodyHeight;
                 var color = Element(p.Tags);
-                if (DrawSpike(p)) continue;
+                if (DrawSpike(p) || DrawZigzag(p)) continue;
                 float d = p.Radius * 2f;
                 var shooter = p.Carrier == Carrier.Strike ? world.GetPlayer(p.OwnerId) : null;
                 var shooterWeapon = shooter != null && shooter.Kit != null ? shooter.Kit.Weapon : null;

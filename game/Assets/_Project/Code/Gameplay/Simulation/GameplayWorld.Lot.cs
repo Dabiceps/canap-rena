@@ -14,6 +14,17 @@ namespace CanapRena.Gameplay
         /// <summary>True while the cards of a strong moment run.</summary>
         bool _inMoment;
 
+        /// <summary>True when the button of this slot acts on the spell already out instead of casting it.</summary>
+        public bool CanRecast(PlayerSimulation player, int slot)
+            => player != null && player.State == PlayerLifeState.Alive && player.Kit.Spell(slot)?.shape != null
+                && player.Kit.Spell(slot).shape.CanRecast(this, player, Carriers.Spell(slot));
+
+        internal void RecastSlot(PlayerSimulation player, int slot)
+        {
+            var carrier = Carriers.Spell(slot);
+            player.Kit.Spell(slot)?.shape?.Recast(this, player, carrier, AssistedAim(player, player.Aim, carrier));
+        }
+
         void StepLot(float dt)
         {
             StepWaves(dt);

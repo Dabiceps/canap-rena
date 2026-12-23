@@ -284,6 +284,77 @@ namespace CanapRena.Tests.Gameplay
             Assert.Greater(s.Hero.Health, Full - 100f, "healed by the blow");
         }
 
+        // ---- Zigzag ----
+
+        [Test]
+        public void Zigzag_TurnsThreeTimesWhereYouAim_AndHitsHarderEachTime()
+        {
+            var s = new Scene("SPELL_ZIGZAG");
+            var straight = s.Dummy(0f, 6f);
+            var target = s.Dummy(3f, 5f); // forward, right, forward, right
+            s.Press();
+            s.Run(1.5f, t =>
+            {
+                if (t == 22) s.Press(1f, 0f);
+                if (t == 40) s.Press(0f, 1f);
+                if (t == 73) s.Press(1f, 0f);
+                if (t == 85) s.Press(0f, -1f); // a fourth press: nothing left to turn
+            });
+            Assert.AreEqual(3, s.Count(GameplayEventKind.SpellMoment, -1), "three turns, no more");
+            Assert.AreEqual(Full, straight.Health);
+            Assert.AreEqual(22f, s.Blows(target), 0.01f, "10 + 3 x 4");
+        }
+
+        [Test]
+        public void Zigzag_TheCasterWalksMeanwhile_AndThePressIsNotRefused()
+        {
+            var s = new Scene("SPELL_ZIGZAG");
+            s.Press();
+            s.Run(0.8f, t => { s.Next[0].Move = new Vector2(-1f, 0f); if (t == 40) s.Press(1f, 0f); });
+            Assert.Less(s.Hero.Position.x, -1f);
+            Assert.AreEqual(0, s.Count(GameplayEventKind.PressRefused));
+            s.Run(1.2f);
+            s.Press();
+            s.Run(0.1f);
+            Assert.AreEqual(1, s.Count(GameplayEventKind.PressRefused), "once it is gone, the recharge counts again");
+        }
+
+        [Test]
+        public void Zigzag_ABlockStopsIt_AParryTakesItOver()
+        {
+            var s = new Scene("SPELL_ZIGZAG");
+            s.World.Terrain = Floor((x, z) => z == 12 ? TerrainCellKind.Block : TerrainCellKind.Floor);
+            s.Hero.Teleport(new Vector3(12.5f, 0f, 10f));
+            var behind = s.Dummy(12.5f, 14f);
+            s.Press();
+            s.Run(1.6f);
+            Assert.AreEqual(Full, behind.Health);
+
+            s = new Scene("SPELL_ZIGZAG");
+            var parrier = s.Dummy(0f, 4f);
+            s.Press();
+            s.Run(1.6f, t => { if (t == 32) s.Next[1].Parry = true; if (t == 50) s.Press(1f, 0f); });
+            Assert.AreEqual(Full, parrier.Health);
+            Assert.AreEqual(10f, s.Blows(s.Hero), 0.01f, "it comes back, and no longer obeys");
+        }
+
+        [Test]
+        public void Zigzag_WithMulti_EveryTurnShoots_WithHollowCharge_EveryTurnExplodes()
+        {
+            var s = new Scene("SPELL_ZIGZAG", "AUG_PROJ_EXPLODE");
+            s.Press();
+            s.Run(0.6f, t => { if (t == 20) s.Press(1f, 0f); if (t == 40) s.Press(0f, 1f); });
+            Assert.AreEqual(2, s.Count(GameplayEventKind.Explosion));
+
+            s = new Scene("SPELL_ZIGZAG", "AUG_PROJ_MULTI");
+            s.Press();
+            s.Run(0.3f);
+            int before = s.World.Projectiles.Count;
+            s.Press(1f, 0f);
+            s.Run(0.05f);
+            Assert.Greater(s.World.Projectiles.Count, before);
+        }
+
         [Test]
         public void EverySpellOfTheLot_TakesEverySpellCard()
         {
@@ -297,6 +368,6 @@ namespace CanapRena.Tests.Gameplay
                 }
         }
 
-        static readonly string[] Lot = { "SPELL_SPLIT_SPIKE", "SPELL_WAVE", "SPELL_TORNADO" };
+        static readonly string[] Lot = { "SPELL_SPLIT_SPIKE", "SPELL_WAVE", "SPELL_TORNADO", "SPELL_ZIGZAG" };
     }
 }

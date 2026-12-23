@@ -23,6 +23,40 @@ namespace CanapRena.Presentation
             return true;
         }
 
+        // ---- lightning: a broken line on the ground, no solid mass ----
+
+        bool DrawZigzag(ProjectileState p)
+        {
+            if (p.Corners == null) return false;
+            for (int i = 0; i < p.Corners.Count; i++)
+            {
+                bool head = i + 1 == p.Corners.Count;
+                Vector3 a = p.Corners[i], b = head ? p.Position : p.Corners[i + 1];
+                Crackle(a, b, head ? 0.16f : 0.08f, head ? White : Shock, i * 7 + (head ? Mathf.FloorToInt(_time * 24f) : 0));
+            }
+            Draw(Shape.Spike, Ground(p.Position) + Vector3.up * 0.2f, Quaternion.LookRotation(Planar(p.Direction), Vector3.up), new Vector3(p.Radius * 2f, 0.3f, 0.7f), White);
+            return true;
+        }
+
+        /// <summary>A jagged stroke lying on the ground from a to b.</summary>
+        void Crackle(Vector3 a, Vector3 b, float width, Color color, int seed)
+        {
+            Vector3 along = b - a;
+            along.y = 0f;
+            float length = along.magnitude;
+            if (length < 0.05f) return;
+            Vector3 dir = along / length, side = new Vector3(dir.z, 0f, -dir.x), from = a;
+            int n = Mathf.Max(1, Mathf.RoundToInt(length / 0.6f));
+            for (int i = 1; i <= n; i++)
+            {
+                float jag = i == n ? 0f : (Mathf.Repeat(Mathf.Sin((seed + i) * 12.9898f) * 43758.5f, 1f) - 0.5f) * 0.45f;
+                Vector3 to = a + dir * (length * i / n) + side * jag;
+                Vector3 step = to - from;
+                Draw(Shape.Cube, Ground((from + to) * 0.5f) + Vector3.up * 0.06f, Quaternion.LookRotation(step, Vector3.up), new Vector3(width, 0.05f, step.magnitude + width * 0.5f), color);
+                from = to;
+            }
+        }
+
         /// <summary>The moving things of the lot, read from the world each frame.</summary>
         void DrawLot(GameplayWorld world)
         {
@@ -76,6 +110,8 @@ namespace CanapRena.Presentation
 
         void OnSpellMoment(GameplayEvent e)
         {
+            if ((e.Tags & AugTag.SHOCK) != 0) // a corner: a small spark, taller with each turn
+                Add(Shape.Cube, Ground(e.Position) + Vector3.up * 0.3f, Quaternion.Euler(0f, 45f, 20f), new Vector3(0.1f, 0.4f + 0.2f * e.Amount, 0.1f), White, 0.12f);
             if ((e.Tags & AugTag.FROST) != 0)
                 for (int i = -1; i <= 1; i++) // the break: points standing up behind the target
                     Add(Shape.Spike, Ground(e.Position) + Vector3.up * 0.3f, Quaternion.LookRotation(Planar(e.Direction), Vector3.up) * Quaternion.Euler(-35f, i * 35f, 0f),
