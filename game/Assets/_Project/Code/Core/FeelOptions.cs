@@ -17,5 +17,12 @@ namespace CanapRena.Core
             get => GameOptions.ReducedFlashes;
             set => GameOptions.ReducedFlashes = value;
         }
+
+        /// <summary>The painted blood of the blows (drops, stains). Off = the blows keep their impact and their sparks.</summary>
+        public static bool Blood
+        {
+            get => GameOptions.Blood;
+            set => GameOptions.Blood = value;
+        }
     }
 }

@@ -27,8 +27,12 @@ namespace CanapRena.Presentation
         /// <summary>The look of the floor of a cell: under a block, the floor that is seen once it is broken; in a house, planks (as StreetMeshes paints them).</summary>
         public static string FloorLook(ArenaMap map, int x, int z)
         {
-            foreach (var r in map.Roofs)
+            var roofs = map.Roofs;
+            for (int i = 0; i < roofs.Count; i++) // no foreach: through the interface it allocates, at each step
+            {
+                var r = roofs[i];
                 if (x >= r.X0 && x <= r.X1 && z >= r.Z0 && z <= r.Z1) return "wood";
+            }
             var cell = map.GetCell(x, z);
             if (cell.Kind != CellKind.Wall && cell.Kind != CellKind.Cover) return cell.Look;
             return cell.Ground ?? (TryOf(cell.Look, out _) ? cell.Look : null); // a block of earth stands on earth; a crate says nothing

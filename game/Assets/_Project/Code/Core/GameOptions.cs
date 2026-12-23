@@ -52,6 +52,14 @@ namespace CanapRena.Core
             set => PlayerPrefs.SetInt(FlashKey, value ? 1 : 0);
         }
 
+        const string BloodKey = "opt.blood";
+        /// <summary>Painted blood on the blows (no menu line yet).</summary>
+        public static bool Blood
+        {
+            get => PlayerPrefs.GetInt(BloodKey, 1) != 0;
+            set => PlayerPrefs.SetInt(BloodKey, value ? 1 : 0);
+        }
+
         public static bool CameraRotation
         {
             get => PlayerPrefs.GetInt(RotationKey, 1) != 0;

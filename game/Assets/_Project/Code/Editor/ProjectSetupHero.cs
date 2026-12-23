@@ -2,14 +2,18 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using CanapRena.MapArt;
 using UnityEditor.Animations;
 using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
 
 namespace CanapRena.EditorTools
 {
     /// <summary>
     /// Menu CanapRena/Build hero character: imports heros-homme.fbx as a Humanoid (the model is bound in an A pose, the avatar is
-    /// described in a T pose), makes its toon material, its guard animation and the prefab Resources/HerosHomme used by PlayerLook.
+    /// described in a T pose), makes its toon material, its animator (one guard and one run per weapon: "heros-homme-garde-lance.fbx"; the common
+    /// ones when a file is missing), the prefab Resources/HerosHomme used by PlayerLook and Resources/HerosHommeClips read by HeroMotion.
     /// </summary>
     public static class ProjectSetupHero
     {
@@ -61,6 +65,14 @@ namespace CanapRena.EditorTools
             var spell = Clip("sort", "Sort", false, avatar);
             var fall = Clip("chute", "Chute", false, avatar);
             var death = Clip("mort", "Mort", false, avatar);
+            var clips = new List<AnimationClip> { guard, run, strike, dash, spell, fall, death };
+            AnimationClip Extra(string file, string name, bool loop, AnimationClip instead) // a clip that may not exist yet
+            {
+                if (!File.Exists($"{Dir}/heros-homme-{file}.fbx")) return instead;
+                var clip = Clip(file, name, loop, avatar);
+                clips.Add(clip);
+                return clip;
+            }
 
             string controllerPath = Dir + "/HerosHomme.controller";
             AssetDatabase.DeleteAsset(controllerPath);
@@ -86,12 +98,35 @@ namespace CanapRena.EditorTools
             AddLayer(controller, "Chute", fall, null);
             AddLayer(controller, "Mort", death, null);
             AddLayer(controller, "Sort", spell, hand);
+            AnimatorState State(int layer, string name, Motion motion) { var state = controller.layers[layer].stateMachine.AddState(name); state.motion = motion; return state; }
+            State(6, "MortAvant", Extra("mort-avant", "MortAvant", false, death));
+            State(7, "SortSol", Extra("sort-sol", "SortSol", false, spell));
+            var stances = new Dictionary<string, AnimationClip>();
+            foreach (var weapon in HeroStance.Models)
+            {
+                string file = HeroStance.FileOf(weapon);
+                stances[HeroStance.GuardOf(weapon)] = Extra("garde-" + file, HeroStance.GuardOf(weapon), true, guard);
+                stances[HeroStance.RunOf(weapon)] = Extra("course-" + file, HeroStance.RunOf(weapon), true, run);
+                State(0, HeroStance.GuardOf(weapon), stances[HeroStance.GuardOf(weapon)]);
+                State(1, HeroStance.RunOf(weapon), stances[HeroStance.RunOf(weapon)]);
+            }
+            foreach (var s in new[] { ("parade", "Parade"), ("contre", "Contre"), ("paree", "Paree"), ("victoire", "Victoire") })
+            {
+                var clip = Extra(s.Item1, s.Item2, false, null);
+                if (clip != null) { State(2, s.Item2, clip); State(3, s.Item2, clip); }
+            }
+            // the reactions have no layer: HeroPose adds them to the pose
+            var reactions = new HashSet<string> { "Sort", "SortSol" };
+            foreach (var s in new[] { "avant", "droite", "arriere", "gauche" }.SelectMany(d => new[] { ("touche-" + d, "Touche" + Capital(d)), ("touche-lourd-" + d, "ToucheLourd" + Capital(d)) }))
+                if (Extra(s.Item1, s.Item2, false, null) != null) reactions.Add(s.Item2);
 
             // the gestures of the weapons (gestes.py): more states on the two layers of the strike
             var gestures = new[] { "Lance", "Lourde", "Arc", "Arbalete", "Recharge", "Disque", "Rattrape", "Dague" }.Select(n => Clip(n.ToLowerInvariant(), n, false, avatar)).ToArray();
             foreach (var layer in controller.layers)
                 if (layer.name.StartsWith("Frappe"))
                     foreach (var gesture in gestures) layer.stateMachine.AddState(gesture.name).motion = gesture;
+            clips.AddRange(gestures);
+            Debug.Log("[Hero] own stances: " + string.Join(", ", stances.Where(p => p.Value.name == p.Key).Select(p => p.Key)));
             Debug.Log("[Hero] gestures " + string.Join(", ", gestures.Select(g => $"{g.name} {g.length:0.000} s human {g.isHumanMotion}")));
 
             string materialPath = Dir + "/HerosHomme.mat";
@@ -125,7 +160,105 @@ namespace CanapRena.EditorTools
             PrefabUtility.SaveAsPrefabAsset(go, PrefabDir + "/HerosHomme.prefab");
             Debug.Log($"[Hero] prefab saved: {skin.sharedMesh.triangles.Length / 3} triangles, {skin.sharedMesh.vertexCount} vertices, {skin.bones.Length} bones, bounds {skin.bounds.size}, guard {guard.length:0.000} s, run {run.length:0.000} s, strike {strike.length:0.000} s, dash {dash.length:0.000} s, spell {spell.length:0.000} s, fall {fall.length:0.000} s, death {death.length:0.000} s, human {new[] { guard, run, strike, dash, spell, fall, death }.All(c => c.isHumanMotion)}");
             Object.DestroyImmediate(go);
+            Read(clips, stances, reactions);
             AssetDatabase.SaveAssets();
+        }
+
+        static string Capital(string s) => char.ToUpperInvariant(s[0]) + s.Substring(1);
+
+        // ---- what HeroMotion needs to know of the clips (HeroClips) ----
+
+        /// <summary>Which weapon is in the hand during a gesture held with both hands.</summary>
+        static readonly Dictionary<string, string> Weapons = new Dictionary<string, string>
+        {
+            { "Lance", WeaponModels.Spear }, { "Lourde", WeaponModels.Heavy }, { "Arc", WeaponModels.Bow }, { "Arbalete", WeaponModels.Crossbow }, { "Recharge", WeaponModels.Crossbow },
+        };
+
+        static void Read(List<AnimationClip> clips, Dictionary<string, AnimationClip> stances, HashSet<string> reactions)
+        {
+            string path = PrefabDir + "/" + HeroClips.ResourceName + ".asset";
+            var asset = AssetDatabase.LoadAssetAtPath<HeroClips>(path);
+            if (asset == null) AssetDatabase.CreateAsset(asset = ScriptableObject.CreateInstance<HeroClips>(), path);
+            var go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "/HerosHomme.prefab"));
+            go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            var tracks = new List<HeroClips.Track>();
+            var log = new System.Text.StringBuilder();
+            foreach (var clip in clips.Where(c => c.name != "Garde" && c.name != "Course" && !HeroStance.Models.Any(m => c.name == HeroStance.GuardOf(m) || c.name == HeroStance.RunOf(m))))
+                tracks.Add(Track(go, clip, clip.name, Weapons.TryGetValue(clip.name, out var w) ? w : null, reactions.Contains(clip.name), log));
+            foreach (var s in stances)
+                tracks.Add(Track(go, s.Value, s.Key, HeroStance.Models.First(m => s.Key == HeroStance.GuardOf(m) || s.Key == HeroStance.RunOf(m)), false, log));
+            Object.DestroyImmediate(go);
+            asset.tracks = tracks.ToArray();
+            EditorUtility.SetDirty(asset);
+            Debug.Log("[Hero] left hand on the weapon (share of the clip, farthest cm while held):" + log);
+        }
+
+        /// <summary>Plays a clip on the hero, 30 images per second (60 for the short ones), and writes down what several clips share at run time.</summary>
+        static HeroClips.Track Track(GameObject go, AnimationClip clip, string name, string weapon, bool reaction, System.Text.StringBuilder log)
+        {
+            var bones = go.GetComponentsInChildren<Transform>().ToLookup(t => t.name);
+            Transform hips = bones["Hips"].First(), left = bones["Hand.L"].First(), fist = bones[HeroBody.WeaponBone].First();
+            var upper = HeroClips.Upper.Select(n => bones[n].First()).ToArray();
+            int count = Mathf.Max(2, Mathf.CeilToInt(clip.length * (clip.length <= 1f ? 60f : 30f)) + 1);
+            var track = new HeroClips.Track { name = name, length = clip.length, hips = new Quaternion[count], hipsAt = new Vector3[count] };
+            bool both = weapon != null && HeroStance.BothHands(weapon);
+            Vector3[] steel = null;
+            if (both)
+            {
+                track.handAt = new Vector3[count]; track.handTurn = new Quaternion[count]; track.grip = new float[count];
+                var model = Resources.Load<GameObject>(weapon);
+                var root = model.transform.worldToLocalMatrix;
+                steel = model.GetComponentsInChildren<MeshFilter>(true).Where(f => !f.name.EndsWith(WeaponModels.OutlineSuffix)).SelectMany(f => Dense(f, root * f.transform.localToWorldMatrix)).ToArray();
+            }
+            if (reaction) track.turns = new Quaternion[count * upper.Length];
+            var first = new Quaternion[upper.Length];
+            var away = new float[count];
+            var graph = PlayableGraph.Create("Read");
+            graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+            var playable = AnimationClipPlayable.Create(graph, clip);
+            playable.SetApplyFootIK(false);
+            AnimationPlayableOutput.Create(graph, "Read", go.GetComponent<Animator>()).SetSourcePlayable(playable);
+            for (int i = 0; i < count; i++)
+            {
+                playable.SetTime(Mathf.Min(clip.length * i / (count - 1), clip.length * 0.9999f));
+                graph.Evaluate(0f);
+                track.hips[i] = hips.rotation;
+                track.hipsAt[i] = hips.position;
+                if (both)
+                {
+                    // the frame of the weapon as it is shown: moved and turned from the bone by HeroWeapon
+                    var turn = fist.rotation * HeroWeapon.HeldTurn(weapon);
+                    var origin = fist.position + fist.rotation * HeroWeapon.HeldAt(weapon);
+                    track.handAt[i] = Quaternion.Inverse(turn) * (left.position - origin);
+                    track.handTurn[i] = Quaternion.Inverse(turn) * left.rotation;
+                    var palm = Quaternion.Inverse(turn) * (left.TransformPoint(HeroWeapon.LeftGrip) - origin);
+                    away[i] = steel.Min(v => (v - palm).magnitude);
+                    track.grip[i] = 1f - Mathf.SmoothStep(0f, 1f, (away[i] - 0.055f) / 0.045f);
+                }
+                if (reaction)
+                    for (int b = 0; b < upper.Length; b++)
+                    {
+                        if (i == 0) first[b] = upper[b].localRotation;
+                        track.turns[i * upper.Length + b] = upper[b].localRotation * Quaternion.Inverse(first[b]);
+                    }
+            }
+            graph.Destroy();
+            if (both) log.Append($" {name} {track.grip.Average() * 100f:0}% {(track.grip.Any(g => g > 0.5f) ? away.Where((_, i) => track.grip[i] > 0.5f).Max() * 100f : 0f):0.0}/{away.Min() * 100f:0.0};");
+            return track;
+        }
+
+        /// <summary>The corners and the middles of the edges: the long triangles of a shaft have few corners.</summary>
+        static IEnumerable<Vector3> Dense(MeshFilter filter, Matrix4x4 to)
+        {
+            var v = filter.sharedMesh.vertices;
+            var t = filter.sharedMesh.triangles;
+            for (int i = 0; i < t.Length; i += 3)
+                for (int e = 0; e < 3; e++)
+                {
+                    Vector3 a = to.MultiplyPoint3x4(v[t[i + e]]), b = to.MultiplyPoint3x4(v[t[i + (e + 1) % 3]]);
+                    int parts = Mathf.Clamp(Mathf.CeilToInt((b - a).magnitude / 0.03f), 1, 40);
+                    for (int k = 0; k < parts; k++) yield return Vector3.Lerp(a, b, (float)k / parts);
+                }
         }
 
         static void AddLayer(AnimatorController controller, string name, AnimationClip clip, AvatarMask mask)

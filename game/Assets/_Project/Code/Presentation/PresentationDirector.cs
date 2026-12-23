@@ -9,14 +9,13 @@ namespace CanapRena.Presentation
     /// <summary>
     /// Presentation entry point, hooked at launch (no scene change). Finds the GameplayWorldHost and the PlayerAgents
     /// by polling (the scene may be reloaded on replay), tints the players, and turns GameplayEvents into short pooled
-    /// effects (<see cref="FxPool"/>). One-way: the simulation never knows this code.
+    /// effects (<see cref="CombatFx"/> for the fight, <see cref="FxPool"/> for the simple ones). One-way: the simulation never knows this code.
     /// </summary>
     public sealed class PresentationDirector : MonoBehaviour
     {
         const float ScanInterval = 0.4f;
         const float TorsoHeight = 0.8f;
 
-        static readonly Color FlashColor = new Color(1f, 1f, 1f, 1f);
         static readonly Color SparkColor = new Color32(0xFF, 0xF2, 0xC0, 0xFF);
         // Effect colours follow the element (client decision), never the player: see PlaceholderView.
         static readonly Color CastColor = PlaceholderView.Magic;
@@ -31,6 +30,7 @@ namespace CanapRena.Presentation
         readonly List<PlayerAgent> _stale = new List<PlayerAgent>();
         readonly Dictionary<int, Material> _playerMaterials = new Dictionary<int, Material>();
         FxPool _pool;
+        CombatFx _combat;
         PlaceholderView _placeholders;
         FeelController _feel;
         GameplayWorldHost _host;
@@ -48,6 +48,8 @@ namespace CanapRena.Presentation
         void Awake()
         {
             _pool = new FxPool(transform);
+            _combat = gameObject.AddComponent<CombatFx>(); // moves and draws the pool, after the animations
+            _combat.Init(_pool, _agents);
             _placeholders = new PlaceholderView(transform);
             _feel = gameObject.AddComponent<FeelController>();
             _feel.Fader.Agents = _agents;
@@ -68,7 +70,6 @@ namespace CanapRena.Presentation
                 _nextScan = Time.unscaledTime + ScanInterval;
                 Scan();
             }
-            _pool.Tick(Time.deltaTime);
             _placeholders.Tick(_host != null ? _host.World : null, Time.deltaTime);
         }
 
@@ -96,6 +97,7 @@ namespace CanapRena.Presentation
             {
                 _host = FindAnyObjectByType<GameplayWorldHost>();
                 if (_host != null) _host.GameplayEventRaised += OnEvent;
+                _combat.SetHost(_host);
             }
 
             _stale.Clear();
@@ -166,65 +168,59 @@ namespace CanapRena.Presentation
                 case GameplayEventKind.Hit:
                 {
                     if (!TryAgentPosition(e.OtherId, out pos)) pos = e.Position;
-                    pos += up;
-                    if (e.Continuous) { _pool.Burst(pos, TagColor(e.Tags, SparkColor), 1, 0.6f, 0.1f, 0.2f); break; } // a zone tick: a glint on the victim, no shake, no stop
-                    if (!CanapRena.Core.FeelOptions.ReducedFlashes) _pool.Flash(pos, FlashColor, 0.7f, 0.05f); // small: the white of the body (HitReact) is the real flash
-                    _pool.Burst(pos, SparkColor, 6, 3f, 0.12f, 0.3f);
+                    if (e.Continuous) { _pool.Burst(pos + up, TagColor(e.Tags, SparkColor), 1, 0.6f, 0.1f, 0.2f); break; } // a zone tick: a glint on the victim, no shake, no stop
                     _agents.TryGetValue(e.PlayerId, out var attacker);
                     _agents.TryGetValue(e.OtherId, out var victim);
+                    _combat.OnHit(e, attacker, victim);
                     _feel.OnHit(e.Amount, attacker, victim);
                     CanapRena.Core.HitReact.Raise(e.OtherId);
                     break;
                 }
                 case GameplayEventKind.FuseLit:
                 {
+                    if (_placeholders.Drew) break;
                     // provisional sign of the Mèche: a ring on the ground where it will go off (the real effect comes with the VFX pass)
                     _pool.Ring(e.Position + new Vector3(0f, 0.05f, 0f), TagColor(e.Tags, ExplosionColor), 2.4f, Mathf.Max(0.2f, e.Amount));
                     break;
                 }
                 case GameplayEventKind.Parried:
                 {
-                    // a white flash at the weapon of the parrier, in front of the body
-                    if (!TryAgentPosition(e.PlayerId, out pos)) pos = e.Position;
-                    var toward = new Vector3(e.Direction.x, 0f, e.Direction.z);
-                    CanapRena.Core.HitReact.RaiseParry(e.PlayerId); // the weapon itself flashes; only a small spark at the contact
-                    if (!CanapRena.Core.FeelOptions.ReducedFlashes) _pool.Flash(pos + up + toward.normalized * 0.8f, FlashColor, 0.25f, 0.06f);
+                    CanapRena.Core.HitReact.RaiseParry(e.PlayerId); // the weapon itself flashes
                     _agents.TryGetValue(e.PlayerId, out var parrier);
                     _agents.TryGetValue(e.OtherId, out var struck);
+                    _combat.OnParry(e, parrier, struck);
                     _feel.OnParry(parrier, struck);
                     break;
                 }
                 case GameplayEventKind.Fall:
-                {
-                    if (!TryAgentPosition(e.PlayerId, out pos)) pos = e.Position;
-                    _pool.Burst(pos + up, PlayerPalette.Get(e.PlayerId), 10, 4f, 0.2f, 0.5f);
+                    _combat.OnFall(e);
                     break;
-                }
                 case GameplayEventKind.Death:
-                {
-                    if (!TryAgentPosition(e.PlayerId, out pos)) pos = e.Position;
-                    pos += up;
-                    var c = PlayerPalette.Get(e.PlayerId);
-                    if (!CanapRena.Core.FeelOptions.ReducedFlashes) _pool.Ring(pos, c, 2.2f, 0.15f);
                     _feel.OnElimination();
-                    _pool.Burst(pos, c, 16, 5f, 0.25f, 0.6f);
-                    _pool.Burst(pos, SparkColor, 8, 6f, 0.15f, 0.5f);
+                    _agents.TryGetValue(e.PlayerId, out var dead);
+                    _combat.OnDeath(e, dead);
                     break;
-                }
                 case GameplayEventKind.Cast:
+                    if (_placeholders.Drew) break;
                     _pool.Burst(e.Position + up, CastColor, 3, 2f, 0.12f, 0.2f);
                     break;
                 case GameplayEventKind.Dash:
-                    _pool.Burst(e.Position + new Vector3(0f, 0.1f, 0f), PlayerPalette.Get(e.PlayerId), 4, 1.5f, 0.15f, 0.25f);
+                    _combat.OnDash(e);
+                    break;
+                case GameplayEventKind.DashBlocked:
+                    _combat.OnDashBlocked(e);
                     break;
                 case GameplayEventKind.ProjectileImpact:
+                    if (_placeholders.Drew) break;
                     _pool.Burst(e.Position, TagColor(e.Tags, CastColor), 6, 3f, 0.12f, 0.3f);
                     break;
                 case GameplayEventKind.ZoneStarted:
+                    if (_placeholders.Real) break;
                     _pool.Burst(e.Position + new Vector3(0f, 0.1f, 0f), TagColor(e.Tags, ZoneColor), 1, 0.3f, 0.25f, 0.4f);
                     break;
                 case GameplayEventKind.Explosion:
                 {
+                    if (_placeholders.Drew) break;
                     var c = TagColor(e.Tags, ExplosionColor);
                     float r = Mathf.Max(e.Amount, 0.5f);
                     _pool.Burst(e.Position + new Vector3(0f, 0.3f, 0f), c, 14, 5f, 0.2f, 0.5f);
@@ -232,12 +228,14 @@ namespace CanapRena.Presentation
                 }
                 case GameplayEventKind.StatusApplied:
                 {
+                    if (_placeholders.Drew) break;
                     if (!TryAgentPosition(e.OtherId, out pos)) pos = e.Position;
                     _pool.Burst(pos + up, TagColor(e.Tags, ZoneColor), 3, 1.5f, 0.12f, 0.35f);
                     break;
                 }
                 case GameplayEventKind.StatusLock:
                 {
+                    if (_placeholders.Drew) break;
                     if (!TryAgentPosition(e.OtherId, out pos)) pos = e.Position;
                     _pool.Flash(pos + up, FrostColor, 1.6f, 0.3f);
                     _pool.Burst(pos + up, FrostColor, 10, 2.5f, 0.15f, 0.5f);

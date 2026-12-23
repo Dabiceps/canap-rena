@@ -6,7 +6,7 @@ namespace CanapRena.MapArt
 {
     /// <summary>
     /// The weapon in the hand of a hero: always the one of the simulation (Kit.Weapon), also after a card changes it. Looks only.
-    /// The bow and the crossbow point where the player aims, standing or shooting; the other weapons follow the fist. The disc leaves
+    /// The weapon follows the fist, as in its clips; the bow and the crossbow turn a little in it to shoot exactly where the player aims. The disc leaves
     /// the hand while it is out, the bow shows its arrow and its string while it is drawn, the crossbow shows the bolts that are left.
     /// </summary>
     [DefaultExecutionOrder(50)] // after HeroMotion: the arm is in its final pose
@@ -15,17 +15,18 @@ namespace CanapRena.MapArt
         // Tilt in the hand when the weapon follows the fist, measured on the hero by docs/art/armes/blender/controle_armes.py
         // (degrees around X then Y there; X then Z here). The blades have theirs in the model.
         static readonly Quaternion BowTilt = Tilt(-30f, 30f), DiscTilt = Tilt(10f, -30f);
-        const float AimTime = 0.08f, Pull = 0.35f, Nocked = 0.02f; // Pull: as in the clip of the bow (gestes.py)
-        // Where a closed left hand holds something (its own frame), and what it holds: the string, the stock of the crossbow (frame of the weapon)
-        static readonly Vector3 LeftGrip = new Vector3(0.028f, 0.0935f, -0.0226f), StringHold = new Vector3(0.225f, -0.02f, 0f), StockHold = new Vector3(-0.17f, 0.09f, 0f);
+        const float AimTime = 0.05f, AimMost = 30f, Pull = 0.43f, Nocked = 0.02f; // Pull: as in the clip of the bow (distance_clips.py)
+        /// <summary>Where a closed left hand holds something, in the frame of its bone.</summary>
+        public static readonly Vector3 LeftGrip = new Vector3(0.028f, 0.0935f, -0.0226f);
+        static readonly Vector3 StringHold = new Vector3(0.225f, -0.02f, 0f); // the string at rest, in the frame of the bow
         static readonly HeroWeapon[] Worn = new HeroWeapon[4];
 
         readonly Dictionary<string, GameObject> _models = new Dictionary<string, GameObject>();
         PlayerAgent _agent;
         HeroMotion _motion;
-        Transform _hand, _arrow, _armL, _foreL, _handL;
+        Transform _hand, _arrow, _arrowLine, _armL, _foreL, _handL;
         GameObject _shown;
-        readonly Transform[] _bolts = new Transform[3];
+        readonly Transform[] _bolts = new Transform[3], _boltLines = new Transform[3]; // with their outlines
         Mesh _string;
         Vector3[] _rest, _drawn;
         int _id;
@@ -38,6 +39,12 @@ namespace CanapRena.MapArt
 
         /// <summary>Does this player carry a modelled weapon? If not, the placeholder view draws a simple shape.</summary>
         public static bool Carries(int id) => id >= 0 && id < Worn.Length && Worn[id] != null;
+
+        /// <summary>The turn of a weapon in the fist when it does not aim (read by ProjectSetupHero to know where the left hand holds it).</summary>
+        public static Quaternion HeldTurn(string model) => model == WeaponModels.Bow ? BowTilt : model == WeaponModels.Disc ? DiscTilt : Quaternion.identity;
+
+        /// <summary>Where the model sits in the frame of the fist, in metres: the hand holds the spear behind its middle (melee-temps.md).</summary>
+        public static Vector3 HeldAt(string model) => model == WeaponModels.Spear ? Tilt(-30f, 10f) * Vector3.up * 0.72f : Vector3.zero;
 
         static Quaternion Tilt(float x, float y) => Quaternion.AngleAxis(y, Vector3.forward) * Quaternion.AngleAxis(x, Vector3.right);
 
@@ -82,37 +89,42 @@ namespace CanapRena.MapArt
             }
 
             bool aims = Model == WeaponModels.Bow || Model == WeaponModels.Crossbow;
-            bool aimed = aims && alive && sim.Action != PlayerAction.Dash && !_motion.Reloading && (sim.IsStriking || _motion.RunWeight < 0.5f);
+            bool aimed = aims && alive && sim.Action != PlayerAction.Dash && !_motion.Reloading && !_motion.Busy && sim.IsStriking;
             _aim = Mathf.MoveTowards(_aim, aimed ? 1f : 0f, Time.deltaTime / AimTime);
-            var held = _hand.rotation * (Model == WeaponModels.Bow ? BowTilt : Model == WeaponModels.Disc ? DiscTilt : Quaternion.identity);
-            // Front (-X) to the aim, the grip upright
-            var level = _aim > 0f ? Quaternion.LookRotation(Vector3.Cross(-_agent.transform.forward, Vector3.up), Vector3.up) : held;
-            if (Model == WeaponModels.Crossbow && _motion.Recoil > 0f) level = Quaternion.AngleAxis(-_motion.Recoil, _agent.transform.right) * level;
-            _shown.transform.rotation = Quaternion.Slerp(held, level, Mathf.SmoothStep(0f, 1f, _aim));
+            var held = _hand.rotation * HeldTurn(Model);
+            if (Model == WeaponModels.Light) held *= Quaternion.AngleAxis(_motion.BladeRoll, Vector3.up); // the blade of the model points up
+            if (_aim > 0f)
+            {
+                // sideways only: the clip lifts and lowers the nose
+                float off = Vector3.SignedAngle(Flat(held * WeaponModels.Front), _agent.transform.forward, Vector3.up);
+                held = Quaternion.AngleAxis(Mathf.Clamp(off, -AimMost, AimMost) * Mathf.SmoothStep(0f, 1f, _aim), Vector3.up) * held;
+            }
+            _shown.transform.rotation = held;
 
             if (Model == WeaponModels.Bow) Draw(sim, weapon);
             if (Model == WeaponModels.Crossbow)
                 for (int i = 0; i < _bolts.Length; i++)
-                    if (_bolts[i] != null) Show(_bolts[i], sim.Ammo < 0 || i < sim.Ammo);
-            if (aims && _motion.FreeHandOnWeapon > 0f)
-                Reach(_shown.transform.TransformPoint(Model == WeaponModels.Bow ? StringHold - WeaponModels.Front * (Mathf.Max(0f, _pull) * Pull) : StockHold), _motion.FreeHandOnWeapon);
+                    if (_bolts[i] != null) Show(_bolts[i], _boltLines[i], sim.Ammo < 0 || i < sim.Ammo || _motion.BoltsIn);
+            // both hands on the weapon: the left one goes where the clip holds it, whatever the back and the arms have done since
+            float cord = Model == WeaponModels.Bow ? _motion.FreeHandOnString : 0f, held2 = HeroStance.BothHands(Model) && alive ? _motion.LeftHand(out _at, out _turn) * (1f - cord) : 0f;
+            Held = Mathf.Max(held2, cord);
+            if (held2 > 0f) Reach(_shown.transform.TransformPoint(_at), _shown.transform.rotation * _turn, held2);
+            if (cord > 0f) Reach(_shown.transform.TransformPoint(StringHold - WeaponModels.Front * (Mathf.Max(0f, _pull) * Pull)) - _handL.rotation * LeftGrip, _handL.rotation, cord);
         }
 
-        /// <summary>Brings the closed left hand to a point, elbow on the side where the animation has it. The hand keeps its direction.</summary>
-        void Reach(Vector3 point, float weight)
+        static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+
+        Vector3 _at;
+        Quaternion _turn;
+        /// <summary>How much the left hand belongs on the weapon now (0-1).</summary>
+        public float Held { get; private set; }
+
+        /// <summary>Brings the left hand to a place, elbow on the side where the animation has it.</summary>
+        void Reach(Vector3 point, Quaternion turn, float weight)
         {
             if (_armL == null || _foreL == null || _handL == null) return;
-            var turn = _handL.rotation;
-            Vector3 a = _armL.position, b = _foreL.position, c = _handL.position, to = Vector3.Lerp(c, point - turn * LeftGrip, weight) - a;
-            float up = (b - a).magnitude, fore = (c - b).magnitude, d = Mathf.Clamp(to.magnitude, Mathf.Abs(up - fore) + 0.01f, up + fore - 0.002f);
-            if (to.sqrMagnitude < 1e-6f) return;
-            to.Normalize();
-            var side = Vector3.ProjectOnPlane(b - a, to);
-            side = side.sqrMagnitude > 1e-6f ? side.normalized : Vector3.ProjectOnPlane(Vector3.down, to).normalized;
-            float x = (up * up - fore * fore + d * d) / (2f * d);
-            var elbow = a + to * x + side * Mathf.Sqrt(Mathf.Max(0f, up * up - x * x));
-            _armL.rotation = Quaternion.FromToRotation(b - a, elbow - a) * _armL.rotation;
-            _foreL.rotation = Quaternion.FromToRotation(_handL.position - _foreL.position, a + to * d - _foreL.position) * _foreL.rotation;
+            turn = Quaternion.Slerp(_handL.rotation, turn, weight);
+            HeroPose.Bend(_armL, _foreL, _handL, Vector3.Lerp(_handL.position, point, weight));
             _handL.rotation = turn;
         }
 
@@ -124,8 +136,9 @@ namespace CanapRena.MapArt
             {
                 _shown = _models[model] = WeaponModels.Create(model, _id, _hand);
                 if (_shown == null) return;
+                _shown.transform.position = _hand.position + _hand.rotation * HeldAt(model);
                 if (model == WeaponModels.Bow) TakeBow();
-                if (model == WeaponModels.Crossbow) for (int i = 0; i < _bolts.Length; i++) _bolts[i] = Part(WeaponModels.Bolt + i);
+                if (model == WeaponModels.Crossbow) for (int i = 0; i < _bolts.Length; i++) { _bolts[i] = Part(WeaponModels.Bolt + i); _boltLines[i] = LineOf(_bolts[i]); }
             }
             _shown.SetActive(true);
         }
@@ -136,16 +149,18 @@ namespace CanapRena.MapArt
             return null;
         }
 
-        static void Show(Transform part, bool on)
+        static Transform LineOf(Transform part) => part != null && part.parent != null ? part.parent.Find(part.name + WeaponModels.OutlineSuffix) : null;
+
+        static void Show(Transform part, Transform line, bool on)
         {
             if (part.gameObject.activeSelf != on) part.gameObject.SetActive(on);
-            var line = part.parent != null ? part.parent.Find(part.name + WeaponModels.OutlineSuffix) : null;
             if (line != null && line.gameObject.activeSelf != on) line.gameObject.SetActive(on);
         }
 
         void TakeBow()
         {
             _arrow = Part(WeaponModels.Arrow);
+            _arrowLine = LineOf(_arrow);
             var cord = Part(WeaponModels.BowString);
             if (cord == null) return;
             _string = cord.GetComponent<MeshFilter>().mesh; // its own copy: it bends
@@ -162,10 +177,9 @@ namespace CanapRena.MapArt
             float pull = nocked && weapon != null ? Mathf.Lerp(Nocked, 1f, sim.BowCharge / Mathf.Max(0.01f, weapon.chargeSeconds)) : 0f;
             if (_arrow != null)
             {
-                Show(_arrow, nocked);
+                Show(_arrow, _arrowLine, nocked);
                 _arrow.localPosition = -WeaponModels.Front * (pull * Pull);
-                var line = _arrow.parent.Find(_arrow.name + WeaponModels.OutlineSuffix);
-                if (line != null) line.localPosition = _arrow.localPosition;
+                if (_arrowLine != null) _arrowLine.localPosition = _arrow.localPosition;
             }
             if (_string == null || Mathf.Approximately(pull, _pull)) return;
             _pull = pull;

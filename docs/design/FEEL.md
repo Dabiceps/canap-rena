@@ -30,7 +30,7 @@ Vibration : moteur grave / moteur aigu / durée en ms. Aucune secousse de camér
 | **Dash contre un mur** | non | écrasé contre le mur, poussière | choc mat | 0,2 / 0,2 / 60 |
 | **Coup dans le vide** | non | le corps suit la lame | lame dans l'air | 0 / 0,15 / 40 |
 | **Je touche** (12) | 40 ms | rien sur moi ; caméra 0,05 m | impact clair de l'arme | 0,15 / 0,45 / 70 |
-| **Je suis touché** (12) | 40 ms | corps blanc 50 ms, penché ; **mon anneau grossit ×1,5 pendant 150 ms, ma barre de PV tremble** | **un 2e son**, le corps, plus grave, avec une hauteur par joueur | 0,5 / 0,3 / 120 |
+| **Je suis touché** (12) | 40 ms | corps blanc 50 ms, penché ; **ma barre de PV tremble** (l'anneau garde sa taille : demande du client, 2026-12-23) | **un 2e son**, le corps, plus grave, avec une hauteur par joueur | 0,5 / 0,3 / 120 |
 | **Coup lourd** (26) | 80 ms | pareil en plus fort ; caméra 0,10 m dans le sens du coup | impact grave + corps | je touche 0,6 / 0,5 / 130 ; touché 0,9 / 0,5 / 200 |
 | **Parade réussie** | 80 ms | flash blanc à l'arme ; caméra 0,04 m | tintement unique | pareur 0,3 / 0,8 / 90 ; attaquant 0,5 / 0,2 / 120 |
 | **Parade ratée** | non | garde ouverte 250 ms | souffle mat | 0 / 0,1 / 40 |
@@ -128,7 +128,7 @@ Le délai entre l'appui et l'image est à mesurer à part, avec le lead dev : bu
 
 | # | Point | Décision | Avis du QA |
 |---|---|---|---|
-| 1 | Donner ou recevoir un coup | deux sons, anneau et barre de PV de la victime | d'accord. Testable en pur C# (sorties de son et d'image par événement). |
+| 1 | Donner ou recevoir un coup | deux sons, barre de PV de la victime | d'accord. Testable en pur C# (sorties de son et d'image par événement). |
 | 2 | Dash au-dessus du vide | il va au bout, puis chute immédiate ; 4 m au plus | d'accord, avec précisions. Le trou « aujourd'hui » est bien 3,2 m (coupé au 6e pas, 0,12 s) : mon 2,7 m était faux. Écrire que le pardon de 0,1 s n'est supprimé qu'après un dash, pas à la marche ; et que la chute en plein dash (`PlayerSimulation.cs:333-337`) est suspendue. Cartes (`Data/Maps/*.json`, cases de 1 m, lues par script) : ILOT n'a aucun trou entre deux sols ; RUE n'a qu'un seul trou de 4 cases (ligne 22, x 24-27) et il sépare deux murs de bâtiments, pas deux sols : aucune carte ne change. Non vérifié : trous créés par l'effondrement (`suddenDeath`) et les événements. |
 | 3 | Saut après l'arrêt | la cible reste vraiment sur place 20 à 80 ms, le dash la libère. **Statut : les 4 conditions (a) à (d) et les tests du QA sont acceptés et écrits au §2 ; signature du QA à confirmer** | **refusé : trop flou pour toucher la simulation.** Dire : (a) la cible garde ses minuteurs (recharges, i-frames, gel, coup en cours) pendant l'arrêt, seul son déplacement est suspendu ; (b) pas d'arrêt si elle est en dash, protégée, tombante, morte ou gelée, ni pour l'épée lourde pendant sa préparation et son coup (elle ne doit pas être repoussée) ; (c) le plafond « 80 ms par 300 ms » est **glissant, par cible**, comptée toutes sources confondues, pas par attaquant ; (d) le recul reste de même distance (démarre après l'arrêt). Calcul : 3 attaquants à la légère donnent 3 x 40 ms, plafonné à 80 : pas de boucle infinie (27 % d'immobilité au pire), mais sans (c) un 3 contre 1 en tire 120 ms. Test à ajouter : 3 attaquants + dague, jamais plus de 80 ms immobile sur toute fenêtre de 300 ms ; dash appuyé pendant l'arrêt = parti au même pas. |
 | 4 | Mesure de ce saut | à chaque image, pas après 3 images | d'accord. Faisable en PlayMode avec un temps d'image simulé, sans client. |
