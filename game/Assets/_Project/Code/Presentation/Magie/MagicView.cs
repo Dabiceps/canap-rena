@@ -284,6 +284,9 @@ namespace CanapRena.Presentation
             else if ((family & AugTag.FROST) != 0) Chips(Up(t.P, 0.3f), t.D * 2.2f, t.Shard ? 5 : 11, 0.16f);
         }
 
+        /// <summary>Tests: this shot is followed, so it has its effect.</summary>
+        public bool Knows(int shotId) => Find(Thing.Shot, shotId) != null;
+
         /// <summary>The family of a shot. A copy made by a card carries none: it takes the one of the spell it came out of, or keeps the one it was first seen with (parried).</summary>
         AugTag FamilyOf(ProjectileState p)
         {

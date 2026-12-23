@@ -104,24 +104,24 @@ namespace CanapRena.Presentation
             {
                 bool last = i + 1 == legs; Vector3 a = path != null ? path[i] : from, b = last ? head : path[i + 1], way = b - a; float l = Planar2(way).magnitude;
                 var side = l > 0.01f ? Side(Planar2(way) / l) : Vector3.zero; float s = 0f, leg = seed + i * 17f;
-                _strokes.To(Up(a, i == 0 ? 0.12f : 0.035f), size * (i == 0 ? 0.10f : 0.21f)); // a corner touches the ground, and is the thickest place
+                _strokes.To(Up(a, i == 0 ? 0.12f : 0.035f), size * (i == 0 ? 0.12f : 0.25f)); // a corner touches the ground, and is the thickest place
                 for (int j = 1; j < 40; j++)
                 {
                     s += 0.34f + 0.26f * Chance(leg + j * 3.1f);
                     if (s > l - 0.16f) break;
                     float hold = Mathf.Clamp01(Mathf.Min(s, l - s) / 0.45f), off = (j % 2 == 0 ? 1f : -1f) * (0.07f + 0.11f * Chance(leg + j * 5.7f));
                     if (last && alive) off += 0.05f * (Chance(leg + j * 9.3f + beat) - 0.5f);
-                    float wide = 0.055f + 0.065f * Chance(leg + j * 7.9f) + (last && alive ? 0.045f * Mathf.Clamp01(1f - (l - s) / 1.6f) : 0f);
+                    float wide = 0.075f + 0.075f * Chance(leg + j * 7.9f) + (last && alive ? 0.045f * Mathf.Clamp01(1f - (l - s) / 1.6f) : 0f);
                     _strokes.To(Up(Vector3.Lerp(a, b, s / l), 0.035f + 0.09f * hold) + side * (off * hold * Mathf.Sqrt(size)), size * wide);
                 }
             }
-            _strokes.To(Up(head, 0.13f), size * 0.16f);
+            _strokes.To(Up(head, 0.13f), size * 0.20f);
             if (alive) _strokes.To(Up(head + d * (0.34f * size), 0.10f), size * 0.01f); // its point: where it goes
         }
 
         void DrawZigzag(Track t)
         {
-            int corners = t.Path != null ? t.Path.Count : 0; float size = (t.Copy ? 0.62f : 1f) * (1f + 0.10f * Mathf.Max(0, corners - 1)), run = Planar2(t.P - t.Start).magnitude;
+            int corners = t.Path != null ? t.Path.Count : 0; float size = (t.Copy ? 0.58f : 1f) * (1f + 0.10f * Mathf.Max(0, corners - 1)), run = Planar2(t.P - t.Start).magnitude;
             if (corners > t.Corners && corners > 1)
             {   // it has just turned
                 t.Corners = corners; var at = t.Path[corners - 1]; var came = Planar(at - t.Path[corners - 2]);
@@ -132,7 +132,7 @@ namespace CanapRena.Presentation
             float all = _strokes.Length, from = t.Path != null ? 0f : Mathf.Max(0f, all - 3f); // a splinter keeps only its last metres
             _strokes.Lay(from, all, 1f, 1f, t.Path != null ? 0.12f : 0.9f, 0f);
             Ground(t.Path, t.Path != null ? t.Start : t.P - t.D * Mathf.Min(run, 3f), t.P, 0.34f * size);
-            _pool.Draw(Look.Light, Up(t.P, Floor), Quaternion.identity, Flat(2.6f * size), 0, LineLight * 0.75f, new Vector4(1.3f * size, 0f));
+            _pool.Draw(Look.Light, Up(t.P, Floor), Quaternion.identity, Flat(1.8f * size), 0, LineLight * 0.6f, new Vector4(0.9f * size, 0f));
             if (!t.Copy) _pool.Lamp(Up(t.P, 0.5f), ShockLamp, 4f, 2.6f);
         }
 
@@ -140,7 +140,7 @@ namespace CanapRena.Presentation
         void Still(Track t)
         {
             float beat = Beat(11f), r = Mathf.Max(0.25f, t.Radius);
-            for (int i = 0; i < 3; i++) Spike(Up(t.P, 0.12f), Quaternion.Euler(0f, 120f * i + 70f * Chance(beat + i), 0f) * Vector3.forward, r * (0.8f + 0.2f * Chance(beat + i * 3f)), 0.10f, beat + i, 1f);
+            for (int i = 0; i < 3; i++) Spike(Up(t.P, 0.12f), Quaternion.Euler(0f, 120f * i + 70f * Chance(beat + i), 0f) * Vector3.forward, r * (0.8f + 0.2f * Chance(beat + i * 3f)), 0.14f, 1f);
             _pool.Draw(Look.Light, Up(t.P, Floor), Quaternion.identity, Flat(r * 4f), 0, LineLight * 0.6f, new Vector4(r * 2f, 0f));
         }
 
@@ -154,28 +154,26 @@ namespace CanapRena.Presentation
             }
         }
 
-        /// <summary>One cut stroke from a centre: thick at its foot, one bend, a point.</summary>
-        void Spike(Vector3 p, Vector3 d, float length, float wide, float seed, float strong)
+        /// <summary>One cut splinter of light: straight, thick at its foot, a point at its end.</summary>
+        void Spike(Vector3 p, Vector3 d, float length, float wide, float strong)
         {
-            var side = Side(d) * (length * 0.13f * (Chance(seed) > 0.5f ? 1f : -1f));
-            _strokes.Open(); _strokes.To(p, wide); _strokes.To(p + d * (length * 0.45f) + side, wide * 0.62f); _strokes.To(p + d * (length * 0.62f) - side * 0.5f, wide * 0.45f); _strokes.To(p + d * length, wide * 0.02f);
+            _strokes.Open(); _strokes.To(p, wide * 0.35f); _strokes.To(p + d * (length * 0.22f), wide); _strokes.To(p + d * length, wide * 0.02f);
             _strokes.Lay(0f, _strokes.Length, 1f, strong, 0f, 0f);
         }
 
-        // The corner: it hits the ground, three cut strokes fly out on the far side of the turn, a small burn stays a moment.
+        // The corner: it hits the ground, two splinters fly out on the far side of the turn, a small burn stays a moment.
         void PlayTurn(ref Effect e)
         {
-            float t = e.T, s = Mathf.Sqrt(e.Size), open = Smooth(-0.02f, 0.03f, t), gone = Smooth(0.07f, 0.17f, t), quiet = FeelOptions.ReducedFlashes ? 0.4f : 1f;
+            float t = e.T, s = Mathf.Sqrt(e.Size), open = Smooth(-0.02f, 0.03f, t), gone = Smooth(0.04f, 0.14f, t), quiet = FeelOptions.ReducedFlashes ? 0.4f : 1f;
             Burn(e.P, 0.50f * s, t, e.Life, e.Seed);
             if (t == 0f) for (int i = 0; i < 5; i++) _motes.Emit(Mote.Spark, Up(e.P, 0.08f), Planar(e.D - (Vector3)e.Data + _motes.Around(0f) * 0.7f) * _motes.Rand(2f, 4f) + Vector3.up * _motes.Rand(0.8f, 2.2f), 0.07f, _motes.Rand(0.14f, 0.28f), SparkViolet, 3f, 9f, 0f, e.P.y);
             if (gone >= 1f) return;
-            _pool.Draw(Look.Light, Up(e.P, Floor), Quaternion.identity, Flat(2.8f * s), 0, LineLight * (1.6f * (1f - gone) * quiet), new Vector4(1.4f * s, 0f));
+            _pool.Draw(Look.Light, Up(e.P, Floor), Quaternion.identity, Flat(1.9f * s), 0, LineLight * (1.3f * (1f - gone) * quiet), new Vector4(0.95f * s, 0f));
             var out_ = e.D - (Vector3)e.Data; out_ = out_.sqrMagnitude > 0.05f ? out_.normalized : e.D;
-            for (int i = 0; i < 3; i++)
-            {
-                float a = (i - 1) * 44f + 14f * (Chance(e.Seed + i) - 0.5f), l = (i == 1 ? 0.80f : 0.50f + 0.12f * Chance(e.Seed + i * 3f)) * s * open;
-                var d = Quaternion.Euler(0f, a, 0f) * out_;
-                Spike(Up(e.P, 0.05f) + d * (0.35f * gone * l), d, l * (1f - 0.5f * gone), 0.13f * s * (1f - gone), e.Seed + i, 1f);
+            for (int i = -1; i <= 1; i += 2)
+            {   // two splinters, one on each side of the way out: the shape of a hammer blow, no branch
+                var d = Quaternion.Euler(0f, i * (32f + 8f * Chance(e.Seed + i)), 0f) * out_; float l = (0.46f + 0.10f * Chance(e.Seed + i * 3f)) * s * open;
+                Spike(Up(e.P, 0.05f) + d * ((0.10f + 0.55f * gone) * l), d, l * (1f - 0.6f * gone), 0.17f * s * (1f - gone), 1f);
             }
         }
 
@@ -187,7 +185,7 @@ namespace CanapRena.Presentation
 
         void ZigzagGone(Track t)
         {
-            float size = (t.Copy ? 0.62f : 1f) * (1f + 0.10f * Mathf.Max(0, (t.Path != null ? t.Path.Count : 0) - 1));
+            float size = (t.Copy ? 0.58f : 1f) * (1f + 0.10f * Mathf.Max(0, (t.Path != null ? t.Path.Count : 0) - 1));
             ref var z = ref Add(Fx.ZigzagEnd, t.P, t.D, 0.55f, size); z.Path = t.Path; z.Data = new Vector4(t.Start.x, t.Start.y, t.Start.z, t.Id % 89 * 1.31f); z.Extra = t.Touched ? 2f : 0f; // 1 star only, 2 line only
             if (!t.Touched) for (int i = 0; i < 6; i++) _motes.Emit(Mote.Spark, Up(t.P, 0.1f), t.D * _motes.Rand(0.5f, 2.5f) + _motes.Around(1.2f) * 1.8f, 0.07f, _motes.Rand(0.16f, 0.32f), SparkViolet, 3f, 8f, 0f, t.P.y);
         }
@@ -202,12 +200,12 @@ namespace CanapRena.Presentation
                 Burn(e.P, 0.55f * s, t, e.Life, e.Seed);
                 if (gone < 1f)
                 {
-                    _pool.Draw(Look.Light, Up(e.P, Floor), Quaternion.identity, Flat(3.2f * s), 0, LineLight * (1.7f * (1f - gone) * (FeelOptions.ReducedFlashes ? 0.4f : 1f)), new Vector4(1.6f * s, 0f));
+                    _pool.Draw(Look.Light, Up(e.P, Floor), Quaternion.identity, Flat(2.4f * s), 0, LineLight * (1.4f * (1f - gone) * (FeelOptions.ReducedFlashes ? 0.4f : 1f)), new Vector4(1.2f * s, 0f));
                     _pool.Lamp(Up(e.P, 0.4f), ShockLamp, 6f * (1f - gone) * s, 2.8f);
                     for (int i = 0; i < 5; i++)
                     {
-                        var d = Quaternion.Euler(0f, 72f * i + 26f * (Chance(e.Seed + i) - 0.5f), 0f) * e.D; float l = (i == 0 ? 0.95f : 0.55f + 0.25f * Chance(e.Seed + i * 3f)) * s * open;
-                        Spike(Up(e.P, 0.05f) + d * (0.4f * gone * l), d, l * (1f - 0.5f * gone), 0.15f * s * (1f - gone), e.Seed + i, 1f);
+                        var d = Quaternion.Euler(0f, 72f * i + 26f * (Chance(e.Seed + i) - 0.5f), 0f) * e.D; float l = (i == 0 ? 0.85f : 0.42f + 0.20f * Chance(e.Seed + i * 3f)) * s * open;
+                        Spike(Up(e.P, 0.05f) + d * (0.6f * gone * l), d, l * (1f - 0.6f * gone), 0.20f * s * (1f - gone), 1f);
                     }
                 }
             }

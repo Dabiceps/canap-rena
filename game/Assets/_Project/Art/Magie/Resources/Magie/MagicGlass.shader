@@ -24,8 +24,8 @@ Shader "CanapRena/Magic/Glass"
             {
                 float3 N = normalize(i.normal); bool far_ = i.uv.y > 1.5; float tone = frac(i.uv.y), up = saturate(N.y), m = max(fwidth(i.uv.x), 1e-4);
                 float light = saturate(dot(N, normalize(GetMainLight().direction + float3(0, .5, 0))) * .5 + .5); float4 s = 0;
-                float3 face = lerp(float3(.16, .47, .68), float3(.62, .90, 1), saturate(light * .75 + tone * .30 + up * .25));
-                Over(s, face, far_ ? .07 : lerp(.17, .36, saturate(up * 1.1 + tone * .15)) + _A.z);
+                float3 face = lerp(float3(.05, .42, .70), float3(.50, .92, 1.08), saturate(light * .60 + tone * .45 + up * .30 - .08));
+                Over(s, face, far_ ? .05 : lerp(.13, .36, saturate(up * 1.1 + tone * .18)) + _A.z);
                 Over(s, float3(.10, .40, .60), (1 - smoothstep(.012, .075, i.uv.x)) * (far_ ? .08 : .24)); // the thickness of the ice, seen along its edges
                 Over(s, float3(.86, .98, 1.05), (1 - smoothstep(.007, .007 + max(m * 1.1, .006), i.uv.x)) * (far_ ? .30 : .92));
                 if (_A.y > .001)

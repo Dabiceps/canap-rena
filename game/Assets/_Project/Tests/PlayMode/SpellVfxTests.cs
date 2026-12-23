@@ -160,9 +160,9 @@ namespace CanapRena.Tests.PlayMode
             _image = 0; _frame = 0;
             string full = name, card = null; int plus = name.IndexOf('+');
             if (plus > 0) { card = CardNames[name.Substring(plus + 1)]; name = name.Substring(0, plus); }
-            _look = At(name == "gel" ? 3f : name == "zigzag" ? 2.4f : name == "boule" ? 3.2f : 3.6f, 0f) + Vector3.up * 0.6f;
+            _look = At(name == "gel" ? 3f : name.StartsWith("zigzag") ? 2.4f : name == "boule" ? 3.2f : 3.6f, 0f) + Vector3.up * 0.6f;
             float.TryParse(Environment.GetEnvironmentVariable("VFX_ZOOM"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _zoom);
-            string spell = name == "boule" || name == "boule-calme" ? "SPELL_FIREBALL" : name == "eclair" ? "SPELL_LIGHTNING" : name == "zigzag" ? "SPELL_ZIGZAG" : name == "pic" ? "SPELL_SPLIT_SPIKE" : name == "vague" ? "SPELL_WAVE"
+            string spell = name == "boule" || name == "boule-calme" ? "SPELL_FIREBALL" : name == "eclair" ? "SPELL_LIGHTNING" : name.StartsWith("zigzag") ? "SPELL_ZIGZAG" : name == "pic" ? "SPELL_SPLIT_SPIKE" : name == "vague" ? "SPELL_WAVE"
                 : name == "muraille" ? "SPELL_WALL" : name == "tornade" ? "SPELL_TORNADO" : name == "visavis" ? "SPELL_SHADOW_OPPOSITE" : null;
             if (spell != null) for (int i = 0; i < 4; i++) for (int s = 0; s < 3; s++) _world.Players[i].Kit.SetSpell(s, Spell(spell));
             if (card != null) Assert.IsTrue(_world.Players[0].Kit.Place(Card(card), Carrier.Spell1), full + ": the card is placed");
@@ -177,6 +177,12 @@ namespace CanapRena.Tests.PlayMode
             yield return Film(full, 0.1f);
             switch (name)
             {
+                case "zigzag-vide": // nobody on its way: its own end
+                    Place(new Vector2(0f, 0f), new Vector2(7.5f, 3f), new Vector2(8f, 3f), new Vector2(8f, -3f));
+                    Aim(0, _along + _side * 0.6f); Press(0); yield return Film(full, 0.30f);
+                    Aim(0, _along - _side * 1.2f); Press(0); yield return Film(full, 0.24f);
+                    Aim(0, _along + _side * 0.4f); Press(0); yield return Film(full, 1.7f);
+                    break;
                 case "zigzag":
                     Aim(0, _along + _side * 0.8f); Press(0); yield return Film(full, 0.34f);
                     Aim(0, _along - _side * 1.1f); Press(0); yield return Film(full, 0.24f);
@@ -261,6 +267,7 @@ namespace CanapRena.Tests.PlayMode
                 }
                 Debug.Log($"[Vfx] {scene}: {most} shapes at most");
                 Assert.Greater(most, 2, scene + ": drawn");
+                foreach (var p in _world.Projectiles) if (p.Speed <= 0f) p.Alive = false; // copies of a spell without speed never leave (rule, not drawing)
                 for (int i = 0; i < 400 && (_magic.Drawn > 0 || _magic.Motes > 0); i++) yield return null;
                 Assert.AreEqual(0, _magic.Drawn, scene + ": nothing left on screen");
                 Assert.AreEqual(0, _magic.Moments, scene + ": no moment left");
@@ -306,13 +313,15 @@ namespace CanapRena.Tests.PlayMode
                     Place(new Vector2(0f, 0f), new Vector2(2.6f, 0f)); _world.Players[1].Kit.SetSpell(0, Spell("SPELL_FIREBALL"));
                     yield return new WaitForSeconds(0.15f);
                     Press(0);
-                    var seen = new HashSet<int>(); float end = Time.time + 1.9f; bool again = false;
+                    var seen = new HashSet<int>(); var fresh = new HashSet<int>(); float end = Time.time + 1.9f; bool again = false;
                     while (Time.time < end)
                     {
                         if (!again && Time.time > end - 1.3f) { again = true; if (spell == "SPELL_WALL") Press(0); if (spell == "SPELL_SHADOW_OPPOSITE") _hands[0].Strike = true; }
                         yield return null;
                         foreach (var p in _world.Projectiles)
-                            if (p.Alive && p.Generation > 0 && Carriers.IsSpell(p.Carrier) && seen.Add(p.Id) && !_magic.Shot(p)) bad.Add(spell + " with " + id);
+                            if (p.Alive && p.Generation > 0 && Carriers.IsSpell(p.Carrier) && seen.Add(p.Id)) fresh.Add(p.Id);
+                        yield return null;
+                        foreach (var p in _world.Projectiles) if (p.Alive && fresh.Contains(p.Id) && !_magic.Knows(p.Id)) bad.Add(spell + " with " + id);
                     }
                     float still = _world.Projectiles.Count(p => p.Alive && p.Generation > 0 && p.Speed <= 0f);
                     Debug.Log($"[Vfx] copies {spell} + {id}: {seen.Count} seen, {still} standing still at the end"); straight += seen.Count;

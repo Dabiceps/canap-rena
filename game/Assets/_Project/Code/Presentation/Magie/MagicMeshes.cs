@@ -206,7 +206,7 @@ namespace CanapRena.Presentation
             var s = Solid.Box(new Vector3(-1.2f, 0f, -1.2f), new Vector3(1.2f, 2.6f, 1.2f));
             s = s.Under(Plane(0.10f, 0.05f, -1f, 0f, 0f, -0.60f)); s = s.Under(Plane(-1f, 0.04f, -0.34f, -0.66f, 0f, 0f)); s = s.Under(Plane(1f, 0.02f, -0.24f, 0.68f, 0f, 0f));
             s = s.Under(Plane(0.62f, 0.07f, 1f, 0.36f, 0f, 0.46f)); s = s.Under(Plane(-0.52f, 0.07f, 1f, -0.30f, 0f, 0.50f));
-            s = s.Under(Plane(-0.20f, 1f, -0.16f, 0f, 1.98f, 0f)); s = s.Under(Plane(-0.75f, 1f, -0.70f, -0.48f, 1.80f, -0.44f)); s = s.Under(Plane(1f, 0.62f, -0.75f, 0.62f, 1.72f, -0.50f));
+            s = s.Under(Plane(-0.20f, 1f, -0.16f, 0f, 1.90f, 0f)); s = s.Under(Plane(-0.75f, 1f, -0.70f, -0.48f, 1.72f, -0.44f)); s = s.Under(Plane(1f, 0.62f, -0.75f, 0.62f, 1.62f, -0.50f));
             return s;
         }
 

@@ -98,9 +98,9 @@ namespace CanapRena.Presentation
             _pool.Draw(Look.Block, Up(feet, 0.02f), turn, scale, 5, new Vector4(1f, crack, 0.35f * (1f - Smooth(0.04f, 0.16f, age)), 0f));
             for (int i = 0; i < 5; i++)
             {   // small crystals at its foot, on the side of the eye
-                float a = -78f + 37f * i + 9f * Mathf.Sin(i * 2.7f + p.Id), pop = Smooth(0.03f + 0.012f * i, 0.11f + 0.012f * i, age), s = (0.20f + 0.10f * Mathf.Abs(Mathf.Sin(i * 1.9f + p.Id))) * pop;
-                var d = turn * Quaternion.Euler(0f, 180f + a, 0f) * Vector3.forward; var foot = Up(feet, -0.02f) + d * 0.66f;
-                Point(foot, foot + (Vector3.up + d * 0.75f) * s, 0.20f, i, 0.92f, 0.35f, 6);
+                float a = -78f + 37f * i + 9f * Mathf.Sin(i * 2.7f + p.Id), pop = Smooth(0.03f + 0.012f * i, 0.11f + 0.012f * i, age), s = (0.30f + 0.16f * Mathf.Abs(Mathf.Sin(i * 1.9f + p.Id))) * pop;
+                var d = turn * Quaternion.Euler(0f, 180f + a, 0f) * Vector3.forward; var foot = Up(feet, -0.03f) + d * 0.64f;
+                Point(foot, foot + (Vector3.up + d * 0.55f) * s, 0.15f + 0.10f * s, i, 0.90f, 0.30f, 6);
             }
         }
 

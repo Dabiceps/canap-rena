@@ -111,16 +111,16 @@ Shader "CanapRena/Magic/Ground"
             float4 Band(float2 p, float m)
             {
                 float w = _B.x, L = ObjectSize().z * .5 - w, left = smoothstep(0, .6, lerp(_A.y, _A.z, saturate(p.x / max(2 * L, .01) + .5))), along = p.x + _B.y; float2 q = float2(max(abs(p.x) - L, 0), p.y); float d = w - length(q); float4 s = 0;
-                float inside = smoothstep(0, .02 + m, d); Over(s, float3(.52, .74, .86), inside * lerp(.10, .24, smoothstep(w, 0, d)) * left);
+                float inside = smoothstep(0, .02 + m, d); Over(s, float3(.52, .74, .86), inside * lerp(.13, .42, pow(smoothstep(w * .85, 0, d), 1.5)) * left);
                 float need = 0;
                 [unroll] for (int k = -1; k <= 1; k++)
                 {   // needles lean toward where the spike went; unequal, some missing
-                    float side = p.y > 0 ? 1 : -1, cell = .19, id = floor((along - d * .55) / cell) + k, r = h1(id * 1.7 + side * 31 + _B.z), len = w * (.25 + .60 * r * r) * smoothstep(.0, .9, left) * step(.12, r);
-                    float x = (along - d * .55) - (id + .5 + .35 * (r - .5)) * cell, wide = .030 * (1 - saturate(d / max(len, .01)));
+                    float side = p.y > 0 ? 1 : -1, cell = .15, id = floor((along - d * .55) / cell) + k, r = h1(id * 1.7 + side * 31 + _B.z), len = w * (.35 + .75 * r * r) * smoothstep(.0, .9, left) * step(.12, r);
+                    float x = (along - d * .55) - (id + .5 + .35 * (r - .5)) * cell, wide = .042 * (1 - saturate(d / max(len, .01)));
                     need = max(need, (1 - smoothstep(wide, wide + max(m, .008), abs(x))) * step(d, len));
                 }
-                Over(s, float3(.80, .95, 1), need * inside * .62 * smoothstep(0, .25, left));
-                Over(s, float3(.88, .98, 1), (1 - smoothstep(.012, .012 + max(m, .014), abs(d - .02))) * .80 * smoothstep(0, .35, left));
+                Over(s, float3(.80, .95, 1), need * inside * .70 * smoothstep(0, .25, left));
+                Over(s, float3(.88, .98, 1), (1 - smoothstep(.006, .010 + max(m, .014), abs(d - .02))) * .30 * smoothstep(0, .35, left));
                 return s;
             }
 
