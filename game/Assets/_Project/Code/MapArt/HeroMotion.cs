@@ -22,7 +22,9 @@ namespace CanapRena.MapArt
         /// <summary>Clips made by mouvement.py: the dash fills DashPart, then gets up until DashClip; the others in seconds.</summary>
         const float DashPart = 0.15f, DashClip = 0.36f, DashIn = 0.02f, DashOut = 0.16f, SpellClip = 0.4f, FallClip = 0.9f, DeathClip = 1.0f, DownIn = 0.06f;
         /// <summary>The lean of the body: degrees per m/s of change, at most, and how long the body takes to follow the legs (s).</summary>
-        const float LeanRate = 2.6f, LeanMost = 17f, LeanTime = 0.11f;
+        const float LeanRate = 4.6f, LeanMost = 27f, LeanTime = 0.14f;
+        /// <summary>The lean is a spring: its pace (rad/s) and its damping (under 1 = goes past, then comes back). A spell pushes it forward (degrees/s).</summary>
+        const float LeanPace = 21f, LeanDamping = 0.5f, SpellPush = 520f;
         /// <summary>Share of a turn of the torso given by the hips: looking elsewhere than where the legs go, and in a blow.</summary>
         const float HipsAim = 0.25f, HipsBlow = 0.55f;
         /// <summary>From this damage on, a hit is a heavy one (the heavy sword does 26, a full arrow 25).</summary>
@@ -53,7 +55,7 @@ namespace CanapRena.MapArt
         float _loosed;
         bool _held;
         // the lean: the speed of the legs, and that of the body, which follows late
-        Vector3 _legs, _body, _lean;
+        Vector3 _legs, _body, _lean, _leanSpeed;
         // reactions: seconds since they began (past the end = over)
         float _hurtTime = 9f, _hurtForce, _hurtAngle, _parriedTime = 9f, _counterTime = 9f, _idle;
         int _parriedStrike;
@@ -312,7 +314,7 @@ namespace CanapRena.MapArt
         void StepSpell(PlayerSimulation sim, float dt)
         {
             if (_spells < 0) _spells = sim.SpellsCast;
-            if (sim.SpellsCast != _spells) { _spells = sim.SpellsCast; _spellTime = 0f; _onGround = OnTheGround(sim); }
+            if (sim.SpellsCast != _spells) { _spells = sim.SpellsCast; _spellTime = 0f; _onGround = OnTheGround(sim); _leanSpeed += _agent.transform.forward * SpellPush; }
             else _spellTime = Mathf.Min(_spellTime + dt, SpellClip);
             for (int i = 0; i < _cooldowns.Length; i++) _cooldowns[i] = sim.SpellCooldown(i);
             // the hand is out at once, holds, then comes back: the shot is already gone
@@ -336,7 +338,7 @@ namespace CanapRena.MapArt
         {
             if (sim.State == PlayerLifeState.Alive)
             {
-                if (_down) { _down = _fell = false; FallWeight = DeathWeight = DashWeight = 0f; _fallTime = _deathTime = 0f; _dashTime = DashClip; _legYaw = 0f; _hurtTime = _parriedTime = _counterTime = 9f; _body = _legs; _lean = Vector3.zero; } // back for a new round
+                if (_down) { _down = _fell = false; FallWeight = DeathWeight = DashWeight = 0f; _fallTime = _deathTime = 0f; _dashTime = DashClip; _legYaw = 0f; _hurtTime = _parriedTime = _counterTime = 9f; _body = _legs; _lean = _leanSpeed = Vector3.zero; } // back for a new round
                 return;
             }
             if (!_down)
@@ -364,9 +366,16 @@ namespace CanapRena.MapArt
         void StepLean(PlayerSimulation sim, float dt)
         {
             // the legs start, stop and turn at once; the weight of the body follows, so it leans into the change
+            // a blow slows the player: that is not a stop, the body must not be held back while it strikes
+            if (sim.IsStriking) _body = Vector3.ClampMagnitude(_body, _legs.magnitude);
             _body = Vector3.Lerp(_body, _legs, 1f - Mathf.Exp(-dt / LeanTime));
             var lean = sim.State == PlayerLifeState.Alive && DashWeight < 0.5f ? Vector3.ClampMagnitude((_legs - _body) * LeanRate, LeanMost) : Vector3.zero;
-            _lean = Vector3.Lerp(_lean, lean, 1f - Mathf.Exp(-dt / 0.035f));
+            for (float left = dt; left > 1e-5f; left -= 1f / 120f)
+            {
+                float step = Mathf.Min(left, 1f / 120f);
+                _leanSpeed += ((lean - _lean) * (LeanPace * LeanPace) - _leanSpeed * (2f * LeanDamping * LeanPace)) * step;
+                _lean += _leanSpeed * step;
+            }
         }
 
         /// <summary>The blow, the parry or the pose shown on the layers of the strike.</summary>
@@ -510,16 +519,16 @@ namespace CanapRena.MapArt
             // the weight that the whole body has in the clip, and the hips go with it.
             var torso = Quaternion.AngleAxis(-_legYaw * up, Vector3.up);
             if (blow > 0f && _strikeTrack != null) torso = Quaternion.Slerp(torso, _pose.HipsTo(facing * _strikeTrack.Hips(_strikeTime)), blow);
-            if (Quaternion.Angle(torso, Quaternion.identity) > 0.1f) _pose.TurnTorso(torso, Mathf.Lerp(HipsAim, HipsBlow, blow));
+            if (Quaternion.Angle(torso, Quaternion.identity) > 0.1f) _pose.TurnTorso(torso, Mathf.Lerp(HipsAim, HipsBlow, blow), Mathf.Lerp(HipsAim, 1f, blow));
             if (blow > 0f && _strikeTrack != null && _guardTrack != null)
             {
                 var weight = _strikeTrack.HipsAt(_strikeTime) - _guardTrack.hipsAt[0];
-                _pose.MoveHips(facing * new Vector3(weight.x * 0.4f, Mathf.Clamp(weight.y * 0.6f, -0.12f, 0.03f), weight.z * 0.45f) * blow);
+                _pose.MoveHips(facing * new Vector3(weight.x * 0.8f, Mathf.Clamp(weight.y * 0.8f, -0.18f, 0.04f), weight.z * 0.95f) * blow);
             }
             if (_lean.sqrMagnitude > 0.01f)
             {
                 _pose.Lean(Quaternion.AngleAxis(_lean.magnitude * up, Vector3.Cross(Vector3.up, _lean)));
-                _pose.MoveHips(Vector3.down * (0.05f * up * _lean.magnitude / LeanMost)); // the knees take the change
+                _pose.MoveHips(Vector3.down * (0.08f * up * _lean.magnitude / LeanMost)); // the knees take the change
             }
             React(facing, up);
             _pose.PlantFeet();

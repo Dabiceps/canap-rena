@@ -143,6 +143,22 @@ namespace CanapRena.Tests.PlayMode
                     Tell(GameplayEventKind.Parried, 0, hero.Id, -body.forward, 0f);
                     yield return Film("m5-paree-" + weapon.Substring(7).ToLowerInvariant(), 1, 4, 7, 11, 16, 22, 30);
                 }
+                foreach (string weapon in new[] { "WEAPON_LIGHT", "WEAPON_HEAVY", "WEAPON_SPEAR" })
+                {
+                    string w = weapon.Substring(7).ToLowerInvariant();
+                    yield return Ready(weapon);
+                    Set(pads[0].leftStick, along);
+                    yield return Film("n0-depart-" + w, 2, 4, 6, 9, 12, 16, 24);
+                    Set(pads[0].leftStick, -along);
+                    yield return Film("n1-demitour-" + w, 2, 4, 6, 9, 12, 16, 24);
+                    Set(pads[0].leftStick, Vector2.zero);
+                    yield return Film("n2-arret-" + w, 2, 5, 8, 11, 15, 21, 30);
+                    yield return Ready(weapon);
+                    Set(pads[0].leftStick, along); yield return Wait(24);
+                    Press(pads[0].buttonWest); yield return Wait(2); Release(pads[0].buttonWest);
+                    yield return Film("n3-coup-course-" + w, 1, 5, 9, 14, 18, 26, 34);
+                    Set(pads[0].leftStick, Vector2.zero);
+                }
                 foreach (bool ground in new[] { false, true })
                     foreach (string weapon in new[] { "WEAPON_LIGHT", "WEAPON_SPEAR" })
                     {

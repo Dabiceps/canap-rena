@@ -102,3 +102,31 @@ Le script prend et rend le verrou partagé, en batch et son coupé. Le lancer en
 - Suites complètes sur cet état : EditMode 729 réussis sur 730 (1 ignoré), PlayMode 61 sur 64 (3 captures à la demande ignorées), aucun échec.
 - 4 joueurs, coups et sorts ensemble, 1920x1080 (RTX 5060 portable) : 3,4 à 3,9 ms par image en moyenne, 95 % sous 4,4 ms. Une seule image à 236 ms, dans la première série avec les vrais effets des sorts, pas dans la seconde : cause non cherchée (préparation des shaders ?), à vérifier dans un build.
 - Film : `ENSEMBLE=<dossier>` avec `Film_Ensemble` ; mesure : `FX_PERF=<fichier>` avec `Perf_FourPlayersFighting`.
+
+# Le buste et l'élan (2026-12-23)
+Anneau du joueur : il garde sa taille quand le joueur est touché (commit à part).
+
+## Clip contre jeu
+Angle de la ligne bassin-cou, + = vers l'avant ; avancée de la tête pendant le coup. Mesuré par `HeroBodyTests` sur les clips actuels.
+
+| | Clip | Jeu à l'arrêt | En courant, avant | En courant, après |
+|---|---|---|---|---|
+| Lourde, bascule | 4 à 34° | 4 à 34° | 3 à 31° | 5 à 35° |
+| Lourde, tête | 68 cm | 68 cm | 54 cm | 68 cm |
+| Lance, bascule | 5 à 21° | 5 à 21° | 4 à 18° | 6 à 21° |
+| Lance, tête | 69 cm | 68 cm | 41 cm | 66 cm |
+
+- À l'arrêt, le jeu montre le clip tel quel : si le buste est droit, c'est le clip. En courant, écart de 5° au plus (disque), 2° pour la lourde et la lance.
+- Corrigé : l'avancée du corps était réduite à 45 % en courant ; la bascule du bassin à 55 % (elle passe maintenant entière, la rotation reste partagée avec les jambes) ; le ralentissement pendant un coup était pris pour un arrêt et tirait le buste en arrière.
+- **Pour les équipes d'armes** : la course penche à 35° et le coup en courant prend l'angle du clip. Un clip qui frappe à 5-20° redresse donc le buste en pleine course. Ce sont les nouveaux clips qui doivent plonger.
+
+## Déplacement
+- Le penché est un ressort (`LeanPace`, `LeanDamping`, `LeanMost`) : il dépasse puis revient. Moitié depuis le sol, le reste dans le dos.
+- Repos 7°, course 35° ; départ 48°, arrêt -10° puis retour, virage 51°, après un dash -20°, sort 26°.
+- Pieds : 0,3 cm d'écart au plus avec le clip ; pied au sol, glissement moyen 0,16 m/s (0,15 avant, limite 0,35).
+- Dash et sort partent à l'instant de l'appui : pas de charge possible avant sans changer une durée. L'énergie est dans l'élan et le rattrapage.
+- Images : `planches-v6/jeu/elan-corps-profil.jpg` et `elan-corps-jeu.jpg` (départ, demi-tour, arrêt, coup en course ; légère puis lance).
+
+## Tests
+- 14 sur 14 : HeroBody, HeroStance, RueMatch, FeelVisual, lame devant aux dégâts, planche du corps. Le test du buste a eu 6 lancements, un par correction ; ses seuils n'ont pas bougé.
+- **Suites complètes pas relancées** depuis b606872 : à faire après les nouveaux clips. `ensemble.mp4` montre l'état d'avant (anneau qui grossit, ancien penché).

@@ -13,6 +13,7 @@ namespace CanapRena.MapArt
         readonly Transform[] _legs = new Transform[6], _upper = new Transform[HeroClips.Upper.Length], _joined;
         readonly Quaternion[] _shown, _gap;
         readonly Vector3[] _feet = new Vector3[2];
+        readonly float[] _reach = new float[2];
         readonly Quaternion[] _feetTurn = new Quaternion[2];
         Vector3 _hipsShown, _hipsGap;
         float _join, _joinTime = -1f;
@@ -33,6 +34,7 @@ namespace CanapRena.MapArt
             joined.Add(bones["Hand.L"]);
             joined.Add(bones["Hand.R"]);
             _joined = joined.ToArray();
+            for (int i = 0; i < 2; i++) _reach[i] = (_legs[i * 3 + 1].position - _legs[i * 3].position).magnitude + (_legs[i * 3 + 2].position - _legs[i * 3 + 1].position).magnitude - 0.003f;
             _shown = new Quaternion[_joined.Length];
             _gap = new Quaternion[_joined.Length];
         }
@@ -54,11 +56,15 @@ namespace CanapRena.MapArt
             for (int i = 0; i < 2; i++) { _feet[i] = _legs[i * 3 + 2].position; _feetTurn[i] = _legs[i * 3 + 2].rotation; }
         }
 
-        /// <summary>Turns the chest and the head by a world rotation; the hips take a share of it, the back the rest.</summary>
-        public void TurnTorso(Quaternion turn, float hipsShare)
+        /// <summary>
+        /// Turns the chest and the head by a world rotation; the hips take a share of it, the back the rest. The share is not the same for the
+        /// turn around the vertical (the legs keep their way) and for the tilt (a bend that stays in the back looks upright).
+        /// </summary>
+        public void TurnTorso(Quaternion turn, float hipsShare, float tiltShare)
         {
             var chest = turn * _chest.rotation;
-            var hips = Quaternion.Slerp(Quaternion.identity, turn, hipsShare);
+            var around = new Quaternion(0f, turn.y, 0f, turn.w).normalized;
+            var hips = Quaternion.Slerp(Quaternion.identity, turn * Quaternion.Inverse(around), tiltShare) * Quaternion.Slerp(Quaternion.identity, around, hipsShare);
             _hips.rotation = hips * _hips.rotation;
             _spine.rotation = Quaternion.Slerp(Quaternion.identity, turn * Quaternion.Inverse(hips), 0.45f) * _spine.rotation;
             _chest.rotation = chest;
@@ -70,12 +76,15 @@ namespace CanapRena.MapArt
 
         public void MoveHips(Vector3 world) { _hips.position += world; _moved = true; }
 
-        /// <summary>The whole body leans from the ground, feet planted; the head stays nearer to upright.</summary>
+        /// <summary>The body leans, feet planted: a part from the ground, the rest in the back, which curves; the head stays nearer to upright.</summary>
         public void Lean(Quaternion lean)
         {
             var head = _head.rotation;
-            _hips.position = _root.position + lean * (_hips.position - _root.position);
-            _hips.rotation = lean * _hips.rotation;
+            Quaternion ground = Quaternion.Slerp(Quaternion.identity, lean, 0.5f), back = Quaternion.Slerp(Quaternion.identity, lean, 0.35f);
+            _hips.position = _root.position + ground * (_hips.position - _root.position);
+            _hips.rotation = ground * _hips.rotation;
+            _spine.rotation = back * _spine.rotation;
+            _chest.rotation = back * _chest.rotation;
             _head.rotation = Quaternion.Slerp(head, _head.rotation, 0.4f);
             _moved = true;
         }
@@ -97,6 +106,15 @@ namespace CanapRena.MapArt
         public void PlantFeet()
         {
             if (!_moved) return;
+            // the hips went too far for a foot that stands: they come back to it; a foot in the air just follows
+            for (int turn = 0; turn < 3; turn++)
+                for (int i = 0; i < 2; i++)
+                {
+                    float stands = 1f - Mathf.SmoothStep(0f, 1f, (_feet[i].y - _root.position.y - 0.16f) / 0.12f);
+                    var leg = _feet[i] - _legs[i * 3].position;
+                    float far = leg.magnitude - _reach[i];
+                    if (far > 0f && stands > 0f) _hips.position += leg.normalized * (far * stands);
+                }
             for (int i = 0; i < 2; i++)
             {
                 Bend(_legs[i * 3], _legs[i * 3 + 1], _legs[i * 3 + 2], _feet[i]);
