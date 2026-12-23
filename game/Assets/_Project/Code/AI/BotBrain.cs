@@ -181,6 +181,7 @@ namespace CanapRena.AI
                 }
             }
             if (weapon != null && weapon.kind == WeaponKind.Bow && _time < _holdUntil) command.StrikeHeld = true;
+            if (weapon != null && weapon.kind == WeaponKind.Bow && self.Action == PlayerAction.StrikeStartup && target != null) command.Aim = aim; // the bow follows the aim while drawn: no trembling
             // Disc: once planted, call it back (hands free).
             if (weapon != null && weapon.kind == WeaponKind.Disc && !command.Strike)
             {

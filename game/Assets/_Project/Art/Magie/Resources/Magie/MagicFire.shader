@@ -93,9 +93,9 @@ Shader "CanapRena/Magic/Fire"
                     float w = larg * .74 * pow(max(1 - k, 0), .85) * (1 - .30 * exp(-k * 9)) * smoothstep(.10, .22, h + _D.x); F = uni(F, (w - abs(du)) * .8 - step(1, k), .07);
                 }
                 float age = smoothstep(.16, .56, x), lev = -.06 + haut * 1.05 * pow(age, 1.5);
-                F += .10 * n1 * (1 - .5 * age) + .05 * n2 - .20 * age * age - .25 * age * max(n2, 0); F = min(F, (v - lev) * .7 + .10 * n1);
-                float bas = v / haut, trou = min((n1 * .8 + n2 * .5 + .55 * bas - .42 + .35 * age) * .42, F * 1.4 - .05), chaud = (F - .10 - .16 * bas - .30 * age) * .9;
-                F -= .5 * smoothstep(.44, .60, x) + .22 * (1 - smoothstep(.12, .42, abs(dot(n, normalize(ro)))));
+                F += .10 * n1 * (1 - .75 * age) + .05 * n2 * (1 - age) - .24 * age * age; F = min(F, (v - lev) * .7 + .10 * n1);
+                float bas = v / haut, trou = min((n1 * .8 + n2 * .5 * (1 - age) + .55 * bas - .42 + .15 * age) * .42, F * 1.4 - .05), chaud = (F - .10 - .16 * bas - .30 * age) * .9;
+                F -= .32 * pow(smoothstep(.30, .62, x), 1.6) + .22 * (1 - smoothstep(.12, .42, abs(dot(n, normalize(ro)))));
                 float4 c = masse(F, trou, chaud, px); if (fond > 0) c.rgb *= float3(1, .86, .8);
                 return float4(c.rgb * c.a, c.a);
             }
@@ -111,7 +111,7 @@ Shader "CanapRena/Magic/Fire"
                     F = uni(F, (.80 * pow(max(1 - k, 0), .7) - abs(u - c)) * 6.28318 * max(r, .12) / nb * .9 - step(1, k), .05);
                 }
                 F = uni(F, .42 * R - r, .12); float part = smoothstep(.03, .30, x);
-                F = min(F, (r - RD * 1.02 * part) * .8 + .22 * n + .10 * n2 + .06) - .16 * smoothstep(.16, .36, x);
+                F = min(F, (r - RD * 1.02 * part) * .8 + .16 * n + .04 * n2 + .05) - .15 * smoothstep(.12, .36, x);
                 float4 c = masse(F, (n * .7 + n2 * .5 - .12 + .3 * part) * .35, .12 - r * .22 - x * 1.2, px); return float4(c.rgb * c.a, c.a);
             }
             // embers of a burning patch (a trail, a carpet): low tongues that come and go, up to the exact radius

@@ -122,31 +122,105 @@ namespace CanapRena.Presentation
             return c.Mesh("Crystal" + seed);
         }
 
-        /// <summary>Ice around a body: irregular, 2 units high, closed on top.</summary>
-        public static Mesh Shell(int seed)
+        // ---- the block of ice around a body, and the pieces it breaks into: one solid, cut by planes ----
+
+        sealed class Solid
         {
-            var c = new Cut { Random = new System.Random(seed), Inside = Vector3.up };
-            const int sides = 7;
-            float[] at = { 0f, 0.55f, 1.35f, 1.95f }, wide = { 0.62f, 0.58f, 0.50f, 0.26f };
-            var rings = new Vector3[4][];
-            for (int k = 0; k < 4; k++)
+            public List<Vector3[]> Faces = new List<Vector3[]>();
+
+            public static Solid Box(Vector3 a, Vector3 b)
             {
-                rings[k] = new Vector3[sides];
-                for (int i = 0; i < sides; i++)
-                {
-                    float a = 2f * Mathf.PI * (i + 0.5f * (k % 2) + c.R(-0.16f, 0.16f)) / sides;
-                    rings[k][i] = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (wide[k] * c.R(0.9f, 1.12f)) + Vector3.up * (at[k] + (k == 0 ? 0f : c.R(-0.10f, 0.10f)));
-                }
+                Vector3 P(int x, int y, int z) => new Vector3(x == 0 ? a.x : b.x, y == 0 ? a.y : b.y, z == 0 ? a.z : b.z);
+                var s = new Solid();
+                s.Faces.Add(new[] { P(0, 0, 0), P(1, 0, 0), P(1, 0, 1), P(0, 0, 1) }); s.Faces.Add(new[] { P(0, 1, 0), P(0, 1, 1), P(1, 1, 1), P(1, 1, 0) });
+                s.Faces.Add(new[] { P(0, 0, 0), P(0, 1, 0), P(1, 1, 0), P(1, 0, 0) }); s.Faces.Add(new[] { P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1) });
+                s.Faces.Add(new[] { P(0, 0, 0), P(0, 0, 1), P(0, 1, 1), P(0, 1, 0) }); s.Faces.Add(new[] { P(1, 0, 0), P(1, 1, 0), P(1, 1, 1), P(1, 0, 1) });
+                return s;
             }
-            for (int k = 0; k < 3; k++)
-                for (int i = 0; i < sides; i++)
+
+            /// <summary>What lies under the plane (dot(n, p) &lt;= d), closed again by a flat face.</summary>
+            public Solid Under(Vector4 plane)
+            {
+                Vector3 n = plane; var kept = new Solid(); var rim = new List<Vector3>();
+                foreach (var face in Faces)
                 {
-                    int j = (i + 1) % sides;
-                    if (k % 2 == 0) { c.Face(rings[k][i], rings[k + 1][i], rings[k][j]); c.Face(rings[k][j], rings[k + 1][i], rings[k + 1][j]); }
-                    else { c.Face(rings[k][i], rings[k + 1][i], rings[k + 1][j]); c.Face(rings[k][i], rings[k + 1][j], rings[k][j]); }
+                    var q = new List<Vector3>();
+                    for (int i = 0; i < face.Length; i++)
+                    {
+                        Vector3 a = face[i], b = face[(i + 1) % face.Length]; float da = Vector3.Dot(n, a) - plane.w, db = Vector3.Dot(n, b) - plane.w;
+                        if (da <= 0f) q.Add(a);
+                        if (da * db < 0f) { var c = Vector3.Lerp(a, b, da / (da - db)); q.Add(c); rim.Add(c); }
+                    }
+                    if (q.Count > 2) kept.Faces.Add(q.ToArray());
                 }
-            c.Face(rings[3]);
-            return c.Mesh("Shell");
+                var lid = new List<Vector3>();
+                foreach (var p in rim) if (!lid.Exists(o => (o - p).sqrMagnitude < 1e-6f)) lid.Add(p);
+                if (lid.Count < 3) return kept;
+                var mid = Vector3.zero; foreach (var p in lid) mid += p / lid.Count;
+                Vector3 x = (lid[0] - mid).normalized, y = Vector3.Cross(n.normalized, x);
+                lid.Sort((p, o) => Mathf.Atan2(Vector3.Dot(p - mid, y), Vector3.Dot(p - mid, x)).CompareTo(Mathf.Atan2(Vector3.Dot(o - mid, y), Vector3.Dot(o - mid, x))));
+                kept.Faces.Add(lid.ToArray());
+                return kept;
+            }
+
+            public Vector3 Middle() { var m = Vector3.zero; int k = 0; foreach (var f in Faces) foreach (var p in f) { m += p; k++; } return m / Mathf.Max(1, k); }
+
+            public Mesh Mesh(string name, Vector3 pivot, int seed)
+            {
+                var v = new List<Vector3>(); var ns = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>(); var inside = Middle();
+                for (int side = 0; side < 2; side++) // the far faces, then the near ones
+                {
+                    var random = new System.Random(seed);
+                    foreach (var face in Faces)
+                    {
+                        var c = Vector3.zero; foreach (var p in face) c += p / face.Length;
+                        float tone = 0.05f + 0.85f * (float)random.NextDouble();
+                        for (int i = 0; i < face.Length; i++)
+                        {
+                            Vector3 a = face[i], b = face[(i + 1) % face.Length], n = Vector3.Cross(a - c, b - c);
+                            if (n.sqrMagnitude < 1e-9f) continue;
+                            n.Normalize();
+                            if (Vector3.Dot(n, c - inside) < 0f != (side == 0)) { (a, b) = (b, a); n = -n; }
+                            float deep = Vector3.Cross(c - a, (b - a).normalized).magnitude; int at = v.Count;
+                            v.Add(c - pivot); v.Add(a - pivot); v.Add(b - pivot); ns.Add(n); ns.Add(n); ns.Add(n);
+                            float y = tone + (side == 0 ? 2f : 0f); uv.Add(new Vector2(deep, y)); uv.Add(new Vector2(0f, y)); uv.Add(new Vector2(0f, y));
+                            t.Add(at); t.Add(at + 1); t.Add(at + 2);
+                        }
+                    }
+                }
+                return Done(name, v, ns, uv, t);
+            }
+        }
+
+        static Vector4 Plane(float x, float y, float z, float px, float py, float pz) { var n = new Vector3(x, y, z).normalized; return new Vector4(n.x, n.y, n.z, Vector3.Dot(n, new Vector3(px, py, pz))); }
+
+        /// <summary>The cuts along which the block breaks: 0 across the waist; under it 1, then 2 on its near side; above it 3, then 4 on its far side.</summary>
+        public static readonly Vector4[] Cuts = { Plane(0.22f, 1f, -0.12f, 0f, 1.02f, 0f), Plane(1f, 0.35f, 0.45f, 0.06f, 0.5f, 0f), Plane(-0.35f, 0.6f, 1f, -0.2f, 0.45f, -0.05f), Plane(1f, -0.4f, -0.3f, -0.1f, 1.5f, 0f), Plane(0.2f, 1f, 0.7f, 0.3f, 1.55f, 0f) };
+        public const int Pieces = 6;
+        /// <summary>Where the middle of each piece is in the whole block.</summary>
+        public static readonly Vector3[] PieceAt = new Vector3[Pieces];
+
+        // Unequal faces, a slanted top, two cut corners: a block split from a lake, not a box. Z = away from the eye.
+        static Solid Ice()
+        {
+            var s = Solid.Box(new Vector3(-1.2f, 0f, -1.2f), new Vector3(1.2f, 2.6f, 1.2f));
+            s = s.Under(Plane(0.10f, 0.05f, -1f, 0f, 0f, -0.60f)); s = s.Under(Plane(-1f, 0.04f, -0.34f, -0.66f, 0f, 0f)); s = s.Under(Plane(1f, 0.02f, -0.24f, 0.68f, 0f, 0f));
+            s = s.Under(Plane(0.62f, 0.07f, 1f, 0.36f, 0f, 0.46f)); s = s.Under(Plane(-0.52f, 0.07f, 1f, -0.30f, 0f, 0.50f));
+            s = s.Under(Plane(-0.20f, 1f, -0.16f, 0f, 1.90f, 0f)); s = s.Under(Plane(-0.75f, 1f, -0.70f, -0.48f, 1.72f, -0.44f)); s = s.Under(Plane(1f, 0.62f, -0.75f, 0.62f, 1.62f, -0.50f));
+            return s;
+        }
+
+        static Vector4 Other(Vector4 plane) => -plane;
+
+        public static Mesh IceBlock() => Ice().Mesh("IceBlock", Vector3.zero, 4);
+
+        public static Mesh IcePiece(int i)
+        {
+            Solid s = Ice(), low = s.Under(Cuts[0]), high = s.Under(Other(Cuts[0]));
+            s = i == 0 ? low.Under(Other(Cuts[1])) : i == 1 ? low.Under(Cuts[1]).Under(Cuts[2]) : i == 2 ? low.Under(Cuts[1]).Under(Other(Cuts[2]))
+                : i == 3 ? high.Under(Cuts[3]) : i == 4 ? high.Under(Other(Cuts[3])).Under(Cuts[4]) : high.Under(Other(Cuts[3])).Under(Other(Cuts[4]));
+            PieceAt[i] = s.Middle();
+            return s.Mesh("IcePiece" + i, PieceAt[i], 10 + i);
         }
 
         /// <summary>A block cut by hand: one unit on each side, foot at y = 0, worn upper edges.</summary>

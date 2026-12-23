@@ -36,3 +36,6 @@ MonoBehaviour:
       type: {class: SplitSpikeShape, ns: CanapRena.Gameplay, asm: CanapRena.Gameplay}
       data: 
         shards: 3
+        bandSeconds: 2.5
+        bandSlow: 0.3
+        bandWidth: 0.8

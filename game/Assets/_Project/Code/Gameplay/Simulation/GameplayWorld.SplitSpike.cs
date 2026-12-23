@@ -25,6 +25,7 @@ namespace CanapRena.Gameplay
                 var shard = CreateProjectile(spike.OwnerId, back, d, spike.Tags, Mathf.Max(1, spike.Generation),
                     spike.Damage * ShardShare, spike.Speed, ShardRadius, spike.Knockback, ShardRange);
                 shard.Shard = true;
+                shard.Frost = spike.Frost;
                 shard.IgnoreTargetId = target.Id;
                 shard.HitIds = touched;
             }

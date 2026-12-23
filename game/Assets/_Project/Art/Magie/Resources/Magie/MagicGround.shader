@@ -1,7 +1,7 @@
 // Marks lying on the ground, one per family. p in metres, x along the direction of the spell. Edges fade or break up: the ground shows through.
 // _A: mode, time, growth 0-1, strength. _B: radius or half width, second length (foam: metres run), seed, fade 0-1. _C.rgb: colour (dust of the map)
 // modes: 0 frost plates | 1 lane of the lightning (half width _B.x) | 2 foam and puddle (half width _B.x) | 3 draught (outer _B.x, core _B.y)
-//        4 ink | 5 dust ring | 6 ink stroke (reach _B.x) | 7 arcs crawling in a circle
+//        4 ink | 5 dust ring | 6 ink stroke (reach _B.x) | 7 arcs crawling in a circle | 8 band of frost (half width _B.x, place of its middle along its way _B.y; _A.y, _A.z = seconds left at its start and at its end)
 Shader "CanapRena/Magic/Ground"
 {
     SubShader
@@ -107,11 +107,24 @@ Shader "CanapRena/Magic/Ground"
                 return s;
             }
 
+            // thin ice along a line, as wide as what it slows: long flat plates leaning along the way, paler toward the limit. They melt one by one.
+            float4 Band(float2 p, float m)
+            {
+                float w = _B.x, L = ObjectSize().z * .5 - w; float4 c = Cells(float2((p.x + _B.y + .7 * abs(p.y)) * 2.7, p.y * 6.4 + _B.z)), s = 0;
+                float2 at; at.y = (c.w - _B.z) / 6.4; at.x = c.z / 2.7 - _B.y - .7 * abs(at.y); // middle of the plate, in metres
+                float r = length(float2(max(abs(at.x) - L, 0), at.y)), here = length(float2(max(abs(p.x) - L, 0), p.y)), rim = smoothstep(w * .45, w, here);
+                float left = lerp(_A.y, _A.z, saturate(at.x / max(2 * L, .01) + .5)), melt = 1 - saturate((left - .55 * c.y) / .30); // a plate shrinks where it lies
+                float on = step(r, w - .045) * step(melt, .99) * smoothstep(-.03, -.03 + m, w - here), plate = smoothstep(melt * .5, melt * .5 + .035 + m * 5, c.x);
+                Over(s, lerp(float3(.55, .76, .88), float3(.80, .94, 1), rim), on * plate * (.16 + .28 * rim + .12 * c.y));
+                Over(s, float3(.90, .98, 1), on * (1 - plate) * (.22 + .30 * rim) * pow(1 - melt, 3)); // the joints, thin
+                return s;
+            }
+
             float4 frag(MagicOut i) : SV_Target
             {
                 int mode = (int)(_A.x + .5); float2 p = i.p; float m = Pixel(p); float4 c = 0;
                 if (mode == 0) c = Frost(p, m); else if (mode == 1) c = Lane(p, m); else if (mode == 2) c = Foam(p, m); else if (mode == 3) c = Draught(p, m);
-                else if (mode == 4) c = Ink(p, m); else if (mode == 5) c = Dust(p, m); else if (mode == 6) c = Stroke(p, m); else c = Crawl(p, m);
+                else if (mode == 4) c = Ink(p, m); else if (mode == 5) c = Dust(p, m); else if (mode == 6) c = Stroke(p, m); else if (mode == 7) c = Crawl(p, m); else c = Band(p, m);
                 return c * _A.w;
             }
             ENDHLSL

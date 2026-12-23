@@ -10,6 +10,7 @@ namespace CanapRena.Presentation
     public sealed partial class MagicView
     {
         readonly bool[] _locked = new bool[8];
+        readonly float[] _lockAge = new float[8];
         readonly Vector3[] _bodies = new Vector3[8];
 
         /// <summary>A family has just been laid on someone: a small sign at the chest.</summary>
@@ -27,8 +28,7 @@ namespace CanapRena.Presentation
 
         void Frozen(Vector3 position)
         {
-            Chips(Up(position, 0.7f), Vector3.zero, 12, 0.17f);
-            Add(Fx.Frost, position, Vector3.zero, 1.2f, 0.95f);
+            Chips(Up(position, 0.5f), Vector3.zero, 6, 0.12f);
         }
 
         void DrawBodies()
@@ -39,7 +39,8 @@ namespace CanapRena.Presentation
                 var p = players[i]; int slot = p.Id & 7; bool alive = p.State == PlayerLifeState.Alive;
                 var feet = Vector3.Lerp(p.PreviousPosition, p.Position, between);
                 bool locked = alive && p.Statuses.IsLocked;
-                if (_locked[slot] && !locked) { var at = alive ? feet : _bodies[slot]; Add(Fx.ShellBreak, at, Vector3.forward, 0.55f); Chips(Up(at, 0.9f), Vector3.zero, 18, 0.18f); }
+                if (_locked[slot] && !locked) { var at = alive ? feet : _bodies[slot]; ref var broken = ref Add(Fx.ShellBreak, at, Planar(_cam.transform.forward), 0.95f); broken.Subject = p.Id; Play(ref broken); /* at once: no image without ice */ Chips(Up(at, 0.9f), Vector3.zero, 7, 0.11f); }
+                _lockAge[slot] = locked && _locked[slot] ? _lockAge[slot] + _dt : 0f;
                 _locked[slot] = locked; _bodies[slot] = feet;
                 if (!alive) { Edge(p, AugTag.None); continue; }
                 if (locked) DrawShell(p, feet);
@@ -85,12 +86,22 @@ namespace CanapRena.Presentation
             if (_motes.Rand() < _dt * 5f) _motes.Emit(Mote.Dust, Up(feet, 1f) + _motes.Around(0.4f) * 0.3f, Vector3.down * 0.5f, 0.4f, 0.7f, Mist, 0f, 0f, 0f, -1000f, 1.4f);
         }
 
+        // Turned the same way for the eye whoever is inside, but for a few degrees: its narrow face and its slanted top are drawn for this view.
+        Quaternion BlockTurn(int id, Vector3 away) => Along(away) * Quaternion.Euler(0f, (id * 37 % 23) - 11f, 0f);
+
+        /// <summary>A block of clear ice: it stands up at once, does not move, and shows its cracks just before it breaks.</summary>
         void DrawShell(PlayerSimulation p, Vector3 feet)
         {
-            float left = p.Statuses.LockRemaining, crack = 1f - Smooth(0f, 0.3f, left), shake = crack * 0.03f * Mathf.Sin(_time * 90f); var at = Up(feet, 0.02f) + _cam.transform.right * shake;
-            _pool.Draw(Look.Shell, at, Quaternion.Euler(0f, p.Id * 50f, 0f), new Vector3(1.08f, 1.0f, 1.08f), 5, new Vector4(0.72f, p.Id, 0.15f + 0.6f * crack, 0.9f), new Vector4(1f, 0f));
-            for (int i = 0; i < 7; i++) { float a = i * 0.898f + p.Id; var d = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); float s = 0.42f + 0.16f * Mathf.Sin(i * 2.9f + p.Id); var foot = Up(feet, -0.03f) + d * 0.44f; Point(foot, foot + (Vector3.up + d * 0.55f) * s, 0.30f, i, 0.95f, 0.1f + 0.6f * crack, 6); }
-            _pool.Draw(Look.Ground, Up(feet, Floor), Quaternion.identity, Flat(2.1f), 1, new Vector4(0f, _time, 1.05f, 0.9f), new Vector4(0.9f, 0f, p.Id * 7f, 0f));
+            float left = p.Statuses.LockRemaining, crack = 1f - Smooth(0.02f, 0.34f, left), age = _lockAge[p.Id & 7], rise = Smooth(-0.03f, 0.09f, age), settle = 1f + 0.07f * Mathf.Sin(Mathf.Clamp01((age - 0.05f) / 0.12f) * Mathf.PI);
+            var turn = BlockTurn(p.Id, Planar(_cam.transform.forward)); var scale = new Vector3(0.86f + 0.14f * rise, rise * settle, 0.86f + 0.14f * rise);
+            _pool.Draw(Look.Shade, Up(feet, Floor), turn, Flat(1.75f), 0, new Vector4(0.50f, 0.68f, 0.82f, 0.75f * rise), new Vector4(0f, 0f, 0f, 0.45f));
+            _pool.Draw(Look.Block, Up(feet, 0.02f), turn, scale, 5, new Vector4(1f, crack, 0.35f * (1f - Smooth(0.04f, 0.16f, age)), 0f));
+            for (int i = 0; i < 5; i++)
+            {   // small crystals at its foot, on the side of the eye
+                float a = -78f + 37f * i + 9f * Mathf.Sin(i * 2.7f + p.Id), pop = Smooth(0.03f + 0.012f * i, 0.11f + 0.012f * i, age), s = (0.30f + 0.16f * Mathf.Abs(Mathf.Sin(i * 1.9f + p.Id))) * pop;
+                var d = turn * Quaternion.Euler(0f, 180f + a, 0f) * Vector3.forward; var foot = Up(feet, -0.03f) + d * 0.64f;
+                Point(foot, foot + (Vector3.up + d * 0.55f) * s, 0.15f + 0.10f * s, i, 0.90f, 0.30f, 6);
+            }
         }
 
         void Tingles(PlayerSimulation p, Vector3 feet)
