@@ -123,8 +123,8 @@ namespace CanapRena.EditorTools
                 else if (!ids.Add(d.id)) r.Error(file, "reaction-id", at + ": duplicate id '" + d.id + "'");
                 if (d.tagA == AugTag.None || d.tagB == AugTag.None) r.Error(file, "reaction-tags", at + ": tagA and tagB must not be empty");
                 else if (d.tagA == d.tagB) r.Error(file, "reaction-tags", at + ": tagA and tagB must differ");
-                bool output = d.directDamage > 0f || (d.explosionDamage > 0f && d.explosionRadius > 0f) || (d.projectileCount > 0 && d.projectileDamage > 0f);
-                if (!output) r.Error(file, "reaction-output", at + ": no positive output (direct damage, explosion or projectiles)");
+                bool output = d.directDamage > 0f || (d.explosionDamage > 0f && d.explosionRadius > 0f) || (d.projectileCount > 0 && d.projectileDamage > 0f) || d.lockSeconds > 0f;
+                if (!output) r.Error(file, "reaction-output", at + ": no positive output (direct damage, explosion, projectiles or freeze)");
             }
         }
 
@@ -159,7 +159,8 @@ namespace CanapRena.EditorTools
             int maxLevel = a.rarity != null ? Mathf.Min(Mathf.Max(a.maxLevel, 1), a.rarity.maxLevelCap) : Mathf.Max(a.maxLevel, 1);
             if (a.rarity != null && a.maxLevel > a.rarity.maxLevelCap)
                 r.Warn(file, "maxlevel-cap", "maxLevel " + a.maxLevel + " is capped to " + a.rarity.maxLevelCap + " by rarity " + a.rarity.id);
-            if (a.values == null || a.values.Count == 0) r.Error(file, "values-empty", "no level values");
+            if (a.passive != AugTag.None && (a.values == null || a.values.Count == 0)) { } // a family passive: its numbers are the rule of the family, not the card's
+            else if (a.values == null || a.values.Count == 0) r.Error(file, "values-empty", "no level values");
             else
             {
                 if (a.values.Count > maxLevel) r.Error(file, "values-count", a.values.Count + " level entries for maxLevel " + maxLevel);
@@ -205,7 +206,8 @@ namespace CanapRena.EditorTools
                 r.Error(file, "fusion-parent", "fusion rarity needs at least 2 fusionParents");
 
             // Effects
-            if (a.effects == null || a.effects.Count == 0) r.Warn(file, "effects-empty", "no effect");
+            if (a.passive != AugTag.None && (a.effects == null || a.effects.Count == 0)) { }
+            else if (a.effects == null || a.effects.Count == 0) r.Warn(file, "effects-empty", "no effect");
             else
             {
                 for (int i = 0; i < a.effects.Count; i++)
