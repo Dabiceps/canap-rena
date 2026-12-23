@@ -1,0 +1,22 @@
+# Mêlée v6 : temps des clips, pour le branchement
+
+Contrat entre anim-melee (clips) et anim-corps (code). Les fichiers sont dans `game/Assets/_Project/Art/Models/Characters/HerosHomme/` et `docs/art/persos/export/`. Les `.meta` des nouveaux fichiers sont à créer par Unity.
+
+## Commun
+- **Durées de jeu** : inchangées. `Startup`, `Blow`, `Length` et `Hold` de `Gesture` restent les mêmes.
+- **Dégâts** : la lame est devant dès `Startup` ; c'est cette pose que fige l'arrêt sur image.
+- **Garde et course** : une par arme, en boucle. La première image de chaque garde est la pose de départ et de fin du coup.
+- **Course** : bassin et pieds identiques à `heros-homme-course.fbx`, os par os. Même cycle (0,9333 s), mêmes appuis (0,04 gauche, 0,54 droite), même vitesse de pied : `RunSpeed`, `RunCycle`, `FootA`, `FootB` ne changent pas. La phase doit être gardée en changeant d'arme.
+- **`Twist`** : à remplacer par la table de chaque arme. Les anciennes valeurs supposaient un bassin tourné dans l'autre sens. `Eyes` = 0 partout : la tête regarde déjà la cible.
+- **Prise** : l'arme reste attachée à `Weapon.R`, sans rotation ajoutée. La prise dans la main ne change pas.
+
+## Dague
+| Clip | Durée | Début du coup | Impact | Fin du coup | Début du retour |
+|---|---|---|---|---|---|
+| `garde-dague` | 1,6 s en boucle, 30 i/s | | | | |
+| `course-dague` | 0,9333 s en boucle, 60 i/s | | | | |
+| `dague` | 0,2167 s, 60 i/s | 0,0167 | 0,05 | 0,1167 | 0,1167 |
+
+- **Tenue** : pied gauche devant, bas sur les jambes, dague à la hanche droite, main gauche devant.
+- **Coup** : fente du pied gauche (22 cm), bassin et épaule droite qui passent devant, bras gauche qui part en arrière. Bras tendu à 0,075.
+- **`Twist`** : `0f, 34f, 0.0167f, 40f, 0.0333f, 14f, 0.05f, -8f, 0.075f, -20f, 0.1167f, -19f, 0.165f, 10f, 0.2167f, 34f`
