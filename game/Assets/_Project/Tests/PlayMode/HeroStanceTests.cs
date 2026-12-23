@@ -103,6 +103,11 @@ namespace CanapRena.Tests.PlayMode
             for (int i = 0; i < 4; i++) world.GetPlayer(i).Kit.SetWeapon(KitCatalog.Weapons().First(w => WeaponModels.NameOf(w) == models[i]));
             var motions = Object.FindObjectsByType<HeroMotion>(FindObjectsSortMode.None);
             Assert.AreEqual(4, motions.Length);
+            // a foot that lands asks for its floor (sound and dust): only some of the measured images have one, so it is checked apart
+            var street = Object.FindAnyObjectByType<StreetView>().Map;
+            var feet = world.GetPlayer(0).Position;
+            CanapRena.Presentation.StepGround.At(street, feet);
+            bool floorAllocates = Is.AllocatingGCMemory().ApplyTo((TestDelegate)(() => CanapRena.Presentation.StepGround.At(street, feet))).IsSuccess;
             System.Action all = null;
             foreach (var m in motions)
             {
@@ -114,7 +119,10 @@ namespace CanapRena.Tests.PlayMode
             var watch = new System.Diagnostics.Stopwatch();
             double total = 0, worst = 0;
             const int Images = 90;
-            int allocated = 0;
+            var allocated = new List<string>();
+            int steps = 0;
+            void Step(int id) => steps++;
+            HeroMotion.FootPlanted += Step;
             for (int i = 0; i < Images; i++)
             {
                 if (i == 20) foreach (var p in pads) Release(p.buttonWest);
@@ -124,7 +132,12 @@ namespace CanapRena.Tests.PlayMode
                 watch.Restart(); all(); double ms = watch.Elapsed.TotalMilliseconds;
                 if (i < 10) continue;
                 total += ms; worst = System.Math.Max(worst, ms);
-                if (i % 5 == 0 && Is.AllocatingGCMemory().ApplyTo((TestDelegate)(() => all())).IsSuccess) allocated++;
+                if (i % 5 != 0) continue;
+                foreach (System.Action one in all.GetInvocationList())
+                {
+                    int before = steps;
+                    if (Is.AllocatingGCMemory().ApplyTo((TestDelegate)(() => one())).IsSuccess) allocated.Add($"image {i} {one.Target.GetType().Name}.{one.Method.Name} of {((Component)one.Target).GetComponentInParent<PlayerAgent>().Simulation.Id}, {steps - before} step(s)");
+                }
             }
             Debug.Log($"[HeroStance] animation code of 4 heroes: {total / (Images - 10):0.000} ms per image, worst {worst:0.000} ms");
             foreach (var p in pads) Release(p.leftShoulder);
@@ -132,7 +145,9 @@ namespace CanapRena.Tests.PlayMode
             foreach (var p in pads) Set(p.leftStick, Vector2.zero);
             yield return null;
             yield return Unload();
-            Assert.AreEqual(0, allocated, "images where the animation code asked for memory");
+            HeroMotion.FootPlanted -= Step;
+            Assert.IsFalse(floorAllocates, "the floor under a foot asks for memory at each step");
+            Assert.IsEmpty(allocated, "the animation code asked for memory: " + string.Join("; ", allocated));
         }
 
         static System.Action Call(object target, string method) => (System.Action)System.Delegate.CreateDelegate(typeof(System.Action), target, target.GetType().GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic));
