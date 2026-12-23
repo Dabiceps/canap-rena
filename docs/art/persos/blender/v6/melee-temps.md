@@ -24,6 +24,35 @@ Contrat entre anim-melee (clips) et anim-corps (code). Les fichiers sont dans `g
 - **Coup** : il se ramasse en reculant, puis fente du pied gauche (30 cm) : l'épaule droite plonge, le talon arrière décolle, le bras gauche part en arrière. Pointe à 1,63 m devant aux dégâts (avant : 1,48 m), 1,88 m à la fin.
 - **`Twist`** : `0f, 34f, 0.0167f, 39f, 0.0333f, 12f, 0.05f, -14f, 0.075f, -28f, 0.1167f, -31f, 0.165f, 10f, 0.2167f, 34f`
 
+### Dague en rafale (2026-12-24)
+Cinq nouveaux clips, 60 i/s, sans boucle. `dague` reste dans le dépôt, inchangé ; une fois la rafale branchée, il ne sert plus.
+
+| Clip | État proposé | Durée | Début du coup | Impact | Fin du coup | `Hold` | Part de | Arrive à |
+|---|---|---|---|---|---|---|---|---|
+| `dague-ouvre` | `Dague-ouvre` | 0,2167 s (images 0 à 13) | 0,0167 | 0,05 (image 3) | 0,1167 (image 7) | 0,2167 | garde | pose gauche |
+| `dague-a` (revers, gauche à droite) | `Dague-a` | 0,2167 s | 0 | 0,05 (image 3) | 0,1167 (image 7) | 0,2167 | pose gauche | pose droite |
+| `dague-b` (coup droit, droite à gauche) | `Dague-b` | 0,2167 s | 0 | 0,05 (image 3) | 0,1167 (image 7) | 0,2167 | pose droite | pose gauche |
+| `dague-fin-a` | `Dague-fin-a` | 0,20 s (images 0 à 12) | | | | 0,14 | pose droite, après A | garde |
+| `dague-fin-b` | `Dague-fin-b` | 0,20 s | | | | 0,14 | pose gauche, après B ou l'ouverture | garde |
+
+**Enchaîner** : `ouvre → A → B → A → B…`, puis la fin qui correspond au dernier coup.
+- **Le jeu n'a rien à deviner** : chaque coup finit engagé, qu'un autre suive ou non. Si aucun coup ne part à la fin du retour de la simulation, jouer la fin. Un coup isolé = `ouvre` puis `fin-b`.
+- **La fin est seulement visuelle** : elle se joue après le retour de la simulation et ne doit rien bloquer. Si le joueur court, dashe ou est touché, la couper.
+- **Coup donné pendant la fin** : avant 0,07 s, reprendre la suite (B après `fin-a`, A après `fin-b`) avec un `Join` de 0,06 s ; plus tard, repartir par `ouvre`.
+- **Durées de la simulation inchangées** : mêmes `Startup` 0,05, `Blow` 0,1167, `Length` 0,2167 que `Stab`, étirés pareil.
+- **`Hold` = `Length`** pour ouvre, A et B : sinon le coup rend la main à la garde et le corps recommence à bouger.
+- **Pas de `Join` entre deux coups qui s'enchaînent** : les poses sont identiques (écart mesuré 0,0° et 0,0 cm). `Show` en lance un quand le temps du clip recule, il faut l'éviter ici.
+- **Arrêt sur image** : image 3 des trois coups, lame devant (-2 à -3° de l'axe).
+
+| Mesure | Avant, à chaque coup | A et B |
+|---|---|---|
+| Voyage de la tête vers l'avant | 86 cm | 7 cm |
+| Voyage du bassin vers l'avant | 47 cm | 4 cm |
+| Pas du pied avant | 30 cm | 0 |
+| Pointe devant le centre aux dégâts | 1,63 m | 1,67 m |
+
+- **`Twist`**, s'il sert encore : ouvre `0f, 34f, 0.05f, -14f, 0.1167f, -31f, 0.2167f, -13f` ; A `0f, -13f, 0.05f, -9f, 0.1167f, -3f, 0.2167f, -3f` ; B `0f, -3f, 0.05f, -8f, 0.1167f, -14f, 0.2167f, -13f` ; fin-a `0f, -3f, 0.2f, 34f` ; fin-b `0f, -13f, 0.2f, 34f`.
+
 ## Épée lourde
 | Clip | Durée | Début du coup | Impact | Fin du coup | Début du retour |
 |---|---|---|---|---|---|
@@ -64,6 +93,6 @@ Contrat entre anim-melee (clips) et anim-corps (code). Les fichiers sont dans `g
 | `course-legere` | 0,9333 s en boucle, 60 i/s | | | | |
 | `frappe` | 0,36 s, 60 i/s | 0,033 | 0,06 | 0,16 | 0,21 |
 
-- **Tenue** : escrime ramassée : pied droit devant, poids sur la jambe arrière, buste penché de 26 à 34°, lame pointée vers la cible, main gauche en arrière. En course, la lame traîne basse derrière la hanche droite.
+- **Tenue** : escrime ramassée : pied droit devant, poids sur la jambe arrière, buste penché de 26 à 34°, lame pointée vers la cible, main gauche en arrière. En course (refaite le 2026-12-24), prise normale : lame presque à plat devant la hanche droite, ouverte vers la droite de 11 à 37° selon la foulée. Avant, elle pointait vers l'arrière. Même nom, même durée, mêmes appuis : rien à changer dans le code.
 - **Coup** : détente de la jambe arrière, fente du pied droit (26 cm), taille de droite à gauche ; la lame est dans l'axe aux dégâts (1°), puis emporte le buste qui s'enroule vers l'avant (50°). Fin ouverte sur la gauche, à 63° de l'axe, tenue de 0,16 à 0,21. Le clip dure 0,3667 s (22 images), comme arrondi à l'image.
 - **`Twist`** : `0f, -24f, 0.025f, -8f, 0.06f, -18f, 0.09f, -38f, 0.13f, -52f, 0.16f, -57f, 0.21f, -58f, 0.28f, -38f, 0.36f, -24f`

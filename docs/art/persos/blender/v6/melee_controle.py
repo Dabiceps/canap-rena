@@ -1,6 +1,7 @@
 """Relit les FBX livres : mesures, puis images cote / jeu / face pour les planches et la video.
 blender -b --factory-startup -P v6/melee_controle.py -- <arme> <dossier des fbx> <dossier des images> [garde] [course] [coup] [vite] [video] [silhouette] [avant] [centre] [grand]
-avant : mesure et rend les anciens clips (garde et course communes) avec la meme arme."""
+avant : mesure et rend les anciens clips (garde et course communes) avec la meme arme.
+suite=dague-ouvre,dague-a,dague-b : ces clips bout a bout (raccords, voyage du corps, une image sur deux ; mesure : les controles de chaque clip en plus) ; tour=course-legere:0+14,frappe:4 : ces images vues de quatre cotes de la camera de jeu."""
 import bpy, os, sys, math
 import numpy as np
 from mathutils import Vector, Matrix
@@ -8,7 +9,9 @@ from mathutils.bvhtree import BVHTree
 from math import radians, degrees, sin, cos, pi
 ICI = os.path.dirname(os.path.abspath(__file__)); PERSO = os.path.dirname(os.path.dirname(ICI)); ARG = sys.argv[sys.argv.index('--') + 1:]; ARME, FBX, OUT = ARG[:3]; OPT = ARG[3:]; os.makedirs(OUT, exist_ok=True)
 QUOI = [x for x in ('garde', 'course', 'coup') if x in OPT or any(o.startswith('sil=') and x + ':' in o for o in OPT)] or ['garde', 'course', 'coup']; AVANT = 'avant' in OPT
+SUITE = next((x[6:].split(',') for x in OPT if x.startswith('suite=')), None); TOUR = next((x[5:].split(',') for x in OPT if x.startswith('tour=')), None)
 COUP = dict(legere='frappe', lourde='lourde', dague='dague', lance='lance')[ARME]; FICH = dict(garde='garde' if AVANT else f'garde-{ARME}', course='course' if AVANT else f'course-{ARME}', coup=COUP)
+if SUITE or TOUR: QUOI = list(dict.fromkeys(SUITE or [x.split(':')[0] for x in TOUR])); FICH = {q: q for q in QUOI}
 TEMPS = dict(legere=(.06, .16), lourde=(.30, .45), dague=(.05, .1167), lance=(.15, .25))[ARME]                       # armement, fin du coup : HeroMotion.Gesture
 MODELE = dict(legere='EpeeLegere', lourde='EpeeLourde', dague='Dague', lance='Lance')[ARME]; BOUT = dict(legere=1.12, lourde=1.45, dague=.58, lance=1.20)[ARME]
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
@@ -21,7 +24,7 @@ def zone(n):
 CIBLES = dict(lourde=(-15, 30, 55, 35), lance=(-12, 35, 45, 35), legere=(-8, 22, 35, 25), dague=(8, 38, 45, 25))   # POSTURES.md : bascule du buste a la charge, a l'impact, a la fin (+ = vers l'avant), voyage de la tete en cm
 SC = {}
 for q in QUOI:                                                                 # un perso par clip
-    av = set(bpy.data.objects); sc.render.fps = 30 if q == 'garde' else 60; bpy.ops.import_scene.fbx(filepath=os.path.join(FBX, f'heros-homme-{FICH[q]}.fbx')); neuf = [o for o in bpy.data.objects if o not in av]
+    av = set(bpy.data.objects); sc.render.fps = 30 if q.startswith('garde') else 60; bpy.ops.import_scene.fbx(filepath=os.path.join(FBX, f'heros-homme-{FICH[q]}.fbx')); neuf = [o for o in bpy.data.objects if o not in av]
     R = next(o for o in neuf if o.type == 'ARMATURE'); H = max((o for o in neuf if o.type == 'MESH'), key=lambda o: len(o.data.vertices)); SC[q] = (R, H, tuple(map(int, R.animation_data.action.frame_range)), sc.render.fps)
 REF = None
 if 'course' in QUOI and not AVANT and not any(o.startswith('sil=') for o in OPT):
@@ -42,7 +45,7 @@ def mesure(q):
     NG = {g.index: g.name for g in H.vertex_groups}; VZ = [zone(NG[max(v.groups, key=lambda g: g.weight).group]) if v.groups else 'tronc' for v in H.data.vertices]; FA = {}
     for p in H.data.polygons: FA.setdefault(VZ[p.vertices[0]], []).append(tuple(p.vertices))
     FA = {z: ([v for v in sorted({i for f in t for i in f})], t) for z, t in FA.items()}
-    Q = {o: [] for o in OS}; PT = []; OR = {'.L': [], '.R': []}; MA = []; tr = {}; bas = []; pointe = []; HA = []; TE = []; pas = 2 if q != 'coup' else 1
+    Q = {o: [] for o in OS}; PT = []; OR = {'.L': [], '.R': []}; MA = []; tr = {}; bas = []; pointe = []; HA = []; TE = []; pas = 1 if q == 'coup' or SUITE else 2
     for i in range(N):
         sc.frame_set(f0 + i); dg = bpy.context.evaluated_depsgraph_get(); P = R.pose.bones
         for o in OS: Q[o].append((r3(W @ P[o].matrix) @ R0[o]).to_quaternion())
@@ -74,6 +77,7 @@ def mesure(q):
     sac = []
     for o in OS:
         w = [(a.inverted() @ (b if a.dot(b) > 0 else -b)).to_exponential_map() * 180 / pi for a, b in zip(Q[o], Q[o][1:])]; w and sac.append((round(max((b - a).length for a, b in zip(w, w[1:])), 1), o))
+    print('  lame : lacet de l axe (0 = devant, - = vers la droite), extremes', [round(f(degrees(math.atan2((b - h).x, -(b - h).y)) for b, h in zip(PT, HA))) for f in (min, max)], '; pente', [round(f(degrees(math.asin((b - h).normalized().z)) for b, h in zip(PT, HA))) for f in (min, max)])
     print('  lacet du buste, extremes', round(min(lacet('Chest', i) for i in range(N))), round(max(lacet('Chest', i) for i in range(N))), '; penche du buste', round(np.mean([degrees(math.atan2(-(Q['Chest'][i] @ Vector((0, 0, 1))).y, (Q['Chest'][i] @ Vector((0, 0, 1))).z)) for i in range(N)])));  print('  a-coups max (deg/image2)', sorted(sac, reverse=True)[:4], '; point bas du corps (m)', round(min(bas), 3), round(max(bas), 3)); print('  traverse', {k: (len(v), v[0], v[-1], f'{PROF.get(k, 0)} cm') for k, v in tr.items()} or 'rien')
     haut_ = [Q['Chest'][i] @ Vector((0, 0, 1)) for i in range(N)]; PE = [degrees(math.atan2(-v.y, v.z)) for v in haut_]; CO = [degrees(math.atan2(-v.x, math.hypot(v.y, v.z))) for v in haut_]; pb = [(lambda v: degrees(math.atan2(-v.y, v.z)))(Q['Hips'][i] @ Vector((0, 0, 1))) for i in range(N)]
     ou = lambda L, f: (round(f(L)), L.index(f(L))); ty = [-p.y * 100 for p in TE]; ep_ = [(sc.frame_set(f0 + i), ((W @ R.pose.bones['UpperArm.R'].head).z - (W @ R.pose.bones['UpperArm.L'].head).z) * 100)[1] for i in range(N)]
@@ -87,8 +91,25 @@ def mesure(q):
         v = lambda L: [round((b - a).length * ips, 1) for a, b in zip(L, L[1:])]; print('  vitesse pointe m/s', v(PT)); print('  lacet bassin', [round(lacet('Hips', i)) for i in range(N)]); print('  lacet buste ', [round(lacet('Chest', i)) for i in range(N)])
 PRES = next((x[5:] for x in OPT if x.startswith('pres=')), None)                 # pres=coup:16,course:0 : vues de pres, sans mesure
 SIL = next((x[4:] for x in OPT if x.startswith('sil=')), None)                 # sil=garde:0,coup:10 : silhouettes pleines, de cote (sc) et en vue de jeu (sj)
-if not PRES and not SIL and 'silhouette' not in OPT and 'video' not in OPT:
+if not PRES and not SIL and not SUITE and not TOUR and 'silhouette' not in OPT and 'video' not in OPT:
     for q in QUOI: mesure(q)
+def raccords():
+    """La suite, image par image : ecart de pose a chaque raccord, puis ce qui bouge du deuxieme coup a l'avant-dernier."""
+    L = []; av = None
+    for k, q in enumerate(SUITE):
+        R, _, (f0, f1), ips = SC[q]; W = R.matrix_world; P = R.pose.bones
+        for i in range(f0, f1 + 1):
+            sc.render.fps = ips; sc.frame_set(i); M = {o: W @ P[o].matrix for o in OS + ['Weapon.R']}
+            if i == f0 and av: e = [(round(degrees(M[o].to_quaternion().rotation_difference(av[o].to_quaternion()).angle), 2), round((M[o].translation - av[o].translation).length * 100, 2), o) for o in M]; print('  raccord', SUITE[k - 1], '->', q, ': angle max', max(e)[:1], max(e)[2], '; place max (cm)', max(x[1] for x in e))
+            m = M['Weapon.R']; b = m.translation + m.to_3x3().normalized() @ VERS.to_3x3() @ PEN.to_3x3() @ Vector((0, 0, BOUT)); L.append((k, i - f0, M['Hips'].translation.copy(), M['Head'].translation.copy(), M['Foot.L'].translation.copy(), M['Foot.R'].translation.copy(), b))
+        av = M
+    for k, q in enumerate(SUITE):
+        l = [x for x in L if x[0] == k]; am = lambda j: tuple(round((max(x[j][a] for x in l) - min(x[j][a] for x in l)) * 100) for a in range(3))
+        print(f'  {k} {q} : cm (cote, avant, haut) bassin {am(2)} tete {am(3)} pied G {am(4)} D {am(5)} ; pointe', [(i, round(degrees(math.atan2(l[i][6].x, -l[i][6].y))), round(math.hypot(l[i][6].x, l[i][6].y), 2), round(l[i][6].z, 2)) for i in (0, 3, 7, len(l) - 1)])
+if SUITE and not PRES:
+    raccords()
+    if 'mesure' in OPT:
+        for q in QUOI: mesure(q)
 if 'vite' in OPT: sys.exit()
 # ------------------------------------------------------------------ images : le meme rendu que controle.py
 ct = open(os.path.join(ICI, '..', 'controle.py'), encoding='utf8').read(); EXP = os.path.join(PERSO, 'export'); R, H, _, _ = SC[QUOI[0]]; exec(ct[ct.index('# look proche'):ct.index('def rot(')]); exec(ct[ct.index('def rendu('):ct.index('for n, L_ in P.items()')])
@@ -102,7 +123,20 @@ if ARME == 'lance': VUES = dict(c=(90, 6, (0, -.95, 1.0), 66), j=(25, 50, (0, -.
 def montre(q, i):
     for x, (r_, h_, _, _) in SC.items(): h_.hide_render = h_.hide_viewport = x != q                # cache aussi a l'ecran : Blender ne calcule que le clip montre
     R, H, (f0, _), ips = SC[q]; sc.render.fps = ips; sc.frame_set(f0 + i); m_ = R.matrix_world @ R.pose.bones['Weapon.R'].matrix; A.matrix_world = Matrix.Translation(m_.translation) @ m_.to_3x3().normalized().to_4x4() @ VERS @ DEC
-if PRES:
+if SUITE and not PRES:
+    sc.render.resolution_x = sc.render.resolution_y = 300; j = 0
+    for k, q in enumerate(SUITE):
+        for i in range(0, SC[q][2][1] - SC[q][2][0], 1 if 'complet' in OPT else 2):
+            montre(q, i); rendu(f's_c{j:03d}', 90, 6, (0, -.45, 1.0), 95); rendu(f's_j{j:03d}', 25, 50, (0, -.45, .85), 95); j += 1
+elif TOUR:
+    sc.render.resolution_x = sc.render.resolution_y = 300; j = 0
+    for x in TOUR:
+        q, l = x.split(':')
+        for i in l.split('+'):
+            montre(q, int(i))
+            for v, az in enumerate((25, 115, 205, 295)): rendu(f't{v}_{j:02d}', az, 50, (0, -.2, .9), 88)
+            j += 1
+elif PRES:
     sc.render.resolution_x = sc.render.resolution_y = 420; j = 0
     for x in PRES.split(','):
         q, i = x.split(':'); montre(q, int(i)); z = (SC[q][0].matrix_world @ SC[q][0].pose.bones['Chest'].head)

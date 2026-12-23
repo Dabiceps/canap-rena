@@ -7,9 +7,9 @@ G = regle('legere', G, 180)
 if veut('garde'):                                                               # ramasse sur la jambe arriere, pret a bondir : l'elan est deja a moitie pris
     garde('legere', G, [('b', (.016, -.045, 0), 1, 0), ('b', (0, 0, -.022), 2, .1), ('bas', (4, 0, 2), 1, 0), ('bu', (5, 0, -4), 1, -.08), ('bu', (0, 4, 0), 2, .02), ('te', (0, 1, 0), 2, 0),
         ('a', (.014, -.045, 0), 1, -.12), ('a', (0, 0, -.030), 2, -.04), ('axe', (.12, 0, .05), 1, -.2), ('main', (.02, -.03, 0), 1, -.1), ('main', (0, 0, -.025), 2, -.06)], 1.8)
-if veut('course'):                                                              # l'epee traine derriere, basse, l'autre bras court
-    course('legere', dict(BASE, ep=(-6, 0, 0, 0), a=(-.40, -.01, -.20), axe=(-.42, .90, -.12), avant=(0, .1, -1), cd=(-1, .5, .3), dl=(35, 50, 10)),
-        [('a', (.0, .03, 0), 1, .25), ('a', (0, 0, .02), 2, .5), ('axe', (.03, 0, .04), 1, .2)], buste=(-4, 4, 0), garde_buste=.60, tete=(0, 0, 0), bras_gauche=True, tol=180, suit=.7, foulee=((4, 8, 8), (0, 4, 5), .04), bassin=11)
+if veut('course'):                                                              # prise normale : lame a plat devant, ouverte vers la droite, elle se lit d'en haut dans toutes les directions ; l'autre bras court
+    course('legere', dict(BASE, ep=(0, 0, 0, 0), a=(-.34, -.16, -.12), axe=(-.36, -.92, .15), avant=(-.6, .2, -.8), cd=(-.7, 1, .0), dl=(35, 50, 10)),
+        [('a', (.0, .03, 0), 1, .25), ('a', (0, 0, .02), 2, .5), ('axe', (.03, 0, .04), 1, .2)], buste=(-4, 4, 0), garde_buste=.60, tete=(0, 0, 0), bras_gauche=True, tol=90, suit=.25, foulee=((4, 8, 8), (0, 4, 5), .04), bassin=11)
 if veut('coup'):                                                                # 0,06 armement, degats a 0,06, taille jusqu'a 0,16, retour jusqu'a 0,36
     coup('legere', 'Frappe', G, [                                               # fente d'escrime, Muybridge planche 350 : detente de la jambe arriere, puis la taille emporte le buste, qui s'enroule vers l'avant
         (.02, dict(b=(-.025, .12, -.22), bas=(8, -4, 6))),
