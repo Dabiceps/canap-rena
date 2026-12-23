@@ -15,6 +15,8 @@ def zone(n): n = n.lower(); return 'tete' if 'head' in n or 'neck' in n else 'ja
 for CLIP in CLIPS.split(','):
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; GARDE = CLIP.startswith('garde'); fps = sc.render.fps = 30 if GARDE else 60; BOUCLE = CLIP.startswith(('garde', 'course')); ARME = OPT[OPT.index('avant') + 1] if AVANT and BOUCLE else arme_de(CLIP)
     f_ = CLIP.split('-')[0] if AVANT and BOUCLE else CLIP; bpy.ops.import_scene.fbx(filepath=os.path.join(DOS, f'heros-homme-{f_}.fbx')); R = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); H = max((o for o in bpy.data.objects if o.type == 'MESH'), key=lambda o: len(o.data.vertices))
+    kc = H.data.materials.find('contour')                                       # anciens FBX : coque de contour cuite dans le maillage, a retirer
+    if kc >= 0: import bmesh; bm = bmesh.new(); bm.from_mesh(H.data); bmesh.ops.delete(bm, geom=[q for q in bm.faces if q.material_index == kc], context='FACES'); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); bm.to_mesh(H.data); bm.free()
     f0, f1 = map(int, R.animation_data.action.frame_range); F = list(range(f0, f1 + 1)); n = len(F)
     with bpy.data.libraries.load(os.path.join(BL, '..', '..', 'armes', 'blender', 'armes.blend')) as (s, d): d.objects = list(PIECES[ARME])
     OB = {o.name: o for o in d.objects}; [sc.collection.objects.link(o) for o in OB.values()]; TEN = Matrix() if AVANT and not BOUCLE and ARME == 'arc' else DR.TENUE[ARME]
