@@ -1,7 +1,7 @@
 """Clips a distance : garde, course et gestes de l'arbalete, de l'arc et du disque. Ecrit les FBX dans le dossier du jeu.
 blender -b --factory-startup ../heros-jeu.blend -P distance_clips.py -- garde-arbalete,course-arbalete,arbalete,recharge,..."""
 import os, sys, math
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from distance_base import *
 import distance_reperes as DR
 def D(*l):
@@ -51,6 +51,78 @@ GESTES['recharge'] = (AB, 1.25, [                                               
     (1.12, dict(prise((.20, .03, .19), P3['la'], P3['lr']), g=0, ml=(.07, -.40, 1.08), ld=(-.5, -.6, .5), lpn=(0, 0, 1), dl=(30, 35, 5), c=(-36, 14, -2), h=(-36, 6, 0), t=(-2, 12, -4))),
     (1.125, dict(P0, g=0)),
     (1.25, AB)])
+# ---------------------------------------------------------------- arc : epaule droite vers la cible (l'arc est dans la main droite), corde tiree par la gauche
+AR = D(REPOS, dict(b=(0, .02, -.10), h=(46, 3, 0), c=(36, 10, 0), t=(4, 8, 0), el=(0, 18), er=(-4, 8), pd=(-.06, -.36, 4, 0, 0), pg=(.13, .27, 62, 0, 0),
+    a=(-.105, -.365, 1.10), av=(.16, -1, -.42), ht=(.36, 0, .93), cd=(-1, .5, -.6), cg=(1, .5, -.5), g=1, lp=(-.225, 0, -.02), la=(-.18, -.55, .82), lr=135, dr=(62, 85, 22), dl=(58, 60, 20)))
+def corde_droite(f):
+    """La main gauche suit exactement la corde du jeu (droite en fonction de la charge)."""
+    def g(t):
+        k = f(t)
+        if t <= .8001: u = min(1, t / .10); k['lp'] = (-.225 - (DR.corde(t) if t >= .10 else DR.TIRE * DR.ENCOCHE * u), 0, -.02)
+        return k
+    return g
+GESTES['arc'] = (AR, 1.15, [
+    (0, {}),
+    (.05, dict(h=(46, 4, 0), b=(0, .0, -.11), a=(-.10, -.50, 1.29), av=(.06, -1, -.08), ht=(-.18, 0, .98))),
+    (.10, dict(la=(.0, -.50, .86), lr=138, a=(.035, -.53, 1.41), av=(.02, -1, .05), ht=(-.14, 0, 1), c=(34, 4, 0), t=(3, 4, 0), el=(8, 24), er=(2, 10), cd=(-1, .1, -.5), cg=(1, .5, .1))),
+    (.42, dict(la=(.10, -.48, .87), lr=150, a=(.050, -.60, 1.425), av=(0, -1, .02), c=(58, -1, 2), h=(55, 0, 1), b=(0, .03, -.105), el=(8, 0), cg=(.9, .9, .25))),
+    (.80, dict(la=(.13, -.48, .87), lr=165, a=(.065, -.665, 1.43), av=(0, -1, 0), ht=(-.10, 0, 1), c=(76, -5, 5), h=(62, -2, 3), b=(.0, .06, -.10), t=(4, 4, 3), el=(6, -24), er=(-2, 12), cd=(-1, .1, -.4), cg=(.5, 1, .28), g=1, ml=(.09, .10, 1.43), ld=(-.1, -1, 0), lpn=(-1, 0, 0), dl=(58, 60, 20))),
+    (.8167, dict(g=0, dl=(30, 35, 5))),
+    (.8667, dict(a=(.070, -.675, 1.425), av=(.03, -1, -.10), c=(86, -8, 7), h=(65, -3, 3), ml=(.24, .38, 1.46), ld=(-.35, -.5, .75), lpn=(-.8, -.4, 0), dl=(12, 16, 0), el=(6, -34), cg=(.9, .8, -.2), b=(0, .045, -.105))),
+    (.95, dict(la=(.13, -.48, .87), lr=165, ml=(.30, .40, 1.41), ld=(.1, -.3, .9), dl=(18, 24, 4), a=(.05, -.655, 1.38), av=(.05, -1, -.16), c=(83, -6, 6), g=0)),
+    (1.0, dict(la=AR['la'], lr=AR['lr'], g=0)),
+    (1.05, dict(ml=(.27, -.08, 1.26), ld=(-.3, -.9, .1), lpn=(-.8, .1, -.6), g=0)),
+    (1.15, AR)])
+def bras_course(ampl, dl=(50, 70, 20)):
+    """Bras libre de la course d'origine, reporte sur le nouveau buste."""
+    def f(k, S, ph, c):
+        T = mat(rz(k['c'][0]) @ rx(k['c'][1]) @ ry(k['c'][2]) @ R3['Chest'], S['Chest'].translation) @ S['Chest'].inverted(); m = T @ S['Hand.L']; y = m.to_3x3().normalized()
+        k['ml'] = tuple(m.translation); k['ld'] = tuple(y @ Vector((0, 1, 0))); k['lpn'] = tuple(y @ PAUME['.L']); a, b = T @ S['UpperArm.L'].translation, T @ S['LowerArm.L'].translation; k['cg'] = tuple(b - (a + m.translation) / 2); k['g'] = 0; k['dl'] = dl
+    return f
+CA = D(AR, dict(c=(6, 19, 0), t=(0, 8, 0), a=(-.41, -.20, 1.06), av=(.06, -.55, -.80), ht=(.16, -.82, .55), er=(0, 0), el=(0, 0), cd=(-.6, 1, -.4)))
+# ---------------------------------------------------------------- disque : pied gauche devant, corps de profil, enroule vers la droite ; lancer de discobole
+SPHERE = [Vector((cos(i * 2.39996) * math.sqrt(1 - z * z), sin(i * 2.39996) * math.sqrt(1 - z * z), z)) for i, z in ((i, 1 - (2 * i + 1) / 90) for i in range(90))]
+def accorde(P, arme, cles):
+    """Choisit l'orientation de l'arme la ou elle est libre, pour que le poignet reste credible. ht='auto' : l'axe `av` est tenu, on cherche
+    le tour ; av='auto' : main vide ou presque, tout est libre. pouce : cote ou l'on voudrait le pouce. plat : envie d'avoir le disque a plat (visible de haut)."""
+    f = canaux([(t, {n: v for n, v in k.items() if n not in ('av', 'ht', 'plat', 'ecart', 'pouce')}) for t, k in cles], {n: v for n, v in P.items() if n not in ('av', 'ht')} | {'av': (0, -1, 0), 'ht': (0, 0, 1)}); av_ = None; R = []
+    for t, k in cles:
+        k = dict(k); p, e, z0 = k.pop('plat', 25), k.pop('ecart', 0), k.pop('pouce', None)
+        if 'auto' in (k.get('av'), k.get('ht')):
+            x = f(t); best = None; dirs = SPHERE if k.get('av') == 'auto' else [Vector(k['av']).normalized()] + ([v for v in SPHERE if v.angle(Vector(k['av'])) < radians(e)] if e else [])
+            for d in dirs:
+                o = d.orthogonal()
+                for j in range(24):
+                    q = base(d, Quaternion(d, 2 * pi * j / 24) @ o).to_quaternion(); i = pose({**x, 'q': q}, arme)[1]; c = max(0, i['poignet.R'] - 25) + .5 * max(0, abs(i['vrille.R']) - 30) + (max(0, abs(i['vrille.R']) - 110)) * 3 + p * (1 - abs((q @ Vector((0, 1, 0))).z)) + (.25 * degrees(av_.rotation_difference(q).angle) if av_ else 0) + (.3 * degrees((q @ Vector((0, 0, 1))).angle(Vector(z0))) if z0 else 0) + (.5 * degrees(d.angle(Vector(k['av']))) if e else 0)
+                    if best is None or c < best[0]: best = (c, q, i)
+            q = best[1]; k['av'], k['ht'] = tuple(q @ Vector((1, 0, 0))), tuple(q @ Vector((0, 0, 1))); print('POSE accord', t, 'poignet', round(best[2]['poignet.R']), 'vrille', round(best[2]['vrille.R']), 'av', [round(v, 2) for v in k['av']], 'ht', [round(v, 2) for v in k['ht']])
+        if 'av' in k: av_ = base(k['av'], k['ht']).to_quaternion()
+        R.append((t, k))
+    return R
+DI = D(REPOS, dict(b=(-.01, .06, -.12), h=(-48, 6, 0), c=(-68, 12, 0), t=(-10, 6, 0), el=(4, 10), er=(0, -10), pg=(.10, -.36, 6, 0, 0), pd=(-.15, .27, -60, 0, 0),
+    a=(-.50, .31, 1.13), cd=(-.6, .1, -1), cg=(.7, .1, -.9), g=0, ml=(.14, -.50, 1.27), ld=(-.25, -.9, .25), lpn=(-.2, -.1, -1), dl=(22, 28, 5)))
+DI.update(accorde(DI, 'disque', [(0, dict(av=(-.78, .60, -.10), ht='auto', ecart=20, plat=30, pouce=(-.6, -.45, .66)))])[0][1])
+GESTES['disque'] = (DI, .45, accorde(DI, 'disque', [
+    (0, dict(av=DI['av'], ht=DI['ht'])),
+    (.05, dict(h=(-18, 7, 0), b=(.0, .0, -.14), c=(-58, 14, 0), a=(-.60, .24, 1.19), av=(-.88, .42, -.05), ht='auto', plat=50, ecart=15, pouce=(-.25, -.55, .80), er=(4, -18), cd=(-.6, .3, -1), ml=(.26, -.44, 1.27), pd=(-.15, .27, -48, 14, 0))),
+    (.0833, dict(h=(6, 7, 0), c=(-18, 14, -4), a=(-.70, -.10, 1.24), av=(-1, -.10, 0), ht='auto', plat=90, ecart=25, ml=(.38, -.20, 1.22), ld=(-.15, -.9, .0), lpn=(-.8, 0, -.6), cg=(.7, .7, -.2))),
+    (.1167, dict(h=(22, 7, 0), b=(.02, -.10, -.14), c=(22, 14, -5), t=(-2, 8, 0), a=(-.27, -.68, 1.33), av=(-.30, -1, .04), ht='auto', plat=130, ecart=25, er=(8, 22), dr=(56, 78, 20), cd=(-1, .1, -.5), ml=(.36, .04, 1.17), ld=(-.15, -.9, -.15), lpn=(-1, 0, -.2), cg=(.6, 1, .2), dl=(62, 80, 22), pd=(-.15, .27, -30, 30, 0))),
+    (.15, dict(dr=(14, 20, 0))),
+    (.20, dict(h=(36, 8, 0), b=(.03, -.14, -.15), c=(54, 15, -2), a=(.14, -.64, 1.31), av='auto', ml=(.36, .20, 1.15), pd=(-.15, .27, -14, 48, 0), t=(4, 9, 0))),
+    (.27, dict(h=(40, 7, 0), c=(70, 16, 0), a=(.31, -.46, 1.17), av='auto', pd=(-.15, .27, -12, 50, 0), er=(6, 24))),
+    (.36, dict(a=(-.20, -.42, 1.10), av='auto', dr=(35, 45, 8), pd=(-.15, .27, -40, 20, 0), h=(0, 6, 0), c=(0, 13, 0), ml=(.32, -.18, 1.18), ld=(-.2, -.9, .1), lpn=(-.6, 0, -.8), dl=(35, 45, 8), b=(.01, -.02, -.13))),
+    (.41, dict(a=(-.44, .02, 1.05), av='auto')),
+    (.45, D(DI, dict(dr=(50, 70, 16))))]))
+GESTES['rattrape'] = (DI, .40, accorde(DI, 'disque', [
+    (0, dict(dr=(35, 45, 8), av=DI['av'], ht=DI['ht'])),
+    (.06, dict(a=(-.54, -.04, 1.16), av='auto', h=(-20, 7, 0), b=(0, -.02, -.10))),
+    (.12, dict(a=(-.27, -.60, 1.30), dr=(8, 10, 0), c=(4, 13, 0), h=(-8, 7, 0), b=(.01, -.08, -.10), t=(-2, 8, 0), er=(6, 24), cd=(-1, .2, -.5), ml=(.34, -.22, 1.20), pd=(-.15, .27, -44, 16, 0))),
+    (.15, dict(a=(-.28, -.57, 1.29), av=(-.30, -1, 0), ht='auto', plat=110, ecart=25, dr=(62, 85, 22), b=(.01, -.07, -.11))),
+    (.22, dict(a=(-.62, -.12, 1.17), av=(-1, -.05, -.10), ht='auto', plat=60, ecart=20, c=(-46, 13, 2), h=(-34, 6, 0), b=(-.02, .06, -.16), er=(0, 0), ml=(.30, -.36, 1.24), t=(-8, 7, 0), pd=(-.15, .27, -60, 0, 0))),
+    (.30, dict(a=(-.48, .36, 1.08), av=(-.70, .70, -.18), ht='auto', ecart=15, c=(-80, 12, 2), h=(-52, 5, 0), b=(-.02, .10, -.17), er=(-2, -16))),
+    (.40, DI)]))
+CD = D(DI, dict(c=(-24, 19, 0), t=(0, 8, 0), a=(-.49, .20, 1.09), er=(0, -6), el=(0, 0), cd=(-.9, .3, .45)))
+CD.update(accorde(CD, 'disque', [(0, dict(av=(-.60, .80, -.10), ht='auto', ecart=20, plat=30, pouce=(-.6, -.45, .66)))])[0][1])
 # ---------------------------------------------------------------- course : bassin et jambes de heros-homme-course.fbx, au bit pres ; le haut du corps porte l'arme
 def lit_course():
     avant = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=os.path.join(JEU, 'heros-homme-course.fbx')); neuf = [o for o in bpy.data.objects if o not in avant]; S = next(o for o in neuf if o.type == 'ARMATURE'); W = S.matrix_world; L = []
@@ -80,11 +152,18 @@ def course(P, arme, o):
         L.append(pose(k, arme, {n: S[i][n] for n in JAMBES}))
     return L
 CB = D(AB, dict(c=(-24, 20, 0), t=(-2, 9, 0), a=(-.175, -.250, 1.13), av=(.33, -1, -.30), ht=(.05, 0, 1), el=(2, 26), er=(4, 2), cd=(-.9, .5, -.5)))
-COURSES = {'course-arbalete': (CB, dict(swing=.25, suit=.75, retard=2, rebond=1.15))}
-GARDES = {'garde-arbalete': (AB, r_arbalete)}
+COURSES = {'course-arc': (CA, dict(swing=.75, suit=.7, retard=2, rebond=1.1, bras=bras_course(1))), 'course-disque': (CD, dict(swing=.32, suit=.35, retard=3, rebond=1.15, bras=bras_course(1))),
+    'course-arbalete': (CB, dict(swing=.25, suit=.75, retard=2, rebond=1.15))}
+def r_arc(k, s, w, m):
+    k['b'] = plus(k['b'], .008 * w, .016 * w, .018 * s); k['h'] = plus(k['h'], 2 * w, 0, 1.2 * w); k['c'] = plus(k['c'], 2.5 * w, -4 * s, 1.2 * w); k['t'] = plus(k['t'], -2 * w, 1.5 * s, 0); k['el'] = plus(k['el'], 4 * s, 0); k['er'] = plus(k['er'], 4 * s, 0)
+    k['a'] = plus(k['a'], .006 * w, .012 * w, .010 + .028 * (m - .5)); k['q'] = (Quaternion((0, 0, 1), radians(1.5 * w)) @ Quaternion((1, 0, 0), radians(-3.0 * (m - .5)))) @ k['q']
+def r_disque(k, s, w, m):
+    k['b'] = plus(k['b'], .010 * w, .016 * w, .020 * s); k['h'] = plus(k['h'], 2.5 * w, 0, 1.5 * w); k['c'] = plus(k['c'], 3.5 * w, -4 * s, 0); k['t'] = plus(k['t'], -2 * w, 1.5 * s, 0); k['el'] = plus(k['el'], 4 * s, 0); k['er'] = plus(k['er'], 4 * s, 0)
+    k['a'] = plus(k['a'], .0, .020 * w, .010 + .034 * (m - .5)); k['q'] = (Quaternion((0, 0, 1), radians(4 * w)) @ Quaternion((1, 0, 0), radians(4.0 * (m - .5)))) @ k['q']; k['ml'] = plus(k['ml'], .012 * w, -.012 * w, .010 + .030 * (m - .5))
+GARDES = {'garde-arc': (AR, r_arc), 'garde-disque': (DI, r_disque), 'garde-arbalete': (AB, r_arbalete)}
 def cherche(P, arme, cles, temps, axe):
     """Cherche, a chaque instant donne, la prise de la main gauche (axe autour de `axe`, tour) qui casse le moins le poignet."""
-    f = canaux(cles, P); ax0 = Vector(axe).normalized(); u = ax0.orthogonal().normalized(); w = ax0.cross(u)
+    f = canaux(cles, P); f = corde_droite(f) if arme == 'arc' and len(cles) > 1 else f; ax0 = Vector(axe).normalized(); u = ax0.orthogonal().normalized(); w = ax0.cross(u)
     for t in temps:
         k = f(t); R = []
         for inc in (0, 15, 30, 45):
@@ -101,6 +180,6 @@ if __name__ == '__main__':
         if nom in GARDES: P, r = GARDES[nom]; X = garde(P, arme, r); fps = 30
         elif nom in COURSES: X = course(COURSES[nom][0], arme, COURSES[nom][1]); fps = 60
         elif nom in GESTES:
-            P, dur, cles = GESTES[nom]; f = canaux(cles, P); fps = 60; N = round(dur * 60); X = [pose(f(min(dur, i / 60)), arme) for i in range(N + 1)]
+            P, dur, cles = GESTES[nom]; f = canaux(cles, P); fps = 60; N = round(dur * 60); f = corde_droite(f) if nom == 'arc' else f; X = [pose(f(min(dur, i / 60)), arme) for i in range(N + 1)]
         if nom in GESTES: print('POSE torsion', nom, ', '.join(f'{t:g}f, {-euler_zxy(X[round(t * 60)][0]["Hips"].to_3x3() @ R3["Hips"].inverted())[0]:.0f}f' for t in sorted({c[0] for c in cles if 'h' in c[1]} | {0, dur})))
-        bilan(nom, [x[1] for x in X]); cuire(nom, [x[0] for x in X], fps)
+        bilan(nom, [x[1] for x in X]); 'detail' in sys.argv and print('POSE detail', nom, [(i, round(x[1]['poignet.R']), round(x[1]['vrille.R'])) for i, x in enumerate(X)][::2 if len(X) < 40 else 6]); cuire(nom, [x[0] for x in X], fps)
