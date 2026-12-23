@@ -125,7 +125,7 @@ namespace CanapRena.Tests.PlayMode
             bool Shards() { foreach (var p in _world.Projectiles) if (p.Shard) return true; return false; }
             yield return Until(Shards, 10f);
             Assert.IsTrue(Shards(), "the spike breaks behind its target");
-            yield return Pause(0.08f);
+            yield return Pause(0.13f);
             yield return Shot("1-pic-fendu");
 
             yield return Stage("SPELL_WAVE", new Vector2(3.2f, 0.6f), new Vector2(5.5f, -0.8f), new Vector2(7f, 1f));

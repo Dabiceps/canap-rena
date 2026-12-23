@@ -27,7 +27,7 @@ namespace CanapRena.Presentation
         public static readonly Color Vampire = new Color32(0xE0, 0x31, 0x5A, 0xFF);
         public static readonly Color Terrain = new Color32(0xB9, 0x8A, 0x4E, 0xFF);
         public static readonly Color Defense = new Color32(0x93, 0xA5, 0xC0, 0xFF);
-        public static readonly Color Water = new Color32(0x1E, 0x8C, 0xA8, 0xFF);
+        public static readonly Color Water = new Color32(0x10, 0x78, 0x66, 0xFF);
         public static readonly Color Stone = new Color32(0x86, 0x7C, 0x70, 0xFF);
         public static readonly Color Wind = new Color32(0xCF, 0xDC, 0xD6, 0xFF);
         public static readonly Color Shadow = new Color32(0x24, 0x20, 0x30, 0xFF);

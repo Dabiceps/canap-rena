@@ -19,6 +19,7 @@ namespace CanapRena.Presentation
             float length = p.Shard ? 0.7f : 1.3f, height = p.Shard ? 0.35f : 0.55f, width = Mathf.Max(0.3f, p.Radius * 2f);
             var at = p.Position + Vector3.up * (height * 0.5f + GroundOffset);
             Draw(Shape.Spike, at, look, new Vector3(width, height, length), Frost);
+            Draw(Shape.Cube, Ground(at) + Vector3.up * 0.02f, look, new Vector3(width * 1.2f, 0.02f, length * 1.3f), IceTrack); // a dark track: pale ice is lost on a pale street
             if (!p.Shard) Draw(Shape.Spike, at - p.Direction * 0.5f + Vector3.up * 0.1f, look * Quaternion.Euler(-24f, 0f, 0f), new Vector3(width * 0.8f, height, 0.8f), IceDark);
             return true;
         }
@@ -167,6 +168,8 @@ namespace CanapRena.Presentation
         }
 
         // ---- water: a low sheet, a shiny curved edge, no point ----
+
+        static readonly Color IceTrack = new Color32(0x1C, 0x3A, 0x4C, 0xFF);
 
         void DrawWaves(GameplayWorld world)
         {
