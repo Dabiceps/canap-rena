@@ -104,3 +104,4 @@
 | 2026-12-24 | Chef de projet | **Lance : les 3 m de portée se comptent depuis l'endroit où le coup commence**, l'élan de 1 m est compris dedans. La portée réelle ne change pas et la pointe atteint bien la zone | au jugé, à revoir en jouant |
 | 2026-12-24 | Client | **Multijoueur en ligne via Steam, AppID Spacewar (480), avec de vrais lobbys.** Propre, en prenant le temps qu'il faut. Session `multi` : preuve technique d'abord, puis sans Steam, puis Steam | « Me fais pas un truc à l'arrache, fais vraiment un truc très clean » |
 | 2026-12-24 | Client | **Tous les menus utilisables à la souris**, en plus du clavier et de la manette | « là il est navigable qu'au clavier et pas à la souris » |
+| 2026-12-24 | Client | **Parer un coup étourdit** celui qui a frappé ; **le Miroir est solide** (personne ne le traverse) et renvoie le disque ; animations des armes validées ; 3 sorts validés | Retours de jeu, `coordination/RETOURS_V8.md` |
