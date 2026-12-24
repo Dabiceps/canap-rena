@@ -47,7 +47,7 @@ namespace CanapRena.Gameplay
     {
         readonly List<ChunkState> _chunks = new List<ChunkState>(4);
         public IReadOnlyList<ChunkState> Chunks => _chunks;
-        const float ChunkAhead = 1.7f, ChunkFarthest = 2.6f, ChunkHeight = 1.1f, ChunkArc = 1.2f, ChunkSpeed = 12f, ChunkEdge = 0.2f, ChunkShardFlight = 2.5f, ChunkRefund = 0.5f;
+        const float ChunkAhead = 1.7f, ChunkFarthest = 2.6f, ChunkHeight = 1.1f, ChunkArc = 1.2f, ChunkSpeed = 12f, ChunkEdge = 0.2f, ChunkShardFlight = 2.5f, ChunkRefund = 0.5f, RaftInside = 0.7f;
         const int ChunkHoles = 8, ChunkSlabs = 8;
 
         internal void CastMoveOut(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim, MoveOutShape shape)
@@ -131,9 +131,32 @@ namespace CanapRena.Gameplay
             c.Phase = ChunkPhase.Flying;
             c.Time = 0f; c.Progress = 0f;
             c.Direction = Flat(dir, c.Direction);
-            c.From = c.Position; c.To = c.Position + c.Direction * c.Range;
+            c.From = c.Position; c.To = c.Position + c.Direction * FreeFlight(c);
             c.FromHeight = c.Height;
             c.FlySeconds = Mathf.Max(0.25f, c.Range / ChunkSpeed);
+        }
+
+        /// <summary>How far it goes before its front edge meets a wall.</summary>
+        float FreeFlight(ChunkState c)
+        {
+            const float step = 0.25f;
+            Vector3 side = new Vector3(c.Direction.z, 0f, -c.Direction.x) * (c.Half * 0.8f);
+            for (float d = 0f; d < c.Range; d += step)
+            {
+                Vector3 nose = c.Position + c.Direction * (Mathf.Min(d + step, c.Range) + c.Half);
+                if (LineBlocked(nose) || LineBlocked(nose + side) || LineBlocked(nose - side)) return d;
+            }
+            return c.Range;
+        }
+
+        /// <summary>Off the piece of ground: on the floor under it, never inside a wall or on a roof.</summary>
+        void SetDown(ChunkState c, PlayerSimulation p)
+        {
+            p.Lifted = false;
+            Vector3 at = new Vector3(p.Position.x, c.Position.y, p.Position.z);
+            var owner = GetPlayer(c.OwnerId);
+            if (LineBlocked(at)) p.StandAt(StandingPlace(c.Phase == ChunkPhase.Flying ? c.From : owner.Position, at));
+            else if (OverGround(at)) p.StandAt(OnGround(at));
         }
 
         /// <summary>Saute de vent: it goes on that way for what is left of its flight, and half of it at least.</summary>
@@ -220,10 +243,26 @@ namespace CanapRena.Gameplay
             {
                 var p = GetPlayer(c.Riders[n]);
                 Vector3 off = p != null ? PlayerSimulation.Planar(p.Position - before) : Vector3.zero;
-                if (p == null || p.State != PlayerLifeState.Alive || p.Action == PlayerAction.Dash || Mathf.Abs(off.x) > c.Half + ChunkEdge || Mathf.Abs(off.z) > c.Half + ChunkEdge) { c.Riders.RemoveAt(n); continue; }
+                if (p == null || p.State != PlayerLifeState.Alive || p.Action == PlayerAction.Dash || Mathf.Abs(off.x) > c.Half + ChunkEdge || Mathf.Abs(off.z) > c.Half + ChunkEdge)
+                {
+                    c.Riders.RemoveAt(n);
+                    if (p != null && p.State == PlayerLifeState.Alive) SetDown(c, p);
+                    continue;
+                }
                 p.StandAt(new Vector3(c.Position.x + off.x, c.Position.y + c.Height, c.Position.z + off.z));
                 p.Lifted = true;
                 p.CreditTo(c.OwnerId);
+            }
+        }
+
+        /// <summary>Landed on a hole of this spell, it closes it.</summary>
+        void FillHoles(ChunkState c)
+        {
+            float reach = c.Half - ChunkEdge;
+            for (int i = 0; i < _temporaries.Length; i++)
+            {
+                var t = _temporaries[i];
+                if (t.Used && t.Kind == TemporaryKind.Hole && t.Cx + 1 > c.Position.x - reach && t.Cx < c.Position.x + reach && t.Cz + 1 > c.Position.z - reach && t.Cz < c.Position.z + reach) ExpireTemporary(Terrain, i);
             }
         }
 
@@ -231,10 +270,16 @@ namespace CanapRena.Gameplay
         {
             c.Height = 0f;
             Vector3 at = c.Position;
+            if (c.Real) FillHoles(c);
             if (Terrain != null && c.Real && !OverGround(at)) // over the void it floats for a while
             {
                 int x = Mathf.RoundToInt(at.x), z = Mathf.RoundToInt(at.z);
                 for (int cz = z - 1; cz <= z; cz++) for (int cx = x - 1; cx <= x; cx++) TryPlaceCell(Terrain, c.OwnerId, cx, cz, TemporaryKind.Slab, c.FloatSeconds, ChunkSlabs);
+                for (int n = 0; n < c.Riders.Count; n++) // the raft lies on the cells: who stood at the edge is brought back on it
+                {
+                    var p = GetPlayer(c.Riders[n]);
+                    p.StandAt(new Vector3(Mathf.Clamp(p.Position.x, x - RaftInside, x + RaftInside), p.Position.y, Mathf.Clamp(p.Position.z, z - RaftInside, z + RaftInside)));
+                }
             }
             at = OnGround(at);
             int first = -1;
@@ -243,8 +288,7 @@ namespace CanapRena.Gameplay
             for (int n = 0; n < riders.Count; n++)
             {
                 var p = GetPlayer(riders[n]);
-                p.Lifted = false;
-                p.StandAt(OnGround(new Vector3(p.Position.x, at.y, p.Position.z)));
+                SetDown(c, p);
                 if (LotBlow(c, p, c.PassengerDamage * c.Damage / Mathf.Max(0.01f, owner.Kit.Stats(c.Carrier).GetBase(StatIds.SpellDamage)), 0f, c.Direction) && first < 0) first = p.Id;
             }
             BreakShadowsAlong(owner.Id, at, at, c.Half);
@@ -253,7 +297,6 @@ namespace CanapRena.Gameplay
             {
                 var p = _players[t];
                 if (p == owner || p.State != PlayerLifeState.Alive || p.Lifted || riders.Contains(p.Id)) continue;
-                if (c.Generation > 0 && c.Age < 0.6f && p.Id == _chunkSpared) continue;
                 Vector3 off = PlayerSimulation.Planar(p.Position - at);
                 float x = Mathf.Max(0f, Mathf.Abs(off.x) - c.Half), z = Mathf.Max(0f, Mathf.Abs(off.z) - c.Half);
                 if (x * x + z * z > p.HitRadius * p.HitRadius) continue;
@@ -261,7 +304,5 @@ namespace CanapRena.Gameplay
             }
             LotMoment(c, first, first >= 0 ? GetPlayer(first).Position : at, c.Direction, c.Damage, c.Half);
         }
-
-        int _chunkSpared = -1;
     }
 }

@@ -200,10 +200,39 @@ namespace CanapRena.Tests.Gameplay
             s.Run(0.4f);
             s.Press();
             s.Run(1.5f);
-            Assert.AreEqual(PlayerLifeState.Alive, rider.State, "on its raft");
+            Assert.AreEqual(PlayerLifeState.Alive, rider.State, "on its raft " + rider.Position.ToString("F2"));
             Assert.Greater(rider.Position.z, 13f);
             s.Run(4f);
             Assert.AreNotEqual(PlayerLifeState.Alive, rider.State);
+        }
+
+        [Test]
+        public void MoveOut_AgainstAWall_SetsItsPassengerDownInFrontOfIt()
+        {
+            foreach (int wall in new[] { 14, 11 })
+            {
+                var s = Middle("SPELL_MOVE_OUT");
+                s.World.Terrain = Floor((x, z) => z == wall ? TerrainCellKind.Block : TerrainCellKind.Floor);
+                var rider = s.Dummy(12.5f, 9.8f);
+                s.Press();
+                s.Run(0.5f);
+                s.Press();
+                s.Run(1f);
+                Assert.AreEqual(PlayerLifeState.Alive, rider.State, "wall at " + wall);
+                Assert.Less(rider.Position.z, wall);
+                Assert.AreEqual(0f, rider.Position.y, 0.05f);
+            }
+        }
+
+        [Test]
+        public void MoveOut_NoFloorAhead_GivesTheButtonBack()
+        {
+            var s = Middle("SPELL_MOVE_OUT");
+            s.World.Terrain = Floor((x, z) => z >= 9 ? TerrainCellKind.Void : TerrainCellKind.Floor);
+            s.Press();
+            s.Run(0.1f);
+            Assert.AreEqual(0, s.World.Chunks.Count);
+            Assert.LessOrEqual(s.Hero.SpellCooldown(0), 0.5f);
         }
 
         // ---- Glisse ----
@@ -339,6 +368,44 @@ namespace CanapRena.Tests.Gameplay
             if (card != "AUG_PRISM_ECHO") Assert.Greater(_smaller, 0, "with their place in the cast");
             Assert.AreEqual(0, _strays, "never a plain shot");
             Assert.LessOrEqual(_most, 40);
+        }
+
+        /// <summary>Everybody presses everything for a while: no error, nobody inside a wall, the lists end empty.</summary>
+        [Test]
+        public void Lot3_Brawl_EndsClean([Values(1, 2, 3)] int seed)
+        {
+            var s = Middle(null);
+            s.World.Terrain = Floor((x, z) => x < 2 || z < 2 || x > 22 || z > 22 || (x * 7 + z * 13) % 23 == 0 && z != 8 && z != 12 ? TerrainCellKind.Block : TerrainCellKind.Floor);
+            for (int i = 0; i < 3; i++) s.Dummy(9f + i * 3f, 12f, 10000f);
+            var random = new System.Random(seed);
+            for (int i = 0; i < 4; i++)
+                for (int k = 0; k < 3; k++)
+                {
+                    s.World.Players[i].Kit.SetSpell(k, Spell(Lot3[(i * 3 + k + seed) % 8]));
+                    foreach (var card in new[] { Salve, Fourche, "AUG_PRISM_ECHO", "AUG_PROJ_BOUNCE" }) s.World.Players[i].Kit.Place(Card(card), Carriers.Spell(k));
+                }
+            int casts = 0;
+            var held = new int[4];
+            s.Run(25f, t =>
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    if (t % 40 == i * 7) held[i] = random.Next(8);
+                    float turn = (float)(random.NextDouble() * 0.4 + t * 0.02 + i);
+                    var c = new PlayerCommand { Move = new Vector2(Mathf.Sin(turn), Mathf.Cos(turn)), Aim = new Vector2(Mathf.Cos(turn), Mathf.Sin(turn)), SpellsHeld = held[i] };
+                    c.Spell = random.Next(40) == 0; c.Spell2 = random.Next(40) == 0; c.Spell3 = random.Next(40) == 0; c.Strike = random.Next(30) == 0; c.Dash = random.Next(120) == 0;
+                    s.Next[i] = c;
+                }
+            });
+            foreach (var e in s.Sink.Events) if (e.Kind == GameplayEventKind.Cast) casts++;
+            Assert.Greater(casts, 20);
+            foreach (var p in s.World.Players)
+            {
+                Assert.IsFalse(float.IsNaN(p.Position.x));
+                if (p.State == PlayerLifeState.Alive) Assert.IsFalse(s.World.Terrain.IsBlocked(Mathf.FloorToInt(p.Position.x), Mathf.FloorToInt(p.Position.z), p.Position.y + 0.1f, p.Position.y + 0.9f, out _), "inside a wall " + p.Position);
+            }
+            s.Run(16f);
+            Assert.AreEqual(0, s.World.Snares.Count + s.World.Sliders.Count + s.World.WindShifts.Count + s.World.Sosies.Count + s.World.Chunks.Count + s.World.Surfs.Count + s.World.LateShadows.Count + s.World.Rolls.Count);
         }
 
         [Test]
