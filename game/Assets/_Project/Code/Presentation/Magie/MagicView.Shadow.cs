@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CanapRena.Presentation
 {
-    /// <summary>Shadow: soft violet ink. A flat hooded figure with no legs, no ring and no face, its caster's sign glowing on the chest: never taken for a player.</summary>
+    /// <summary>Shadow: soft violet ink. The shadow of the caster peels off the ground and stands up, still tied to their feet; the light goes out around it. A flat hooded figure with no legs, no ring and no face, its caster's sign glowing on the chest: never taken for a player.</summary>
     public sealed partial class MagicView
     {
         static readonly Color InkColor = new Color(0.050f, 0.028f, 0.115f, 0.95f);
@@ -31,15 +31,34 @@ namespace CanapRena.Presentation
                 t.Arm = Mathf.MoveTowards(t.Arm, 0f, _dt * 4.5f);
                 float born = Smooth(0f, 0.24f, t.Age), going = s.Remaining < 0.6f ? 0.5f + 0.5f * Mathf.Cos(_time * 18f) : 1f, k = t.Radius / 0.4f; // about to go: it thins out
                 _pool.Draw(Look.Ground, Up(t.Drawn, Floor), Quaternion.Euler(0f, t.Id * 40f, 0f), Flat(1.7f * k), 1, new Vector4(4f, _time, 0.5f + 0.5f * born, 0.95f), new Vector4(0.60f * k, 0f, t.Id % 29));
+                Gloom(t, k, born);
                 Figure(t.Drawn, k, t.Owner, t.Lean, born, 0f, Mathf.Lerp(0.6f, 1f, going), t.Id, t.Arm, t.Side);
                 if (_motes.Rand() < _dt * 9f) _motes.Emit(Mote.Dust, Up(t.Drawn, 0.3f) + _motes.Around(0.6f) * 0.3f, Vector3.up * 0.7f, 0.45f, 0.7f, new Color(0.07f, 0.04f, 0.15f, 0.6f), 0f, 0f, 0.6f, -1000f, 0.5f);
             }
         }
 
+        static readonly Vector4 InkLight = new Vector4(0.50f, 0.22f, 1.10f, 0f);
+
+        // The dark it stands in, a violet light at the edge of that dark, and the shadow that still ties it to its caster.
+        void Gloom(Track t, float k, float born)
+        {
+            float pulse = 0.88f + 0.12f * Mathf.Sin(_time * 3.1f + t.Id), blow = 1f + 0.9f * t.Arm; var foot = Up(t.Drawn, Floor);
+            _pool.Draw(Look.Shade, foot, Quaternion.identity, Flat(3.0f * k), 0, new Vector4(0.24f, 0.17f, 0.42f, 0.80f * born), new Vector4(0f, 0f, 0f, 0.95f));
+            _pool.Draw(Look.Light, foot, Quaternion.identity, Flat(4.6f * k), 0, InkLight * (0.72f * born * pulse * blow), new Vector4(2.3f * k, 1.05f * k, 0.85f * k));
+            _pool.Lamp(Up(t.Drawn, 1.0f), new Color(0.55f, 0.32f, 1f), 3.2f * born * pulse * blow, 3.4f * k);
+            var caster = _world.GetPlayer(t.Owner);
+            if (caster != null && caster.State == PlayerLifeState.Alive)
+            {
+                var way = Planar2(t.Drawn - caster.Position); float far = way.magnitude;
+                if (far > 0.6f && Mathf.Abs(t.Drawn.y - caster.Position.y) < 0.4f) _pool.Draw(Look.Shade, Up(caster.Position + way * 0.5f, Floor), Along(way / far), new Vector3(0.46f, 1f, far), 0, new Vector4(0.30f, 0.21f, 0.48f, 0.70f * born), new Vector4(4f, 0f, t.Id % 13));
+            }
+            if (_motes.Rand() < _dt * 16f) { var o = _motes.Around(0f); _motes.Emit(Mote.InkDrop, Up(t.Drawn, _motes.Rand(0.5f, 1.5f) * k) + o * (0.30f * k), Vector3.up * _motes.Rand(0.9f, 1.9f) + o * 0.3f, _motes.Rand(0.07f, 0.13f), _motes.Rand(0.35f, 0.65f), _motes.Rand() < 0.35f ? InkFlash : InkColor, 2.2f, -1.5f, 0.5f); } // it burns off upward
+        }
+
         // Leaning back toward the eye, else the high camera flattens it.
         void Figure(Vector3 feet, float k, int owner, float lean, float born, float torn, float strength, int seed, float arm, float side)
         {
-            var turn = Along(Planar(_cam.transform.forward)) * Quaternion.Euler(24f, 0f, 0f); k *= 1.12f; float size = InkSize * k;
+            var turn = Along(Planar(_cam.transform.forward)) * Quaternion.Euler(24f, 0f, 0f); k *= 1.30f; float size = InkSize * k;
             var at = Up(feet, 0.03f) + turn * Vector3.up * (size * 0.5f - 0.12f);
             _pool.Draw(Look.Ink, at, turn, new Vector3(size, size, 1f), 5, new Vector4(_time, born, torn, strength), new Vector4(((owner % 4) + 4) % 4, lean, k, seed % 17), new Vector4(arm, side));
         }
@@ -65,7 +84,7 @@ namespace CanapRena.Presentation
             var who = Find(Thing.Shadow, e.SubjectId);
             if (who != null) { who.Arm = 1f; who.Side = Vector3.Dot(d, _cam.transform.right) >= 0f ? 1f : -1f; }
             float reach = Mathf.Max(0.5f, e.Amount); Add(Fx.Stroke, e.Position, d, 0.24f, reach);
-            var far = e.Position + d * (reach * 0.75f); InkBurst(Up(far, 0.6f), d * 1.4f, 14, e.Position.y); Blot(far, 0.60f, 1.4f); Rubble(false, Up(far, 0.05f), d * 0.7f, 4, 2.6f, 0.11f, e.Position.y); Kick(d, 0.3f);
+            Sweep(e.Position, d, InkLight * 1.3f, reach, 0.22f); var far = e.Position + d * (reach * 0.75f); InkBurst(Up(far, 0.6f), d * 1.4f, 14, e.Position.y); Blot(far, 0.60f, 1.4f); Rubble(false, Up(far, 0.05f), d * 0.7f, 4, 2.6f, 0.11f, e.Position.y); Kick(d, 0.3f);
         }
 
         void PlayStroke(ref Effect e)

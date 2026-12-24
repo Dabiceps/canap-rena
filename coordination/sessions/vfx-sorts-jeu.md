@@ -75,3 +75,31 @@ Soit 5,99 ms de moyenne pour 6 demandés : tenu, sans marge. Le coût est côté
 Le test des images a été lancé 7 fois et la mesure 3 fois : au-delà des 3 prévues pour les images, une fois par retouche.
 
 Suites complètes sur la version livrée : EditMode 753 réussis, 1 ignoré ; PlayMode 73 réussis, 4 ignorés ; aucun échec. La suite PlayMode dure 13 min 30 : prévoir plus de 9 minutes de limite. Aucune allocation sur 840 images.
+
+## Passe « fluidité et lisibilité » (24 décembre)
+Présentation et interface seulement, aucune règle changée.
+
+**Fluidité** (`8909ea7`). Partie à 4 bots, 1080p, RUE, dans l'éditeur en batch, mêmes réglages avant et après :
+| | avant | après |
+|---|---|---|
+| premier combat, shaders jamais fabriqués : pire image | 1136 ms | 18 ms |
+| combat, shaders en cache : pire image / images au-delà de 16,7 ms | 21,5 ms / 3 | 13,9 ms / 0 |
+| ouverture du premier choix | 1233 ms | 200 ms |
+| fin de manche, au pire | 349 ms | 50 ms |
+
+- Causes : shaders fabriqués et code compilé à leur premier usage, écrans dessinés pixel par pixel. Pas le dessin des effets.
+- `Warmup` prépare tout, 4 ms par image, jamais pendant un combat, à partir de `Resources/WarmList`. **Shader ajouté : relancer `WarmListTests` avec `WARM_SAVE=1`** (commande dans le test).
+- `UiShapes` et `AugmentationIcons` : 0 pixel d'écart avec l'ancien dessin (120 formes, 47 icônes).
+- Mesurer une partie : `MatchPerfTests`, variables `MATCH_PERF`, `MATCH_SECONDS`, `MATCH_TRACE=1` (cause de chaque à-coup).
+- Dessin groupé remesuré : 17 % d'appels en moins, aucun temps gagné. Abandonné.
+
+**Charge creuse** (`MagicView.Hollow.cs`, scènes `poudre` et `pic+charge`) : éclair, boule qui gonfle et noircit, pierres, étoile de suie. Les langues de braise s'arrêtent au rayon des dégâts. Sert à toute explosion sans élément ; avec la Boule de feu, c'est toujours l'explosion de feu.
+
+**Trois sorts refaits** :
+- Muraille : la rue se cabre. Dalles inégales, terre à vif sur les côtés.
+- Tornade : une colonne pleine. Fond sombre, rouleaux clairs, dalles emportées ; on voit qui est dedans.
+- Vis-à-vis : l'ombre du lanceur se décolle du sol. Traînée sombre jusqu'à ses pieds, lumière violette autour.
+
+Coût, 4 sorts lancés ensemble toutes les 0,5 s : formes grises 3,57 à 3,64 ms, vrais effets 4,77 à 4,85 ms.
+Images : `docs/art/vfx/lisible/` (avant en haut, après en bas ; distance de jeu, recadré sans réduction). 6 lancements d'images au lieu de 3 : trois de plus pour la Tornade.
+Pas vérifié : manette en main, autres maps que la rue, build, petite carte graphique, suites complètes.

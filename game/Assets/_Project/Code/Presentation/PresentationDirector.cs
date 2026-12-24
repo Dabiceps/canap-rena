@@ -55,6 +55,7 @@ namespace CanapRena.Presentation
             _feel = gameObject.AddComponent<FeelController>();
             _feel.Fader.Agents = _agents;
             _placeholders.Magie.Shook = _feel.OnSpell;
+            gameObject.AddComponent<Warmup>().Fighting = () => _host != null && _host.Round != null && (_host.Round.Phase == RoundPhase.Countdown || _host.Round.Phase == RoundPhase.Active || _host.Round.Phase == RoundPhase.SuddenDeath);
         }
 
         void OnDestroy() => Unsubscribe();
