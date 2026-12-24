@@ -10,7 +10,7 @@ namespace CanapRena.Presentation
 
         void DrawFireLot(GameplayWorld world)
         {
-            if (GreyJet) DrawJets(world);
+            if (GreyJet && !_real) DrawJets(world);
         }
 
         void DrawJets(GameplayWorld world)

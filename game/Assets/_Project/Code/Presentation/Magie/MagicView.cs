@@ -121,7 +121,7 @@ namespace CanapRena.Presentation
                 Play(ref e);
                 e.T += dt;
             }
-            DrawWaves(); DrawTornadoes(); DrawWalls(); DrawShadows(); DrawThreads(); DrawFrost(); DrawBodies();
+            DrawWaves(); DrawTornadoes(); DrawWalls(); DrawShadows(); DrawThreads(); DrawFrost(); DrawBodies(); DrawJets();
             Staged?.Invoke();
         }
 

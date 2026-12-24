@@ -12,6 +12,16 @@ namespace CanapRena.Presentation
         readonly float[] _jetOn = new float[8], _jetAge = new float[8], _jetLong = new float[8], _jetHalf = new float[8];
         readonly Vector3[] _jetWay = new Vector3[8], _jetFeet = new Vector3[8];
 
+        void DrawJets()
+        {
+            for (int i = 0; i < _world.Players.Count; i++)
+            {
+                var p = _world.Players[i]; var j = _world.JetOf(p.Id);
+                if (j == null) DrawJet(p.Id, p.Position, Vector3.forward, 0f, 0f, false);
+                else DrawJet(p.Id, j.Position, j.Jet, j.Length, j.HalfWidth, !j.Ending || Mathf.Repeat(_time, 0.16f) > 0.07f); // it coughs before it dies
+            }
+        }
+
         /// <summary><paramref name="back"/> = the way the fire goes, away from the flight.</summary>
         void DrawJet(int id, Vector3 feet, Vector3 back, float reach, float half, bool on)
         {
