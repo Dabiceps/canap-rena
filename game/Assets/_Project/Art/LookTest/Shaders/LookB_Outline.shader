@@ -10,6 +10,8 @@ Shader "CanapRena/LookTest/B Outline"
         _OutlineWidth ("Width (pixels)", Range(0.5, 8)) = 2.5
         _Radial ("Radial push (primitives)", Range(0, 1)) = 1
         _Behind ("Pushed away from the camera (metres): only the silhouette keeps its line", Range(0, 0.1)) = 0
+        [HideInInspector] _LineFlash ("The line goes with the flash of a parry", Range(0, 1)) = 0
+        [HideInInspector] _HitColor ("Colour of that flash", Color) = (1, 1, 1, 1)
     }
 
     SubShader
@@ -24,6 +26,8 @@ Shader "CanapRena/LookTest/B Outline"
             half _OutlineWidth;
             half _Radial;
             half _Behind;
+            half _LineFlash;
+            half4 _HitColor;
         CBUFFER_END
 
         struct Attributes
@@ -73,7 +77,7 @@ Shader "CanapRena/LookTest/B Outline"
 
             half4 ShellFrag(Varyings input) : SV_Target
             {
-                return half4(_OutlineColor.rgb, 1.0h);
+                return half4(lerp(_OutlineColor.rgb, _HitColor.rgb, _LineFlash), 1.0h);
             }
             ENDHLSL
         }

@@ -185,7 +185,7 @@ namespace CanapRena.Presentation
                 }
                 case GameplayEventKind.Parried:
                 {
-                    CanapRena.Core.HitReact.RaiseParry(e.PlayerId); // the weapon itself flashes
+                    CanapRena.Core.HitReact.RaiseParry(e.PlayerId); // the parrier turns to gold
                     _agents.TryGetValue(e.PlayerId, out var parrier);
                     _agents.TryGetValue(e.OtherId, out var struck);
                     _combat.OnParry(e, parrier, struck);

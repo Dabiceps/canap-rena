@@ -185,11 +185,14 @@ namespace CanapRena.MapArt
         SkinnedMeshRenderer[] _skins;
         MaterialPropertyBlock _flash;
         float _whiteUntil;
-        bool _white;
 
-        MeshRenderer[] _weaponParts;
-        float _weaponWhiteUntil;
-        bool _weaponWhite;
+        // One look at a time: a wound = the body white, its dark line and its weapon stay (3 images). A parry = everything white, line and weapon too,
+        // as long as it protects. A parry that caught something = everything gold.
+        enum Glow { None, Wound, Parry, Caught }
+        static readonly int LineFlashId = Shader.PropertyToID("_LineFlash"), FlashColorId = Shader.PropertyToID("_HitColor");
+        static readonly Color Gold = new Color32(0xFF, 0xC4, 0x3C, 0xFF);
+        Glow _glow;
+        float _goldUntil;
 
         void OnEnable() { CanapRena.Core.HitReact.Hurt += OnHurt; CanapRena.Core.HitReact.Parried += OnParried; }
         void OnDisable()
@@ -216,22 +219,7 @@ namespace CanapRena.MapArt
         void OnParried(int id)
         {
             if (_agent == null || _agent.Simulation == null || _agent.Simulation.Id != id) return;
-            _weaponWhiteUntil = Time.time + CanapRena.Core.HitReact.ParrySeconds;
-        }
-
-        // The weapon in hand (the meshes under the hero, not the body) goes white for a parry.
-        void UpdateWeaponWhite()
-        {
-            bool on = Time.time < _weaponWhiteUntil;
-            if (on == _weaponWhite) return;
-            _weaponWhite = on;
-            var parts = GetComponentsInChildren<MeshRenderer>(false);
-            if (_flash == null) _flash = new MaterialPropertyBlock();
-            foreach (var m in parts)
-            {
-                if (on) { m.GetPropertyBlock(_flash); _flash.SetFloat(FlashId, 1f); m.SetPropertyBlock(_flash); }
-                else m.SetPropertyBlock(null);
-            }
+            _goldUntil = Time.time + CanapRena.Core.HitReact.ParrySeconds;
         }
 
         void OnHurt(int id)
@@ -246,24 +234,32 @@ namespace CanapRena.MapArt
             _hurtAngle = _hitDirection.sqrMagnitude > 1e-4f ? Mathf.Repeat(Vector3.SignedAngle(_agent.transform.forward, -_hitDirection, Vector3.up), 360f) : 0f;
         }
 
-        void UpdateWhite()
+        void UpdateGlow(PlayerSimulation sim)
         {
-            bool on = Time.unscaledTime < _whiteUntil;
-            if (on == _white) return;
-            _white = on;
+            bool alive = sim != null && sim.State == PlayerLifeState.Alive;
+            var glow = alive && Time.time < _goldUntil ? Glow.Caught : alive && sim.IsParrying ? Glow.Parry : Time.unscaledTime < _whiteUntil ? Glow.Wound : Glow.None;
+            if (glow == _glow) return;
+            _glow = glow;
             if (_skins == null) { _skins = GetComponentsInChildren<SkinnedMeshRenderer>(); _flash = new MaterialPropertyBlock(); }
-            foreach (var s in _skins)
-            {
-                if (on) { s.GetPropertyBlock(_flash); _flash.SetFloat(FlashId, 1f); s.SetPropertyBlock(_flash); }
-                else s.SetPropertyBlock(null);
-            }
+            foreach (var s in _skins) Paint(s, glow);
+            foreach (var m in GetComponentsInChildren<MeshRenderer>(true)) Paint(m, glow == Glow.Wound ? Glow.None : glow); // the weapon in hand, even if it was just taken
+        }
+
+        void Paint(Renderer r, Glow glow)
+        {
+            if (glow == Glow.None) { r.SetPropertyBlock(null); return; }
+            bool parry = glow != Glow.Wound;
+            _flash.Clear();
+            _flash.SetFloat(FlashId, parry && CanapRena.Core.GameOptions.ReducedFlashes ? 0.6f : 1f);
+            _flash.SetFloat(LineFlashId, parry ? 1f : 0f);
+            _flash.SetColor(FlashColorId, glow == Glow.Caught ? Gold : Color.white);
+            r.SetPropertyBlock(_flash);
         }
 
         void Update()
         {
-            UpdateWhite();
-            UpdateWeaponWhite();
             var sim = _agent != null ? _agent.Simulation : null;
+            UpdateGlow(sim);
             if (sim == null || _animator.speed == 0f) { _held = sim != null; return; } // speed 0: hit-stop, the pose is frozen
             float dt = Time.deltaTime;
             if (_host == null) { _host = GameplayWorldHost.Instance; if (_host != null) _host.GameplayEventRaised += OnEvent; }
