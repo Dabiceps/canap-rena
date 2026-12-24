@@ -509,20 +509,89 @@ namespace CanapRena.Tests.PlayMode
             LogAssert.ignoreFailingMessages = true; // told together at the end, with the name of the spell
             try
             {
+                string shots = Environment.GetEnvironmentVariable("SPELL_SHOTS"); // folder: one image in four of the new spells
                 foreach (var spell in KitCatalog.Spells())
                 {
                     now = spell.id;
+                    bool block = now == "SPELL_ICE_BLOCK", recall = now == "SPELL_RECALL", powder = now == "SPELL_POWDER_TRAIL", jet = now == "SPELL_JET", mirror = now == "SPELL_ICE_MIRROR";
                     yield return Stage("WEAPON_LIGHT", 2.4f);
                     _hero.Kit.SetSpell(0, spell);
+                    if (mirror) _foe.Kit.SetSpell(0, Spell("SPELL_FIREBALL"));
+                    if (recall) _hero.Teleport(At(-2.2f, 0f));
+                    if (powder) _hero.Teleport(At(-1.8f, -0.9f));
                     int before = _hero.SpellsCast;
                     yield return Wait(0.1f);
-                    _hands[1].Next.Spell = true;
-                    yield return Wait(0.5f);
-                    if (_hero.SpellsCast == before) problems.Add(now + ": not cast");
-                    _hands[1].Next.Spell = true; // a turn, a recall, a second time
-                    yield return Wait(1.4f);
-                    Debug.Log($"[Spells] {now}{(spell.draftable ? "" : " (not drawn)")}: cast {_hero.SpellsCast - before}, hits {_events.Count(e => e.Kind == GameplayEventKind.Hit)}");
+                    bool film = !string.IsNullOrEmpty(shots) && (block || recall || powder || jet || mirror);
+                    if (film)
+                    {
+                        if (_rt == null) { _rt = new RenderTexture(2560, 1440, 24, RenderTextureFormat.ARGB32); _tex = new Texture2D(1280, 720, TextureFormat.RGB24, false); }
+                        Camera.main.targetTexture = _rt;
+                        Directory.CreateDirectory(shots);
+                    }
+                    bool wasIce = false, wasOut = false;
+                    for (int i = 0; i < 150; i++)
+                    {
+                        var hand = _hands[1];
+                        if (i == 0) hand.Next.Spell = true;
+                        if (jet && i < 24) hand.Next.SpellsHeld = 1;
+                        if (powder && i < 80) { hand.Next.SpellsHeld = 1; hand.Move = Flat(Quaternion.AngleAxis(-360f * i / 80f, Vector3.up) * _along); }
+                        if (powder && i == 80) hand.Move = Vector2.zero;
+                        if (block && i == 27) { wasIce = _hero.IceBlock; hand.Next.Spell = true; } // 0.45 s
+                        if (block && i == 33 && _hero.IceBlock) problems.Add(now + ": the second press at 0.45 s does not burst it");
+                        if (recall && i >= 6 && i < 40) hand.Move = Flat(_along * 1f + _side * 0.5f);
+                        if (recall && i == 40) { hand.Move = Vector2.zero; hand.Next.Spell = true; wasOut = (_hero.Position - At(-2.2f, 0f)).magnitude > 1.5f; }
+                        if (recall && i == 50 && (_hero.Position - At(-2.2f, 0f)).magnitude > 0.6f) problems.Add(now + ": not back on the spark");
+                        if (mirror && i == 20) _hands[0].Next.Spell = true;
+                        if (!block && !recall && !powder && !jet && !mirror && i == 30) hand.Next.Spell = true; // a turn, a second time
+                        yield return null;
+                        if (i == 20 && _hero.SpellsCast == before) problems.Add(now + ": not cast");
+                        if (film && i % 4 == 0)
+                        {
+                            var at = Camera.main.WorldToScreenPoint(_spot + Vector3.up * 0.5f);
+                            RenderTexture.active = _rt;
+                            _tex.ReadPixels(new Rect(Mathf.Clamp(at.x - 640, 0, 1280), Mathf.Clamp(at.y - 360, 0, 720), 1280, 720), 0, 0);
+                            RenderTexture.active = null;
+                            File.WriteAllBytes(Path.Combine(shots, $"{now}-{i / 4:00}.jpg"), _tex.EncodeToJPG(93));
+                        }
+                    }
+                    if (film) Camera.main.targetTexture = null;
+                    if (block && !wasIce) problems.Add(now + ": no ice at 0.45 s");
+                    if (recall && !wasOut) problems.Add(now + ": it had not left the spark");
+                    // then the caster is free: it walks and strikes
+                    string state = $"{_hero.State}, {_hero.Action}, health {_hero.Health:0}";
+                    if (_hero.State == PlayerLifeState.Alive)
+                    {
+                        _hero.Teleport(At(-1f, -0.5f)); _foe.Teleport(At(3f, 1.5f));
+                        yield return Wait(0.3f);
+                        var from = _hero.Position; int strike = _hero.CurrentStrikeId;
+                        _hands[1].Move = Flat(_along);
+                        yield return Wait(0.3f);
+                        _hands[1].Move = Vector2.zero; _hands[1].Next.Strike = true;
+                        yield return Wait(0.1f);
+                        if ((_hero.Position - from).magnitude < 0.5f || _hero.CurrentStrikeId == strike) problems.Add($"{now}: the caster is stuck ({state}, moved {(_hero.Position - from).magnitude:0.0} m)");
+                    }
+                    else problems.Add($"{now}: the caster is {state}");
+                    Debug.Log($"[Spells] {now}{(spell.draftable ? "" : " (not drawn)")}: cast {_hero.SpellsCast - before}, hits {_events.Count(e => e.Kind == GameplayEventKind.Hit)}, {state}");
                 }
+                // the return never kills: a spark over the void, the ground gone under it, a wall on the way
+                if (TryLedge(out var edge, out var over))
+                    foreach (var (name, spark) in new[] { ("over the void", edge + over * 1.5f), ("far over the void", edge + over * 6f), ("behind the house", _spot + new Vector3(0f, 0f, 9f)) })
+                    {
+                        now = "SPELL_RECALL " + name;
+                        yield return Stage("WEAPON_LIGHT", 2.4f);
+                        _hero.Kit.SetSpell(0, Spell("SPELL_RECALL"));
+                        _hero.Teleport(name[0] == 'b' ? _spot : edge - over * 1.2f);
+                        yield return Wait(0.1f);
+                        _hands[1].Next.Spell = true;
+                        yield return Wait(0.2f);
+                        if (_world.Recalls.Count == 0) { problems.Add(now + ": no spark"); continue; }
+                        _world.Recalls[0].Spark = spark;
+                        _hands[1].Next.Spell = true;
+                        yield return Wait(1f);
+                        Debug.Log($"[Spells] {now}: {_hero.State} at {_hero.Position}, spark {spark}");
+                        if (_hero.State != PlayerLifeState.Alive) problems.Add($"{now}: {_hero.State}");
+                    }
+                else problems.Add("no ledge found");
             }
             finally { Application.logMessageReceived -= Listen; LogAssert.ignoreFailingMessages = false; Time.captureFramerate = 0; }
             yield return Unload();
