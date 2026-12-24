@@ -46,7 +46,7 @@ namespace CanapRena.Gameplay
                 Launch = hit.SubjectId, Range = stats.Get(StatIds.SpellRange, tags), BouncesLeft = Mathf.Max(0, Mathf.RoundToInt(stats.Get(StatIds.Bounces, tags | shot))), Falloff = Mathf.Clamp01(stats.Get(StatIds.BounceDamageFalloff, tags | shot)),
             });
             _spellLaunch = hit.SubjectId; // the whirl names the cast
-            EndSpell(caster, carrier, tags, aim, hit.Damage);
+            EndSpell(caster, carrier, tags, aim, hit.Damage, hit.SubjectId);
         }
 
         const float TornadoNose = 0.3f;

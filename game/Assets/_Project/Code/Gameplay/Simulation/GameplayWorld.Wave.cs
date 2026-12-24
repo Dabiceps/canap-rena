@@ -16,6 +16,11 @@ namespace CanapRena.Gameplay
         public Vector3 Position;
         public Vector3 Direction;
         public float HalfWidth, Speed, Remaining, Damage, Knockback;
+        /// <summary>BUILDS.md: the cast it belongs to, the cards that acted on its ancestors, its size relative to the first wave, 1 = a child.</summary>
+        public int Launch, Generation;
+        public ulong Lineage;
+        public float Scale = 1f;
+        internal bool Returned;
         public readonly bool[] Open = { true, true, true, true, true };
         internal readonly List<int> Touched = new List<int>(4);
 
@@ -35,13 +40,33 @@ namespace CanapRena.Gameplay
             BeginSpell(carrier, out _);
             var stats = caster.Kit.Stats(carrier);
             var hit = SpellHit(caster, carrier, tags, stats, aim);
+            _spellLaunch = hit.SubjectId; // the first wave names the cast
             _waves.Add(new WaveState
             {
-                Id = hit.SubjectId, OwnerId = caster.Id, Carrier = carrier, Tags = tags, Position = caster.Position + aim * 0.5f, Direction = aim,
+                Launch = hit.SubjectId, Id = hit.SubjectId, OwnerId = caster.Id, Carrier = carrier, Tags = tags, Position = caster.Position + aim * 0.5f, Direction = aim,
                 HalfWidth = Mathf.Max(0.3f, stats.Get(StatIds.SpellRadius, tags)), Speed = stats.Get(StatIds.SpellSpeed, tags),
                 Remaining = stats.Get(StatIds.SpellRange, tags), Damage = hit.Damage * _castFactor, Knockback = hit.Knockback,
             });
-            EndSpell(caster, carrier, tags, aim, hit.Damage);
+            EndSpell(caster, carrier, tags, aim, hit.Damage, hit.SubjectId);
+        }
+
+        /// <summary>A smaller wave, born where the strong moment happened (or at the feet of the caster, for a copy made at the cast): the same spell, with its calibre and its range scaled.</summary>
+        internal void CopyWave(PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 dir)
+        {
+            var stats = owner.Kit.Stats(request.Carrier);
+            float scale = request.Scale > 0f ? request.Scale : 1f;
+            float range = request.Range > 0f ? request.Range : stats.Get(StatIds.SpellRange, tags);
+            var wave = new WaveState
+            {
+                Id = NextObjectId(), OwnerId = owner.Id, Carrier = request.Carrier, Tags = tags & ~AugTag.PROJ, Position = request.Position + dir * 0.3f, Direction = dir,
+                HalfWidth = Mathf.Max(0.3f, stats.Get(StatIds.SpellRadius, tags) * scale), Speed = stats.Get(StatIds.SpellSpeed, tags),
+                Remaining = Mathf.Max(1.5f, range * Mathf.Max(scale, 0.5f)), Damage = request.Damage, Knockback = stats.Get(StatIds.SpellKnockback, tags) * stats.Get(StatIds.Knockback, tags) * Mathf.Max(0.5f, scale),
+                Generation = request.Generation, Launch = request.LaunchId, Lineage = request.Lineage, Scale = scale,
+            };
+            if (_impactTargetId >= 0) wave.Touched.Add(_impactTargetId); // born from this body: it leaves it alone
+            _waves.Add(wave);
+            Emit(new GameplayEvent(GameplayEventKind.Cast, owner.Id, -1, wave.Id, tags, wave.Position, dir, Carriers.SpellSlot(request.Carrier)));
+            QueueChildCast(owner, request.Carrier, wave.Tags | AugTag.PROJ, wave.Id, wave.Position, dir, wave.Damage, wave.Lineage, wave.Scale, wave.Launch);
         }
 
         void StepWaves(float dt)
@@ -75,11 +100,11 @@ namespace CanapRena.Gameplay
                     var hit = new HitInfo
                     {
                         AttackerId = owner.Id, SubjectId = w.Id, Carrier = w.Carrier, Tags = w.Tags, Generation = 0,
-                        Damage = w.Damage, Knockback = w.Knockback, Direction = w.Direction,
+                        Damage = w.Damage, Knockback = w.Knockback, Direction = w.Direction, LaunchId = w.Launch,
                     };
                     if (!ApplyHit(owner, target, hit)) continue; // dashing through
                     w.Touched.Add(target.Id);
-                    StrongMoment(owner, w.Carrier, w.Tags, w.Id, target.Id, target.Position, w.Direction, w.Damage);
+                    StrongMoment(owner, w.Carrier, w.Tags, w.Id, target.Id, target.Position, w.Direction, w.Damage, generation: w.Generation, launch: w.Launch, lineage: w.Lineage, scale: w.Scale);
                 }
             }
         }

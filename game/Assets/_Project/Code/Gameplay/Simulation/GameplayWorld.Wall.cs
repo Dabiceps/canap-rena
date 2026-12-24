@@ -49,7 +49,7 @@ namespace CanapRena.Gameplay
             wall.Launch = wall.Id; // the wall names the cast
             _spellLaunch = wall.Id;
             StandWall(caster, wall, WallCellQuota);
-            EndSpell(caster, carrier, tags, aim, damage);
+            EndSpell(caster, carrier, tags, aim, damage, wall.Id);
         }
 
         WallState MakeWall(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 center, Vector3 aim, float damage, float fallSeconds)
