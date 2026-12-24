@@ -98,6 +98,10 @@ namespace CanapRena.Tests.PlayMode
             var round = host.Round;
             var hud = Object.FindFirstObjectByType<MatchHud>();
             Assert.IsNotNull(hud);
+            yield return Tap(pads[0].buttonSouth);
+            Assert.AreEqual(DraftStep.Weapon, round.GetDraft(0).Step, "nothing is picked behind the announcement of the law");
+            hud.DismissLaw();
+            yield return null;
 
             // ---- the weapon: every quarter is asked, and one player who validates does not block the others
             Assert.IsTrue(AllAt(round, DraftStep.Weapon), "every player is asked for a weapon");
@@ -140,6 +144,13 @@ namespace CanapRena.Tests.PlayMode
                 for (int k = 0; k < 40 && world.GetPlayer(id).State == PlayerLifeState.Alive; k++) world.DealDirectDamage(0, id, 500f, AugTag.MELEE);
         }
 
+        // The spells are drawn at random: a player in his Glaçon cannot be hurt, wait for him to come out.
+        static bool AnyoneInIce(GameplayWorld world)
+        {
+            for (int id = 1; id < 4; id++) if (world.GetPlayer(id).IceBlock) return true;
+            return false;
+        }
+
         // The HUD of the fight: bar, notches, timer; a spell pressed during its recharge shows its icon for 0.6 s.
         IEnumerator Fight(MatchHost host, RoundController round, GameplayWorld world, Gamepad[] pads, MatchHud hud)
         {
@@ -157,6 +168,7 @@ namespace CanapRena.Tests.PlayMode
             }
             if (sim.Kit.Spell(0) != null) Assert.Greater(sim.RefusedCount, before, "a spell pressed during its recharge is refused");
             yield return Shot("combat");
+            yield return Until(() => !AnyoneInIce(world), 10f);
             KillOthers(world);
             yield return Until(() => round.Phase == RoundPhase.RoundEnd, 10f);
             yield return null; yield return null;

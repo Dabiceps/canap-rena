@@ -71,6 +71,7 @@ namespace CanapRena.Tests.PlayMode
             yield return Join(pads);
             var host = Object.FindFirstObjectByType<MatchHost>();
             yield return Until(() => host.Round != null && host.Round.Phase == RoundPhase.Draft, 40f);
+            Object.FindFirstObjectByType<CanapRena.UI.MatchHud>()?.DismissLaw(); yield return null; // the cards answer only once the announcement is gone
             var round = host.Round;
             Assert.AreEqual(RoundPhase.Draft, round.Phase, "the match opens on the weapon choice");
             Assert.IsTrue(AllAt(round, DraftStep.Weapon, 4), "every player is asked for a weapon");

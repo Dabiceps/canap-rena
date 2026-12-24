@@ -70,9 +70,11 @@ namespace CanapRena.Gameplay
             Vector3 forward = forwardOverride.sqrMagnitude > 0.5f ? forwardOverride : attacker.ActionDirection;
             if (weapon != null && weapon.lineWidth > 0f)
             {
+                float back = attacker.LungeInReach;
+                offset += attacker.ActionDirection * back; // from where the blow began
                 float along = Vector3.Dot(offset, forward);
                 float side = Mathf.Abs(offset.x * forward.z - offset.z * forward.x);
-                if (along < -0.2f || along > range + target.HitRadius || side > weapon.lineWidth * 0.5f + target.HitRadius) return false;
+                if (along < back - 0.2f || along > range + target.HitRadius || side > weapon.lineWidth * 0.5f + target.HitRadius) return false;
                 if (weapon.tipLength > 0f)
                 {
                     if (along >= range - weapon.tipLength) multiplier = weapon.tipMultiplier;
@@ -87,9 +89,9 @@ namespace CanapRena.Gameplay
             else
             {
                 if (distance > range + target.HitRadius) return false;
-                if (distance > Epsilon && Vector3.Angle(forward, offset) > halfArc) return false;
+                if (distance > Epsilon && Vector3.Angle(forward, offset + attacker.ActionDirection * attacker.LungeDone) > halfArc) return false; // the lunge does not leave behind who stood in the arc
             }
-            if (weapon != null && weapon.backMultiplier > 1f && distance > Epsilon && Vector3.Dot(target.Facing, offset / distance) > 0.5f)
+            if (weapon != null && weapon.backMultiplier > 1f && distance > Epsilon && Vector3.Dot(target.Facing, PlayerSimulation.Planar(target.Position - attacker.Position) / distance) > 0.5f)
                 multiplier *= weapon.backMultiplier;
             return true;
         }

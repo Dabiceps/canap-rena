@@ -7,6 +7,7 @@ Shader "CanapRena/Vfx/Combat"
     Properties
     {
         [HideInInspector] _Bias ("Depth offset", Float) = 0
+        _Under ("Under the characters: 6, no matter: 8", Float) = 8
     }
     SubShader
     {
@@ -17,6 +18,7 @@ Shader "CanapRena/Vfx/Combat"
             Tags { "LightMode" = "UniversalForward" }
             Cull Off ZWrite Off ZTest LEqual
             Offset [_Bias], [_Bias]
+            Stencil { Ref 64 ReadMask 64 Comp [_Under] }
             Blend One OneMinusSrcAlpha
 
             HLSLPROGRAM
@@ -26,10 +28,11 @@ Shader "CanapRena/Vfx/Combat"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "OnGround.hlsl"
 
             float4 _StreetSky, _StreetBounce;
             CBUFFER_START(UnityPerMaterial)
-                float _Bias;
+                float _Bias, _Under;
             CBUFFER_END
 
             struct Attributes
@@ -54,7 +57,7 @@ Shader "CanapRena/Vfx/Combat"
             {
                 Varyings o;
                 float3 ws = i.pos; // the mesh is in world space
-                o.pos = TransformWorldToHClip(ws);
+                o.pos = _Bias < 0 ? OverRelief(ws) : TransformWorldToHClip(ws);
                 o.uv = i.a.xy; o.id = i.a.zw; o.b = i.b;
                 float3 light = 1;
                 if (i.c.w > 0.001)

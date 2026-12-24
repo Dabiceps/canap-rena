@@ -195,7 +195,7 @@ namespace CanapRena.Gameplay
         public int DeathStamp { get; private set; } = -1;
 
         /// <summary>Radius at which strikes, spells and explosions touch this player: body radius x HitboxScale stat (MAL_BIGHEAD). Terrain collisions keep the body radius.</summary>
-        public float HitRadius => Tuning.bodyRadius * Mathf.Max(Stats.Get(StatIds.HitboxScale), 0.01f);
+        public float HitRadius => Tuning.bodyRadius * Mathf.Max(Stats.Get(StatIds.HitboxScale), 0.01f) * MorphScale;
         /// <summary>Base spells cast so far (drives MAL_WOBBLY: one cast out of N).</summary>
         public int SpellsCast { get; private set; }
         /// <summary>Strikes chained so far (AUG_MELEE_THIRD): +1 per strike less than Tuning.strikeChainWindow after the previous, else back to 1. 0 = none since the last respawn.</summary>
@@ -404,6 +404,7 @@ namespace CanapRena.Gameplay
                 {
                     Action = PlayerAction.None;
                     _dashEnded = true;
+                    _sinceDash = 0f;
                     ActionTime = 0f;
                     MoveVelocity = _blinking ? Vector3.zero : ActionDirection * (move.sqrMagnitude > 0f ? Tuning.dashExitSpeed : Mathf.Min(speed, Stats.Get(StatIds.MoveSpeed)));
                 }
@@ -412,8 +413,8 @@ namespace CanapRena.Gameplay
             {
                 AdvanceStrike(dt);
                 float maxSpeed = Stats.Get(StatIds.MoveSpeed) * (IceBlock ? GameplayWorld.IceBlockSlide : 1f);
-                if (IsStriking) maxSpeed *= Kit.Weapon != null ? Kit.Weapon.moveSpeedFactor : Tuning.strikeMoveSpeedFactor;
-                maxSpeed *= Statuses.SpeedMultiplier * (1f - GroundSlow);
+                if (IsStriking) maxSpeed *= Kit.Weapon != null ? StrikeSpeedShare : Tuning.strikeMoveSpeedFactor;
+                maxSpeed *= Statuses.SpeedMultiplier * (1f - GroundSlow) * MorphSpeedFactor;
                 Vector3 target = move * maxSpeed;
                 float baseSpeed = Mathf.Max(Stats.Get(StatIds.MoveSpeed), Epsilon);
                 float accelScale = Mathf.Max(Stats.Get(StatIds.Acceleration), 0.01f);
@@ -422,7 +423,7 @@ namespace CanapRena.Gameplay
                     : baseSpeed / Tuning.decelerationTime * accelScale;
                 MoveVelocity = Vector3.MoveTowards(MoveVelocity, target, rate * dt);
                 if (_world.TryFly(this, dt, out var flight)) MoveVelocity = flight;
-                displacement = MoveVelocity * dt;
+                displacement = WithLunge(MoveVelocity * dt, dt);
             }
 
             if (frozen) displacement = Vector3.zero; // the knockback keeps its speed: it starts after the stop, same distance
@@ -443,6 +444,7 @@ namespace CanapRena.Gameplay
                 hasGround = _world.Ground == null || _world.Ground.HasGround(Position);
             }
 
+            StepMorphBody();
             bool justDashed = _dashEnded;
             if (Action == PlayerAction.Dash || _dashEnded) StepDashWall(before, hasGround);
             if (_dashEnded)
@@ -455,6 +457,7 @@ namespace CanapRena.Gameplay
                     SubjectTags = AugTag.DASH, SubjectId = Id, TargetId = -1, Position = Position, Direction = ActionDirection,
                 });
                 if (State == PlayerLifeState.Alive && hasGround) _world.ContactHits(this, Carrier.Dash, AugTag.DASH, DashStart, Position, 0.9f);
+                if (State == PlayerLifeState.Alive && hasGround) MorphDashEnd();
                 if (State == PlayerLifeState.Alive && hasGround)
                     _world.DispatchCarrierImpact(this, Carrier.Dash, AugTag.DASH, Id, -1, Position, ActionDirection, 0f);
             }
@@ -486,7 +489,7 @@ namespace CanapRena.Gameplay
             // the stick exactly, so walking along a wall loses no speed (MoveTowards would lag on the tangent otherwise).
             float cx = x - wantX, cz = z - wantZ;
             float correction = Mathf.Sqrt(cx * cx + cz * cz);
-            if (correction > 1e-5f)
+            if (correction > 1e-5f && !TryBounce(cx / correction, cz / correction))
                 KnockbackVelocity = RemoveInto(KnockbackVelocity, cx / correction, cz / correction);
 
             bool hasGround = terrain.TryGetGroundHeight(x, z, out float ground);
@@ -690,6 +693,7 @@ namespace CanapRena.Gameplay
                 for (int i = 0; i < Carriers.SpellSlots; i++)
                 {
                     if (_spellBuffers[i] <= 0f || _spellCooldowns[i] > 0f || !Kit.HasSpell(i)) continue;
+                    if (SpellIsReplaced(i)) { _spellBuffers[i] = 0f; _world.PlaceAltar(this, Position + Planar(Facing).normalized * 1.5f); break; }
                     CastSpell(i);
                     break;
                 }
@@ -742,6 +746,7 @@ namespace CanapRena.Gameplay
         /// <summary>The weapon button was pressed with the hands free: a strike, a shot, a recall. False = nothing happened (empty, hands busy).</summary>
         bool TryUseWeapon()
         {
+            if (StrikeIsReplaced) { _strikeBuffer = 0f; return false; }
             var weapon = Kit.Weapon;
             if (weapon != null && weapon.kind == WeaponKind.Crossbow && Ammo == 0) return false;
             if (weapon != null && weapon.kind == WeaponKind.Disc && _world.DiscCount(Id) >= _world.MaxDiscs(Id))
@@ -947,6 +952,7 @@ namespace CanapRena.Gameplay
             _strikeActiveFired = false;
             _strikeHits.Clear();
             _charge = 0f;
+            PlanLunge();
             _world.Emit(new GameplayEvent(GameplayEventKind.Strike, Id, -1, CurrentStrikeId, AugTag.MELEE, Position, ActionDirection));
         }
 

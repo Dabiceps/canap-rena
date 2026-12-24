@@ -218,7 +218,7 @@ namespace CanapRena.Gameplay
                 for (int i = 0; i < _scratch.Count; i++) draft.CardList.Add(_scratch[i]);
                 return false;
             }
-            AddSpellOffer(draft, p);
+            AddKitOffers(draft, p);
             _rerollsUsed[playerId]++; // only a successful reroll changes the seed of the next one
             if (_freeRerolls[playerId] > 0) _freeRerolls[playerId]--; else _rerolls[playerId]--; // the free reroll of the round goes first
             Emit(new RoundEvent(RoundEventKind.Rerolled, RoundNumber, playerId));
@@ -277,6 +277,7 @@ namespace CanapRena.Gameplay
             RoundNumber = 0;
             MatchWinnerId = -1;
             LastRoundWinnerId = -1;
+            ApplyRules();
             if (!BeginOpeningDraft()) BeginRound();
         }
 
@@ -467,6 +468,7 @@ namespace CanapRena.Gameplay
                 _drafts = new PlayerDraft[_ids.Length];
                 for (int i = 0; i < _drafts.Length; i++) _drafts[i] = new PlayerDraft();
             }
+            PlanMorphOffers();
             string guaranteed = GuaranteedRarity();
             var band = _tuning.BandFor(RoundNumber);
             if (guaranteed != null) Emit(new RoundEvent(RoundEventKind.PrismaticRound, RoundNumber));
@@ -494,7 +496,7 @@ namespace CanapRena.Gameplay
                 _draftService.DrawInSlots(_draftCandidates, p.Loadout, DraftRandom.Derive(_draftSeed, RoundNumber, id),
                     _tuning.draftExcludedRarityIds, _draftRules, draft.CardList, slots, _tuning.rarityTiers);
                 draft.Step = DraftStep.Card;
-                AddSpellOffer(draft, p);
+                AddKitOffers(draft, p);
             }
             Emit(new RoundEvent(RoundEventKind.DraftOpened, RoundNumber));
             for (int i = 0; i < _bonusEvents.Count; i++) Emit(_bonusEvents[i]);
@@ -646,10 +648,12 @@ namespace CanapRena.Gameplay
             draft.StepStart = _phaseTime;
             var card = draft.Cards[index];
             var spell = index < draft.Offers.Count ? draft.Offers[index].Spell : null;
+            var morph = index < draft.Offers.Count ? draft.Offers[index].Morph : null;
             draft.Step = DraftStep.Done;
             Emit(new RoundEvent(RoundEventKind.DraftCardChosen, RoundNumber, draft.PlayerId, cardIndex: index,
-                augmentationId: spell != null ? spell.id : card.id));
-            if (spell != null)
+                augmentationId: spell != null ? spell.id : morph != null ? morph.Id : card.id));
+            if (morph != null) player.Kit.SetMorph(morph);
+            else if (spell != null)
             {
                 int slot = player.Kit.FreeSpellSlot();
                 if (slot >= 0) player.Kit.SetSpell(slot, spell);

@@ -171,6 +171,7 @@ namespace CanapRena.Gameplay
             ClearDelayedHits(-1);
             ClearDoubles(-1);
             ClearDeployed();
+            ClearMorphObjects();
             _zoneTimer = 0f;
         }
 
@@ -216,6 +217,7 @@ namespace CanapRena.Gameplay
             StepDiscs(dt);
             StepMines(dt);
             StepDecoys(dt);
+            StepMorphs(dt);
             StepPillarContacts(dt);
             for (int i = 0; i < _players.Count; i++)
             {
@@ -1196,12 +1198,13 @@ namespace CanapRena.Gameplay
                 float halfArc = stats.Get(StatIds.StrikeArc, tags) * 0.5f;
                 var weapon = attacker.Kit.Weapon;
                 if (weapon != null && weapon.kind != WeaponKind.Melee) continue;
+                float ahead = range - attacker.LungeInReach; // the same reach, from where he is now
                 bool trio = CardOn(attacker.Loadout, DiscTrioId);
-                if (weapon != null && weapon.breaksBlocks) BreakBlocksInArc(attacker, range, halfArc);
-                if (stats.Get(StatIds.StrikeReflect, tags) > 0.5f) ReflectProjectiles(attacker, range, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
-                Arena?.TryCatch(attacker, range, halfArc);
-                BreakShadowsInArc(attacker, range, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
-                StrikePowder(attacker, range, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
+                if (weapon != null && weapon.breaksBlocks) BreakBlocksInArc(attacker, ahead, halfArc);
+                if (stats.Get(StatIds.StrikeReflect, tags) > 0.5f) ReflectProjectiles(attacker, ahead, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
+                Arena?.TryCatch(attacker, ahead, halfArc);
+                BreakShadowsInArc(attacker, ahead, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
+                StrikePowder(attacker, ahead, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
                 for (int t = 0; t < _players.Count; t++)
                 {
                     var target = _players[t];

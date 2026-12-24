@@ -38,6 +38,14 @@ namespace CanapRena.Presentation
             if (attacker != null && target != null && attacker != target) _shaker.Push(target.transform.position - attacker.transform.position, 0.10f);
         }
 
+        /// <summary>The strong moment of a spell (wall landing, ice bursting...): a short shove along <paramref name="way"/>, 0.06 m at most, and a light shake. <paramref name="force"/> 0-1.</summary>
+        public void OnSpell(Vector3 way, float force)
+        {
+            force = Mathf.Clamp01(force);
+            _shaker.Push(way, 0.06f * force);
+            _shaker.Add(Mathf.Lerp(_tuning.shakeMinDamage, _tuning.shakeCapDamage * 0.5f, force));
+        }
+
         /// <summary>A parry: the camera leans 0.04 m toward the attacker.</summary>
         public void OnParry(PlayerAgent parrier, PlayerAgent attacker)
         {

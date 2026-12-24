@@ -1,6 +1,6 @@
 // What a spell does to the ground without light: a shadow, a burn, cracks, wet stone. It multiplies the paint of the ground, never covers it.
 // _A.rgb = what the ground is multiplied by at full strength, w = strength
-// _B.x = mode (0 round and soft, 1 shadow of a slab: x from the foot, 2 cracks, 3 burn, 4 wet trail), y = growth 0-1, z = seed, w = width of the soft edge
+// _B.x = mode (0 round and soft, 1 shadow of a slab: x from the foot, 2 cracks, 3 burn, 4 wet trail, 5 cracks running out from a blow), y = growth 0-1, z = seed, w = width of the soft edge
 Shader "CanapRena/Magic/Shade"
 {
     SubShader
@@ -9,7 +9,7 @@ Shader "CanapRena/Magic/Shade"
         Pass
         {
             Tags { "LightMode" = "UniversalForward" }
-            Cull Off ZWrite Off Blend DstColor Zero
+            Cull Off ZWrite Off Blend DstColor Zero Stencil { Ref 64 ReadMask 64 Comp NotEqual } // under the characters
             HLSLPROGRAM
             #pragma vertex GroundVert
             #pragma fragment frag
@@ -29,6 +29,7 @@ Shader "CanapRena/Magic/Shade"
                     a = (1 - smoothstep(0, .055 * reach + m * .8, c.x)) * reach + .22 * reach * step(.55, c.y);
                 }
                 else if (mode == 3) a = smoothstep(1, 1 - e, r + .22 * bruit(p * 2.6 / max(h.x, .5) + _B.z) + .10 * bruit(p * 6 + _B.z)) * (.75 + .25 * bruit(p * 5));
+                else if (mode == 5) { float k = Radial(p, h.x, _B.y, _B.z, m); a = saturate(k + .22 * smoothstep(.55 * _B.y, 0, r)); }
                 else
                 {   // wet: soft at the tail (-x), round at the front
                     float2 q = float2(max(p.x - (h.x - h.y * .6), 0) / .6, p.y); float edge = 1 - length(q) / h.y + .10 * bruit(p * 2.2 + _B.z); a = smoothstep(0, .16, edge) * smoothstep(-h.x, -h.x + min(1.2, h.x), p.x);

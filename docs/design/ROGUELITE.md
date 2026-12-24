@@ -95,3 +95,18 @@ La loi et le tirage viennent d'une graine de partie, donc rejouables en test.
 ## Premier lot à coder
 Le cadre (choix, emplacements, exclusivité, tirage, loi), puis dans l'ordre : **Géant, Arme vivante, Autel, Flipper**. Ensuite **Crapaud, Arsenal, Réflexe, Troc**. Puis **Boulet, Mains nues, Démesure, Dernier souffle**.
 **À juger en jouant** : la partie d'après donne-t-elle vraiment envie, et reste-t-elle lisible à quatre ?
+
+## Cadre codé (étape 1, branche `claude/roguelite`)
+Valeurs choisies par le dev, à juger en jouant.
+
+**Emplacements** : `PlayerKit.Morph(MorphSlot)` (corps, arme, sort). Le sort métamorphosé est toujours celui de la touche L1 (emplacement 0). Les choix sont gardés jusqu'à la fin de la partie.
+
+**Comment une forme se pose sur une action** (c'est la règle qui évite de coder chaque paire à la main) : une action a une **forme** (le geste et l'image), des **statistiques** (la feuille du porteur : dégâts, portée, recharge, cartes posées dessus), un **élément** et des **déclencheurs** (toucher, tuer, esquiver…). Une métamorphose ne remplace que la forme. Elle doit lire la feuille de statistiques du porteur (frappe, dash, sort L1) et lever les mêmes déclencheurs que la forme normale ; ainsi une carte qui change les dégâts, l'élément ou ajoute un effet « au toucher » marche sans connaître la forme. Exceptions : table `MorphExceptions` (ajoutée avec la première forme qui en a besoin), une ligne par cas sans sens, avec la raison.
+
+**Déroulé** : métamorphoses après les rounds 1, 3 et 5 (`RoundController.MorphRounds`). L'offre prend la place des dernières cartes : une proposition par emplacement libre, tirée dans les formes jouables, jamais une forme déjà prise ni déjà proposée à un autre joueur ce tour-là. Le joueur servi en premier tourne avec les rounds. Pas assez de formes : le reste de l'offre est fait de cartes normales (ou du sort proposé), jamais de blocage. Au round 2 et 4, offre normale. Une forme non codée n'est jamais proposée (`MorphDefinition.Coded`).
+
+**Loi et tirage** (`MatchRules.Draw`, graine = `matchSeed`, nouvelle à chaque vraie partie) : une loi parmi celles qui sont codées, 4 familles sur 7 dont au moins 2 de feu, glace, foudre. Les sorts d'une famille absente ne sortent pas ; les cartes d'une famille absente non plus, et environ la moitié des autres (par la graine). La loi est aussi lue par la simulation : `GameplayWorld.Rules`.
+
+**Annonce** : écran nuit à l'ouverture de la partie, loi + 4 familles, 4 s au moins puis une touche la passe (9 s au plus). La simulation est tenue pendant ce temps, les 30 s de choix partent après. Rappel de la loi en bandeau au début de chaque round suivant.
+
+**Mode d'essai F6** (éditeur) : F7, F8, F9 sorts, F10 arme, F11 élément (déjà là) ; **Num7 ou Inser = forme du corps, Num8 ou Début = arme, Num9 ou Page haut = sort, Num0 ou Suppr = loi**, Maj pour reculer. Le nom de chacune est dans le cadre en bas à gauche, avec « pas encore jouable » tant qu'elle n'est pas codée. F12 reste la capture.

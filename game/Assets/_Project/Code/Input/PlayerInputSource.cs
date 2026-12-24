@@ -1,3 +1,4 @@
+using CanapRena.Core;
 using CanapRena.Core.Augmentations;
 using CanapRena.Gameplay;
 using UnityEngine;
@@ -72,6 +73,16 @@ namespace CanapRena.Input
         static ButtonControl SpellButton(Gamepad pad, int slot)
             => slot == 0 ? pad.leftShoulder : slot == 1 ? pad.rightShoulder : pad.rightTrigger;
 
+        // a click taken by a menu is not a strike: what this source has latched of it is dropped
+        void OnEnable() => MouseGate.Claimed += DropMouse;
+        void OnDisable() => MouseGate.Claimed -= DropMouse;
+        void DropMouse()
+        {
+            if (!useKeyboardMouse) return;
+            _strike = false;
+            _spells &= ~1;
+        }
+
         void Update()
         {
             var pad = Pad;
@@ -105,8 +116,12 @@ namespace CanapRena.Input
             }
             if (mouse != null)
             {
-                _strike |= mouse.leftButton.wasPressedThisFrame;
-                if (mouse.rightButton.wasPressedThisFrame) _spells |= 1;
+                // asked every frame (not only on a press): the gate must see the button released to open again
+                bool leftBlocked = MouseGate.LeftBlocked(mouse.leftButton.isPressed), rightBlocked = MouseGate.RightBlocked(mouse.rightButton.isPressed);
+                bool left = mouse.leftButton.wasPressedThisFrame && !leftBlocked;
+                bool right = mouse.rightButton.wasPressedThisFrame && !rightBlocked;
+                _strike |= left;
+                if (right) _spells |= 1;
                 if (mouse.delta.ReadValue().sqrMagnitude > 0f || mouse.leftButton.wasPressedThisFrame
                     || mouse.rightButton.wasPressedThisFrame) _usingGamepad = false;
             }
@@ -150,8 +165,8 @@ namespace CanapRena.Input
                 if (keyboard.eKey.isPressed) command.SpellsHeld |= 4;
             }
             if (mouse == null) return;
-            command.StrikeHeld |= mouse.leftButton.isPressed;
-            if (mouse.rightButton.isPressed) command.SpellsHeld |= 1;
+            command.StrikeHeld |= mouse.leftButton.isPressed && !MouseGate.LeftBlocked(true);
+            if (mouse.rightButton.isPressed && !MouseGate.RightBlocked(true)) command.SpellsHeld |= 1;
         }
 
         Vector2 ReadMove()

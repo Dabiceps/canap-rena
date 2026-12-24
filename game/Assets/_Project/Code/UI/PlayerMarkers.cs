@@ -72,8 +72,7 @@ namespace CanapRena.UI
 
         void Build(PlayerSimulation[] players)
         {
-            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default") ?? Shader.Find("Unlit/Color");
-            _material = new Material(shader) { name = "PlayerRingMat" };
+            _material = new Material(Resources.Load<Shader>("GroundRing")) { name = "PlayerRingMat" };
             _markers = new Marker[players.Length];
             for (int i = 0; i < players.Length; i++)
             {
@@ -84,8 +83,6 @@ namespace CanapRena.UI
                 m.Back = MakeLine(root.transform, "Back", UiStyle.RingBack, UiStyle.RingSegments + 1);
                 m.Arc = MakeLine(root.transform, "Arc", m.Color, UiStyle.RingSegments + 1);
                 m.Arc.sortingOrder = 1;
-                SetArc(m.Back, 1f);
-                SetArc(m.Arc, 1f);
                 BuildBar(m, sim.Id);
                 _markers[i] = m;
             }
@@ -184,22 +181,29 @@ namespace CanapRena.UI
             return lr;
         }
 
+        static readonly float[] Reach = new float[GroundRing.Ways];
+        static readonly Vector3[] Points = new Vector3[UiStyle.RingSegments + 1];
+
         // The arc starts at the top of the screen-facing side and shrinks with the health fraction (1 = full circle).
-        static void SetArc(LineRenderer lr, float fraction)
+        static void SetArc(LineRenderer lr, float fraction, ITerrain terrain, Vector3 feet)
         {
             int count = lr.positionCount;
             float span = Mathf.Clamp01(fraction) * Mathf.PI * 2f;
             for (int i = 0; i < count; i++)
             {
                 float a = Mathf.PI * 0.5f + span * i / (count - 1);
-                lr.SetPosition(i, new Vector3(Mathf.Cos(a) * UiStyle.RingRadius, Mathf.Sin(a) * UiStyle.RingRadius, 0f));
+                float x = Mathf.Cos(a), z = Mathf.Sin(a), r = GroundRing.At(Reach, a) - UiStyle.RingWidth * 0.5f;
+                Points[i] = new Vector3(x * r, z * r, -GroundRing.Height(terrain, feet, x * r, z * r)); // the line lies on its back: -z is up
             }
+            lr.SetPositions(Points);
         }
 
         void LateUpdate()
         {
             if (_markers == null) return;
             var cam = Camera.main;
+            var host = GameplayWorldHost.Instance;
+            var terrain = host != null && host.World != null ? host.World.Terrain : null;
             float scale = _canvas.scaleFactor > 0f ? _canvas.scaleFactor : 1f;
             for (int i = 0; i < _markers.Length; i++)
             {
@@ -217,9 +221,11 @@ namespace CanapRena.UI
                 if (!Mathf.Approximately(fraction, m.Shown))
                 {
                     m.Shown = fraction;
-                    SetArc(m.Arc, fraction);
                     m.Fill.fillAmount = fraction;
                 }
+                GroundRing.Fill(terrain, feet, UiStyle.RingRadius + UiStyle.RingWidth * 0.5f, Reach);
+                SetArc(m.Back, 1f, terrain, feet);
+                SetArc(m.Arc, fraction, terrain, feet);
                 UpdateNotches(m);
                 UpdatePop(m);
                 if (cam == null) continue;

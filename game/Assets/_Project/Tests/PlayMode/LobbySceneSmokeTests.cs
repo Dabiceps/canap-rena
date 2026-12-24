@@ -81,6 +81,8 @@ namespace CanapRena.Tests.PlayMode
             // The launch depends on real time, not on frames (a fast batch run renders hundreds of frames a second): wait for the players, then go on.
             for (float limit = Time.realtimeSinceStartup + 15f; CountRegisteredPlayers() < 2 && Time.realtimeSinceStartup < limit;) yield return null;
             var host = Object.FindFirstObjectByType<MatchHost>();
+            Object.FindFirstObjectByType<CanapRena.UI.MatchHud>()?.DismissLaw(); // nothing is simulated during the announcement
+            yield return null;
             var world = GameplayWorldHost.Instance.World;
             var owner = System.Array.Find(Object.FindObjectsByType<PlayerAgent>(FindObjectsInactive.Exclude, FindObjectsSortMode.None), a => a.Simulation != null).Simulation;
             var cover = System.Array.Find(Object.FindObjectsByType<ArenaBlock>(FindObjectsInactive.Include, FindObjectsSortMode.None),
@@ -88,7 +90,7 @@ namespace CanapRena.Tests.PlayMode
             Assert.IsNotNull(cover, "Ilot has destructible covers");
             Assert.IsTrue(cover.gameObject.activeSelf);
             world.Spawn(new SpawnRequest { OwnerId = owner.Id, Kind = OffensiveKind.Explosion, Position = new Vector3(cover.X + 0.5f, 0f, cover.Z + 0.5f), Radius = 1f });
-            for (int i = 0; i < 90; i++) yield return null;
+            for (float limit = Time.realtimeSinceStartup + 5f; cover.gameObject.activeSelf && Time.realtimeSinceStartup < limit;) yield return null;
             Assert.AreEqual(TerrainCellKind.Floor, ((GridTerrain)host.Terrain).KindAt(cover.X, cover.Z), "cell no longer blocked");
             Assert.IsFalse(cover.gameObject.activeSelf, "destroyed block is inactive in the scene");
 

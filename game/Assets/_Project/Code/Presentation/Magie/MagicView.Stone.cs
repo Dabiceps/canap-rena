@@ -34,7 +34,7 @@ namespace CanapRena.Presentation
                 var t = Follow(Thing.Wall, w.Id, w.Center, w.Direction, out bool fresh);
                 if (t == null) continue;
                 t.Owner = w.OwnerId; t.Radius = w.HalfWidth;
-                if (fresh) for (int n = -1; n <= 1; n++) { var at = Up(w.Center + Side(w.Direction) * (n * w.HalfWidth * 0.67f), 0.15f); Puffs(at, Vector3.zero, 4, 0.8f, 0.8f); Grit(at, Vector3.up * 1.5f, 6, 2.6f, w.Center.y); }
+                if (fresh) for (int n = -1; n <= 1; n++) { var at = Up(w.Center + Side(w.Direction) * (n * w.HalfWidth * 0.67f), 0.15f); { if (n == 0) Kick(Vector3.zero, 0.4f); } Crack(Up(at, -0.15f), 1.05f, 1.7f); Roll(Up(at, -0.15f), 0.45f, 6, 3f, 0.75f, Billow(), 0.6f); Rubble(false, at, Vector3.zero, 5, 3.8f, 0.17f, w.Center.y); Grit(at, Vector3.up * 1.5f, 5, 2.6f, w.Center.y); }
                 if (w.Falling) DrawFall(w, t);
                 else
                 {   // the ground it would cover if dropped, just darker
@@ -91,17 +91,21 @@ namespace CanapRena.Presentation
         void WallGone(Track t)
         {
             if (t.Falling) return; // it has landed: the event draws it
-            for (int n = -1; n <= 1; n++) { var at = Up(t.P + Side(t.D) * (n * t.Radius * 0.67f), 0.4f); Puffs(at, Vector3.zero, 4, 0.9f, 0.8f); Grit(at, Vector3.zero, 7, 2.2f, t.P.y); }
+            for (int n = -1; n <= 1; n++) { var at = Up(t.P + Side(t.D) * (n * t.Radius * 0.67f), 0.4f); Roll(Up(at, -0.3f), 0.35f, 5, 2.4f, 0.80f, Billow(), 0.65f); Rubble(false, at, Vector3.zero, 6, 2.6f, 0.22f, t.P.y); Grit(at, Vector3.zero, 5, 2.2f, t.P.y); }
         }
 
         void WallLands(in GameplayEvent e, Vector3 d)
         {
             ref var f = ref Add(Fx.WallLand, e.Position, d, 1.2f, Mathf.Max(0.5f, e.Amount)); f.Subject = e.SubjectId;
             var side = Side(d);
-            for (int i = 0; i < 16; i++)
+            for (int n = -1; n <= 1; n++) Crack(e.Position + side * (n * e.Amount * 0.62f), 1.7f - 0.25f * Mathf.Abs(n), 2.3f);
+            Rubble(false, Up(e.Position + d * 0.7f, 0.1f), d * 0.5f, 9, 5f, 0.24f, e.Position.y);
+            for (int n = -1; n <= 1; n += 2) Rubble(false, Up(e.Position + side * (n * e.Amount * 0.9f), 0.1f), side * (n * 0.6f), 5, 4.2f, 0.21f, e.Position.y);
+            Kick(d, 1f);
+            for (int i = 0; i < 22; i++)
             {   // the dust is pushed out all around the slab
-                float a = i * 0.3927f; var o = side * Mathf.Cos(a) + d * Mathf.Sin(a);
-                _motes.Emit(Mote.Dust, Up(e.Position + side * (Mathf.Cos(a) * e.Amount) + d * Mathf.Sin(a), 0.12f), o * _motes.Rand(1.6f, 3f) + Vector3.up * 0.3f, _motes.Rand(0.6f, 1f), _motes.Rand(0.45f, 0.8f), Dust(0.85f, 1.15f), 0f, 0f, 3.4f, -1000f, 1.8f);
+                float a = i * 0.2856f; var o = side * Mathf.Cos(a) + d * Mathf.Sin(a);
+                _motes.Emit(Mote.Billow, Up(e.Position + side * (Mathf.Cos(a) * e.Amount) + d * Mathf.Sin(a), 0.14f), o * _motes.Rand(3.6f, 6.4f) + Vector3.up * _motes.Rand(0.3f, 0.9f), _motes.Rand(0.75f, 1.3f), _motes.Rand(0.6f, 0.95f), Billow(), 0f, 0f, 4f, -1000f, 1.8f);
             }
             Grit(Up(e.Position, 0.25f), d * 0.6f, 24, 4.2f, e.Position.y);
         }

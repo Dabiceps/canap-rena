@@ -17,7 +17,7 @@ MODELE = dict(legere='EpeeLegere', lourde='EpeeLourde', dague='Dague', lance='La
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 with bpy.data.libraries.load(os.path.join(PERSO, '..', 'armes', 'blender', 'epee-legere.blend' if ARME == 'legere' else 'armes.blend')) as (s, d): d.objects = [MODELE]
 A = d.objects[0]; sc.collection.objects.link(A); VERS = Matrix.Rotation(-pi / 2, 4, 'X'); pen = lambda a, b: Matrix.Rotation(radians(b), 4, 'Y') @ Matrix.Rotation(radians(a), 4, 'X'); PEN = dict(lance=pen(-30, 10), lourde=pen(-30, 10), dague=pen(0, 10), legere=pen(15, 0))[ARME]
-RECUL = 0 if AVANT or 'centre' in OPT else dict(lance=.72).get(ARME, 0); DEC = Matrix.Translation(PEN @ Vector((0, 0, RECUL))); BOUT += RECUL   # prise reculee le long de la hampe (melee-temps.md) ; centre : l'ancienne prise, pour comparer
+RECUL = 0 if AVANT or 'centre' in OPT else dict(lance=.72 if 'talon' in OPT else .08).get(ARME, 0); DEC = Matrix.Translation(PEN @ Vector((0, 0, RECUL))); BOUT += RECUL   # prise reculee le long de la hampe (melee-temps.md) ; centre : l'ancienne prise, pour comparer
 AV = [v.co.copy() for v in A.data.vertices]; AF = [tuple(p.vertices) for p in A.data.polygons]
 def zone(n):
     n = n.lower(); return 'tete' if 'head' in n or 'neck' in n else 'jambes' if any(k in n for k in ('leg', 'foot', 'toe')) else 'avantbras' + n[-2:] if any(k in n for k in ('lowerarm', 'hand', 'thumb', 'finger', 'weapon')) else 'haut' if any(k in n for k in ('arm', 'shoulder')) else 'tissu' if n.startswith(('pan', 'bout')) else 'tronc'

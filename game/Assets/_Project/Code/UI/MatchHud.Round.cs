@@ -213,7 +213,7 @@ namespace CanapRena.UI
         {
             if (_quarterViews != null)
                 for (int i = 0; i < _quarterViews.Length; i++)
-                    if (_quarterViews[i].Family != InputFamily.Keyboard) return _quarterViews[i].Family;
+                    if (_quarterViews[i].Family != InputFamily.Keyboard && _quarterViews[i].Family != InputFamily.Mouse) return _quarterViews[i].Family;
             return InputFamily.Keyboard;
         }
 

@@ -24,6 +24,7 @@ Shader "CanapRena/Street Object"
             Tags { "LightMode" = "UniversalForward" }
             Cull Back
             ZWrite On
+            Stencil { Ref 0 WriteMask 64 Pass Replace } // hides a character: takes its mark away
 
             HLSLPROGRAM
             #pragma target 3.5

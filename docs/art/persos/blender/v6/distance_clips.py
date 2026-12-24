@@ -147,8 +147,8 @@ CD = D(DI, dict(c=(-24, 19, 0), t=(0, 8, 0), ml=(.17, -.37, 1.12), a=(-.531, .09
 # ---------------------------------------------------------------- course : bassin et jambes de heros-homme-course.fbx, au bit pres ; le haut du corps porte l'arme
 def lit_course():
     avant = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=os.path.join(JEU, 'heros-homme-course.fbx')); neuf = [o for o in bpy.data.objects if o not in avant]; S = next(o for o in neuf if o.type == 'ARMATURE'); W = S.matrix_world; L = []
-    sc.render.fps = 60; f0 = int(S.animation_data.action.frame_range[0]); off = {n: (lambda m: m.to_3x3().normalized().inverted() @ R3[n])(W @ S.data.bones[n].matrix_local) for n in ORDRE}
-    for i in range(57):
+    sc.render.fps = 60; f0, f1 = map(int, S.animation_data.action.frame_range); off = {n: (lambda m: m.to_3x3().normalized().inverted() @ R3[n])(W @ S.data.bones[n].matrix_local) for n in ORDRE}
+    for i in range(f1 - f0 + 1):
         sc.frame_set(f0 + i); d = {}
         for n in ORDRE: m = W @ S.pose.bones[n].matrix; d[n] = mat(m.to_3x3().normalized() @ off[n], m.translation)
         L.append(d)
@@ -158,7 +158,7 @@ JAMBES = ('Hips',) + tuple(n + c for n in ('UpperLeg', 'LowerLeg', 'Foot', 'Toes
 def course(P, arme, o):
     """Bassin et buste vivent a chaque foulee, epaules contre bassin ; les pieds ne bougent pas d'un poil. o : penche = (moyenne, elan) vers la cible, plus fort juste apres
     chaque appui ; swing = lacet des epaules ; roulis ; retard de l'arme (images), rebond, part du mouvement du buste transmise a l'arme (suit, plat) ; `bras` anime le bras libre."""
-    S = lit_course(); N = 56; k0 = canaux([(0, {})], P)(0); L = []; C = []; H = []; APPUI = 7                       # pied gauche au sol a l'image 4, corps au plus bas a 7 ; pied droit une demi-foulee apres
+    S = lit_course(); N = len(S) - 1; k0 = canaux([(0, {})], P)(0); L = []; C = []; H = []; APPUI = N / 8                   # pied gauche au sol a 0,04 du tour, corps au plus bas a 0,125 ; pied droit une demi-foulee apres
     for i in range(N):
         a = 2 * pi * (i - APPUI) / N; cc = cos(a); sw = o['swing'] * cc; cible = o['penche'][0] + o['penche'][1] * cos(2 * a); H.append((-9 * cc, 9 + 3 * cos(2 * a), 4.5 * sin(a + .5)))
         C.append(incl(P['c'][0] + sw, cible, -o['roulis'] * cos(a - .35)))

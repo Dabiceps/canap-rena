@@ -37,7 +37,7 @@ namespace CanapRena.Presentation
             float left = 1f - Smooth(0.15f, 0.45f, t.Radius); from = Mathf.Clamp(from, 0f, all); to = Mathf.Clamp(to, from, all);
             if (left > 0f && from > 0.03f) _strokes.Lay(0f, from, 1f, 2f + left, 0.1f, 0.1f);
             if (left > 0f && all - to > 0.03f) _strokes.Lay(to, all, 1f, 2f + left, 0.1f, 0.1f);
-            if (t.Carry < 0f) { t.Carry = t.Extra = Mathf.Clamp(from, 0f, all); Embers(points, t.Carry); } // where it caught
+            if (t.Carry < 0f) { t.Carry = t.Extra = Mathf.Clamp(from, 0f, all); Embers(points, t.Carry); Catches(AlongPath(points, t.Carry)); } // where it caught
             while (t.Carry - 1.3f >= from) { t.Carry -= 1.3f; Embers(points, t.Carry); }
             while (t.Extra + 1.3f <= to) { t.Extra += 1.3f; Embers(points, t.Extra); }
             if (!lit) return;
@@ -47,6 +47,13 @@ namespace CanapRena.Presentation
 
         void Embers(List<Vector3> points, float at) => Add(Fx.FireHit, AlongPath(points, at), Vector3.zero, FireLife, 0.44f); // low flames stay a moment where it went by
 
+        // One spark is enough: it spits, then it runs.
+        void Catches(Vector3 p)
+        {
+            Streaks(Up(p, 0.2f), Vector3.up * 0.4f, 10, 0.9f, 0.13f, new Color(1f, 0.62f, 0.20f, 1f), 0.9f); Sweep(p, Vector3.zero, FireLight * 1.3f, 2.3f, 0.22f); Kick(Vector3.zero, 0.2f);
+            for (int i = 0; i < 12; i++) _motes.Emit(Mote.FireDrop, Up(p, 0.15f), _motes.Around(1.6f) * 2.6f, _motes.Rand(0.10f, 0.17f), _motes.Rand(0.25f, 0.5f), Ember, 2.2f, 6f, 1f, p.y);
+        }
+
         void PowderFlame(Vector3 head, float seed)
         {
             var foot = Up(head, Floor);
@@ -54,7 +61,9 @@ namespace CanapRena.Presentation
             _pool.Lamp(Up(head, 0.5f), FireLamp, 6f, 3f);
             _pool.Draw(Look.FireWall, foot, Quaternion.identity, Vector3.one, 3, new Vector4(2f, _time, 0.10f, 1f), new Vector4(0.24f, 0.16f, 0.85f, 6f), new Vector4(seed, 1f, 0f));
             _pool.Draw(Look.FireWall, foot, Quaternion.identity, Vector3.one, 7, new Vector4(2f, _time, 0.10f, 1f), new Vector4(0.26f, -0.10f, 0.7f, 8f), new Vector4(seed + 20f, -1f, 0.6f));
-            if (_motes.Rand() < _dt * 40f) _motes.Emit(Mote.FireDrop, Up(head, 0.25f), _motes.Around(1f) * 1.5f + Vector3.up * 1.5f, 0.11f, 0.26f, Ember, 2f, -1f, 2f);
+            for (float n = _dt * 95f; n > 0f; n--) if (_motes.Rand() < n) _motes.Emit(Mote.FireDrop, Up(head, 0.15f), _motes.Around(1f) * 2.2f + Vector3.up * _motes.Rand(1.5f, 4.2f), _motes.Rand(0.08f, 0.15f), _motes.Rand(0.25f, 0.5f), Ember, 2.6f, 9f, 0.5f, head.y); // a fountain of sparks
+            if (_motes.Rand() < _dt * 26f) _motes.Emit(Mote.Billow, Up(head, 0.35f) + _motes.Around(0.2f) * 0.2f, Vector3.up * _motes.Rand(0.8f, 1.5f), _motes.Rand(0.28f, 0.45f), 0.6f, Soot, 0f, 0f, 1f, -1000f, 1.8f);
+            if (_motes.Rand() < _dt * 12f) Throw(Look.Pebble, Up(head, 0.05f), _motes.Around(0f) * 1.6f + Vector3.up * _motes.Rand(1.5f, 3f), _motes.Rand(0.07f, 0.12f), head.y, 0.7f);
         }
 
         static Vector3 AlongPath(List<Vector3> points, float s)
@@ -79,6 +88,9 @@ namespace CanapRena.Presentation
             if (Within(loop, from, to, middle)) { r = 3.5f; for (int i = from; i <= to; i++) r = Mathf.Min(r, Planar2(loop[i] - middle).magnitude); }
             if (r > 0.45f) Add(Fx.FireBlast, middle, Vector3.zero, BlastLife, r);
             else r = 0f;
+            float w = Mathf.Max(0.7f, r); // the matter around the fire: the fire itself is the one of the ball
+            Crack(middle, w * 1.25f, 2.2f, FireLight * 1.6f, 0.7f); Rubble(false, Up(middle, 0.05f), Vector3.zero, 15, 5.4f, 0.20f, middle.y); Roll(middle, w * 0.85f, 14, 4.2f, 0.95f, Soot, 1.0f); Roll(middle, w * 0.6f, 9, 6.0f, 0.90f, Billow(), 0.65f);
+            Streaks(Up(middle, 0.4f), Vector3.zero, 14, w * 1.5f, 0.19f, new Color(1f, 0.70f, 0.28f, 1f), 0.6f); Sweep(middle, Vector3.zero, FireLight * 1.6f, w + 3f, 0.34f); Kick(Vector3.zero, 0.85f);
             float step = Mathf.Max(1.1f, Mathf.Sqrt((max.x - min.x) * (max.z - min.z) / 9f)); int n = 0;
             for (float x = min.x + step * 0.4f; x < max.x; x += step)
                 for (float z = min.z + step * 0.4f; z < max.z && n < 7; z += step)

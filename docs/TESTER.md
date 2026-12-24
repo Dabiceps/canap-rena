@@ -12,6 +12,7 @@ Tout se fait à la manette ou au clavier, sans souris : haut/bas pour choisir, g
 0. **Au lancement** : le logo arrive, se fait couper, puis attend une touche (A / Entrée). Il monte alors à sa place et le menu apparaît.
 1. **Titre** : Jouer, Options, Quitter. Chaque changement d'écran passe par la lame qui coupe l'écran.
 2. **Lobby** : A / Entrée pour rejoindre (chacun prend une couleur), B / Échap pour quitter, puis Start / Entrée pour continuer (1 joueur suffit).
+   **Couleur** : une fois rejoint, gauche / droite (croix, stick, flèches ou A / D au clavier) change ta couleur parmi 8 (Rouge, Bleu, Jaune, Vert, Violet, Rose, Turquoise, Blanc) ; une couleur prise par un autre est sautée, elle se libère quand le joueur part. Ton perso, ton anneau et ton nom changent tout de suite, et la couleur te suit au combat (perso, arme, HUD, cartes, score, vote, podium) et au retour au lobby. Les bots prennent des couleurs que personne n'a. Rien n'est gardé entre deux lancements du jeu ; les sorts ne prennent jamais ta couleur.
 3. **Réglages** : carte (ou « au hasard »), nombre de bots, événements, rounds à gagner, puis « Lancer ». Seul, il faut au moins 1 bot.
 4. **Match**, puis **podium** : Rejouer, Changer de carte, Revenir au titre.
 - **Pause** (Start / Échap en match) : Reprendre, Options, Quitter vers le titre.

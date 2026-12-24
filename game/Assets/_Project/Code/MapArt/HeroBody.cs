@@ -19,16 +19,16 @@ namespace CanapRena.MapArt
         /// <summary>The model of the light sword, the weapon of a player without a kit.</summary>
         public const string SwordName = WeaponModels.Light;
 
-        static readonly Material[] Outlines = new Material[4], Skins = new Material[4];
+        static readonly Material[] Outlines = new Material[PlayerPalette.Count], Skins = new Material[PlayerPalette.Count]; // by colour: a player who changes colour gets another entry
         static GameObject _prefab;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
             Mask = ~0;
-            System.Array.Clear(Skins, 0, 4);
+            System.Array.Clear(Skins, 0, PlayerPalette.Count);
             _prefab = null;
-            System.Array.Clear(Outlines, 0, 4);
+            System.Array.Clear(Outlines, 0, PlayerPalette.Count);
         }
 
         /// <summary>False when this player keeps the placeholder look.</summary>
@@ -102,8 +102,9 @@ namespace CanapRena.MapArt
         /// <summary>The albedo holds everything but the player colour: the tunic and its skirt take it from the palette.</summary>
         static Material Skin(int id, Material source)
         {
-            if (Skins[id] != null) return Skins[id];
-            return Skins[id] = Dyed(PlayerPalette.Get(id), source, "HerosHomme_Joueur" + id);
+            int ci = PlayerPalette.IndexOf(id);
+            if (Skins[ci] != null) return Skins[ci];
+            return Skins[ci] = Dyed(PlayerPalette.Get(id), source, "HerosHomme_Joueur" + ci);
         }
 
         static Material Dyed(Color c, Material source, string name)
@@ -118,14 +119,15 @@ namespace CanapRena.MapArt
 
         internal static Material Outline(int id)
         {
-            if (Outlines[id] != null) return Outlines[id];
+            int ci = PlayerPalette.IndexOf(id);
+            if (Outlines[ci] != null) return Outlines[ci];
             var c = PlayerPalette.Get(id);
-            var line = new Material(Resources.Load<Material>("LookTestShader_Outline").shader) { name = "Hero_Outline" + id };
+            var line = new Material(Resources.Load<Material>("LookTestShader_Outline").shader) { name = "Hero_Outline" + ci };
             line.SetColor("_OutlineColor", Color.Lerp(new Color(c.r * 0.3f, c.g * 0.3f, c.b * 0.3f), new Color32(0x1A, 0x14, 0x20, 0xFF), 0.5f));
             line.SetFloat("_OutlineWidth", 1.1f); // thinner than the objects (1.7): from far, a thick line eats the small shapes
             line.SetFloat("_Radial", 0f);
             line.SetFloat("_Behind", 0.04f); // seen small, the line came through the lips and the nose
-            return Outlines[id] = line;
+            return Outlines[ci] = line;
         }
     }
 }

@@ -21,7 +21,7 @@ namespace CanapRena.Tests.PlayMode
     /// The real effects of the spells and of the passives (MagicView) in a real match with four players: drawn in place of the grey shapes, given back when over.
     /// VFX_FILM = folder: images of each scene, 30 a second, seen by the camera of the game. VFX_SCENES = names, separated by commas (all if empty). VFX_MAP = maps of Resources/Maps, separated by commas ("RUE" = the street).
     /// VFX_ZOOM = also a close image of each one, that many times bigger ("proche-..."). A scene can carry a card: "zigzag+salve", "pic+fourche".
-    /// VFX_PERF = file: cost of an image, effects on and grey shapes.
+    /// VFX_PERF = file: cost of an image, effects on and grey shapes. VFX_STAGE = which of the second set (SecondSet), all if empty.
     /// </summary>
     public class SpellVfxTests : MatchTestBase
     {
@@ -163,11 +163,11 @@ namespace CanapRena.Tests.PlayMode
             _look = At(name == "gel" ? 3f : name.StartsWith("zigzag") ? 2.4f : name == "boule" ? 3.2f : 3.6f, 0f) + Vector3.up * 0.6f;
             float.TryParse(Environment.GetEnvironmentVariable("VFX_ZOOM"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _zoom);
             string spell = name == "boule" || name == "boule-calme" ? "SPELL_FIREBALL" : name == "eclair" ? "SPELL_LIGHTNING" : name.StartsWith("zigzag") ? "SPELL_ZIGZAG" : name == "pic" ? "SPELL_SPLIT_SPIKE" : name == "vague" ? "SPELL_WAVE"
-                : name == "muraille" ? "SPELL_WALL" : name == "tornade" ? "SPELL_TORNADO" : name == "visavis" ? "SPELL_SHADOW_OPPOSITE" : null;
+                : name == "muraille" ? "SPELL_WALL" : name == "tornade" ? "SPELL_TORNADO" : name == "visavis" ? "SPELL_SHADOW_OPPOSITE" : name == "glacon" ? "SPELL_ICE_BLOCK" : name == "jet" ? "SPELL_JET" : null;
             if (spell != null) for (int i = 0; i < 4; i++) for (int s = 0; s < 3; s++) _world.Players[i].Kit.SetSpell(s, Spell(spell));
             if (card != null) Assert.IsTrue(_world.Players[0].Kit.Place(Card(card), Carrier.Spell1), full + ": the card is placed");
             Vector2[] at = name == "pic" ? new[] { new Vector2(0f, 0f), new Vector2(3.2f, 0f), new Vector2(6.0f, 1.1f), new Vector2(6.2f, -1.1f) } : name == "muraille" ? new[] { new Vector2(0f, 0f), new Vector2(3.9f, 0.2f), new Vector2(6.4f, 1.5f), new Vector2(7f, -1f) }
-                : name == "visavis" ? new[] { new Vector2(0f, 0f), new Vector2(3.6f, 0.9f), new Vector2(6.6f, 1.4f), new Vector2(7.4f, -1.2f) } : name == "gel" ? new[] { new Vector2(0f, 0f), new Vector2(3f, 0f), new Vector2(5.6f, 1.2f), new Vector2(6f, -1.4f) } : name == "passifs" || name == "passifs2" ? new[] { new Vector2(0.5f, 0f), new Vector2(3f, 0f), new Vector2(5.5f, 0f), new Vector2(8f, 0f) } : new Vector2[0];
+                : name == "visavis" ? new[] { new Vector2(0f, 0f), new Vector2(3.6f, 0.9f), new Vector2(6.6f, 1.4f), new Vector2(7.4f, -1.2f) } : name == "glacon" ? new[] { new Vector2(2.6f, 0f), new Vector2(4.4f, 0.5f), new Vector2(6.6f, 1.4f), new Vector2(7.2f, -1.4f) } : name == "jet" ? new[] { new Vector2(5.2f, 0f), new Vector2(7f, 0f), new Vector2(7.4f, 1.5f), new Vector2(7.6f, -1.4f) } : name == "gel" ? new[] { new Vector2(0f, 0f), new Vector2(3f, 0f), new Vector2(5.6f, 1.2f), new Vector2(6f, -1.4f) } : name == "passifs" || name == "passifs2" ? new[] { new Vector2(0.5f, 0f), new Vector2(3f, 0f), new Vector2(5.5f, 0f), new Vector2(8f, 0f) } : new Vector2[0];
             Place(at);
             _film = null;
             yield return Film(full, 1.3f); // the camera settles
@@ -187,6 +187,10 @@ namespace CanapRena.Tests.PlayMode
                     Aim(0, _along + _side * 0.8f); Press(0); yield return Film(full, 0.34f);
                     Aim(0, _along - _side * 1.1f); Press(0); yield return Film(full, 0.24f);
                     Aim(0, _along + _side * 0.5f); Press(0); yield return Film(full, 0.9f);
+                    break;
+                case "glacon":
+                    Press(0); yield return Film(full, 0.6f);
+                    Press(0); yield return Film(full, 1.9f);
                     break;
                 case "muraille":
                     Press(0); yield return Film(full, 0.9f);
@@ -230,10 +234,15 @@ namespace CanapRena.Tests.PlayMode
                     _world.Spawn(new SpawnRequest { OwnerId = 0, Kind = OffensiveKind.Explosion, Position = At(4.5f, 0f), Radius = 2.2f, Tags = AugTag.FIRE });
                     yield return Film(full, 0.9f);
                     break;
+                case "tornade":
+                    Press(0); yield return Film(full, 1.4f);
+                    foreach (var w in _world.Tornadoes) w.Remaining = Mathf.Min(w.Remaining, 0.05f); // its end, in view
+                    yield return Film(full, 1.6f);
+                    break;
                 default:
                     GameOptions.ReducedFlashes = name == "boule-calme";
                     Press(0);
-                    yield return Film(full, name == "tornade" ? 3.4f : name == "pic" ? 3.2f : name == "vague" ? 2.0f : 1.6f);
+                    yield return Film(full, name == "pic" ? 3.2f : name == "vague" ? 2.0f : 1.6f);
                     GameOptions.ReducedFlashes = false;
                     break;
             }
@@ -242,7 +251,7 @@ namespace CanapRena.Tests.PlayMode
             yield return Film(full, name == "visavis" || name == "muraille" ? 3.5f : 1.6f); // everything ends
         }
 
-        static readonly string[] All = { "boule", "eclair", "zigzag", "pic", "vague", "muraille", "tornade", "visavis", "passifs", "passifs2", "zones" };
+        static readonly string[] All = { "boule", "eclair", "zigzag", "pic", "vague", "muraille", "tornade", "visavis", "glacon", "jet", "passifs", "passifs2", "zones" };
 
         [UnityTest, Timeout(900000)]
         public IEnumerator EverySpell_IsDrawn_AndGivesEverythingBack()
@@ -303,7 +312,8 @@ namespace CanapRena.Tests.PlayMode
         [UnityTest, Timeout(300000)]
         public IEnumerator SecondSet_IsDrawn_AndGivesEverythingBack()
         {
-            foreach (string map in new[] { "RUE", "BARRAGE" })
+            string maps = Environment.GetEnvironmentVariable("VFX_MAP"), stage = Environment.GetEnvironmentVariable("VFX_STAGE");
+            foreach (string map in string.IsNullOrEmpty(maps) ? new[] { "RUE", "BARRAGE" } : maps.Split(','))
             {
                 _where = map.ToLowerInvariant() + "-";
                 yield return Begin(map == "RUE" ? null : map);
@@ -312,14 +322,14 @@ namespace CanapRena.Tests.PlayMode
                 var path = new List<Vector3>(); // a tail, then a loop that closes on it
                 for (int i = 0; i < 6; i++) path.Add(At(i * 0.4f, 0.2f * Mathf.Sin(i)));
                 for (int i = 0; i <= 18; i++) { float a = Mathf.PI + i * Mathf.PI / 9f; path.Add(At(3.5f + 1.5f * Mathf.Cos(a), 1.3f * Mathf.Sin(a))); }
-                foreach (string what in new[] { "miroir", "reacteur", "retour", "poudre" })
+                foreach (string what in string.IsNullOrEmpty(stage) ? new[] { "miroir", "miroir-face", "reacteur", "retour", "poudre" } : stage.Split(','))
                 {
                     Place(what == "reacteur" ? new Vector2(1f, 0f) : new Vector2(0f, -1.4f), new Vector2(3.6f, 0.2f)); _look = At(3f, 0f) + Vector3.up * 0.6f;
                     yield return Film("rien", 0.6f);
                     _image = _frame = 0; float.TryParse(Environment.GetEnvironmentVariable("VFX_ZOOM"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _zoom);
                     _film = Environment.GetEnvironmentVariable("VFX_FILM"); if (string.IsNullOrEmpty(_film)) _film = null; else Directory.CreateDirectory(_film);
-                    float start = Time.time; int most = 0; _magic.Staged = () => { _magic.Stage(what, what == "miroir" ? At(2f, 0f) : At(what == "reacteur" ? 1f : 0.6f, 0f), _along, Time.time - start, path); };
-                    var film = Film(what, what == "miroir" ? 3.4f : 2f);
+                    float start = Time.time; int most = 0; _magic.Staged = () => { _magic.Stage(what, what.StartsWith("miroir") ? At(2f, 0f) : At(what == "reacteur" ? 1f : 0.6f, 0f), what == "miroir-face" ? (_side + _along * 0.25f).normalized : _along, Time.time - start, path); };
+                    var film = Film(what, what.StartsWith("miroir") ? 4f : what == "poudre" ? 3f : 2.4f);
                     while (film.MoveNext()) { yield return film.Current; most = Mathf.Max(most, _magic.Drawn); }
                     _film = null; _magic.Staged = null;
                     Assert.Greater(most, 2, what + ": drawn");

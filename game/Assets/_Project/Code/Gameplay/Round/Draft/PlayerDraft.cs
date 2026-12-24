@@ -19,18 +19,21 @@ namespace CanapRena.Gameplay
         Done = 5,
     }
 
-    /// <summary>One thing on offer: exactly one of the three is set.</summary>
+    /// <summary>One thing on offer: exactly one of the four is set.</summary>
     public readonly struct DraftOffer
     {
         public readonly AugmentationDefinition Card;
         public readonly SpellDefinition Spell;
         public readonly WeaponDefinition Weapon;
+        /// <summary>A metamorphosis (rounds 1, 3 and 5): a form for the body, the weapon or a spell.</summary>
+        public readonly MorphDefinition Morph;
 
-        public DraftOffer(AugmentationDefinition card) { Card = card; Spell = null; Weapon = null; }
-        public DraftOffer(SpellDefinition spell) { Card = null; Spell = spell; Weapon = null; }
-        public DraftOffer(WeaponDefinition weapon) { Card = null; Spell = null; Weapon = weapon; }
+        public DraftOffer(AugmentationDefinition card) { Card = card; Spell = null; Weapon = null; Morph = null; }
+        public DraftOffer(SpellDefinition spell) { Card = null; Spell = spell; Weapon = null; Morph = null; }
+        public DraftOffer(WeaponDefinition weapon) { Card = null; Spell = null; Weapon = weapon; Morph = null; }
+        public DraftOffer(MorphDefinition morph) { Card = null; Spell = null; Weapon = null; Morph = morph; }
 
-        public string Id => Card != null ? Card.id : Spell != null ? Spell.id : Weapon != null ? Weapon.id : null;
+        public string Id => Card != null ? Card.id : Spell != null ? Spell.id : Weapon != null ? Weapon.id : Morph != null ? Morph.Id : null;
     }
 
     /// <summary>One player's choice during a draft phase. Read by the UI; only RoundController changes it.</summary>
