@@ -54,4 +54,18 @@ float4 Cells(float2 p)
         }
     return float4((sqrt(b) - sqrt(a)) * 0.5, id, c);
 }
+// Cracks running out from a blow: 1 on a crack. R = reach (m), grow 0-1. Uneven lengths, broken lines, a second thinner set that starts further out.
+float Spokes(float2 p, float R, float grow, float seed, float N, float from, float wide, float m)
+{
+    float r = length(p), u = atan2(p.y, p.x) / 6.28318 * N + seed, id = floor(u); u -= id; id -= N * floor(id / N);
+    float st = r / R * 4.5 + h1(id + seed + 3), i = floor(st), s2 = r / R * 11, j = floor(s2); // straight pieces, sharp turns: stone and ice break, they do not wave
+    float bend = lerp(h1(i + id * 7.3 + seed), h1(i + 1 + id * 7.3 + seed), st - i) - .5, fine = lerp(h1(j + id * 3.7 + seed + 50), h1(j + 1 + id * 3.7 + seed + 50), s2 - j) - .5;
+    float d = abs(u - .5 - .62 * bend - .20 * fine) * r * 6.28318 / N, len = R * grow * (.42 + .58 * h1(id * 3.1 + seed + 7)), w = wide * saturate(1 - r / max(len, .01));
+    return (1 - smoothstep(w * .5, w * .5 + max(m, .012), d)) * step(r, len) * step(from * R, r) * step(.002, w);
+}
+float Radial(float2 p, float R, float grow, float seed, float m)
+{
+    float c = max(Spokes(p, R, grow, seed, 9, 0, .085, m), Spokes(p, R * .9, grow, seed + 31, 17, .30, .045, m)), r = length(p);
+    float net = Cells(p * 4.2 / max(sqrt(R), .5) + seed).x; return max(c, (1 - smoothstep(.02, .05 + m, net)) * smoothstep(.34 * R * grow, .20 * R * grow, r)); // crushed in the middle
+}
 #endif

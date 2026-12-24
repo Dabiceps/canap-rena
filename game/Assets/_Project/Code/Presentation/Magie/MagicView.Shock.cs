@@ -111,29 +111,63 @@ namespace CanapRena.Presentation
                     if (s > l - 0.16f) break;
                     float hold = Mathf.Clamp01(Mathf.Min(s, l - s) / 0.45f), off = (j % 2 == 0 ? 1f : -1f) * (0.07f + 0.11f * Chance(leg + j * 5.7f));
                     if (last && alive) off += 0.05f * (Chance(leg + j * 9.3f + beat) - 0.5f);
-                    float wide = 0.075f + 0.075f * Chance(leg + j * 7.9f) + (last && alive ? 0.045f * Mathf.Clamp01(1f - (l - s) / 1.6f) : 0f);
+                    float wide = 0.075f + 0.075f * Chance(leg + j * 7.9f) + (last && alive ? 0.13f * Mathf.Clamp01(1f - (l - s) / 2.4f) : 0f); // the last metres carry the charge
                     _strokes.To(Up(Vector3.Lerp(a, b, s / l), 0.035f + 0.09f * hold) + side * (off * hold * Mathf.Sqrt(size)), size * wide);
                 }
             }
-            _strokes.To(Up(head, 0.13f), size * 0.20f);
-            if (alive) _strokes.To(Up(head + d * (0.34f * size), 0.10f), size * 0.01f); // its point: where it goes
+            _strokes.To(Up(head, 0.13f), size * (alive ? 0.24f : 0.20f));
+            if (alive) _strokes.To(Up(head + d * (0.75f * size), 0.10f), size * 0.01f); // its point: where it goes
         }
+
+        static readonly Vector4 HotCrack = new Vector4(0.72f, 0.40f, 1.35f, 0f);
 
         void DrawZigzag(Track t)
         {
             int corners = t.Path != null ? t.Path.Count : 0; float size = (t.Copy ? 0.58f : 1f) * (1f + 0.10f * Mathf.Max(0, corners - 1)), run = Planar2(t.P - t.Start).magnitude;
+            if (t.Age <= 0f && t.Path != null && !t.Copy) Fires(t.Start, t.D, size);
             if (corners > t.Corners && corners > 1)
             {   // it has just turned
                 t.Corners = corners; var at = t.Path[corners - 1]; var came = Planar(at - t.Path[corners - 2]);
-                ref var turn = ref Add(Fx.Turn, at, came, 0.60f, size); turn.Data = new Vector4(t.D.x, 0f, t.D.z, 0f);
+                ref var turn = ref Add(Fx.Turn, at, came, 0.95f, size); turn.Data = new Vector4(t.D.x, 0f, t.D.z, 0f); turn.Extra = t.Copy ? 0f : 1f;
             }
             if (t.Path == null && run < 0.05f && t.Age > 0.1f) { Still(t); return; }
             Chain(t.Path, t.Start, t.P, t.D, size, t.Id % 89 * 1.31f, true);
             float all = _strokes.Length, from = t.Path != null ? 0f : Mathf.Max(0f, all - 3f); // a splinter keeps only its last metres
+            if (!t.Copy) _strokes.Lay(from, all, 0.75f, 2.55f, 0.5f, 0.6f, -0.02f); // what it burns on the stones
             _strokes.Lay(from, all, 1f, 1f, t.Path != null ? 0.12f : 0.9f, 0f);
-            Ground(t.Path, t.Path != null ? t.Start : t.P - t.D * Mathf.Min(run, 3f), t.P, 0.34f * size);
-            _pool.Draw(Look.Light, Up(t.P, Floor), Quaternion.identity, Flat(1.8f * size), 0, LineLight * 0.6f, new Vector4(0.9f * size, 0f));
-            if (!t.Copy) _pool.Lamp(Up(t.P, 0.5f), ShockLamp, 4f, 2.6f);
+            Ground(t.Path, t.Path != null ? t.Start : t.P - t.D * Mathf.Min(run, 3f), t.P, 0.42f * size);
+            _pool.Draw(Look.Light, Up(t.P, Floor), Quaternion.identity, Flat(3.4f * size), 0, LineLight * 1.0f, new Vector4(1.7f * size, 0f));
+            if (t.Copy) return;
+            _pool.Lamp(Up(t.P, 0.5f), ShockLamp, 8f, 3.6f);
+            float beat = Beat(30f); var side = Side(t.D);
+            for (int i = 0; i < 2; i++) // it bites the street on both sides of its head
+                Spike(Up(t.P - t.D * (0.25f + 0.5f * Chance(beat + i)), 0.05f), (side * (i == 0 ? 1f : -1f) - t.D * (0.3f + 0.9f * Chance(beat + i * 5f))).normalized, (0.35f + 0.40f * Chance(beat + i * 3f)) * size, 0.10f * size, 1f);
+            if (_motes.Rand() < _dt * 60f) _motes.Emit(Mote.Spark, Up(t.P, 0.08f), side * _motes.Rand(-3f, 3f) - t.D * _motes.Rand(0f, 2.5f) + Vector3.up * _motes.Rand(1f, 3.4f), 0.08f, _motes.Rand(0.2f, 0.4f), SparkViolet, 3f, 12f, 0f, t.P.y);
+            if (_motes.Rand() < _dt * 22f) Throw(Look.Pebble, Up(t.P, 0.05f), side * _motes.Rand(-1.6f, 1.6f) + t.D * 0.8f + Vector3.up * _motes.Rand(1.6f, 3f), _motes.Rand(0.07f, 0.13f), t.P.y, 0.7f);
+        }
+
+        // It leaves: the ground cracks under the hand, the air is thrown back.
+        void Fires(Vector3 foot, Vector3 d, float size)
+        {
+            ref var c = ref Add(Fx.Charge, foot, d, 0.24f, size);
+            PlayCharge(ref c);
+            Crack(foot + d * 0.5f, 0.95f, 0.9f, HotCrack, 0.22f);
+            Sweep(foot + d * 0.4f, Vector3.zero, LineLight * 1.5f, 2.6f, 0.20f);
+            Blow(Up(foot, 0.12f), -d * 3.2f, 4, 0.6f, Billow(0.5f), 0.42f);
+            Rubble(false, Up(foot + d * 0.4f, 0.05f), -d * 0.3f, 5, 2.6f, 0.11f, foot.y);
+            Kick(-d, 0.35f);
+        }
+
+        void PlayCharge(ref Effect e)
+        {
+            float gone = Smooth(0.05f, 0.20f, e.T), s = e.Size;
+            if (gone >= 1f) return;
+            for (int i = 0; i < 6; i++)
+            {   // a fan opened forward, two splinters thrown back
+                float a = i < 4 ? -48f + 32f * i + 10f * Chance(e.Seed + i) : i == 4 ? 150f : -146f, l = (i == 1 || i == 2 ? 1.15f : i < 4 ? 0.70f : 0.52f) * s; var d = Quaternion.Euler(0f, a, 0f) * e.D;
+                Spike(Up(e.P, 0.10f) + d * (0.30f + 0.8f * gone * l), d, l * (1f - 0.7f * gone), 0.20f * s * (1f - gone), 1f);
+            }
+            _pool.Lamp(Up(e.P + e.D * 0.6f, 0.7f), ShockLamp, 14f * (1f - gone), 4.5f);
         }
 
         // A copy that does not move (made from a spell without speed): it crackles on its place, at its true size.
@@ -161,19 +195,36 @@ namespace CanapRena.Presentation
             _strokes.Lay(0f, _strokes.Length, 1f, strong, 0f, 0f);
         }
 
-        // The corner: it hits the ground, two splinters fly out on the far side of the turn, a small burn stays a moment.
+        // The corner: the bolt drives into the street like a nail. Two images: a white star and a stroke straight up; then stones, cracks that cool, a front of light.
         void PlayTurn(ref Effect e)
         {
-            float t = e.T, s = Mathf.Sqrt(e.Size), open = Smooth(-0.02f, 0.03f, t), gone = Smooth(0.04f, 0.14f, t), quiet = FeelOptions.ReducedFlashes ? 0.4f : 1f;
-            Burn(e.P, 0.50f * s, t, e.Life, e.Seed);
-            if (t == 0f) for (int i = 0; i < 5; i++) _motes.Emit(Mote.Spark, Up(e.P, 0.08f), Planar(e.D - (Vector3)e.Data + _motes.Around(0f) * 0.7f) * _motes.Rand(2f, 4f) + Vector3.up * _motes.Rand(0.8f, 2.2f), 0.07f, _motes.Rand(0.14f, 0.28f), SparkViolet, 3f, 9f, 0f, e.P.y);
-            if (gone >= 1f) return;
-            _pool.Draw(Look.Light, Up(e.P, Floor), Quaternion.identity, Flat(1.9f * s), 0, LineLight * (1.3f * (1f - gone) * quiet), new Vector4(0.95f * s, 0f));
+            float t = e.T, s = Mathf.Sqrt(e.Size), gone = Smooth(0.055f, 0.17f, t), quiet = FeelOptions.ReducedFlashes ? 0.4f : 1f; bool full = e.Extra > 0f;
             var out_ = e.D - (Vector3)e.Data; out_ = out_.sqrMagnitude > 0.05f ? out_.normalized : e.D;
-            for (int i = -1; i <= 1; i += 2)
-            {   // two splinters, one on each side of the way out: the shape of a hammer blow, no branch
-                var d = Quaternion.Euler(0f, i * (32f + 8f * Chance(e.Seed + i)), 0f) * out_; float l = (0.46f + 0.10f * Chance(e.Seed + i * 3f)) * s * open;
-                Spike(Up(e.P, 0.05f) + d * ((0.10f + 0.55f * gone) * l), d, l * (1f - 0.6f * gone), 0.17f * s * (1f - gone), 1f);
+            if (t == 0f)
+            {
+                for (int i = 0; i < (full ? 14 : 5); i++) _motes.Emit(Mote.Spark, Up(e.P, 0.08f), Planar(out_ + _motes.Around(0f) * 0.9f) * _motes.Rand(2f, 7f) + Vector3.up * _motes.Rand(0.8f, 4.5f), _motes.Rand(0.07f, 0.12f), _motes.Rand(0.2f, 0.45f), SparkViolet, 3.4f, 13f, 0f, e.P.y);
+                if (full)
+                {
+                    Crack(e.P, 1.25f * s, 1.5f, HotCrack, 0.42f); Sweep(e.P, Vector3.zero, LineLight * 2.0f, 3.2f * s, 0.24f);
+                    Rubble(false, Up(e.P, 0.05f), out_ * 0.7f, 8, 3.9f, 0.15f, e.P.y); Roll(e.P, 0.25f, 6, 3.4f, 0.65f, Billow(0.55f), 0.5f);
+                    Kick(out_, 0.5f);
+                }
+            }
+            if (!full) Burn(e.P, 0.50f * s, t, e.Life, e.Seed);
+            if (gone >= 1f) return;
+            _pool.Draw(Look.Light, Up(e.P, Floor), Quaternion.identity, Flat(4.2f * s), 0, LineLight * (1.8f * (1f - gone) * quiet), new Vector4(2.1f * s, 0f));
+            if (full) _pool.Lamp(Up(e.P, 0.6f), ShockLamp, 18f * (1f - gone), 5f);
+            int n = full ? 7 : 3;
+            for (int i = 0; i < n; i++)
+            {   // the long ones on the far side of the turn
+                float a = 360f * i / n + 22f * (Chance(e.Seed + i) - 0.5f); var d = Quaternion.Euler(0f, a, 0f) * out_; float ahead = 0.5f + 0.5f * Vector3.Dot(d, out_), l = (0.42f + 0.95f * ahead * (0.7f + 0.3f * Chance(e.Seed + i * 3f))) * s * (full ? 1f : 0.6f);
+                Spike(Up(e.P, 0.06f) + d * ((0.05f + 0.75f * gone) * l), d, l * (1f - 0.75f * gone), (0.16f + 0.14f * ahead) * s * (1f - gone), 1f);
+            }
+            if (full && t < 0.10f)
+            {   // straight up, a little broken: the whole street sees where it turned
+                float k = 1f - Smooth(0.03f, 0.10f, t); _strokes.Open(); _strokes.To(Up(e.P, 0.02f), 0.30f * s * k);
+                for (int i = 1; i < 5; i++) _strokes.To(Up(e.P, 0.55f * i) + _cam.transform.right * (0.16f * (Chance(e.Seed + i * 7f) - 0.5f) * (i % 2 == 0 ? 2f : -2f)), (0.17f - 0.035f * i) * s * k);
+                _strokes.Lay(0f, _strokes.Length, 1f, 1f, 0f, 0.5f);
             }
         }
 
@@ -181,12 +232,22 @@ namespace CanapRena.Presentation
             => _pool.Draw(Look.Shade, Up(p, Floor), Quaternion.identity, Flat(r * 2f), 0, new Vector4(0.38f, 0.32f, 0.48f, 0.55f * Smooth(0f, 0.04f, t) * (1f - Smooth(0.45f, 1f, t / life))), new Vector4(3f, 1f, seed % 31f, 0.5f));
 
         /// <summary>Where a bolt arrives: a last star on the ground.</summary>
-        void Discharge(Vector3 p, Vector3 d, float size) { ref var e = ref Add(Fx.ZigzagEnd, p, d, 0.55f, size); e.Extra = 1f; }
+        void Discharge(Vector3 p, Vector3 d, float size) { Slam(p, d, size); ref var e = ref Add(Fx.ZigzagEnd, p, d, 0.62f, size); e.Extra = 1f; }
+
+        // The matter of the last blow: what the star tears out of the street.
+        void Slam(Vector3 p, Vector3 d, float size)
+        {
+            if (size < 0.7f) { Crack(p, 0.7f, 1f, HotCrack, 0.25f); return; }
+            Crack(p, 1.7f * size, 2.0f, HotCrack, 0.55f); Sweep(p, Vector3.zero, LineLight * 2.2f, 4.2f * size, 0.30f);
+            Rubble(false, Up(p, 0.06f), d * 0.5f, 13, 4.8f, 0.18f, p.y); Roll(p, 0.35f, 8, 4.8f, 0.85f, Billow(0.62f), 0.62f);
+            for (int i = 0; i < 18; i++) _motes.Emit(Mote.Spark, Up(p, 0.2f), _motes.Around(1f) * _motes.Rand(3f, 8f), _motes.Rand(0.08f, 0.13f), _motes.Rand(0.25f, 0.55f), SparkViolet, 3.6f, 13f, 0f, p.y);
+            Kick(d, 0.75f);
+        }
 
         void ZigzagGone(Track t)
         {
             float size = (t.Copy ? 0.58f : 1f) * (1f + 0.10f * Mathf.Max(0, (t.Path != null ? t.Path.Count : 0) - 1));
-            ref var z = ref Add(Fx.ZigzagEnd, t.P, t.D, 0.55f, size); z.Path = t.Path; z.Data = new Vector4(t.Start.x, t.Start.y, t.Start.z, t.Id % 89 * 1.31f); z.Extra = t.Touched ? 2f : 0f; // 1 star only, 2 line only
+            ref var z = ref Add(Fx.ZigzagEnd, t.P, t.D, 0.75f, size); z.Path = t.Path; z.Data = new Vector4(t.Start.x, t.Start.y, t.Start.z, t.Id % 89 * 1.31f); z.Extra = t.Touched ? 2f : 0f; if (!t.Touched) Slam(t.P, t.D, size); // 1 star only, 2 line only
             Play(ref z); // at once: the line is never missing for an image
             if (!t.Touched) for (int i = 0; i < 6; i++) _motes.Emit(Mote.Spark, Up(t.P, 0.1f), t.D * _motes.Rand(0.5f, 2.5f) + _motes.Around(1.2f) * 1.8f, 0.07f, _motes.Rand(0.16f, 0.32f), SparkViolet, 3f, 8f, 0f, t.P.y);
         }
@@ -196,23 +257,23 @@ namespace CanapRena.Presentation
         {
             float t = e.T;
             if (e.Extra < 1.5f)
-            {
-                float s = e.Size, open = Smooth(-0.02f, 0.035f, t), gone = Smooth(0.10f, 0.22f, t);
-                Burn(e.P, 0.55f * s, t, e.Life, e.Seed);
+            {   // it bursts: a star held two images, then what is left is matter: stones, dust, cracks that cool
+                float s = e.Size, gone = Smooth(0.07f, 0.20f, t); 
                 if (gone < 1f)
                 {
-                    _pool.Draw(Look.Light, Up(e.P, Floor), Quaternion.identity, Flat(2.4f * s), 0, LineLight * (1.4f * (1f - gone) * (FeelOptions.ReducedFlashes ? 0.4f : 1f)), new Vector4(1.2f * s, 0f));
-                    _pool.Lamp(Up(e.P, 0.4f), ShockLamp, 6f * (1f - gone) * s, 2.8f);
-                    for (int i = 0; i < 5; i++)
+                    _pool.Draw(Look.Light, Up(e.P, Floor), Quaternion.identity, Flat(5.4f * s), 0, LineLight * (1.4f * (1f - gone) * (FeelOptions.ReducedFlashes ? 0.4f : 1f)), new Vector4(2.7f * s, 0f));
+                    _pool.Lamp(Up(e.P, 0.7f), ShockLamp, 14f * (1f - gone) * s, 6f);
+                    for (int i = 0; i < 9; i++)
                     {
-                        var d = Quaternion.Euler(0f, 72f * i + 26f * (Chance(e.Seed + i) - 0.5f), 0f) * e.D; float l = (i == 0 ? 0.85f : 0.42f + 0.20f * Chance(e.Seed + i * 3f)) * s * open;
-                        Spike(Up(e.P, 0.05f) + d * (0.6f * gone * l), d, l * (1f - 0.6f * gone), 0.20f * s * (1f - gone), 1f);
+                        var d = Quaternion.Euler(0f, 40f * i + 20f * (Chance(e.Seed + i) - 0.5f), 0f) * e.D; float l = (i == 0 ? 1.7f : i % 2 == 0 ? 1.05f + 0.35f * Chance(e.Seed + i * 3f) : 0.55f) * s;
+                        Spike(Up(e.P, 0.07f) + d * (0.8f * gone * l), d, l * (1f - 0.75f * gone), (i % 2 == 0 ? 0.30f : 0.18f) * s * (1f - gone), 1f);
                     }
                 }
             }
             if (e.Extra > 0.5f && e.Extra < 1.5f) return;
             Chain(e.Path, e.Data, e.P, e.D, e.Size, e.Data.w, false);
-            float all = _strokes.Length, first = e.Path != null || e.Extra > 2.5f ? 0f : Mathf.Max(0f, all - 3f), swell = 1f + 0.35f * (1f - Smooth(0.02f, 0.08f, t));
+            float all = _strokes.Length, first = e.Path != null || e.Extra > 2.5f ? 0f : Mathf.Max(0f, all - 3f), swell = 1f + 1.10f * (1f - Smooth(0.035f, 0.10f, t));
+            if (e.Size >= 0.7f) { float cold = 1f - Smooth(0.35f, 1f, t / e.Life); _strokes.Lay(first, all, 0.75f, 2f + 0.55f * cold, 0.5f, 0.5f, -0.02f); }
             float light = 1f - Smooth(0.05f, 0.30f, t);
             if (light > 0f) Ground(e.Path, e.Path != null ? e.P : e.Extra > 2.5f ? (Vector3)e.Data : e.P - e.D * Mathf.Min(all, 3f), e.P, 0.5f * light * e.Size);
             int n = 0;

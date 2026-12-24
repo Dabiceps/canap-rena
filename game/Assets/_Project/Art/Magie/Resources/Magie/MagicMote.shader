@@ -1,5 +1,5 @@
 // All the small flying things, in one mesh: each corner says what it is. uv = -1..1, info.x = kind, y = seed, z = part of its life
-// kinds: 0 drop of fire, 1 puff of dust, 2 splinter of ice, 3 drop of water, 4 leaf, 5 spark, 6 grit, 7 drop of ink, 8 soft glow
+// kinds: 0 drop of fire, 1 puff of dust, 2 splinter of ice, 3 drop of water, 4 leaf, 5 spark, 6 grit, 7 drop of ink, 8 soft glow, 9 billow of dust, smoke or frost: round, lit from above, it breaks up instead of fading
 Shader "CanapRena/Magic/Mote"
 {
     SubShader
@@ -25,6 +25,18 @@ Shader "CanapRena/Magic/Mote"
                 else if (k == 4) { float w = .62 * (1 - p.x * p.x); float d = w - abs(p.y - .12 * p.x * p.x); a = smoothstep(0, m * 1.5, d); c *= p.y > 0 ? 1.15 : .72; c *= lerp(.6, 1, smoothstep(.03, .10, abs(p.y))); }
                 else if (k == 5) { float d = (1 - abs(p.x)) - abs(p.y); a = smoothstep(0, .5, d); c = lerp(c, 1.2, smoothstep(.45, .8, d)); }
                 else if (k == 6) { float s = i.info.y; float d = min(min(1 - abs(p.x + .15 * s), .78 + .2 * s - abs(p.y)), 1.15 - abs(p.x * .8 + p.y * (.6 + s * .5))); a = smoothstep(0, m * 1.5, d); c *= p.y + p.x * .4 > -.1 ? 1.2 : .62; }
+                else if (k == 9)
+                {
+                    float s = i.info.y * 41, best = -9, n = bruit(p * 2.1 + s) + .5 * bruit(p * 4.7 + s * 1.7); float2 nn = 0;
+                    [unroll] for (int j = 0; j < 6; j++)
+                    {
+                        float an = j * 1.2566 + s; float2 q = j == 5 ? 0 : (.40 + .12 * h1(j + s)) * float2(cos(an), sin(an)); float R = j == 5 ? .56 : .30 + .16 * h1(j + s + 3), e = R - length(p - q);
+                        if (e > best) { best = e; nn = (p - q) / R; }
+                    }
+                    float age = i.info.z, d = best + .09 * n - .62 * age * age * (.65 + .8 * smoothstep(-.5, .5, bruit(p * 3.1 + s + 9)));
+                    a = smoothstep(-.04, .34, d) * (1 - smoothstep(.70, 1, age)); float lit = smoothstep(-.55, .75, nn.y * .85 - nn.x * .35 + .35 * n);
+                    c *= lerp(float3(.50, .48, .60), 1.12, lit); a *= lerp(.80, 1, lit);
+                }
                 else if (k == 8) { float g = saturate(1 - length(p)); return float4(c * g * g * i.col.a, 0); }
                 else
                 {   // a drop, its point behind

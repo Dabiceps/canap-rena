@@ -165,10 +165,11 @@ namespace CanapRena.Presentation
 
             public Vector3 Middle() { var m = Vector3.zero; int k = 0; foreach (var f in Faces) foreach (var p in f) { m += p; k++; } return m / Mathf.Max(1, k); }
 
-            public Mesh Mesh(string name, Vector3 pivot, int seed)
+            /// <param name="thick">Not see-through: the near faces only.</param>
+            public Mesh Mesh(string name, Vector3 pivot, int seed, bool thick = false)
             {
                 var v = new List<Vector3>(); var ns = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>(); var inside = Middle();
-                for (int side = 0; side < 2; side++) // the far faces, then the near ones
+                for (int side = thick ? 1 : 0; side < 2; side++) // the far faces, then the near ones
                 {
                     var random = new System.Random(seed);
                     foreach (var face in Faces)
@@ -216,34 +217,35 @@ namespace CanapRena.Presentation
 
         public static Mesh IcePiece(int i) => Piece(Ice(), Cuts, PieceAt, i, "IcePiece");
 
-        static Mesh Piece(Solid s, Vector4[] cuts, Vector3[] at, int i, string name)
+        static Mesh Piece(Solid s, Vector4[] cuts, Vector3[] at, int i, string name, bool thick = false)
         {
             Solid low = s.Under(cuts[0]), high = s.Under(Other(cuts[0]));
             s = i == 0 ? low.Under(Other(cuts[1])) : i == 1 ? low.Under(cuts[1]).Under(cuts[2]) : i == 2 ? low.Under(cuts[1]).Under(Other(cuts[2]))
                 : i == 3 ? high.Under(cuts[3]) : i == 4 ? high.Under(Other(cuts[3])).Under(cuts[4]) : high.Under(Other(cuts[3])).Under(Other(cuts[4]));
             at[i] = s.Middle();
-            return s.Mesh(name + i, at[i], 10 + i);
+            return s.Mesh(name + i, at[i], 10 + i, thick);
         }
 
-        // ---- the ice mirror: a thin slab of the same ice, 3 m wide along x, its two sides cut in large facets ----
+        // ---- the ice mirror: a thick slab torn out of a frozen lake, 3 m wide along x, wide at its foot, a slanted top, its two sides cut in large facets ----
         public const float MirrorWidth = 3f;
         /// <summary>Same order as <see cref="Cuts"/>: 0 down the middle; left of it 1 then 2; right of it 3 then 4.</summary>
-        public static readonly Vector4[] MirrorCuts = { Plane(1f, 0.30f, 0f, 0.08f, 1f, 0f), Plane(1f, -0.55f, 0f, -0.62f, 0.9f, 0f), Plane(0.35f, 1f, 0f, -1.1f, 0.85f, 0f), Plane(-0.22f, 1f, 0f, 0.8f, 0.85f, 0f), Plane(1f, 0.45f, 0f, 0.80f, 1.35f, 0f) };
+        public static readonly Vector4[] MirrorCuts = { Plane(1f, 0.30f, 0f, 0.08f, 0.8f, 0f), Plane(1f, -0.55f, 0f, -0.62f, 0.75f, 0f), Plane(0.35f, 1f, 0f, -1.1f, 0.70f, 0f), Plane(-0.22f, 1f, 0f, 0.8f, 0.68f, 0f), Plane(1f, 0.45f, 0f, 0.80f, 1.15f, 0f) };
         public static readonly Vector3[] MirrorPieceAt = new Vector3[Pieces];
 
         static Solid Mirror()
         {
-            var s = Solid.Box(new Vector3(-1.5f, 0f, -0.15f), new Vector3(1.5f, 2.2f, 0.15f));
-            s = s.Under(Plane(-0.16f, 1f, 0f, 0.2f, 1.82f, 0f)); s = s.Under(Plane(-0.9f, 0.7f, 0f, -1.32f, 1.35f, 0f)); s = s.Under(Plane(0.95f, 0.5f, 0f, 1.36f, 1.60f, 0f));
+            var s = Solid.Box(new Vector3(-1.5f, 0f, -0.34f), new Vector3(1.5f, 2f, 0.34f));
+            s = s.Under(Plane(-0.17f, 1f, 0f, 0.2f, 1.60f, 0f)); s = s.Under(Plane(-0.9f, 0.7f, 0f, -1.32f, 1.12f, 0f)); s = s.Under(Plane(0.95f, 0.42f, 0f, 1.36f, 1.35f, 0f));
             for (int k = -1; k <= 1; k += 2)
             {
-                s = s.Under(Plane(-0.10f, 0.03f, k, -0.55f, 0.9f, 0.12f * k)); s = s.Under(Plane(0.11f, -0.02f, k, 0.62f, 0.9f, 0.12f * k)); s = s.Under(Plane(0.03f, 0.16f, k, 0.1f, 1.25f, 0.115f * k));
+                s = s.Under(Plane(-0.13f, 0.11f, k, -0.55f, 0.75f, 0.235f * k)); s = s.Under(Plane(0.14f, 0.09f, k, 0.62f, 0.75f, 0.225f * k)); s = s.Under(Plane(0.03f, 0.26f, k, 0.1f, 1.15f, 0.190f * k));
+                s = s.Under(Plane(0.10f * k, 0.95f, 0.62f * k, 0.1f, 1.53f, 0.10f * k)); s = s.Under(Plane(1f, 0.05f, 0.8f * k, 1.45f, 0.4f, 0.10f * k)); s = s.Under(Plane(-1f, 0.05f, 0.9f * k, -1.45f, 0.4f, 0.08f * k));
             }
             return s;
         }
 
-        public static Mesh MirrorSlab() => Mirror().Mesh("Mirror", Vector3.zero, 7);
-        public static Mesh MirrorPiece(int i) => Piece(Mirror(), MirrorCuts, MirrorPieceAt, i, "MirrorPiece");
+        public static Mesh MirrorSlab() => Mirror().Mesh("Mirror", Vector3.zero, 7, true);
+        public static Mesh MirrorPiece(int i) => Piece(Mirror(), MirrorCuts, MirrorPieceAt, i, "MirrorPiece", true);
 
         /// <summary>A block cut by hand: one unit on each side, foot at y = 0, worn upper edges.</summary>
         public static Mesh Block(int seed, float rough)

@@ -15,7 +15,7 @@ namespace CanapRena.Presentation
             if (t < _staged) _staged = -1f;
             switch (what)
             {
-                case "miroir": if (t < 2.4f) DrawMirror(900, at, d, 3f, 2.4f - t, t < 0.6f ? 4 : t < 1f ? 3 : t < 1.4f ? 2 : 1, 4); break;
+                case "miroir": case "miroir-face": if (t < 2.4f) DrawMirror(900, at, d, 3f, 2.4f - t, t < 0.6f ? 4 : t < 1f ? 3 : t < 1.4f ? 2 : 1, 4); break;
                 case "reacteur": DrawJet(7, at + d * (Mathf.Min(t, 0.6f) * 6f), -d, 2.5f, 0.5f, t < 0.6f); break;
                 case "retour":
                     if (t < 0.8f) DrawRecallSpark(900, at, 2f);

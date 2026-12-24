@@ -2,6 +2,7 @@
 // _A: mode, time, growth 0-1, strength. _B: radius or half width, second length (foam: metres run), seed, fade 0-1. _C.rgb: colour (dust of the map)
 // modes: 0 frost plates | 1 lane of the lightning (half width _B.x) | 2 foam and puddle (half width _B.x) | 3 draught (outer _B.x, core _B.y)
 //        4 ink | 5 dust ring | 6 ink stroke (reach _B.x) | 7 arcs crawling in a circle | 8 band of frost (half width _B.x, place of its middle along its way _B.y; _A.y, _A.z = seconds left at its start and at its end)
+//        9 light in the cracks of a blow (radius _B.x, growth _A.z, colour _C.rgb; same cracks as Shade 5 with the same seed)
 Shader "CanapRena/Magic/Ground"
 {
     SubShader
@@ -124,7 +125,8 @@ Shader "CanapRena/Magic/Ground"
             {
                 int mode = (int)(_A.x + .5); float2 p = i.p; float m = Pixel(p); float4 c = 0;
                 if (mode == 0) c = Frost(p, m); else if (mode == 1) c = Lane(p, m); else if (mode == 2) c = Foam(p, m); else if (mode == 3) c = Draught(p, m);
-                else if (mode == 4) c = Ink(p, m); else if (mode == 5) c = Dust(p, m); else if (mode == 6) c = Stroke(p, m); else if (mode == 7) c = Crawl(p, m); else c = Band(p, m);
+                else if (mode == 4) c = Ink(p, m); else if (mode == 5) c = Dust(p, m); else if (mode == 6) c = Stroke(p, m); else if (mode == 7) c = Crawl(p, m); else if (mode == 8) c = Band(p, m);
+                else { float k = Radial(p, _B.x, _A.z, _B.z, m) * smoothstep(1.05, .2, length(p) / _B.x); c = float4(lerp(_C.rgb, 1.25, .55 * k) * k, k * .85); }
                 return c * _A.w;
             }
             ENDHLSL

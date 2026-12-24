@@ -21,7 +21,7 @@ namespace CanapRena.Tests.PlayMode
     /// The real effects of the spells and of the passives (MagicView) in a real match with four players: drawn in place of the grey shapes, given back when over.
     /// VFX_FILM = folder: images of each scene, 30 a second, seen by the camera of the game. VFX_SCENES = names, separated by commas (all if empty). VFX_MAP = maps of Resources/Maps, separated by commas ("RUE" = the street).
     /// VFX_ZOOM = also a close image of each one, that many times bigger ("proche-..."). A scene can carry a card: "zigzag+salve", "pic+fourche".
-    /// VFX_PERF = file: cost of an image, effects on and grey shapes.
+    /// VFX_PERF = file: cost of an image, effects on and grey shapes. VFX_STAGE = which of the second set (SecondSet), all if empty.
     /// </summary>
     public class SpellVfxTests : MatchTestBase
     {
@@ -303,7 +303,8 @@ namespace CanapRena.Tests.PlayMode
         [UnityTest, Timeout(300000)]
         public IEnumerator SecondSet_IsDrawn_AndGivesEverythingBack()
         {
-            foreach (string map in new[] { "RUE", "BARRAGE" })
+            string maps = Environment.GetEnvironmentVariable("VFX_MAP"), stage = Environment.GetEnvironmentVariable("VFX_STAGE");
+            foreach (string map in string.IsNullOrEmpty(maps) ? new[] { "RUE", "BARRAGE" } : maps.Split(','))
             {
                 _where = map.ToLowerInvariant() + "-";
                 yield return Begin(map == "RUE" ? null : map);
@@ -312,14 +313,14 @@ namespace CanapRena.Tests.PlayMode
                 var path = new List<Vector3>(); // a tail, then a loop that closes on it
                 for (int i = 0; i < 6; i++) path.Add(At(i * 0.4f, 0.2f * Mathf.Sin(i)));
                 for (int i = 0; i <= 18; i++) { float a = Mathf.PI + i * Mathf.PI / 9f; path.Add(At(3.5f + 1.5f * Mathf.Cos(a), 1.3f * Mathf.Sin(a))); }
-                foreach (string what in new[] { "miroir", "reacteur", "retour", "poudre" })
+                foreach (string what in string.IsNullOrEmpty(stage) ? new[] { "miroir", "miroir-face", "reacteur", "retour", "poudre" } : stage.Split(','))
                 {
                     Place(what == "reacteur" ? new Vector2(1f, 0f) : new Vector2(0f, -1.4f), new Vector2(3.6f, 0.2f)); _look = At(3f, 0f) + Vector3.up * 0.6f;
                     yield return Film("rien", 0.6f);
                     _image = _frame = 0; float.TryParse(Environment.GetEnvironmentVariable("VFX_ZOOM"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _zoom);
                     _film = Environment.GetEnvironmentVariable("VFX_FILM"); if (string.IsNullOrEmpty(_film)) _film = null; else Directory.CreateDirectory(_film);
-                    float start = Time.time; int most = 0; _magic.Staged = () => { _magic.Stage(what, what == "miroir" ? At(2f, 0f) : At(what == "reacteur" ? 1f : 0.6f, 0f), _along, Time.time - start, path); };
-                    var film = Film(what, what == "miroir" ? 3.4f : 2f);
+                    float start = Time.time; int most = 0; _magic.Staged = () => { _magic.Stage(what, what.StartsWith("miroir") ? At(2f, 0f) : At(what == "reacteur" ? 1f : 0.6f, 0f), what == "miroir-face" ? (_side + _along * 0.25f).normalized : _along, Time.time - start, path); };
+                    var film = Film(what, what.StartsWith("miroir") ? 4f : what == "poudre" ? 3f : 2.4f);
                     while (film.MoveNext()) { yield return film.Current; most = Mathf.Max(most, _magic.Drawn); }
                     _film = null; _magic.Staged = null;
                     Assert.Greater(most, 2, what + ": drawn");

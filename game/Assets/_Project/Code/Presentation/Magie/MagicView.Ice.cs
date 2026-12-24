@@ -19,6 +19,14 @@ namespace CanapRena.Presentation
             _pool.Draw(Look.IceA + seed % 3, foot, turn, new Vector3(wide, length, wide), order, new Vector4(opacity, seed * 1.3f, white, 0.75f));
         }
 
+        /// <summary>One point of thick ice, the ice of the mirror: solid, rimed at its edges. <paramref name="white"/> = the blow, <paramref name="gone"/> = it crumbles.</summary>
+        void Tusk(Vector3 foot, Vector3 tip, float wide, int seed, float white = 0f, float gone = 0f)
+        {
+            var up = tip - foot; float length = up.magnitude;
+            if (length < 0.03f || gone >= 1f) return;
+            _pool.Draw(Look.TuskA + Mathf.Abs(seed) % 3, foot, Quaternion.FromToRotation(Vector3.up, up / length) * Quaternion.Euler(0f, seed * 67f, 0f), new Vector3(wide, length, wide), 3, new Vector4(seed % 19, 0f, white, gone));
+        }
+
         void Chips(Vector3 p, Vector3 v, int n, float size)
         {
             float floor = p.y - 0.6f;
