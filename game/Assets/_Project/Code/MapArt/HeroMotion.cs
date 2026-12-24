@@ -70,6 +70,7 @@ namespace CanapRena.MapArt
         HeroClips _clips;
         string _model;
         int _guard, _run;
+        bool _bare; // the disc is out of his hand
         float _phase, _legYaw, _strikeTime, _dashTime = DashClip, _dashYaw, _spellTime = SpellClip, _fallTime, _deathTime, _deathYaw;
         int _spells = -1;
         readonly float[] _cooldowns = new float[Carriers.SpellSlots];
@@ -115,7 +116,7 @@ namespace CanapRena.MapArt
         /// <summary>The reaction to the last hit: how strongly it is shown (0-1), for the tests.</summary>
         public float HurtWeight => Shown(_hurtTime, _hurtHeavy ? _heavy[0] : _light[0]) * _hurtForce;
         /// <summary>The state played by the guard, for the tests.</summary>
-        public string GuardShown => _model == null ? HeroStance.Guard : HeroStance.GuardOf(_model);
+        public string GuardShown => _model == null || _bare ? HeroStance.Guard : HeroStance.GuardOf(_model);
         public float RunPhase => _phase;
         public float DashWeight { get; private set; }
         public float SpellWeight { get; private set; }
@@ -144,15 +145,34 @@ namespace CanapRena.MapArt
         {
             bool first = _model == null;
             _model = model;
-            _guard = Animator.StringToHash(HeroStance.GuardOf(model));
-            _run = Animator.StringToHash(HeroStance.RunOf(model));
-            _guardTrack = _clips.Find(HeroStance.GuardOf(model));
-            _runTrack = _clips.Find(HeroStance.RunOf(model));
+            _bare = false;
+            Stand(HeroStance.GuardOf(model), HeroStance.RunOf(model));
             _runLean = model == WeaponModels.Light || model == WeaponModels.Dagger ? RunLeanBlade : model == WeaponModels.Bow || model == WeaponModels.Crossbow || model == WeaponModels.Disc ? RunLeanShot : 0f;
-            _animator.Play(_guard, 0, Mathf.Repeat(_animator.GetCurrentAnimatorStateInfo(0).normalizedTime, 1f));
             if (first) return;
             _pose?.Join(0.14f);
             _throwing = _catching = false;
+        }
+
+        void Stand(string guard, string run)
+        {
+            _guard = Animator.StringToHash(guard); _run = Animator.StringToHash(run);
+            _guardTrack = _clips.Find(guard); _runTrack = _clips.Find(run);
+            _animator.Play(_guard, 0, Mathf.Repeat(_animator.GetCurrentAnimatorStateInfo(0).normalizedTime, 1f));
+        }
+
+        /// <summary>
+        /// The disc is out: once the arm has finished to throw, he stands and runs with free arms, and takes the hold of the disc again when it comes
+        /// into his hand or when he picks it up.
+        /// </summary>
+        void StepBare(PlayerSimulation sim)
+        {
+            var world = _host != null ? _host.World : null;
+            bool bare = _model == WeaponModels.Disc && world != null && world.DiscOf(sim.Id) != null && !_throwing && !_catching && !sim.IsStriking;
+            if (bare == _bare) return;
+            _bare = bare;
+            Stand(bare ? HeroStance.Guard : HeroStance.GuardOf(_model), bare ? HeroStance.Run : HeroStance.RunOf(_model));
+            _runLean = bare ? RunLeanBlade : RunLeanShot;
+            _pose?.Join(bare ? 0.18f : 0.12f);
         }
 
         /// <summary>
@@ -267,6 +287,7 @@ namespace CanapRena.MapArt
             if (_clips == null) return;
             string model = WeaponModels.NameOf(sim.Kit != null ? sim.Kit.Weapon : null);
             if (model != _model) Take(model);
+            StepBare(sim);
             StepDown(sim, dt);
             StepDash(sim, dt);
             _sinceBlow += dt;
