@@ -1,0 +1,74 @@
+# Multijoueur en ligne
+
+## Le choix
+
+**A. Simulation identique partout, seules les commandes voyagent, avec retour en arrière (retenu).**
+Chaque ordinateur joue toute la partie. Il devine la commande des autres (« ils continuent »), et quand la vraie arrive et diffère, il revient au pas concerné et rejoue jusqu'à maintenant.
+
+**B. Un hôte qui fait foi et envoie l'état (écarté).** Plus de débit, une prédiction à écrire pour chaque sort, un avantage à l'hôte. Avec des règles qui changent toutes les semaines, chaque sort coûterait du code réseau.
+
+| | A | B |
+|---|---|---|
+| Nouveau sort, carte, arme | rien à écrire | état à envoyer et prédiction à écrire |
+| Ses propres gestes | 1 à 4 pas de délai, égal pour tous | immédiats, mais corrigés par l'hôte |
+| Condition | même version, même calcul partout | aucune |
+
+Mesures : voir la fin. **Ce qui n'est pas prouvé** : le même résultat sur deux processeurs différents (`Mathf.Sin/Cos/Tan`, `Quaternion.AngleAxis/Euler`, `Vector3.Angle/RotateTowards` passent par des bibliothèques natives). Le secours est en place : empreintes comparées chaque seconde, puis état complet renvoyé à celui qui diffère. Si de vrais écarts apparaissent entre deux PC, il faudra remplacer ces fonctions par les nôtres (environ 35 appels).
+
+## Les modules
+
+Le jeu local ne dépend d'aucun d'eux et marche sans Steam.
+
+| Module (`Code/Net/`) | Rôle | Ne connaît pas |
+|---|---|---|
+| `State` | copie, remise, empreinte, envoi de n'importe quel état, par réflexion | le jeu |
+| `Play` | `MatchSimulation` (un pas), `RollbackMatch` (retour en arrière), `EventGate` (chaque effet une seule fois à l'écran) | le réseau |
+| `Transport` | `ITransport` : porter des paquets. Mémoire (tests), boucle locale 127.0.0.1, Steam (à venir), `BadWeather` (mauvais réseau simulé) | le lobby, le jeu |
+| `Session` | `NetSession` (lobby, lancement, pause, départs), `NetMatch` (commandes, horloge, écarts) | Steam, les écrans |
+
+## Ce que doit respecter une règle de jeu
+
+1. Le hasard vient de `SimRandom` ou `DraftRandom`. Jamais `UnityEngine.Random`, `Time.*`, `DateTime`.
+2. L'écran ne change jamais la partie. Un choix de joueur passe par `RoundController.Apply(id, ChoiceCommand)`. Un nouvel écran de choix ajoute une valeur à `ChoiceKind`, rien d'autre.
+3. Un asset de données n'est jamais modifié pendant une partie.
+4. Dans l'état : pas de tableau à plusieurs dimensions, pas de `HashSet`, des dictionnaires à clé simple, et jamais de résultat qui dépend de leur ordre.
+5. Un nouveau **bouton** de `PlayerCommand` s'ajoute dans `WireInput` (un test le rappelle).
+
+`Tests/Net/DeterminismTests` le vérifie et nomme le premier champ qui diffère.
+
+## Une partie
+
+1. **Lobby.** L'hôte tient la liste (ordinateurs, places, couleurs, réglages) et l'envoie entière à chaque changement. Un ordinateur peut tenir plusieurs places : 2 sur un canapé et 2 ailleurs.
+2. **Lancement.** L'hôte envoie la recette (`MatchRecipe` : carte, graine, places, bots, événements, score). Chacun construit la partie et dit « chargé ». Quand tous le sont : départ.
+3. **Jeu.** 50 pas par seconde. Chacun envoie ses commandes à l'hôte, qui fixe la commande définitive de chaque pas et la renvoie à tous. Les paquets répètent ce qui n'est pas confirmé : une perte ne se voit pas. Les bots sont dans la simulation, ils ne coûtent rien.
+4. **Podium**, puis tout le monde revient ensemble au lobby.
+
+- **Retard.** Une commande qui manque depuis 12 pas (0,24 s) est décidée par l'hôte : personne ne bloque les autres. Un ordinateur sans nouvelles s'arrête 14 pas devant ce qui est sûr.
+- **Délai de frappe.** 1 à 4 pas selon la distance.
+- **À l'écran.** Les effets passent tout de suite. Mort, chute, manche et cartes attendent d'être sûres : jamais de mort annulée.
+- **Pause.** Tout le monde peut la mettre. Celui qui l'a mise, ou l'hôte, l'enlève. Elle tombe s'il part.
+- **Un joueur part** (ou 8 s sans nouvelles) : son perso est retiré au même pas partout, la partie continue. S'il ne reste qu'un joueur, la règle locale s'applique.
+- **L'hôte part** : le premier des autres reprend. Chacun lui donne les dernières commandes sûres, la partie continue. Au lobby, pareil.
+- **Revenir après une coupure** : pas encore. L'envoi d'état complet existe déjà et le permettra.
+- **Versions différentes** : refusées à la porte, avec un message clair.
+- **Triche** : acceptée entre amis. Un tricheur peut lire toute la partie (elle est chez lui). Il ne peut pas donner de fausse vie ou de faux dégâts : seules ses commandes voyagent. L'hôte pourrait envoyer un faux état.
+- **Paquets reçus** : bornés et vérifiés, seuls nos types peuvent être créés. Aucune adresse IP ne circule dans nos messages.
+
+## Steam
+
+`ITransport` sur `SteamNetworkingMessages` (relais Steam). Lobby Steam pour se trouver, marqué de notre clé et de notre version : sur l'AppID 480, partagé par tout le monde, on ne montre que les nôtres.
+
+## Mesures
+
+Prises le 24 décembre 2026, dans l'éditeur (Mono), sur le PC du client. Budget d'une image à 60 par seconde : 16,7 ms.
+
+| | Moyenne | 99 % sous |
+|---|---|---|
+| Un pas de simulation | 0,02 ms | 0,08 ms |
+| Copie de l'état (97 Ko, 1 980 objets) | 0,25 ms | 0,32 ms |
+| Remise d'une copie | 0,13 ms | 0,18 ms |
+| Empreinte | 0,24 ms | 0,33 ms |
+| Retour de 8 pas, copies comprises | 2,3 ms | 3,0 ms |
+| État complet envoyé | 13 Ko au plus | |
+
+**Preuve.** 8 parties complètes sur 6 cartes, 41 428 pas, avec les 13 sorts, les 7 armes, 67 cartes, les votes et les 6 événements de carte : empreinte identique à chaque pas entre deux mondes, puis entre deux processus. 5 062 retours en arrière de 8 pas n'ont rien changé à la partie.
