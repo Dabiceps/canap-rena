@@ -315,7 +315,7 @@ namespace CanapRena.Tests.PlayMode
 
         /// <summary>The nude ball, each card alone, then the mixes of the board (docs/art/vfx/builds).</summary>
         static readonly string[] Mixes = { "", "division", "charge", "ricochet", "fourche", "echo", "tete", "boomerang", "gros",
-            "division+ricochet+echo", "charge+gros+tete", "fourche+boomerang+charge", "division+gros+ricochet+tete", "fourche+echo+ricochet+charge", "boomerang+division+echo+gros+tete", "mur:ricochet", "mur:ricochet+charge+division", "pres:division", "pres:division+charge+boomerang" };
+            "division+ricochet+echo", "charge+gros+tete", "fourche+boomerang+charge", "division+gros+ricochet+tete", "fourche+echo+ricochet+charge", "boomerang+division+echo+gros+tete", "mur:ricochet", "mur:ricochet+charge+division", "pres:division", "pres:division+charge+boomerang", "pres:division+ricochet+tete", "pres:division+gros+echo+fourche" };
 
         /// <summary>The marks of the cards on the ball of fire: every mix is drawn, then gives everything back. VFX_FILM = images of each; VFX_MIX = these mixes only, separated by commas. "mur:" = thrown at the nearest wall, "pres:" = at someone close, to see what is born from it.</summary>
         [UnityTest, Timeout(600000)]
@@ -354,7 +354,7 @@ namespace CanapRena.Tests.PlayMode
                 string film = Environment.GetEnvironmentVariable("VFX_FILM"); _film = string.IsNullOrEmpty(film) ? null : film; if (_film != null) Directory.CreateDirectory(_film);
                 _image = _frame = 0; _zoom = 0f; int most = 0;
                 Press(0);
-                var run = Film((wall ? "mur-" : near ? "pres-" : "") + (mix.Length == 0 ? "nue" : mix), wall || near ? 1.0f : 0.8f);
+                var run = Film((wall ? "mur-" : near ? "pres-" : "") + (mix.Length == 0 ? "nue" : mix), wall || near ? 1.2f : 0.8f);
                 while (run.MoveNext()) { yield return run.Current; most = Mathf.Max(most, _magic.Drawn); }
                 _film = null;
                 Assert.Greater(most, 2, mix + ": drawn");
@@ -390,7 +390,7 @@ namespace CanapRena.Tests.PlayMode
                     for (; live < 40; live++, turn++)
                     {   // one in four leaves a hand, the others are born from it; over the heads: nobody is hurt, the sky is empty
                         int o = turn % 4; bool child = turn % 16 > 3; carrier.SetValue(_world, Carrier.Spell1);
-                        make.Invoke(_world, new object[] { o, At(3.5f, 0f), Quaternion.Euler(0f, turn * 67f, 0f) * Vector3.forward, AugTag.FIRE | AugTag.PROJ, child ? 1 : 0, 0f, 6f + turn % 5, child ? 0.16f : 0.25f, 0f, 5f });
+                        var born = (ProjectileState)make.Invoke(_world, new object[] { o, At(3.5f, 0f), Quaternion.Euler(0f, turn * 67f, 0f) * Vector3.forward, AugTag.FIRE | AugTag.PROJ, child ? 1 : 0, 0f, 6f + turn % 5, child ? 0.16f : 0.25f, 0f, 5f }); if (child) born.Scale = born.ScaleToMother = 0.65f;
                         carrier.SetValue(_world, Carrier.None);
                     }
                     yield return null;

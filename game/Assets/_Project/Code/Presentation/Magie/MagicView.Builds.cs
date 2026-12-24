@@ -34,7 +34,7 @@ namespace CanapRena.Presentation
         struct Build
         {
             public int Marks, Bounces, Next, Count;
-            public bool Child, Found;
+            public bool Child, Found, Tied;
             public float Base, Flame, Turn, Walked, Dent, Carry, Last;
             public Vector3 Lag, Nose, Way;
             public Vector4[] Trace; // where it was, and when
@@ -45,9 +45,9 @@ namespace CanapRena.Presentation
 
         readonly struct Mark
         {
-            public readonly string Card; public readonly bool Once; public readonly Shape Shape; public readonly Around Around;
-            /// <param name="once">It only acts on the shot that leaves the hand: what is born from it does not promise it again.</param>
-            public Mark(string card, bool once, Shape shape, Around around) { Card = card; Once = once; Shape = shape; Around = around; }
+            public readonly string Card; public readonly bool Promise; public readonly Shape Shape; public readonly Around Around;
+            /// <param name="promise">It announces what the shot is about to do: gone once the card has acted on an ancestor. Else it stays on every child.</param>
+            public Mark(string card, bool promise, Shape shape, Around around) { Card = card; Promise = promise; Shape = shape; Around = around; }
         }
 
         static readonly Mark[] Marks =
@@ -74,12 +74,16 @@ namespace CanapRena.Presentation
             if (kit == null) return;
             var spell = kit.Spell(Carriers.SpellSlot(p.Carrier));
             if (spell != null && spell.radius > 0.01f) b.Base = spell.radius;
-            b.Child = p.Generation > 0 && p.Radius < b.Base * 0.95f;
+            b.Child = p.Scale < 0.7f;
             var cards = kit.Loadout(p.Carrier)?.Instances;
             if (cards == null) return;
             for (int i = 0; i < cards.Count; i++)
+            {
+                bool acted = (cards[i].Bit & p.Lineage) != 0;
                 for (int m = 0; m < Marks.Length; m++)
-                    if (cards[i].Definition != null && cards[i].Definition.id == Marks[m].Card && !(Marks[m].Once && p.Generation > 0)) b.Marks |= 1 << m;
+                    if (cards[i].Definition != null && cards[i].Definition.id == Marks[m].Card && !(Marks[m].Promise && acted)) b.Marks |= 1 << m;
+            }
+            b.Tied = p.Generation == 0 || p.ScaleToMother > 0.75f && p.ScaleToMother < 0.99f; // the first shot and the brothers a fork gives it
         }
 
         void DrawBuilt(Track t, ProjectileState p)
@@ -144,7 +148,7 @@ namespace CanapRena.Presentation
 
         // ---- Gros calibre: a mass. Slow flames that climb, a wide light, a shadow under it, grit thrown aside ----
 
-        static void HeavyShape(MagicView v, Track t, ProjectileState p, ref Ball b) { b.Heavy = 1f; b.Size *= 1.12f; b.Reach *= 1.45f; b.Light *= 1.15f; }
+        static void HeavyShape(MagicView v, Track t, ProjectileState p, ref Ball b) { b.Heavy = 1f; b.Reach *= 1.45f; b.Light *= 1.15f; }
 
         static void HeavyAround(MagicView v, Track t, ProjectileState p, in Ball b)
         {
@@ -270,7 +274,7 @@ namespace CanapRena.Presentation
 
         static void ForkAround(MagicView v, Track t, ProjectileState p, in Ball b)
         {
-            float worn = Smooth(0.26f, 0.85f, t.Age); if (worn >= 1f) return;
+            float worn = Smooth(0.26f, 0.85f, t.Age); if (worn >= 1f || !t.Build.Tied) return;
             var root = Up(t.Start, ShotHeight) + Planar2(b.Heart - t.Start).normalized * 0.35f;
             v.Tongue(root, b.Heart, (b.Small ? 0.17f : 0.24f) * b.Size, true, t.Build.Flame, p.Id % 5, worn, b.Hollow, b.Force, 3);
         }
