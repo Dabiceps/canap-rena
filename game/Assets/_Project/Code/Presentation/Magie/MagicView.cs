@@ -19,7 +19,7 @@ namespace CanapRena.Presentation
         const float Floor = 0.026f;
         const int MaxFx = 160, MaxTracks = 96;
 
-        enum Fx { FireHit, FireBlast, Fuse, IceTooth, Frost, IceBreak, Strike, Arc, ZigzagEnd, Turn, Spark, WaveEnd, Splash, WallLand, WindEnd, Gust, Stroke, InkTear, InkSink, InkRun, InkMark, HollowBlast, ShellBreak, MirrorBreak, Sweep, Crack, Crown, Blot, Charge, Rebound, Skip }
+        enum Fx { FireHit, FireBlast, Fuse, IceTooth, Frost, IceBreak, Strike, Arc, ZigzagEnd, Turn, Spark, WaveEnd, Splash, WallLand, WindEnd, Gust, Stroke, InkTear, InkSink, InkRun, InkMark, HollowBlast, ShellBreak, MirrorBreak, Sweep, Crack, Crown, Blot, Charge, Rebound, Skip, Drop }
 
         struct Effect
         {
@@ -232,6 +232,7 @@ namespace CanapRena.Presentation
                 case Fx.Charge: PlayCharge(ref e); break;
                 case Fx.Rebound: PlayRebound(ref e); break;
                 case Fx.Skip: PlaySkip(ref e); break;
+                case Fx.Drop: PlayDrop(ref e); break;
             }
         }
 
@@ -280,7 +281,9 @@ namespace CanapRena.Presentation
             var family = FamilyOf(p);
             if (family == AugTag.None || p.Carrier == Carrier.Strike && !p.ShadowShot) return false;
             var d = Planar(p.Direction);
-            var at = p.Position + d * (p.Speed * _ahead);
+            float speed = p.RainTime > 0f ? 0f : p.Speed;
+            if (p.Orbiting) { var owner = _world.GetPlayer(p.OwnerId); if (owner != null) speed = Mathf.Min(p.Speed, Planar2(p.Position - owner.Position).magnitude * 4.54f); } // 260 degrees per second
+            var at = p.Position + d * (speed * _ahead);
             var t = Follow(Thing.Shot, p.Id, at, d, out bool fresh);
             if (t == null) return false;
             if (fresh) { t.Owner = p.OwnerId; t.Tags = p.Tags | family; t.Path = p.Corners; t.Corners = p.Corners != null ? p.Corners.Count : 0; t.Copy = p.Generation > 0; t.Shard = p.Shard; t.Spike = p.SplitShards > 0; if ((family & AugTag.FIRE) != 0) ReadBuild(t, p); }
@@ -299,6 +302,7 @@ namespace CanapRena.Presentation
         void ShotGone(Track t)
         {
             if ((t.Tags & AugTag.SHOCK) != 0 && (t.Tags & (AugTag.FIRE | AugTag.FROST)) == 0) { ZigzagGone(t); return; }
+            if ((t.Tags & AugTag.FIRE) != 0) { RainLands(t); if (Swallowed(t)) return; }
             if (t.Touched) return;
             var family = t.Tags & GameplayWorld.Families; // the end of its range: it goes out, smaller than an impact
             if ((family & AugTag.FIRE) != 0) Add(Fx.FireHit, t.P, t.D, FireLife, 0.42f * Growth(t.Radius)).Extra = ShotHeight;
