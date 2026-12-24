@@ -22,7 +22,7 @@ namespace CanapRena.Gameplay
         public static string IdOf(LawKind law) => Ids[(int)law];
 
         // Laws that are played in the simulation; the draw never picks another one.
-        static readonly bool[] _coded = { false, false, false, false, false, false, false };
+        static readonly bool[] _coded = { false, true, false, false, false, false, false };
         public static bool IsCoded(LawKind law) => _coded[(int)law];
 
         public static LawKind[] Coded()

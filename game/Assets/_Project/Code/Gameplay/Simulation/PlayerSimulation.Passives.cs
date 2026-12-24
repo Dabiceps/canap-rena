@@ -20,7 +20,7 @@ namespace CanapRena.Gameplay
         internal float ShadowShare;
 
         /// <summary>Length of the current or next dash: half when weighted down (Lesté).</summary>
-        public float DashReach => Kit.Stats(Carrier.Dash).Get(StatIds.DashDistance, AugTag.DASH) * _dashScale;
+        public float DashReach => Kit.Stats(Carrier.Dash).Get(StatIds.DashDistance, AugTag.DASH) * _dashScale * MorphDashFactor;
 
         /// <summary>Trempé: speed of a push, so that it carries 40 % farther (a slide goes with the square of the speed).</summary>
         float PushFactor => Statuses.HasTag(AugTag.WATER) ? _wetPush : 1f;

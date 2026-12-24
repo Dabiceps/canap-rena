@@ -40,13 +40,13 @@ namespace CanapRena.Gameplay
     {
         static readonly MorphDefinition[] _all =
         {
-            new MorphDefinition("MORPH_GIANT", MorphKind.Giant, MorphSlot.Body, false),
+            new MorphDefinition("MORPH_GIANT", MorphKind.Giant, MorphSlot.Body, true),
             new MorphDefinition("MORPH_TOAD", MorphKind.Toad, MorphSlot.Body, false),
             new MorphDefinition("MORPH_BALL", MorphKind.Ball, MorphSlot.Body, false),
-            new MorphDefinition("MORPH_LIVING_WEAPON", MorphKind.LivingWeapon, MorphSlot.Weapon, false),
+            new MorphDefinition("MORPH_LIVING_WEAPON", MorphKind.LivingWeapon, MorphSlot.Weapon, true),
             new MorphDefinition("MORPH_ARSENAL", MorphKind.Arsenal, MorphSlot.Weapon, false),
             new MorphDefinition("MORPH_BARE_HANDS", MorphKind.BareHands, MorphSlot.Weapon, false),
-            new MorphDefinition("MORPH_ALTAR", MorphKind.Altar, MorphSlot.Spell, false),
+            new MorphDefinition("MORPH_ALTAR", MorphKind.Altar, MorphSlot.Spell, true),
             new MorphDefinition("MORPH_REFLEX", MorphKind.Reflex, MorphSlot.Spell, false),
             new MorphDefinition("MORPH_EXCESS", MorphKind.Excess, MorphSlot.Spell, false),
         };

@@ -171,6 +171,7 @@ namespace CanapRena.Gameplay
             ClearDelayedHits(-1);
             ClearDoubles(-1);
             ClearDeployed();
+            ClearMorphObjects();
             _zoneTimer = 0f;
         }
 
@@ -216,6 +217,7 @@ namespace CanapRena.Gameplay
             StepDiscs(dt);
             StepMines(dt);
             StepDecoys(dt);
+            StepMorphs(dt);
             StepPillarContacts(dt);
             for (int i = 0; i < _players.Count; i++)
             {
