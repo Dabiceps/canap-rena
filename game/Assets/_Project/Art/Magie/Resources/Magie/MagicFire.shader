@@ -4,6 +4,7 @@
 //     7 jet (_B.y length, _B.z half width), 8 ball of powder: it swells, then blackens from its crust in (_A.y = seed, size in _B.x)
 //     9 crescent spinning flat (_B.x size, _B.y angle, _C.x dark crust), 10 tongue (_B.y length, _B.z half width, _C.x 0 = pointed at its end, 1 = tied to a ball, _C.y seed, _C.z worn 0-1, _D.w burnt: red under the soot)
 // Marks of the cards on a ball (mode 0), all zero = the plain ball: _B.y dark crust, _B.z five embers, _B.w beat | _C.x tail cut short, _C.y firm, _C.z heavy, _C.w pale (also 9 and 10)
+//     | _E.xyz where its eye looks (world), w = eye 0-1
 //     | _D.y flattened (> 0 against a wall, < 0 against the ground), _D.w turn of the embers
 // _B: curtain = foot radius, slope, height, number of flames | ground = radius | burst, star = size | ball = size
 // _C: curtain = seed, +1 back wall / -1 front wall, part of the height kept in front | ribbon = side
@@ -59,27 +60,33 @@ Shader "CanapRena/Magic/Fire"
             }
 
             // skin of one round ball of the head: crust of fire turning over a white heart. hollow = burnt black, light in its cracks; firm = smooth, one glint
-            float4 peau(float3 e, float3 rd, float Rs, float3 N, float r, float t, float e2, float hollow, float beat, float firm, float seed, float ember)
+            float4 peau(float3 e, float3 rd, float Rs, float3 N, float r, float t, float e2, float hollow, float beat, float firm, float seed, float ember, float4 look)
             {
                 float3 ax = normalize(float3(-.30, .62, 0) - rd * .75), ux = normalize(cross(ax, float3(0, 1, .2))), uz = cross(ax, ux);
                 float la = dot(N, ax), lo = atan2(dot(N, uz), dot(N, ux)) + seed, g = bruit3(N * 2.4 + float3(t * 2.5 + seed * 3, 0, t)), sp = sin(lo * 2 + la * 6.5 + t * 21 + g * 1.5) + .35 * g;
                 float jour = dot(N, normalize(float3(.35, .85, 0) - rd * .55)), croute = min(sp - .28, (r - .36) * 5) - 9 * ember;
                 float3 f = JAUNE; f = lerp(f, ORANGE, pas(.05 - jour + .25 * g, e2)); f = lerp(f, PALE, pas(.60 - .10 * ember - r + .10 * g, e2)); f = lerp(f, BLANC, pas(.42 - .16 * ember - r + .08 * g, e2));
                 f = lerp(f, ORANGE, pas(croute + .20, e2)); float3 cr = lerp(ORANGE, JAUNE, pas(jour - .80, e2)); cr = lerp(cr, ROUGE, pas(.55 - jour, e2)); cr = lerp(cr, BRUN, pas(.16 - jour, e2)); f = lerp(f, cr, pas(croute, e2)); f = lerp(f, lerp(ORANGE, ROUGE, smoothstep(.80, .98, r)), ember * smoothstep(.48, .78, r + .16 * g)); // an ember: no crust, red at its edge
-                if (firm > 0) { float3 l = lerp(BRUN, ROUGE, smoothstep(-.25, .10, jour)); l = lerp(l, ORANGE, smoothstep(.10, .42, jour)); l = lerp(l, JAUNE, smoothstep(.55, .90, jour)); l = lerp(l, PALE, .9 * pas(.13 - abs(sp - .2 * g), e2 * 1.5)); f = lerp(f, l, firm); /* a hard skin, one hot seam winding over it */ }
+                if (firm > 0) { float3 l = lerp(BRUN * .7, ROUGE, smoothstep(-.20, .45, jour)); l = lerp(l, ORANGE, .8 * smoothstep(.62, .95, jour)); l = lerp(l, JAUNE, pas(.20 - abs(la + .25 * sin(lo * 2)), e2)); f = lerp(f, l, firm * (1 - .55 * ember)); /* a hard skin, one hot seam winding over it */ }
                 if (hollow > 0)
                 {
                     float w = .040 + .060 * beat, ridge = abs(bruit3(N * 2.1 + float3(seed * 5 + 3, 1.7, 5))); ridge = min(ridge, .05 + abs(bruit3(N * 3.7 + float3(9, seed * 3, 2))) * 1.3);
                     float3 noir = lerp(float3(.014, .009, .016), float3(.13, .085, .10), smoothstep(.05, .95, jour)) + ROUGE * .45 * smoothstep(.72, 1, r);
                     float3 feu = lerp(ORANGE, PALE, smoothstep(.02, .10, w - ridge) * (.35 + .65 * beat)) * (1 + .5 * beat); f = lerp(f, lerp(noir, feu, 1 - smoothstep(w, w + .035 + e2 * .5, ridge)), hollow);
                 }
-                if (firm > 0) f = lerp(f, BLANC, firm * smoothstep(.945, .975, jour)); // the glint of a hard round thing
+                if (firm > 0) f = lerp(f, lerp(JAUNE, PALE, hollow), firm * (1 - ember) * .8 * smoothstep(.93, .985, jour)); // the hot side of a hard round thing
+                if (look.w > 0)
+                {   // an eye of fire: burnt lids, a bright almond, a slit. Always turned enough toward us to be seen, whoever it looks at
+                    float3 axe = normalize(look.xyz * .62 - rd), droite = normalize(cross(axe, float3(0, 1, .001))), haut = cross(droite, axe); float devant = dot(N, axe); float2 q = float2(dot(N, droite), dot(N, haut));
+                    float amande = .47 - .62 * abs(q.x) * abs(q.x) * 1.3 - abs(q.y) * .95, fente = .135 * saturate(1 - q.y * q.y * 5.5) - abs(q.x); if (devant < 0) amande = -1;
+                    f = lerp(f, float3(.10, .018, .010), look.w * pas(amande + .15, e2 * .7)); f = lerp(f, lerp(JAUNE, BLANC, smoothstep(.02, .22, amande)), look.w * pas(amande, e2 * .7)); f = lerp(f, float3(.05, .008, .01), look.w * pas(min(fente, amande), e2 * .6));
+                }
                 return float4(f, g);
             }
 
             float4 boule(float2 p, float3 e, float3 rd, float t, float T, float px)
             {
-                float hollow = _B.y, five = _B.z, firm = _C.y, heavy = _C.z;
+                float hollow = _B.y, five = _B.z, firm = _C.y, heavy = _C.z; float4 regard = float4(dot(_E.xyz, normalize(float3(_D.x + 1e-5, 0, _D.z))), _E.y, dot(_E.xyz, normalize(float3(-_D.z, 0, _D.x + 1e-5))), _E.w);
                 float R = .43 * smoothstep(-.02, .07, T), k0 = saturate(-p.x / min(1.75, .45 + T * 9)), k = saturate(k0 / (1 - .68 * _C.x)), y = p.y + .10 * k * sin(p.x * 3.2 + t * 17) - heavy * .16 * k * k;
                 float tete = R - length(p); float2 at[5]; float big[5];
                 if (five > 0)
@@ -92,7 +99,7 @@ Shader "CanapRena/Magic/Fire"
                 float2 q = float2(p.x * 1.25 + t * 8.5, p.y * 2.3) * (1 - .36 * heavy); q += .55 * float2(bruit(q * .9 + 7), bruit(q * .9 + 31));
                 float n = bruit(q * 1.25) * .72 + bruit(q * 2.7 + 11) * .28, F = s + lerp(.075 * (1 - .7 * firm) + .13 * heavy * saturate(p.y / R + .3), .46, smoothstep(.05, 1, k)) * n - .05 * k;
                 float2 w = q * float2(1.05, 1.5) + 40; float m = bruit(w) + .35 * bruit(w * 2.1), bas = -y / max(R * pow(max(1 - k, 0), .75), .04);
-                float4 c = masse(F, max((m - .20) * .55, (bas - .42 + .5 * n) * .42) + .20 * five * smoothstep(.25, .05, k), (F - .27) * .8 - .3 * k, px);
+                float4 c = masse(F, max((m - .20) * .55, (bas - .42 + .5 * n) * .42) + .07 * five * smoothstep(.25, .05, k), (F - .27) * .8 - .3 * k, px);
                 c.a *= 1 - .35 * smoothstep(.55, 1, k); c.rgb *= lerp(1, float3(.85, .32, .20), hollow * smoothstep(.02, .30, k)); c.rgb = lerp(c.rgb, float3(.085, .018, .014), hollow * .85 * smoothstep(.10, .60, k + .35 * n)); // a burnt ball drags soot
                 // the head: a true sphere, its heart inside, a crust of fire turning over it
                 float b = dot(e, rd), pres = sqrt(max(dot(e, e) - b * b, 0)), Rs = max(R * .97, 1e-3), disc = Rs * Rs - pres * pres;
@@ -103,14 +110,15 @@ Shader "CanapRena/Magic/Fire"
                     {
                         float3 ej = e - float3(at[j].x, 0, 0) - U * at[j].y - (j == 4 ? rd * (-.35 * R) : 0); float bj = dot(ej, rd), rj = sqrt(max(dot(ej, ej) - bj * bj, 0)), Rj = max(big[j], 1e-3), dj = Rj * Rj - rj * rj;
                         if (dj <= 0) continue; float z = -bj - sqrt(dj); if (z > near) continue; near = z;
-                        float3 N = (ej + rd * z) / Rj; float r = rj / Rj, e2 = max(px * 7, .12); float4 f = peau(ej, rd, Rj, N, r, t, e2, hollow, _B.w, firm, j * 1.7, 1);
-                        f.rgb = lerp(f.rgb, BRUN * .7, smoothstep(.80, 1, r) * .85 * smoothstep(.2, -.5, dot(normalize(p - at[j] + 1e-4), normalize(at[j] + 1e-4)))); // dark where they touch
-                        c = lerp(c, float4(f.rgb, 1), pas(1 - r - .16 * saturate(f.a) * (1 - max(firm, hollow)), e2 * .5));
+                        float3 N = (ej + rd * z) / Rj; float r = rj / Rj, e2 = max(px * 7, .12); float4 f = peau(ej, rd, Rj, N, r, t, e2, hollow, _B.w, firm, j * 1.7, 1, j == 4 ? regard : 0);
+                        f.rgb = lerp(f.rgb, BRUN * .7, smoothstep(.80, 1, r) * .55 * smoothstep(.2, -.5, dot(normalize(p - at[j] + 1e-4), normalize(at[j] + 1e-4)))); // dark where they touch
+                        float leche = (1 - .7 * hollow) * (1 - .75 * firm) * (j == 4 ? .35 : 1) * smoothstep(.10, .34, bruit(q * 1.5 + 60 + j * 5) + .22 * r); // the flame runs between them and licks over them
+                        c = lerp(c, float4(f.rgb, 1), pas(1 - r - .20 * saturate(f.a) * (1 - hollow), e2 * .5) * (1 - leche));
                     }
                 }
                 else if (disc > 0)
                 {
-                    float3 N = (e + rd * (-b - sqrt(disc))) / Rs; float r = pres / Rs, e2 = max(px * 7, .10); float4 f = peau(e, rd, Rs, N, r, t, e2, hollow, _B.w, firm, 0, 0);
+                    float3 N = (e + rd * (-b - sqrt(disc))) / Rs; float r = pres / Rs, e2 = max(px * 7, .10); float4 f = peau(e, rd, Rs, N, r, t, e2, hollow, _B.w, firm, 0, 0, regard);
                     c = lerp(c, float4(f.rgb, 1), pas(1 - r, e2 * .5) * (1 - smoothstep(0, .06, k0 - .12 + .08 * f.a - .5 * max(hollow, firm))));
                 }
                 float h = .30 * exp(min(lueur, 0) / .15) * (1 - c.a) * smoothstep(0, .2, .95 - abs(p.y)) * smoothstep(0, .3, p.x + 2.1) * smoothstep(0, .2, .9 - p.x);
@@ -201,7 +209,7 @@ Shader "CanapRena/Magic/Fire"
             float4 langue(float2 p, float t, float T, float L, float W, float tied, float seed, float worn, float hollow, float px)
             {
                 float s = p.x + L * .5, k = saturate(s / L); float2 q = float2(s * 1.9 - t * (tied > .5 ? -5 : 9) + seed * 7, p.y * 3.2 + seed * 3); float n = bruit(q) * .7 + bruit(q * 2.3 + 9) * .3;
-                float w = tied > .5 ? lerp(.62, 1, k) * smoothstep(0, .16, k - worn + .10 * n) : pow(max(1 - k, 0), .75) * smoothstep(-.1, .1, k);
+                float w = tied > .5 ? lerp(.62, 1, k) * smoothstep(0, .16, k - worn + .10 * n) * sqrt(saturate((1 - k) * 9)) : pow(max(1 - k, 0), .75) * smoothstep(-.1, .1, k);
                 float y = p.y + W * (tied > .5 ? .55 * sin(k * 9 + t * 13 + seed) * (1 - k) : 1.0 * k * k * sin(t * 15 + seed) + .35 * k * sin(k * 8 - t * 22)), F = W * w - abs(y) + W * (.45 + .4 * k) * n - step(1, k) - step(s, 0) - .5 * W * worn;
                 float4 c = masse(F, (bruit(q * 1.4 + 40) - .22) * .5, F - .11 - .06 * tied, px); c.rgb *= lerp(1, float3(.80, .26, .16), hollow); return float4(c.rgb * c.a, c.a);
             }

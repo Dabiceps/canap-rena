@@ -15,6 +15,8 @@ namespace CanapRena.Presentation
         struct Ball
         {
             public Vector3 Feet, D, Aside;
+            /// <summary>Where its eye looks; w = 0: no eye.</summary>
+            public Vector4 Eye;
             public float Size, High, Age, Force;
             /// <summary>0-1: tail cut short, smooth and hard, heavy, burnt black, light in its cracks, made of five, pale, spinning crescent.</summary>
             public float Cut, Firm, Heavy, Hollow, Beat, Five, Pale, Crescent;
@@ -32,7 +34,7 @@ namespace CanapRena.Presentation
         struct Build
         {
             public int Marks, Bounces, Next, Count;
-            public bool Child;
+            public bool Child, Found;
             public float Base, Flame, Turn, Walked, Dent, Carry, Last;
             public Vector3 Lag, Nose, Way;
             public Vector4[] Trace; // where it was, and when
@@ -127,7 +129,7 @@ namespace CanapRena.Presentation
             float cut = Mathf.Max(b.Cut, b.Crescent);
             bool ribbons = !b.Small && b.Pale <= 0f && cut < 0.3f && b.Heavy <= 0f;
             if (ribbons) _pool.Draw(Look.Fire, o, look, scale, order - 1, new Vector4(1f, s.Flame, b.Age, 1f), new Vector4(head, 0f), new Vector4(-1f, 0f), new Vector4(d.x, 0f, d.z));
-            _pool.Draw(Look.Fire, o, look, scale, order, new Vector4(0f, s.Flame, b.Age, 1f), new Vector4(head, b.Hollow, b.Five, b.Beat), new Vector4(cut, b.Firm, b.Heavy, b.Pale), d);
+            _pool.Draw(Look.Fire, o, look, scale, order, new Vector4(0f, s.Flame, b.Age, 1f), new Vector4(head, b.Hollow, b.Five, b.Beat), new Vector4(cut, b.Firm, b.Heavy, b.Pale), d, b.Eye);
             if (ribbons) _pool.Draw(Look.Fire, o, look, scale, order + 1, new Vector4(1f, s.Flame, b.Age, 1f), new Vector4(head, 0f), new Vector4(1f, 0f), new Vector4(d.x, 0f, d.z));
         }
 
@@ -180,7 +182,7 @@ namespace CanapRena.Presentation
         static void BounceShape(MagicView v, Track t, ProjectileState p, ref Ball b)
         {
             ref var s = ref t.Build;
-            b.Firm = 1f; b.Cut = Mathf.Max(b.Cut, 0.75f);
+            b.Firm = 1f; b.Cut = Mathf.Max(b.Cut, 0.95f);
             if (p.BouncesLeft < s.Bounces)
             {
                 s.Bounces = p.BouncesLeft; s.Dent = 0.0001f; t.Touched = false;
@@ -190,7 +192,7 @@ namespace CanapRena.Presentation
             }
             s.Way = t.D;
             float at = s.Walked / Hop, u = at - Mathf.Floor(at), low = 0.40f * b.Size;
-            b.High = low + 4f * u * (1f - u) * Mathf.Max(0.25f, 1.25f - low);
+            b.High = low + 4f * u * (1f - u) * Mathf.Max(0.35f, 1.45f - low);
             float ground = Mathf.Max(0f, 1f - Mathf.Min(u, 1f - u) / 0.11f);
             b.Flat -= 0.75f * ground - 0.22f * Mathf.Clamp01(1f - Mathf.Abs(u - 0.22f) / 0.12f); // flat on the ground, then drawn out as it leaves
             if (s.Dent > 0f) { s.Dent += v._dt; b.Flat += Mathf.Exp(-s.Dent * 11f) * Mathf.Cos(s.Dent * 34f); }
@@ -199,6 +201,11 @@ namespace CanapRena.Presentation
         static void BounceAround(MagicView v, Track t, ProjectileState p, in Ball b)
         {
             ref var s = ref t.Build;
+            for (int i = b.Small ? 6 : 3; i < s.Count && i < 27; i += b.Small ? 6 : 3)
+            {   // the arcs it has just drawn, in beads of fire that go out one after the other
+                Vector4 a = s.Trace[(s.Next - 1 - i + TraceLength * 2) % TraceLength], n = s.Trace[(s.Next - i + TraceLength * 2) % TraceLength]; float left = 1f - i / 27f;
+                v._motes.Put(Mote.FireDrop, a, (Vector3)n - (Vector3)a, (0.10f + 0.20f * left) * b.Size, 1.7f, Ember, i * 0.1f, 0.2f);
+            }
             int now = Mathf.FloorToInt(s.Walked / Hop);
             if (now <= Mathf.FloorToInt((s.Walked - (t.P - t.Drawn).magnitude) / Hop)) return;
             v.Add(Fx.Skip, b.Feet, t.D, b.Small ? 0.45f : 0.9f, b.Size);
@@ -230,11 +237,9 @@ namespace CanapRena.Presentation
 
         static void CrescentShape(MagicView v, Track t, ProjectileState p, ref Ball b) { b.Crescent = 1f; t.Build.Turn += v._dt * 1.2f; }
 
-        // ---- Tête chercheuse: a tongue of fire that sniffs left and right, then holds on someone ----
+        // ---- Tête chercheuse: an eye in the fire. It searches left and right, then holds on someone, and a tongue of flame leans that way ----
 
-        static void SeekShape(MagicView v, Track t, ProjectileState p, ref Ball b) { }
-
-        static void SeekAround(MagicView v, Track t, ProjectileState p, in Ball b)
+        static void SeekShape(MagicView v, Track t, ProjectileState p, ref Ball b)
         {
             ref var s = ref t.Build;
             var want = Quaternion.AngleAxis(38f * Mathf.Sin(t.Age * 17f), Vector3.up) * t.D; float best = 81f; bool found = false;
@@ -249,7 +254,12 @@ namespace CanapRena.Presentation
                 best = far; want = to / Mathf.Sqrt(far); found = true;
             }
             s.Nose = Planar(Vector3.Slerp(s.Nose, want, 1f - Mathf.Exp(-v._dt * (found ? 26f : 16f))));
-            float reach = (found ? 1.55f : 1.15f) * b.Size;
+            s.Found = found; b.Eye = new Vector4(s.Nose.x, s.Nose.y, s.Nose.z, 1f);
+        }
+
+        static void SeekAround(MagicView v, Track t, ProjectileState p, in Ball b)
+        {
+            ref var s = ref t.Build; bool found = s.Found; float reach = (found ? 1.55f : 1.15f) * b.Size;
             v.Tongue(b.Heart, b.Heart + s.Nose * reach, 0.27f * b.Size, false, s.Flame, p.Id % 7, 0f, 0f, b.Force, 4);
             if (found && v._motes.Rand() < v._dt * (b.Small ? 10f : 40f)) v._motes.Emit(Mote.FireDrop, b.Heart + s.Nose * reach * 0.9f, s.Nose * (p.Speed + 7f), 0.12f * b.Size, 0.16f, Ember, 3.4f, 0f, 1f); // sparks that go there first
         }

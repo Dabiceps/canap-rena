@@ -16,7 +16,7 @@ namespace CanapRena.Presentation
         public const int MaxLamps = 4;
         static readonly int[] Room = { 200, 36, 40, 72, 96, 130, 72, 48, 48, 48, 4, 4, 4, 4, 4, 4, 4, 36, 36, 36, 8, 12, 8, 6, 6, 6, 6, 6, 6, 6, 90, 56, 52, 52, 52, 28, 10 };
         static readonly string[] Shaders = { "Fire", "Fire", "Fire", "Light", "Shade", "Ground", "Bolt", "Ice", "Ice", "Ice", "Glass", "Glass", "Glass", "Glass", "Glass", "Glass", "Glass", "Stone", "Stone", "Stone", "Wave", "Wind", "Ink", "Rime", "Rime", "Rime", "Rime", "Rime", "Rime", "Rime", "Stone", "Rime", "Rime", "Rime", "Rime", "Crown", "Wind" };
-        static readonly int A = Shader.PropertyToID("_A"), B = Shader.PropertyToID("_B"), C = Shader.PropertyToID("_C"), D = Shader.PropertyToID("_D");
+        static readonly int A = Shader.PropertyToID("_A"), B = Shader.PropertyToID("_B"), C = Shader.PropertyToID("_C"), D = Shader.PropertyToID("_D"), E = Shader.PropertyToID("_E");
 
         readonly Transform _root;
         readonly Transform[][] _items = new Transform[(int)Look.Count][];
@@ -109,7 +109,7 @@ namespace CanapRena.Presentation
         }
 
         /// <summary>One shape for this image. <paramref name="order"/> decides what covers what between see-through things. False = no room left.</summary>
-        public bool Draw(Look look, Vector3 position, Quaternion rotation, Vector3 scale, int order, Vector4 a, Vector4 b = default, Vector4 c = default, Vector4 d = default)
+        public bool Draw(Look look, Vector3 position, Quaternion rotation, Vector3 scale, int order, Vector4 a, Vector4 b = default, Vector4 c = default, Vector4 d = default, Vector4 e = default)
         {
             if (look == Look.Light || look == Look.Shade || look == Look.Ground || look == Look.FireGround) order -= 5; // on the ground: before all that stands
             int k = (int)look, i = _used[k];
@@ -119,7 +119,7 @@ namespace CanapRena.Presentation
             t.SetPositionAndRotation(position, rotation);
             t.localScale = scale;
             var r = _renderers[k][i];
-            _block.SetVector(A, a); _block.SetVector(B, b); _block.SetVector(C, c); _block.SetVector(D, d);
+            _block.SetVector(A, a); _block.SetVector(B, b); _block.SetVector(C, c); _block.SetVector(D, d); _block.SetVector(E, e);
             r.SetPropertyBlock(_block);
             if (r.sortingOrder != order) r.sortingOrder = order;
             if (!r.enabled) r.enabled = true;
