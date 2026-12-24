@@ -494,7 +494,16 @@ namespace CanapRena.Match
             ReadRestart();
         }
 
-        // Draft choice. Keyboard player: 1/2/3 = card 0/1/2. Gamepad players (lobby): left stick or d-pad left/right moves the
+        /// <summary>The card asked for on the keyboard: 1 to 4, above the letters or on the numeric pad. -1 = none.</summary>
+        static int CardKey(Keyboard k)
+        {
+            if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame) return 0;
+            if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) return 1;
+            if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) return 2;
+            return k.digit4Key.wasPressedThisFrame || k.numpad4Key.wasPressedThisFrame ? 3 : -1;
+        }
+
+        // Draft choice. Keyboard player: 1-4 = card 0-3. Gamepad players (lobby): left stick or d-pad left/right moves the
         // focus, south confirms. The HUD focus is set when the draft opens (card 0), on each move, and cleared on a choice
         // and when the draft closes. Nobody pressing: the existing automatic choice at the timeout.
         void ReadDraftInput()
@@ -512,10 +521,7 @@ namespace CanapRena.Match
             if (_keyboardPlayerId >= 0 && k != null)
             {
                 if (k.rKey.wasPressedThisFrame && _round.TryReroll(_keyboardPlayerId)) UiCue.Raise(Cue.Aim);
-                int index = -1;
-                if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame) index = 0;
-                else if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) index = 1;
-                else if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) index = 2;
+                int index = CardKey(k); // four cards after the golden chicken; a number without a card does nothing
                 if (index >= 0 && _round.ChooseDraftCard(_keyboardPlayerId, index)) { UiCue.Raise(Cue.Choose); _hud?.SetDraftFocus(_keyboardPlayerId, -1); }
                 ReadCarrierKeys(k);
             }
@@ -610,11 +616,7 @@ namespace CanapRena.Match
             var k = Keyboard.current;
             if (_keyboardPlayerId >= 0 && _keyboardPlayerId != holder && k != null)
             {
-                int index = -1;
-                if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame) index = 0;
-                else if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) index = 1;
-                else if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) index = 2;
-                else if (k.digit4Key.wasPressedThisFrame || k.numpad4Key.wasPressedThisFrame) index = 3;
+                int index = CardKey(k);
                 if (index >= 0) HumanVote(_keyboardPlayerId, index);
             }
             if (!_lobbyMode) return;
