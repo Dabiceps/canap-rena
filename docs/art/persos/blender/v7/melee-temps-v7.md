@@ -46,3 +46,18 @@ Puis retour à 1. `garde-legere` change (main libre près de la hanche), `course
 - **`BladeRoll` à enlever** (`HeroMotion`, `CutRoll` -35°) : le tranchant mène maintenant dans le clip.
 - **Dégâts** (image 3) : lame à 6° de l'axe au plus, pointe à 1,9 m du centre au moins pour une portée de 1,6 m. La lame passe de -90° à +80° environ, plus large que l'arc de 120°.
 - Le retour du 3 remonte la lame devant le visage, pointe en l'air : pas de traînée après `Blow`, sinon on croit à un quatrième coup.
+
+## Lance
+60 i/s. `Startup` 0,1333, `Blow` 0,2167, `Length` 0,5167. Le clip `lance` part de la garde et y revient seul : pas de `-fin`. `garde-lance` et `course-lance` ont la même prise que le coup.
+
+- **Avance** : L = 1,0 m, mais elle commence après l'armé, à 0,0667 s : `x(t) = 1 - (1-u)^2`, `u = (t - 0,0667) / (0,2167 - 0,0667)`, entre 0 et 1. Avant, il se ramasse sur place ; avancer pendant ce temps ferait glisser les deux pieds.
+- **Prise au milieu** : dans `HeroWeapon.HeldAt`, remplacer `0.72f` par **`0.08f`**. Main droite 20 cm derrière le centre de l'arme, main gauche 20 cm devant. Pointe à 1,295 m du poing, embout à 0,885 m derrière. Relancer ensuite `ProjectSetupHero` : il en déduit la place de la main gauche.
+- **Main gauche** : à 0,40 m de la droite au repos, 0,145 m bras tendus. La hampe coulisse dedans.
+
+| Instant | Pointe devant le joueur | Avance déjà faite | Pointe devant le point de départ |
+|---|---|---|---|
+| Dégâts, 0,1333 | 2,26 m | 0,69 m | 2,95 m |
+| Image suivante, 0,15 | 2,40 m | 0,80 m | 3,20 m |
+| Bras tendus, 0,2167 à 0,30 | 2,44 m | 1,0 m | 3,44 m |
+
+**Portée** : `range` = 3,00 m depuis le centre du joueur. Avec une prise au milieu, la pointe **n'atteint pas** 3 m devant un joueur qui a déjà avancé : il manque 0,74 m aux dégâts, 0,56 m bras tendus. Elle les atteint si la zone est comptée depuis le point de départ du coup (il manque 5 cm aux dégâts, rien une image plus tard). C'est un choix de jeu, pas fait ici.

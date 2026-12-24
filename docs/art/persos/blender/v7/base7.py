@@ -23,7 +23,8 @@ def bras7(S, k, arme, suite=None):
         A = S.M['Weapon.R'] @ VERS @ PEN[arme] @ Matrix.Rotation(radians(180 * i), 4, 'Y'); S.M['Weapon.R'] = A @ PEN[arme].inverted() @ VERS.inverted(); r['arme'] = A
     return r
 B.bras = bras7; B.COUDE = .30
-def avance(t, L, T): u = min(1, max(0, t / T)); return L * (1 - (1 - u) ** 2)
+DEPART = 0.                                                                     # l'avance commence a cet instant du clip (0, sauf pour la lance : apres l'arme)
+def avance(t, L, T): u = min(1, max(0, (t - DEPART) / (T - DEPART))); return L * (1 - (1 - u) ** 2)
 def pousse(k, d): return {**k, **{p: (k[p][0], k[p][1] + d, *k[p][2:]) for p in ('pg', 'pd')}}
 def vers(a): return (sin(radians(a)), -cos(radians(a)))                         # angle vu de haut : 0 devant, + vers la gauche
 def ax(a, pente=0): c = cos(radians(pente)); x, y = vers(a); return (x * c, y * c, sin(radians(pente)))
@@ -59,6 +60,7 @@ def coude_droit(K, tps, cles):
 def garde_clip(arme, nom, R, X, K, ips):
     CLIPS[nom] = (arme, [r['S'] for r in R], [r['arme'].copy() for r in R], X); bt = BOUT[arme]; P = [r['arme'] @ Vector((0, 0, bt)) for r in R]; t = [r['S'].M['Head'].translation for r in R]
     print('   pointe (angle, portee, haut)', ' '.join(f'{i}:{degrees(math.atan2(p.x, -p.y)):.0f}/{math.hypot(p.x, p.y):.2f}/{p.z:.2f}' for i, p in enumerate(P))); print('   tete cm (devant, haut)', ' '.join(f'{-p.y * 100:.0f}/{p.z * 100:.0f}' for p in t), '; bassin baisse cm', ' '.join(f"{r['bas'] * 100:.0f}" for r in R))
+    if arme in ('lance', 'lourde'): print('   main gauche : ecart cm', ' '.join(f"{r['gauche'] * 100:.0f}" for r in R))
     if LIVRE: cuire(nom[0].upper() + nom[1:], CLIPS[nom][1], ips)
 def retour(arme, nom, P, G, duree=.2, sens='dg', cles=()):
     """D'une pose tenue a la garde : un pied puis l'autre, ceux qui ont du chemin."""
@@ -68,7 +70,7 @@ def retour(arme, nom, P, G, duree=.2, sens='dg', cles=()):
         if t0: c.append((t0, {'p' + p: a}))
         c += [((t0 + t1) / 2, {'p' + p: tuple((u + v) / 2 for u, v in zip(a[:2], z[:2])) + (.07, (a[3] + z[3]) / 2, 12)}), (t1, {'p' + p: z})]
     geste(arme, nom, P, sorted(c + list(cles), key=lambda x: x[0]), duree, fin=G, tol=0)
-BOUT = dict(legere=1.12, lourde=1.45, dague=.58, lance=1.20)
+BOUT = dict(legere=1.12, lourde=1.45, dague=.58, lance=1.295)
 # ------------------------------------------------------------------ apercu
 def scene(arme, out):
     ct = open(os.path.join(ICI7, '..', 'controle.py'), encoding='utf8').read(); g = globals(); g.update(OUT=out, EXP=EXP, R=RIG, H=CH, np=np, pts=None); exec(ct[ct.index('# look proche'):ct.index('def rot(')], g); exec(ct[ct.index('def rendu('):ct.index('for n, L_ in P.items()')], g)
@@ -98,15 +100,15 @@ def sauts(lim=55):
     '''Rotation locale de chaque os d'une image a l'autre : ce qui depasse lim degres.'''
     for n_, (_, SS, _, _) in CLIPS.items():
         X = [S.bases() for S in SS]; l = [(round(degrees(X[i][n].to_quaternion().rotation_difference(X[i + 1][n].to_quaternion()).angle) if X[i][n].to_quaternion().dot(X[i + 1][n].to_quaternion()) > 0 else degrees((-X[i][n].to_quaternion()).rotation_difference(X[i + 1][n].to_quaternion()).angle)), n, i) for n in ORDRE for i in range(len(X) - 1)]; l = sorted([x for x in l if x[0] > lim], reverse=True); print('  sauts', n_, l[:6])
-RECUL = dict(lance=.72)
+RECUL = dict(lance=.08)                                                         # la main droite tient 8 cm derriere l'origine du modele : le milieu de l'arme tombe entre les deux mains
 def pose_image(S, A, W, arme):
     X = S.bases()
     for n in ORDRE: b = RIG.pose.bones[n]; b.rotation_mode = 'QUATERNION'; b.rotation_quaternion = X[n].to_quaternion(); b.location = X[n].translation if n == 'Hips' else (0, 0, 0)
     A.matrix_world = W @ PEN[arme].inverted() @ Matrix.Translation(PEN[arme] @ Vector((0, 0, RECUL.get(arme, 0))))
-CAM = dict(j=(25, 50, (0, -.45, .8)), c=(90, 6, (0, -.45, .95)), f=(-25, 12, (0, -.3, 1.0)), h=(0, 89, (0, -.4, .8)))
+CAM = dict(l=(90, 6, (0, -1.0, .95)), i=(25, 50, (0, -.9, .8)), j=(25, 50, (0, -.45, .8)), c=(90, 6, (0, -.45, .95)), f=(-25, 12, (0, -.3, 1.0)), h=(0, 89, (0, -.4, .8)))
 def montre(noms=None, foc=None, res=300, pas=1):
     if not APERCU: return
-    os.makedirs(APERCU, exist_ok=True); noms = noms or list(CLIPS); arme = CLIPS[noms[0]][0]; A, so_, tr = scene(arme, APERCU); RIG.animation_data_clear(); sc.render.resolution_x = sc.render.resolution_y = res; foc = foc or dict(dague=135, legere=100, lance=58, lourde=70)[arme]; x0 = 0; av = []
+    os.makedirs(APERCU, exist_ok=True); noms = noms or list(CLIPS); arme = CLIPS[noms[0]][0]; A, so_, tr = scene(arme, APERCU); RIG.animation_data_clear(); sc.render.resolution_x = sc.render.resolution_y = res; foc = foc or dict(dague=135, legere=100, lance=78, lourde=70)[arme]; x0 = 0; av = []
     for nom in noms:
         _, SS, WW, X = CLIPS[nom]
         for i in range(0, len(SS)):

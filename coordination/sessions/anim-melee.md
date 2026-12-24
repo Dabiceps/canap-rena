@@ -78,3 +78,16 @@ Bascule du buste pendant le coup, en degrés (+ = vers l'avant), et voyage de la
 - Entre les dégâts et la fin de A et B, la lame part sur le côté (37° à droite, 23° à gauche) : la traînée devient un arc, alors que la zone touchée ne change pas.
 - Pendant la rafale, le corps reste 23 à 27 cm devant le centre du joueur.
 - Coup droit : poignet plié à 100° juste après les dégâts, comme dans le coup d'avant. Rien de choquant de près.
+
+## Mêlée v7 : gestes corps entier (2026-12-24)
+Dague (5 gestes), épée légère (3 gestes), lance (prise au milieu). Le joueur avance pendant le coup, les jambes font le vrai pas.
+- **Contrat** : `docs/art/persos/blender/v7/melee-temps-v7.md`.
+- **Images** : `docs/art/persos/planches-v7/` (une planche vue du jeu, une de profil, un film muet par arme : vitesse réelle deux fois, puis cinq fois plus lent). La trace grise est un repère de contrôle, pas un effet.
+- **Refaire** : `v7/b.sh dague7.py livre` (ou `legere7.py`, `lance7.py`). Essai sans FBX : `v7/essai.sh`. Vues de près des FBX : `v7/pres7.sh`.
+- **Pied d'appui** : écrit fixe dans le monde. Il glisse si l'avance du jeu ne suit pas la courbe du contrat.
+
+**À surveiller**
+- Portée de la lance : voir le contrat, un choix de jeu est à faire.
+- Lance, armé : l'avant-bras gauche serre le ventre (images 2 à 5), rien de choquant de près.
+- Dague, 5e coup : tour complet en 10 images. La tête reste à 26-52 cm devant le joueur.
+- Mélange, élan et course en jeu : pas vus, c'est à anim-corps.
