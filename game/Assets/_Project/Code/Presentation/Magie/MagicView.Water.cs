@@ -43,7 +43,7 @@ namespace CanapRena.Presentation
                 t.Lanes = lanes; t.Drawn = at;
                 float WaveHeight = Tall(w.HalfWidth), rise = Back((t.Age + 0.02f) / 0.22f), run = Vector3.Distance(t.Start, at), tail = Mathf.Min(run + 0.9f, TrailLength); var look = Along(w.Direction);
                 WetTrail(at, w.Direction, w.HalfWidth, tail, run, 0f, t.Id);
-                _pool.Draw(Look.Wave, Up(at, 0.02f), look, Vector3.one, 5, new Vector4(w.HalfWidth, WaveHeight * rise, _time, 1f), lanes, new Vector4(t.Lane5, 0f, t.Id % 37));
+                Sheet(t, at, w.Direction, w.Side, w.HalfWidth, WaveHeight * rise, lanes);
                 if ((t.Build.Marks & Echoes) != 0 && run > 0.9f) _pool.Draw(Look.Wave, Up(at - w.Direction * 1.15f, 0.02f), look, Vector3.one, 4, new Vector4(w.HalfWidth * 0.92f, WaveHeight * 0.72f * rise, _time + 1.7f, 1f), lanes, new Vector4(t.Lane5, 0.38f, (t.Id + 9) % 37)); // its echo rolls behind, thinner
                 var f = new Form { T = t, Family = AugTag.WATER, P = at, D = w.Direction, X = w.Side, Half = w.HalfWidth, High = WaveHeight * rise, K = w.HalfWidth / Bare(w.OwnerId, w.Carrier, w.HalfWidth), Bounces = -1 }; Wear(ref f);
                 for (t.Carry += _dt * (t.Build.Child || Crowded ? 16f : 70f); t.Carry >= 1f; t.Carry--)
@@ -54,6 +54,21 @@ namespace CanapRena.Presentation
                     if (_motes.Rand() < 0.65f) _motes.Emit(Mote.WaterDrop, lip, w.Direction * w.Speed * _motes.Rand(0.7f, 1.25f) + Vector3.up * _motes.Rand(0.4f, 2f), _motes.Rand(0.09f, 0.18f), 0.45f, new Color(0.50f, 0.85f, 0.76f, 0.95f), 1.5f, 11f, 0f, at.y);
                     else _motes.Emit(Mote.Billow, at + w.Side * (x * w.HalfWidth) + w.Direction * 0.32f + Vector3.up * 0.10f, w.Direction * w.Speed * 0.9f + Vector3.up * 0.4f, _motes.Rand(0.26f, 0.46f), 0.34f, Spray, 0f, 0f, 2f, -1000f, 1.6f);
                 }
+            }
+        }
+
+        /// <summary>The sheet itself. Cut in five (Division), its ends bent back (Boomerang) or its middle ahead like a beak (Tête chercheuse): the card changes the wave, not only what flies around it.</summary>
+        void Sheet(Track t, Vector3 at, Vector3 d, Vector3 side, float half, float high, Vector4 lanes)
+        {
+            int m = t.Build.Marks; bool five = (m & Splits) != 0, bent = (m & Returns) != 0, beak = (m & Seeks) != 0;
+            if (t.Build.Child || Crowded || !(five || bent || beak)) { _pool.Draw(Look.Wave, Up(at, 0.02f), Along(d), Vector3.one, 5, new Vector4(half, high, _time, 1f), lanes, new Vector4(t.Lane5, 0f, t.Id % 37)); return; }
+            float part = half / 5f, pull = five ? 0.5f + 0.5f * Mathf.Sin(t.Age * 9f) : 0f;
+            for (int n = 0; n < 5; n++)
+            {
+                float open = n < 4 ? lanes[n] : t.Lane5; if (open < 0.05f) continue;
+                int k = n - 2, far = Mathf.Abs(k); float turn = bent ? k * 24f : beak ? k * 17f : 0f, back = bent ? 0.20f * far * far : beak ? 0.34f * far - 0.35f : 0f, tall = high * (five ? (n % 2 == 0 ? 1.10f + 0.16f * pull : 0.80f - 0.10f * pull) : beak ? 1.22f - 0.16f * far : 1.05f - 0.06f * far * far);
+                var look = Along(Quaternion.AngleAxis(turn, Vector3.up) * d); float wide = part * (five ? 0.86f + 0.06f * pull : 1.22f);
+                _pool.Draw(Look.Wave, Up(at + side * (k * part * 2f * (five ? 1.03f + 0.05f * pull : 1f)) - d * back, 0.02f), look, Vector3.one, 5, new Vector4(wide, tall * open, _time + (five ? n * 0.7f : 0f), 1f), Vector4.one, new Vector4(1f, 0f, (t.Id + (five ? n * 7 : 0)) % 37));
             }
         }
 

@@ -110,7 +110,7 @@ namespace CanapRena.Presentation
 
         // ---- Zigzag: one line, joined at every corner, that strikes the ground where it turns and breaks into pieces when it is over ----
 
-        static readonly Vector4 LineLight = new Vector4(0.50f, 0.32f, 0.95f, 0f);
+        static readonly Vector4 LineLight = new Vector4(0.42f, 0.34f, 0.74f, 0f);
         static float Chance(float n) => Mathf.Repeat(Mathf.Sin(n * 127.1f + 3.3f) * 43758.547f, 1f);
 
         /// <summary>The whole line in the open chain. <paramref name="path"/> null = straight from <paramref name="from"/>. The same seed gives the same line: only its last leg moves a little.</summary>
@@ -159,12 +159,12 @@ namespace CanapRena.Presentation
                 {   // every corner stays driven into the street, bristling, as long as the bolt lives
                     float held = Beat(12f) + i * 5f; var nail = Up(t.Path[i], 0.04f);
                     for (int n = 0; n < 4; n++) Spike(nail, (Quaternion.Euler(0f, 90f * n + 70f * Chance(held + n), 0f) * Vector3.forward + Vector3.up * (0.5f + 0.7f * Chance(held + n * 3f))).normalized, (0.34f + 0.26f * Chance(held + n * 7f)) * size, 0.12f * size, 1f);
-                    _pool.Draw(Look.Light, Up(t.Path[i], Floor), Quaternion.identity, Flat(2.2f), 0, LineLight * 0.8f, new Vector4(1.1f, 0f));
+                    _pool.Draw(Look.Light, Up(t.Path[i], Floor), Quaternion.identity, Flat(1.8f), 0, LineLight * 0.6f, new Vector4(0.9f, 0f));
                 }
             Ground(t.Path, t.Path != null ? t.Start : t.P - t.D * Mathf.Min(run, 3f), t.P, 0.42f * size);
-            _pool.Draw(Look.Light, Up(t.P, Floor), Quaternion.identity, Flat(3.4f * size), 0, LineLight * 1.0f, new Vector4(1.7f * size, 0f));
+            _pool.Draw(Look.Light, Up(t.P, Floor), Quaternion.identity, Flat(2.6f * size), 0, LineLight * 0.8f, new Vector4(1.3f * size, 0f));
             if (t.Copy) return;
-            _pool.Lamp(Up(t.P, 0.5f), ShockLamp, 8f, 3.6f);
+            _pool.Lamp(Up(t.P, 0.5f), ShockLamp, 4.5f, 3f);
             float beat = Beat(30f); var side = Side(t.D);
             for (int i = 0; i < 2; i++) // it bites the street on both sides of its head
                 Spike(Up(t.P - t.D * (0.25f + 0.5f * Chance(beat + i)), 0.05f), (side * (i == 0 ? 1f : -1f) - t.D * (0.3f + 0.9f * Chance(beat + i * 5f))).normalized, (0.35f + 0.40f * Chance(beat + i * 3f)) * size, 0.10f * size, 1f);
@@ -231,15 +231,15 @@ namespace CanapRena.Presentation
                 for (int i = 0; i < (full ? 14 : 5); i++) _motes.Emit(Mote.Spark, Up(e.P, 0.08f), Planar(out_ + _motes.Around(0f) * 0.9f) * _motes.Rand(2f, 7f) + Vector3.up * _motes.Rand(0.8f, 4.5f), _motes.Rand(0.07f, 0.12f), _motes.Rand(0.2f, 0.45f), SparkViolet, 3.4f, 13f, 0f, e.P.y);
                 if (full)
                 {
-                    Crack(e.P, 1.65f * s, 1.8f, HotCrack, 0.75f); Sweep(e.P, Vector3.zero, LineLight * 2.6f, 3.8f * s, 0.26f);
-                    Rubble(false, Up(e.P, 0.05f), out_ * 0.7f, 8, 3.9f, 0.15f, e.P.y); Roll(e.P, 0.25f, 6, 3.4f, 0.65f, Billow(0.55f), 0.5f);
+                    Crack(e.P, 1.65f * s, 1.8f, HotCrack, 0.75f); Sweep(e.P, Vector3.zero, LineLight * 1.6f, 2.8f * s, 0.22f);
+                    Rubble(false, Up(e.P, 0.05f), out_ * 0.7f, 8, 3.9f, 0.15f, e.P.y); Roll(e.P, 0.5f, 4, 4.2f, 0.45f, Billow(0.40f), 0.35f); // thrown clear of the star
                     Kick(out_, 0.6f);
                 }
             }
             if (!full) Burn(e.P, 0.50f * s, t, e.Life, e.Seed);
             if (gone >= 1f) return;
-            _pool.Draw(Look.Light, Up(e.P, Floor), Quaternion.identity, Flat(4.2f * s), 0, LineLight * (1.8f * (1f - gone) * quiet), new Vector4(2.1f * s, 0f));
-            if (full) _pool.Lamp(Up(e.P, 0.6f), ShockLamp, 18f * (1f - gone), 5f);
+            _pool.Draw(Look.Light, Up(e.P, Floor), Quaternion.identity, Flat(3.2f * s), 0, LineLight * (1.2f * (1f - gone) * quiet), new Vector4(1.6f * s, 0f));
+            if (full) _pool.Lamp(Up(e.P, 0.6f), ShockLamp, 8f * (1f - gone), 3.6f);
             int n = full ? 7 : 3;
             for (int i = 0; i < n; i++)
             {   // the long ones on the far side of the turn
@@ -272,8 +272,8 @@ namespace CanapRena.Presentation
         void Slam(Vector3 p, Vector3 d, float size)
         {
             if (size < 0.7f) { Crack(p, 0.7f, 1f, HotCrack, 0.25f); return; }
-            Crack(p, 2.0f * size, 2.3f, HotCrack, 0.95f); Sweep(p, Vector3.zero, LineLight * 2.8f, 4.8f * size, 0.32f);
-            Rubble(false, Up(p, 0.06f), d * 0.5f, 13, 4.8f, 0.18f, p.y); Roll(p, 0.35f, 8, 4.8f, 0.85f, Billow(0.62f), 0.62f);
+            Crack(p, 2.0f * size, 2.3f, HotCrack, 0.95f); Sweep(p, Vector3.zero, LineLight * 1.9f, 3.8f * size, 0.28f);
+            Rubble(false, Up(p, 0.06f), d * 0.5f, 13, 4.8f, 0.18f, p.y); Roll(p, 0.7f, 6, 5.2f, 0.65f, Billow(0.5f), 0.5f);
             for (int i = 0; i < 18; i++) _motes.Emit(Mote.Spark, Up(p, 0.2f), _motes.Around(1f) * _motes.Rand(3f, 8f), _motes.Rand(0.08f, 0.13f), _motes.Rand(0.25f, 0.55f), SparkViolet, 3.6f, 13f, 0f, p.y);
             Kick(d, 0.75f);
         }

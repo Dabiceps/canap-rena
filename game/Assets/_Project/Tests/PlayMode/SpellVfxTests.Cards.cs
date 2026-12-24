@@ -65,6 +65,51 @@ namespace CanapRena.Tests.PlayMode
             yield return Unload();
         }
 
+        /// <summary>Forty things in flight at once, ten of each of four families, bare then with four cards per player. VFX_PERF = file. Everyone is followed, nothing is made.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator Cards_FortyThings()
+        {
+            yield return Begin(null);
+            string file = Environment.GetEnvironmentVariable("VFX_PERF");
+            var cam = Camera.main; var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32); var pixel = new Texture2D(1, 1, TextureFormat.RGB24, false); cam.targetTexture = rt;
+            var sw = new System.Diagnostics.Stopwatch();
+            double Wait() { RenderTexture.active = rt; pixel.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); RenderTexture.active = null; double ms = sw.Elapsed.TotalMilliseconds; sw.Restart(); return ms; }
+            const System.Reflection.BindingFlags Inside = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            var make = typeof(Gameplay.GameplayWorld).GetMethod("CreateProjectile", Inside); var carrier = typeof(Gameplay.GameplayWorld).GetField("_carrier", Inside);
+            AugTag[][] teams = { new[] { AugTag.FROST, AugTag.SHOCK, AugTag.WATER, AugTag.SHADOW }, new[] { AugTag.STONE, AugTag.WIND, AugTag.FROST, AugTag.WATER } };
+            string[][] builds = { new[] { "division", "charge", "satellites", "tete" }, new[] { "fourche", "echo", "boomerang", "ricochet" }, new[] { "gros", "charge", "semis", "fusion" }, new[] { "avalanche", "boomerang", "pluie", "laisse" } };
+            string[] spells = { "SPELL_SPLIT_SPIKE", "SPELL_ZIGZAG", "SPELL_WAVE", "SPELL_SHADOW_OPPOSITE" };
+            for (int i = 0; i < 4; i++) _world.Players[i].Kit.SetSpell(0, Spell(spells[i]));
+            int missed = 0, made = _magic.Created;
+            for (int pass = 0; pass < 4; pass++)
+            {
+                bool cards = pass % 2 == 1; var team = teams[pass / 2]; var all = new List<double>(); int alive = 0, turn = 0, most = 0;
+                for (int i = 0; i < 4; i++) foreach (string n in builds[i]) { var l = _world.Players[i].Kit.Loadout(Carrier.Spell1); if (cards) l.Acquire(Card(CardNames[n])); else l.Remove(Card(CardNames[n])); }
+                foreach (var p in _world.Projectiles) p.Alive = false;
+                for (int f = 0; f < 390; f++)
+                {
+                    if (f % 30 == 0) Place(new Vector2(0f, -1.2f), new Vector2(7f, -1.2f), new Vector2(0f, 1.2f), new Vector2(7f, 1.2f));
+                    for (int live = _world.Projectiles.Count(p => p.Alive); live < 40; live++, turn++)
+                    {
+                        int o = turn % 4; bool child = turn % 16 > 3; carrier.SetValue(_world, Carrier.Spell1);
+                        var born = (Gameplay.ProjectileState)make.Invoke(_world, new object[] { o, At(3.5f, 0f), Quaternion.Euler(0f, turn * 67f, 0f) * Vector3.forward, team[o] | AugTag.PROJ, child ? 1 : 0, 0f, 6f + turn % 5, child ? 0.16f : 0.25f, 0f, 5f }); if (child) born.Scale = born.ScaleToMother = 0.65f;
+                        carrier.SetValue(_world, Carrier.None);
+                    }
+                    yield return null;
+                    double ms = Wait(); if (f < 90) continue;
+                    all.Add(ms); foreach (var p in _world.Projectiles) if (p.Alive) { alive++; if (!_magic.Knows(p.Id)) missed++; }
+                    most = Mathf.Max(most, _magic.Drawn);
+                    if (f == 200 && !string.IsNullOrEmpty(file)) { cam.targetTexture = null; File.WriteAllBytes(file + $"-{pass}.jpg", Picture(1920, 1080).EncodeToJPG(90)); cam.targetTexture = rt; sw.Restart(); }
+                }
+                var sorted = all.OrderBy(v => v).ToList();
+                string line = FormattableString.Invariant($"{string.Join("/", team)} {(cards ? "avec cartes" : "nus")} | {alive / (float)all.Count:0} objets | moyenne {all.Average():0.00} ms | 95 % sous {sorted[(int)(all.Count * 0.95f)]:0.00} | pire {sorted[all.Count - 1]:0.0} | formes au plus {most}");
+                Debug.Log("[Vfx] " + line); if (!string.IsNullOrEmpty(file)) File.AppendAllText(file, line + "\n");
+            }
+            cam.targetTexture = null; rt.Release();
+            yield return Unload();
+            Assert.Less(missed, 200, "followed on the image after it is born, at the latest"); Assert.AreEqual(made, _magic.Created, "nothing made while playing");
+        }
+
         // Between two casts: what lives long (a mirror, a wall, a shadow) goes at once, and the spell is ready again.
         void ClearAll()
         {

@@ -25,6 +25,7 @@ namespace CanapRena.Presentation
 
         void PlayHollowBlast(ref Effect e)
         {
+            if (e.Tags != Core.Augmentations.AugTag.None) { PlayHollowBurst(ref e); return; }
             float x = e.T + 0.004f, r = e.Size, open = 1f - Mathf.Exp(-x / 0.045f), gone = Smooth(0.45f, 1f, e.T / e.Life), quiet = FeelOptions.ReducedFlashes ? 0.35f : 1f;
             var foot = Up(e.P, Floor); var turn = Quaternion.Euler(0f, e.Seed * 53f % 360f, 0f);
             _pool.Lamp(Up(e.P, 0.9f), FireLamp, 10f * Mathf.Exp(-x / 0.09f), r * 2.4f);

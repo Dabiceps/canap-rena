@@ -440,6 +440,7 @@ namespace CanapRena.Presentation
             else if ((family & AugTag.SHOCK) != 0) { ref var s = ref Add(Fx.Spark, Up(e.Position, 0.3f), Vector3.zero, 0.3f, r); s.Extra = r; }
             else if ((family & AugTag.WATER) != 0) Add(Fx.Splash, e.Position, Vector3.zero, 0.9f, r);
             else if ((family & AugTag.SHADOW) != 0) { ref var k = ref Add(Fx.InkMark, e.Position, Vector3.zero, 0.5f, r); k.Extra = 1f; InkBurst(Up(e.Position, 0.3f), Vector3.zero, 12, e.Position.y); }
+            else if (HollowOf(e.Position) is var own && own != AugTag.None) HollowBurst(e.Position, r, own);
             else HollowBlast(e.Position, r);
             return true;
         }

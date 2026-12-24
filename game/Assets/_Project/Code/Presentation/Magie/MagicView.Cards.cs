@@ -62,21 +62,21 @@ namespace CanapRena.Presentation
 
         // ---- the matter of each family ----
 
-        static readonly Color WindPale = new Color(0.82f, 0.92f, 0.88f, 0.80f), WaterPale = new Color(0.36f, 0.78f, 0.68f, 0.95f), InkViolet = new Color(0.20f, 0.12f, 0.42f, 0.95f);
+        static readonly Color WindPale = new Color(0.82f, 0.92f, 0.88f, 0.80f), WaterPale = new Color(0.70f, 0.97f, 0.90f, 0.95f), InkViolet = new Color(0.20f, 0.12f, 0.42f, 0.95f);
 
         /// <summary>One piece of the matter, pointing along <paramref name="d"/>. For this image only.</summary>
         void Bit(in Form f, Vector3 p, Vector3 d, float size, int seed)
         {
             if (size < 0.03f) return;
-            var a = f.Family;
+            var a = f.Family; size *= (a & AugTag.WATER) != 0 ? 1.40f : (a & (AugTag.STONE | AugTag.WIND)) != 0 ? 1.35f : (a & AugTag.FROST) != 0 ? 1.25f : 1.15f; // what is soft or the colour of the street needs more of itself to be seen
             if ((a & AugTag.FROST) != 0) Tusk(p - d * (size * 0.45f), p + d * (size * 0.65f), size * 0.46f, seed);
             else if ((a & AugTag.SHOCK) != 0) Spike(p - d * (size * 0.5f), d, size * 1.25f, size * 0.30f, 1f);
             else if ((a & AugTag.WATER) != 0) { _motes.Put(Mote.WaterDrop, p, d, size * 0.62f, 1.5f, WaterPale, seed * 0.13f); _motes.Put(Mote.WaterDrop, p - d * (size * 0.40f), d, size * 0.34f, 1.6f, DropColor, seed * 0.17f); }
             else if ((a & AugTag.STONE) != 0) _pool.Draw(size > 0.30f ? Look.StoneA + Mathf.Abs(seed) % 3 : Look.Pebble, Up(p, -0.3f * size), Quaternion.LookRotation(d.sqrMagnitude > 0.01f ? d : Vector3.forward) * Quaternion.Euler(seed * 40f, seed * 67f, 14f), new Vector3(size * 0.85f, size * 0.62f, size * 0.9f), 0, new Vector4(Mathf.Abs(seed) % 23, 1f, 0f, size > 0.30f ? 1f : 0f));
             else if ((a & AugTag.WIND) != 0)
             {
-                _motes.Put(Mote.Spark, p, d, Mathf.Min(0.16f, size * 0.30f), 5.5f, WindPale, seed * 0.1f);
-                if (seed % 3 == 0) _motes.Put(Mote.Leaf, Up(p, 0.05f), d + Vector3.up * Mathf.Sin(_time * 9f + seed), Mathf.Min(0.24f, size * 0.55f), 1f, LeafColor(seed), seed * 0.2f);
+                _motes.Put(Mote.Spark, p, d, Mathf.Min(0.24f, size * 0.32f), 5f, WindPale, seed * 0.1f);
+                if (seed % 3 == 0) _motes.Put(Mote.Leaf, Up(p, 0.05f), d + Vector3.up * Mathf.Sin(_time * 9f + seed), Mathf.Min(0.34f, size * 0.55f), 1f, LeafColor(seed), seed * 0.2f);
             }
             else if ((a & AugTag.SHADOW) != 0) { _motes.Put(Mote.InkDrop, p, d, size * 0.95f, 1.7f, InkViolet, seed * 0.13f); _motes.Put(Mote.InkDrop, p, d, size * 0.62f, 1.8f, InkColor, seed * 0.19f); }
             else _motes.Put(Mote.FireDrop, p, d, size * 0.75f, 1.9f, Ember, seed * 0.1f, 0.12f);
@@ -169,7 +169,7 @@ namespace CanapRena.Presentation
         // Division: it is already in five, held together, and they pull apart.
         void WearFive(in Form f)
         {
-            float pull = 0.5f + 0.5f * Mathf.Sin(f.T.Age * 9f), size = (f.Small ? 0.42f : 0.58f) * Mathf.Clamp(f.K, 0.5f, 1.6f);
+            float pull = 0.5f + 0.5f * Mathf.Sin(f.T.Age * 9f), size = (f.Small ? 0.46f : 0.76f) * Mathf.Clamp(f.K, 0.5f, 1.6f);
             for (int i = 0; i < 5; i++)
             {
                 if (f.X != Vector3.zero)
@@ -186,7 +186,8 @@ namespace CanapRena.Presentation
         // Charge creuse: it draws everything in, faster and faster. The street goes dark under it, then beats.
         void WearHollow(in Form f)
         {
-            float age = Mathf.Repeat(f.T.Age, 2.4f), beat = 0.5f + 0.5f * Mathf.Sin(age * 14f + age * age * 9f), reach = Mathf.Min(2.0f, 0.8f + 0.7f * f.Half); beat *= beat; int n = f.Small ? 5 : 11;
+            float age = Mathf.Repeat(f.T.Age, 2.4f), beat = 0.5f + 0.5f * Mathf.Sin(age * 14f + age * age * 9f), reach = Mathf.Min(2.0f, 0.8f + 0.7f * f.Half); beat *= beat; int n = f.Small ? 4 : 9;
+            _hollows[Mathf.Abs(f.T.Id) % _hollows.Length] = (f.P, f.Family, _time);
             var wide = f.X != Vector3.zero; var look = wide ? Along(f.X) : Quaternion.identity;
             _pool.Draw(Look.Shade, Up(f.P, Floor), look, wide ? new Vector3(1.9f, 1f, f.Half * 2f + 1.2f) : Flat(reach * 2f), 0, new Vector4(0.20f, 0.17f, 0.24f, 0.50f + 0.35f * (1f - beat)), new Vector4(0f, 0f, 0f, 0.85f));
             Shine(in f, f.P, reach * 0.9f, 1.5f * beat * ((f.Family & (AugTag.STONE | AugTag.WIND)) != 0 ? 0f : 1f));
@@ -194,25 +195,62 @@ namespace CanapRena.Presentation
             {
                 float u = Mathf.Repeat(f.T.Age * (1.5f + 0.5f * Chance(i)) + i * 0.618f, 1f), a = i * 2.4f + f.Seed, r = Mathf.Lerp(reach + 0.35f, 0.25f, u * u); var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
                 var from = wide ? f.X * (f.Half * (((i + 0.5f) / n) * 2f - 1f)) : Vector3.zero; if (wide) o = f.D * (i % 2 == 0 ? 1f : -1f);
-                Bit(in f, Up(f.P + from + o * r, 0.10f + f.High * 0.35f * u), -o + Vector3.up * 0.25f, 0.34f * Mathf.Min(1f, u * 5f) * (1f - 0.55f * u), f.Seed + i);
+                Bit(in f, Up(f.P + from + o * r, 0.10f + f.High * 0.35f * u), -o + Vector3.up * 0.25f, 0.50f * Mathf.Min(1f, u * 5f) * (1f - 0.55f * u), f.Seed + i);
             }
             if (!f.Small && _motes.Rand() < _dt * 14f) { var o = Planar(_motes.Around(0f)); _motes.Emit(Mote.Billow, Up(f.P, 0.1f) + o * reach, -o * 3.4f, 0.42f, 0.34f, Billow(0.5f), 0f, 0f, 1f, -1000f, 0.5f); }
+        }
+
+        readonly (Vector3 At, AugTag Family, float When)[] _hollows = new (Vector3, AugTag, float)[64];
+
+        /// <summary>The explosion event has no family: it is the one of the hollow charge that was just here. None: the ball of fire, or a weapon.</summary>
+        AugTag HollowOf(Vector3 p)
+        {
+            var found = AugTag.None; float best = 2.6f * 2.6f;
+            for (int i = 0; i < _hollows.Length; i++)
+            {
+                ref var h = ref _hollows[i]; if (h.Family == AugTag.None || _time - h.When > 0.20f || _time < h.When) continue;
+                float far = Planar2(h.At - p).sqrMagnitude; if (far < best) { best = far; found = h.Family; }
+            }
+            return found;
+        }
+
+        /// <summary>The hollow charge goes off in the matter of its spell. The ring that opens stops at the exact radius of the damage.</summary>
+        void HollowBurst(Vector3 p, float r, AugTag a)
+        {
+            ref var e = ref Add(Fx.HollowBlast, p, Vector3.zero, 1.2f, r); e.Tags = a;
+            Burst(a, Up(p, 0.4f), Vector3.zero, Mathf.Clamp(r * 0.75f, 0.7f, 1.6f), p.y); Crack(p, r * 0.85f, 1.5f, Heat(a), 0.4f);
+            var c = Heat(a); if (c != default) Sweep(p, Vector3.zero, c * 1.3f, r, 0.24f);
+            Roll(p, r * 0.5f, 7, r * 1.4f, r * 0.30f, Billow(0.6f), 0.45f); Kick(Vector3.zero, 0.5f);
+        }
+
+        void PlayHollowBurst(ref Effect e)
+        {
+            float t = e.T, r = e.Size, open = 1f - Mathf.Exp(-(t + 0.01f) / 0.05f), gone = Smooth(0.14f, 0.42f, t); int n = Crowded ? 8 : 14;
+            _pool.Draw(Look.Shade, Up(e.P, Floor), Quaternion.identity, Flat(r * 2f), 0, new Vector4(0.30f, 0.26f, 0.34f, 0.8f * (1f - Smooth(0.5f, 1f, t / e.Life))), new Vector4(3f, 1f, e.Seed % 31f, 0.45f));
+            if (gone >= 1f) return;
+            var f = new Form { Family = e.Tags, P = e.P, D = Vector3.forward, High = 0.9f, K = 1f, Half = r, Seed = e.Seed };
+            Shine(in f, e.P, r * 1.2f, 1.3f * (1f - gone) * ((e.Tags & (AugTag.STONE | AugTag.WIND)) != 0 ? 0f : 1f));
+            for (int i = 0; i < n; i++)
+            {
+                float a = 6.283f * i / n + e.Seed, big = (i % 2 == 0 ? 0.80f : 0.50f) * Mathf.Clamp(r * 0.7f, 0.6f, 1.4f) * (1f - gone); var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                Bit(in f, Up(e.P, 0.18f + 0.30f * (1f - open) + (i % 2) * 0.1f) + o * Mathf.Max(0.1f, r * open - big * 0.65f), (o + Vector3.up * 0.25f).normalized, big, i);
+            }
         }
 
         // Ricochet: what it loses goes off in hops; and each time it strikes a wall the wall gives its matter back.
         void WearBounce(in Form f)
         {
-            ref var s = ref f.T.Build; int n = f.Small ? 5 : 10; float hop = 1.7f;
+            ref var s = ref f.T.Build; int n = f.Small ? 4 : 7; float hop = 1.7f;
             if (f.Bounces >= 0) { if (s.Bounces >= 0 && f.Bounces < s.Bounces) { Burst(in f, Up(f.P, 0.4f) - f.D * 0.3f, f.D, 1.15f * f.K); Shine(in f, f.P, 2.4f, 1.6f); Kick(f.D, 0.4f); } s.Bounces = f.Bounces; }
             for (int i = 0; i < n; i++)
             {
-                float left = 1f - i / (float)n, along = 0.25f + i * 0.30f, arc = Mathf.Abs(Mathf.Sin((s.Walked - along) * Mathf.PI / hop)), slope = Mathf.Cos((s.Walked - along) * Mathf.PI / hop) * Mathf.Sign(Mathf.Sin((s.Walked - along) * Mathf.PI / hop));
+                float left = 1f - i / (float)n, along = 0.25f + i * 0.36f, arc = Mathf.Abs(Mathf.Sin((s.Walked - along) * Mathf.PI / hop)), slope = Mathf.Cos((s.Walked - along) * Mathf.PI / hop) * Mathf.Sign(Mathf.Sin((s.Walked - along) * Mathf.PI / hop));
                 for (int k = -1; k <= 1; k += 2)
                 {
                     Vector3 p, d;
                     if (f.Still) { float a = s.Walked * 1.1f + i * 0.32f + (k > 0 ? 0f : Mathf.PI); var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); p = f.P + (f.X != Vector3.zero ? f.X * (o.x * (f.Half + 0.35f)) + f.D * (o.z * 0.65f) : o * (f.Half + 0.45f)); d = new Vector3(o.z, 0f, -o.x); }
                     else { p = f.P - f.D * along + Side(f.D) * (k * (Mathf.Min(f.Half, 1.4f) * 0.8f + 0.18f)); d = f.D; }
-                    Bit(in f, Up(p, 0.08f + 0.85f * arc), d + Vector3.up * (0.9f * slope), (0.14f + 0.22f * left) * Mathf.Clamp(f.K, 0.6f, 1.3f), f.Seed + i);
+                    Bit(in f, Up(p, 0.08f + 1.15f * arc), d + Vector3.up * (0.9f * slope), (0.18f + 0.36f * left) * Mathf.Clamp(f.K, 0.6f, 1.3f), f.Seed + i);
                     if (arc < 0.16f && i < 3) Shine(in f, p, 0.45f, 0.7f * left);
                 }
             }
@@ -244,7 +282,7 @@ namespace CanapRena.Presentation
             if (reach < 0.3f) return;
             Vector3 a = Up(f.P, 0.30f) + s.Nose * from, tip = a + s.Nose * reach;
             Link(in f, a, tip, 0.95f, 0f, f.Seed + 3);
-            Bit(in f, tip, (s.Nose + Vector3.up * 0.12f).normalized, (s.Found ? 0.62f : 0.42f) * beat, f.Seed); // its point
+            Bit(in f, tip, (s.Nose + Vector3.up * 0.12f).normalized, (s.Found ? 0.86f : 0.56f) * beat, f.Seed); // its point
             if (s.Found) Shine(in f, tip, 0.8f, 0.8f * beat);
         }
 
@@ -258,7 +296,7 @@ namespace CanapRena.Presentation
                     for (int i = 0; i < 4; i++)
                     {
                         float a = 0.35f + i * 0.42f; var hook = f.X * (k * Mathf.Sin(a) * 0.95f) - f.D * ((1f - Mathf.Cos(a)) * 1.25f); var d = f.X * (k * Mathf.Cos(a)) - f.D * Mathf.Sin(a);
-                        Bit(in f, Up(f.P, Mathf.Max(0.22f, f.High * (0.55f - 0.12f * i))) + f.X * (k * (f.Half - 0.15f)) + hook, d, (0.62f - 0.11f * i) * big, f.Seed + i + k + 2);
+                        Bit(in f, Up(f.P, Mathf.Max(0.22f, f.High * (0.55f - 0.12f * i))) + f.X * (k * (f.Half - 0.15f)) + hook, d, (0.80f - 0.14f * i) * big, f.Seed + i + k + 2);
                     }
                 return;
             }
@@ -266,7 +304,7 @@ namespace CanapRena.Presentation
             for (int i = 0; i < n; i++)
             {
                 float u = i / (n - 1f), a = spin + (u - 0.5f) * 3.5f, fat = Mathf.Sin(u * Mathf.PI); var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                Bit(in f, Up(f.P, Mathf.Min(0.6f, 0.2f + f.High * 0.3f)) + o * r, new Vector3(-o.z, 0.08f, o.x), (0.20f + 0.42f * fat) * big, f.Seed + i);
+                Bit(in f, Up(f.P, Mathf.Min(0.6f, 0.2f + f.High * 0.3f)) + o * r, new Vector3(-o.z, 0.08f, o.x), (0.22f + 0.52f * fat) * big, f.Seed + i);
             }
         }
 
@@ -309,7 +347,7 @@ namespace CanapRena.Presentation
             {
                 float grown = k == 0 ? 0.35f + 0.65f * u : 0.35f * u; if (grown < 0.1f) continue;
                 var at = Up(f.P, Mathf.Max(0.32f, f.High * 0.4f)) + across * ((k == 0 ? side : -side) * (f.Half + 0.12f + 0.32f * grown));
-                for (int i = 0; i < 3; i++) { float a = i * 2.094f + f.T.Age * 5f; Bit(in f, at + (f.D * Mathf.Cos(a) + Vector3.up * Mathf.Sin(a)) * (0.15f * grown), (across * ((k == 0 ? side : -side) * 0.8f) + f.D * (0.6f * Mathf.Cos(a)) + Vector3.up * (0.4f + 0.5f * Mathf.Sin(a))).normalized, 0.62f * grown * big, f.Seed + i); }
+                for (int i = 0; i < 3; i++) { float a = i * 2.094f + f.T.Age * 5f; Bit(in f, at + (f.D * Mathf.Cos(a) + Vector3.up * Mathf.Sin(a)) * (0.15f * grown), (across * ((k == 0 ? side : -side) * 0.8f) + f.D * (0.6f * Mathf.Cos(a)) + Vector3.up * (0.4f + 0.5f * Mathf.Sin(a))).normalized, 0.86f * grown * big, f.Seed + i); }
                 if (k == 0) Shine(in f, at, 0.7f, 0.8f * grown);
             }
             if (u < 0.1f && s.Walked > 1.9f && Mathf.Repeat((s.Walked - Mathf.Max(step, f.Still ? _dt * 2.5f : 0f)) / 2f, 1f) > 0.5f) Burst(in f, Up(f.P, 0.35f) - across * (side * (f.Half + 0.4f)), -across * side, 0.5f); // it has just come off, on the side before
@@ -324,7 +362,7 @@ namespace CanapRena.Presentation
                 {
                     float a = s.Turn * 1.15f + k * Mathf.PI - i * 0.24f, left = 1f - i / (float)tail; Vector3 x = f.X != Vector3.zero ? f.X * r : Vector3.right * r, y = f.X != Vector3.zero ? f.D * 0.8f : Vector3.forward * r;
                     var way = (y * Mathf.Cos(a) - x * Mathf.Sin(a)).normalized;
-                    Bit(in f, Up(f.P, 0.35f + 0.22f * Mathf.Sin(a + k * 1.6f) + 0.2f * f.High) + x * Mathf.Cos(a) + y * Mathf.Sin(a), way, (i == 0 ? 0.62f : 0.36f * left) * big, f.Seed + i + k * 5);
+                    Bit(in f, Up(f.P, 0.35f + 0.22f * Mathf.Sin(a + k * 1.6f) + 0.2f * f.High) + x * Mathf.Cos(a) + y * Mathf.Sin(a), way, (i == 0 ? 0.88f : 0.46f * left) * big, f.Seed + i + k * 5);
                 }
         }
 
@@ -333,20 +371,20 @@ namespace CanapRena.Presentation
         {
             var owner = _world.GetPlayer(f.Owner); if (owner == null || owner.State != PlayerLifeState.Alive || f.T.Build.Child) return;
             var hand = Up(owner.Position, 0.9f); var to = Up(f.P, Mathf.Min(0.6f, f.High * 0.5f)); var way = Planar(to - hand); float far = Planar2(to - hand).magnitude; if (far < 0.9f) return;
-            Link(in f, hand + way * 0.35f, to - way * Mathf.Min(0.5f, f.X != Vector3.zero ? 0.3f : f.Half), 0.85f, 0f, f.Seed + 7);
+            Link(in f, hand + way * 0.35f, to - way * Mathf.Min(0.5f, f.X != Vector3.zero ? 0.3f : f.Half), 1.20f, 0f, f.Seed + 7);
         }
 
         // Pluie: the same matter comes down around it.
         void WearRain(in Form f)
         {
-            int n = f.Small ? 3 : 8; float reach = f.Half + 0.55f;
+            int n = f.Small ? 3 : 7; float reach = f.Half + 0.70f;
             for (int i = 0; i < n; i++)
             {
                 float run = f.T.Age * (1.7f + 0.5f * Chance(i * 3f)) + i * 0.37f, u = Mathf.Repeat(run, 1f), a = Mathf.Floor(run) * 2.4f + i * 2.1f; var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (reach * (0.45f + 0.55f * Chance(a)));
                 if (f.X != Vector3.zero) o = f.X * (Mathf.Cos(a) * f.Half) + f.D * (0.6f * Mathf.Sin(a));
                 var foot = f.P + o; float r = 0.34f * u;
                 _pool.Draw(Look.Shade, Up(foot, Floor), Quaternion.identity, Flat(r * 2f), 0, new Vector4(0.36f, 0.32f, 0.44f, 0.7f * u), new Vector4(0f, 0f, 0f, 0.7f));
-                Bit(in f, Up(foot, 0.1f + 3.4f * (1f - u * u)), Vector3.down, 0.46f * Mathf.Min(1f, 4f * u), f.Seed + i);
+                Bit(in f, Up(foot, 0.1f + 3.4f * (1f - u * u)), Vector3.down, 0.72f * Mathf.Min(1f, 4f * u), f.Seed + i);
                 if (u > 0.93f && _motes.Rand() < _dt * 30f) Shine(in f, foot, 0.6f, 1f);
             }
         }
@@ -355,12 +393,12 @@ namespace CanapRena.Presentation
         void WearFuse(in Form f)
         {
             ref var s = ref f.T.Build; float w = s.Turn * 1.3f, big = Mathf.Clamp(f.K, 0.6f, 1.6f), deep = 0.34f * big; int n = f.Small ? 3 : 7; var across = f.X != Vector3.zero ? f.X : Side(f.D);
-            var core = Up(f.P, Mathf.Max(0.35f, f.High * 0.55f));
-            for (int k = -1; k <= 1; k += 2) Bit(in f, core + (across * Mathf.Cos(w) + (f.D * 0.6f + Vector3.up * 0.7f) * Mathf.Sin(w)) * (k * deep), (-across * Mathf.Sin(w) + Vector3.up * Mathf.Cos(w)) * k, 0.72f * big, f.Seed + k + 1);
+            var core = Up(f.P, f.X != Vector3.zero ? f.High + 0.45f * big : Mathf.Max(0.35f, f.High * 0.55f)); // over a crest: inside, nobody would see it
+            for (int k = -1; k <= 1; k += 2) Bit(in f, core + (across * Mathf.Cos(w) + (f.D * 0.6f + Vector3.up * 0.7f) * Mathf.Sin(w)) * (k * deep), (-across * Mathf.Sin(w) + Vector3.up * Mathf.Cos(w)) * k, 0.98f * big, f.Seed + k + 1);
             for (int i = 0; i < n; i++)
             {
                 float u = Mathf.Repeat(f.T.Age * 1.4f + i / (float)n, 1f), a = i * 6.283f / n + u * 4f, r = Mathf.Lerp(f.Half + 0.7f, 0.25f, u); var o = across * Mathf.Cos(a) + f.D * Mathf.Sin(a);
-                Bit(in f, core + o * r, f.D * Mathf.Cos(a) - across * Mathf.Sin(a) - o * 0.6f, 0.36f * Mathf.Min(1f, 4f * u) * (1f - 0.4f * u) * big, f.Seed + i);
+                Bit(in f, core + o * r, f.D * Mathf.Cos(a) - across * Mathf.Sin(a) - o * 0.6f, 0.48f * Mathf.Min(1f, 4f * u) * (1f - 0.4f * u) * big, f.Seed + i);
             }
             Track other = null; float best = 3.4f * 3.4f;
             for (int i = 0; i < MaxTracks; i++)

@@ -57,6 +57,12 @@ namespace CanapRena.Presentation
             float jitter = 0.03f * Mathf.Sin(_time * 60f), white = 0.8f * (1f - Smooth(0.03f, 0.12f, t.Age)); grow = Back((t.Age + 0.03f) / 0.12f);
             if ((t.Build.Marks & Echoes) != 0)
                 for (int i = 0; i < 3; i++) { float x = (i - 1) * 0.30f * k; var ghost = foot - t.D * (1.75f * k); Point(ghost - t.D * 0.4f + side * (x * 0.5f), ghost + t.D * (0.55f * k * (i == 1 ? 1.4f : 0.8f)) + side * x + Vector3.up * (0.62f * k), 0.50f * k, i, 0.55f, 0.7f, 4); } // its echo, clear, a moment late
+            if ((t.Build.Marks & Splits) != 0 && !(t.Copy && Crowded))
+            {   // already in five: a hand of equal points instead of one heavy one
+                float pull = 0.5f + 0.5f * Mathf.Sin(t.Age * 9f);
+                for (int i = -2; i <= 2; i++) { var d = Quaternion.AngleAxis(i * (24f + 5f * pull), Vector3.up) * t.D; Tusk(foot - t.D * 0.5f + side * (0.10f * i), Up(t.P + d * (0.95f * k * grow), 0.58f + 0.10f * (2 - Mathf.Abs(i)) + jitter), 0.46f * k, i + 7, white); }
+            }
+            else
             // thick ice: one heavy point ahead, four around it, small ones at its foot that tear the stones
             Tusk(foot - t.D * 0.62f, Up(t.P + t.D * (0.72f * k * grow), 0.66f + jitter), 0.72f * k, 0, white);
             bool few = t.Copy && Crowded; if (few) { if (_motes.Rand() < _dt * 8f) _motes.Emit(Mote.IceChip, foot, Vector3.up * 2f, 0.11f, 0.35f, ChipColor, 0f, 11f, 0f, t.P.y); return; } // forty of them: one point each
