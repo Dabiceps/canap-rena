@@ -21,6 +21,7 @@ namespace CanapRena.Net.Dev
     ///   -netPlayers 2                     players of this copy        -netTarget 1   rounds to win       -netMap RUE   -netBots 1
     ///   -netBad 50,0.02                   delay (ms, one way) and losses added to what this copy sends
     ///   -netReport file                   what happened, one line per fact; the copy quits when it is back in the lobby
+    ///   -netMatches 2                     matches in a row before that
     /// </summary>
     public sealed class NetRehearsal : MonoBehaviour
     {
@@ -31,7 +32,7 @@ namespace CanapRena.Net.Dev
         MatchSimulation _played;
         readonly List<string> _report = new List<string>();
         readonly List<float> _frames = new List<float>();
-        int _computers, _lastPrint, _filled, _stalls, _overTick = int.MaxValue;
+        int _computers, _matches, _lastPrint, _filled, _stalls, _overTick = int.MaxValue;
         float _over = -1f, _longest;
         bool _host, _paused, _done;
 
@@ -68,7 +69,14 @@ namespace CanapRena.Net.Dev
             if (_host) _session.SetOptions(new LobbyOptions { MapId = Arg("-netMap") ?? "RUE", Bots = Number("-netBots", 0), Events = true, TargetScore = Number("-netTarget", 1) });
             _session.Noticed += n => Say($"notice {n.Kind} {n.Name}");
             _session.Closed += r => { Say("closed " + r); Finish(); };
-            _session.BackInLobby += () => { Say("back in lobby"); Finish(); };
+            _session.BackInLobby += () =>
+            {
+                Say("back in lobby");
+                if (--_matches <= 0) { Finish(); return; }
+                _over = -1f; _overTick = int.MaxValue; _lastPrint = 0; // the scene of the lobby again, then another match
+                UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+            };
+            _matches = Number("-netMatches", 1);
             var game = OnlineGame.Begin(_session);
             game.Fingers = Play;
         }

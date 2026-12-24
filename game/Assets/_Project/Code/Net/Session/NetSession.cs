@@ -9,7 +9,7 @@ namespace CanapRena.Net.Session
     public enum SessionPhase { Joining, Lobby, Loading, Playing, Closed }
 
     /// <summary>Why a session ended or could not begin. The texts for the player are on the screen side.</summary>
-    public enum CloseReason : byte { None, Left, OtherVersion, Full, MatchRunning, NoAnswer, ConnectionLost, NotOurs, Unsupported }
+    public enum CloseReason : byte { None, Left, OtherVersion, Full, MatchRunning, NoAnswer, ConnectionLost, NotOurs, Unsupported, WrongCode }
 
     public enum NoticeKind { Joined, PlayerLeft, NewHost, Paused, Resumed, Resynced }
 
@@ -22,7 +22,7 @@ namespace CanapRena.Net.Session
     public sealed class NetSession : IDisposable
     {
         /// <summary>To change with any change of the messages.</summary>
-        public const int Protocol = 1;
+        public const int Protocol = 2;
         const string Key = "RESPELL";
         const double JoinTimeout = 12, SilentLobby = 12, SilentLoading = 45, SilentMatch = 5, ClaimTimeout = 2, AloneTimeout = 3, HandoverTimeout = 6;
 
@@ -30,13 +30,13 @@ namespace CanapRena.Net.Session
         enum Ask : byte { Ready = 1, NotReady = 2, Color = 3, Seats = 4, Pause = 5, Resume = 6, Loaded = 7 }
 
         readonly ITransport _transport;
-        readonly string _build, _name;
+        readonly string _build, _name, _pass;
         readonly WireWriter _out = new WireWriter();
         readonly double[] _heard = new double[SessionRoster.MaxPlayers];
         PeerId _hostId;
-        double _now, _since, _pingAt;
+        double _now, _since, _pingAt, _knockAt;
         int[] _owners;
-        int _seatsWanted;
+        int _seatsWanted, _knocks;
 
         // change of host
         bool _handover;
@@ -66,26 +66,27 @@ namespace CanapRena.Net.Session
         public event Action<SessionNotice> Noticed;
         public event Action<CloseReason> Closed;
 
-        NetSession(ITransport transport, string build, string name)
+        NetSession(ITransport transport, string build, string name, string pass)
         {
             _transport = transport;
             _build = build;
             _name = SessionRoster.Clean(name);
+            _pass = pass;
         }
 
-        /// <summary>Opens a session: this computer is the host.</summary>
-        public static NetSession Create(ITransport transport, string build, string name, int localPlayers = 1)
+        /// <summary>Opens a session: this computer is the host. Without the same pass nobody gets in; it stays valid when the host changes.</summary>
+        public static NetSession Create(ITransport transport, string build, string name, int localPlayers = 1, string pass = "")
         {
-            var s = new NetSession(transport, build, name) { LocalPeer = 0, Phase = SessionPhase.Lobby, _hostId = transport.Local };
+            var s = new NetSession(transport, build, name, pass) { LocalPeer = 0, Phase = SessionPhase.Lobby, _hostId = transport.Local };
             s.Roster.Computers[0] = new Computer { Id = transport.Local, Name = s._name, Ready = true };
             s.Roster.SetSeats(0, localPlayers);
             if (StateSupport.Error != null) s.Close(CloseReason.Unsupported);
             return s;
         }
 
-        public static NetSession Join(ITransport transport, PeerId host, string build, string name, int localPlayers = 1)
+        public static NetSession Join(ITransport transport, PeerId host, string build, string name, int localPlayers = 1, string pass = "")
         {
-            var s = new NetSession(transport, build, name) { _hostId = host, _seatsWanted = localPlayers, _since = double.NaN };
+            var s = new NetSession(transport, build, name, pass) { _hostId = host, _seatsWanted = localPlayers, _since = double.NaN };
             if (StateSupport.Error != null) s.Close(CloseReason.Unsupported);
             return s;
         }
@@ -165,6 +166,12 @@ namespace CanapRena.Net.Session
             if (double.IsNaN(_since)) // first look at the clock: knocks at the door
             {
                 _since = now;
+                _knockAt = now;
+            }
+            if (Phase == SessionPhase.Joining && _knockAt > 0 && now >= _knockAt)
+            {
+                _knockAt = 0;
+                _knocks++;
                 _transport.Send(_hostId, Hello().Data, _out.Length, Delivery.Reliable);
             }
             if (_since == 0) { _since = now; for (int i = 0; i < _heard.Length; i++) _heard[i] = now; }
@@ -196,7 +203,7 @@ namespace CanapRena.Net.Session
             Match.FixedStep(now);
         }
 
-        WireWriter Hello() => _out.Clear().Byte((int)Message.Hello).Text(Key).Number(Protocol).Text(_build).Text(_name).Byte(_seatsWanted);
+        WireWriter Hello() => _out.Clear().Byte((int)Message.Hello).Text(Key).Number(Protocol).Text(_build).Text(_pass).Text(_name).Byte(_seatsWanted);
 
         void SendTo(int peer, WireWriter message, Delivery delivery)
         {
@@ -236,7 +243,10 @@ namespace CanapRena.Net.Session
             }
             switch ((Message)kind)
             {
-                case Message.Hello: if (peer < 0) Knock(from, r); return;
+                case Message.Hello:
+                    if (peer >= 0) LinkLost(from); // they closed the game and came back before we noticed
+                    Knock(from, r);
+                    return;
                 case Message.Refuse: if (Phase == SessionPhase.Joining && from == _hostId) Close((CloseReason)r.Byte()); return;
                 case Message.Welcome:
                     if (Phase != SessionPhase.Joining || from != _hostId) return;
@@ -298,9 +308,11 @@ namespace CanapRena.Net.Session
             else if (r.Number() != Protocol || r.Text(128) != _build) refusal = CloseReason.OtherVersion;
             else
             {
+                bool knows = r.Text(64) == _pass;
                 name = SessionRoster.Clean(r.Text(256));
                 seats = Math.Max(1, r.Byte());
-                if (Phase != SessionPhase.Lobby) refusal = CloseReason.MatchRunning;
+                if (!knows) refusal = CloseReason.WrongCode;
+                else if (Phase != SessionPhase.Lobby) refusal = CloseReason.MatchRunning;
                 else if (Roster.FreeSeats < seats) refusal = CloseReason.Full;
             }
             if (refusal != CloseReason.None)
@@ -445,7 +457,13 @@ namespace CanapRena.Net.Session
 
         void LinkLost(PeerId id)
         {
-            if (Phase == SessionPhase.Joining) { if (id == _hostId) Close(CloseReason.NoAnswer); return; }
+            if (Phase == SessionPhase.Joining)
+            {
+                if (id != _hostId || _knockAt > 0) return;
+                if (_knocks >= 3) Close(CloseReason.NoAnswer);
+                else _knockAt = _now + 1; // the line of a session just left may still be closing
+                return;
+            }
             int peer = Roster.IndexOf(id);
             if (peer < 0 || peer == LocalPeer) return;
             if (IsHost)
@@ -471,6 +489,12 @@ namespace CanapRena.Net.Session
 
         void HostLost(int host)
         {
+            if (_handover) // the second one to vanish: when nobody at all has spoken since the first, the line that is cut is ours
+            {
+                bool heard = false;
+                for (int i = 0; i < Roster.Computers.Length; i++) heard |= Roster.Computers[i] != null && i != LocalPeer && _heard[i] > _handoverAt;
+                if (!heard) { Close(CloseReason.ConnectionLost); return; }
+            }
             string name = NameOf(host);
             _transport.Close(Roster.Computers[host].Id);
             Roster.Remove(host);

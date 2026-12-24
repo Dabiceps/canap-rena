@@ -218,7 +218,7 @@ namespace CanapRena.Tests.Net
             {
                 rig.Add();
                 var alone = NetSession.Join(rig.Network.Join(7), new PeerId(999), "same", "lost");
-                alone.Update(1); alone.Update(1.1);
+                for (double t = 1; t < 5; t += 0.1) alone.Update(t);
                 Assert.AreEqual(CloseReason.NoAnswer, alone.Reason, "nobody there");
             }
         }
