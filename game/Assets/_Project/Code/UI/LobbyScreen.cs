@@ -10,7 +10,7 @@ namespace CanapRena.UI
     /// under it; a free seat has a dashed ring, no hero, and the key that joins. Under each name two lines are kept free (colour and
     /// skin to choose later, see <see cref="SetDetails"/>): nothing is shown in them yet. Texts change only when the value changes.
     /// </summary>
-    public sealed class LobbyScreen : MonoBehaviour
+    public sealed partial class LobbyScreen : MonoBehaviour
     {
         public const int SlotCount = 4;
         // the seats: ring centres on the 1080p canvas (the floor of docs/art/ui/fonds.js, "sol"), 130 px half width

@@ -506,6 +506,7 @@ namespace CanapRena.Match
             bool drafting = phase == RoundPhase.Draft;
             if (drafting != (_lastPhase == RoundPhase.Draft)) SetAllFocus(drafting ? 0 : -1);
             if (_lastPhase == RoundPhase.Vote && phase != RoundPhase.Vote) _hud?.HideVote();
+            MouseScreen(phase);
             _lastPhase = phase;
             if (phase == RoundPhase.Vote) { ReadVoteInput(); return; }
             if (!drafting) return;
@@ -521,6 +522,7 @@ namespace CanapRena.Match
                 if (index >= 0 && _round.ChooseDraftCard(_keyboardPlayerId, index)) { UiCue.Raise(Cue.Choose); _hud?.SetDraftFocus(_keyboardPlayerId, -1); }
                 ReadCarrierKeys(k);
             }
+            ReadDraftMouse();
             if (!_lobbyMode) return;
             for (int i = 0; i < players.Length; i++)
             {
@@ -619,6 +621,7 @@ namespace CanapRena.Match
                 else if (k.digit4Key.wasPressedThisFrame || k.numpad4Key.wasPressedThisFrame) index = 3;
                 if (index >= 0) HumanVote(_keyboardPlayerId, index);
             }
+            ReadVoteMouse(holder);
             if (!_lobbyMode) return;
             for (int i = 0; i < players.Length; i++)
             {

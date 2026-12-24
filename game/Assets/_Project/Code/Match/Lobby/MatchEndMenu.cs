@@ -22,13 +22,18 @@ namespace CanapRena.Match.Lobby
             var menu = go.AddComponent<MatchEndMenu>();
             menu._panel = MenuPanel.Create(go.transform, "Panel", false, UiStyle.EndMenuBottom);
             menu._panel.SetRows(UiStrings.EndReplay, UiStrings.EndChangeMap, UiStrings.EndTitle);
+            MenuPointer.Arm();
             return menu;
         }
+
+        void OnDestroy() => MenuPointer.ApplyCursor(false);
 
         void Update()
         {
             _input.Read();
+            MenuPointer.ApplyCursor(true);
             if (_left) return;
+            _input.Drive(_panel);
             if (_input.Vertical != 0) { _panel.Focus += _input.Vertical; UiCue.Raise(Cue.Move); }
             if (!_input.Confirm) return;
             _left = true;

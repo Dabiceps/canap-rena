@@ -11,7 +11,7 @@ namespace CanapRena.Match.Lobby
     /// The front of the game, created by code in the Boot scene: the logo, title menu, options, lobby (join), match settings, then
     /// the match scene. Keyboard and gamepads only. A change of page goes through the blade cut (<see cref="ScreenCut"/>).
     /// </summary>
-    public sealed class BootMenu : MonoBehaviour
+    public sealed partial class BootMenu : MonoBehaviour
     {
         public enum Page { Intro, Title, Options, Lobby, Setup, Loading }
 
@@ -73,6 +73,7 @@ namespace CanapRena.Match.Lobby
             _logo = LogoAnim.Create(_panel.Root);
             _introHint = HintBar.Create(_panel.Root, new Vector2(0f, 952f));
             _options = new OptionsMenu(_panel);
+            BuildLobbyButtons();
             if (MenuSession.ReturnTo == MenuSession.Entry.Setup && MenuSession.FromMenu)
             {
                 _roster = MenuSession.Roster;
@@ -90,6 +91,7 @@ namespace CanapRena.Match.Lobby
         void OpenIntro()
         {
             Current = Page.Intro;
+            MenuPointer.Arm();
             _panel.Decor.HideAll();
             _panel.Decor.Stage.Warm(); // the hero is loaded and drawn once while the logo plays, so the first join does not hitch
             _lobby.Show(false);
@@ -108,6 +110,7 @@ namespace CanapRena.Match.Lobby
         {
             _introSeen = true;
             Current = Page.Title;
+            MenuPointer.Arm();
             _lobby.Show(false);
             _panel.Show(true);
             _introHint.gameObject.SetActive(false);
@@ -178,6 +181,7 @@ namespace CanapRena.Match.Lobby
         void OpenOptions()
         {
             Current = Page.Options;
+            MenuPointer.Arm();
             _lobby.Show(false);
             _panel.Show(true);
             PagedPanel();
@@ -189,6 +193,7 @@ namespace CanapRena.Match.Lobby
         void OpenLobby(bool keepPlayers)
         {
             Current = Page.Lobby;
+            MenuPointer.Arm();
             _panel.Decor.HideAll();
             if (!keepPlayers || _roster == null)
             {
@@ -212,7 +217,8 @@ namespace CanapRena.Match.Lobby
             }
             int n = _roster.Count;
             _lobby.SetHeader(UiStrings.LobbyWho, n == 0 ? UiStrings.LobbyNeedOne : string.Format(UiStrings.LobbyReadyFormat, n, n > 1 ? "s" : "", n));
-            if (n > 0) _lobby.SetHint(_input.Family, new HintItem(HintAction.Start, UiStrings.HintContinue), new HintItem(HintAction.Back, UiStrings.HintLeave));
+            if (_input.Family == InputFamily.Mouse) _lobby.SetHint(_input.Family, new HintItem(HintAction.Back, n > 0 ? UiStrings.HintLeave : UiStrings.HintBack)); // "Continuer" is a button
+            else if (n > 0) _lobby.SetHint(_input.Family, new HintItem(HintAction.Start, UiStrings.HintContinue), new HintItem(HintAction.Back, UiStrings.HintLeave));
             else _lobby.SetHint(_input.Family, new HintItem(HintAction.Back, UiStrings.HintBack));
         }
 
@@ -221,6 +227,7 @@ namespace CanapRena.Match.Lobby
         void OpenSetup()
         {
             Current = Page.Setup;
+            MenuPointer.Arm();
             PlayerPalette.Apply(_roster.ColorsOfSlots());
             _setup = new MatchSetup(_roster.Count, MatchSetup.LoadMaps());
             _lobby.Show(false);
@@ -251,9 +258,13 @@ namespace CanapRena.Match.Lobby
             ScreenCut.Run(open);
         }
 
+        void OnDestroy() => MenuPointer.ApplyCursor(false);
+
         void Update()
         {
             _input.Read();
+            MenuPointer.ApplyCursor(true);
+            SyncLobbyButtons();
             if (ScreenCut.Busy) return;
             _panel.SetFamily(_input.Family);
             _lobby.SetFamily(_input.Family);
@@ -271,7 +282,8 @@ namespace CanapRena.Match.Lobby
         {
             _introHint.Set(_input.Family, new HintItem(HintAction.Confirm, UiStrings.TitleIntro));
             _introHint.AlignCentre(960f);
-            if (!_input.Confirm && !_input.Start) return;
+            if (!_input.Confirm && !_input.Start && !_input.Click) return;
+            MenuPointer.Consume();
             UiCue.Raise(Cue.Confirm);
             // the logo climbs to its place while the menu rows slide in
             _logo.MoveTo(LogoMenu.x, LogoMenu.y, LogoMenu.z);
@@ -280,6 +292,7 @@ namespace CanapRena.Match.Lobby
 
         void TickTitle()
         {
+            _input.Drive(_panel);
             if (_input.Vertical != 0) { _panel.Focus += _input.Vertical; UiCue.Raise(Cue.Move); }
             if (!_input.Confirm) return;
             UiCue.Raise(Cue.Confirm);
@@ -299,6 +312,7 @@ namespace CanapRena.Match.Lobby
 
         void TickLobby()
         {
+            if (_input.Family != _lobbyFamily) { _lobbyFamily = _input.Family; RefreshLobby(); } // the join line follows the device in use
             var k = Keyboard.current;
             var pads = Gamepad.all;
             bool enter = k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame);
@@ -335,6 +349,7 @@ namespace CanapRena.Match.Lobby
                     else if (_roster.Count == 0) { UiCue.Raise(Cue.Back); Go(() => OpenTitle(PlayRow)); return; }
                 }
             }
+            if (TickLobbyMouse(ref changed)) return;
             // a player who joined changes colour with left / right (d-pad, stick, arrows or A / D); a colour another player holds is skipped
             for (int slot = 0; slot < _roster.Count; slot++)
             {
@@ -384,6 +399,7 @@ namespace CanapRena.Match.Lobby
 
         void TickSetup()
         {
+            _input.Drive(_panel);
             if (_input.Vertical != 0) { _panel.Focus += _input.Vertical; UiCue.Raise(Cue.Move); }
             if (_input.Back || (_input.Confirm && _panel.Focus == BackRow))
             {
@@ -397,7 +413,7 @@ namespace CanapRena.Match.Lobby
                 if (_setup.CanStart) Launch(); else UiCue.Raise(Cue.Refused);
                 return;
             }
-            int step = _input.Horizontal != 0 ? _input.Horizontal : _input.Confirm ? 1 : 0;
+            int step = _input.Horizontal != 0 ? _input.Horizontal : _input.Confirm ? _input.ConfirmStep : 0;
             if (step == 0) return;
             if (_panel.Focus == MapRow) _setup.StepMap(step);
             else if (_panel.Focus == BotsRow) _setup.StepBots(step);
