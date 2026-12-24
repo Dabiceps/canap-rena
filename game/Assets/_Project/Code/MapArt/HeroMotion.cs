@@ -716,7 +716,7 @@ namespace CanapRena.MapArt
             StayOutOfWalls(up);
             _pose.PlantFeet();
             SpellHands(facing, up);
-            _pose.End(dt, Mathf.Max(run, _feetOwn) * up);
+            _pose.End(dt, SpellHoldsLegs ? 0f : Mathf.Max(run, _feetOwn) * up);
             if (_dazed > 0f || _stars != null)
             {
                 if (_stars == null) _stars = HeroDaze.Create(transform);

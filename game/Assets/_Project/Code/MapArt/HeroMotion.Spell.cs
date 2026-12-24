@@ -13,7 +13,7 @@ namespace CanapRena.MapArt
         enum Phase { None, Cast, Hold, Act, End }
 
         /// <summary>From a pose to the first of the next phase (s); a press of the button seen this long ago still counts (s); the open hand in the clip "Sort" (0-1).</summary>
-        const float SpellIn = 0.03f, PressSeen = 0.15f, OpenHand = 0.25f;
+        const float SpellIn = 0.03f, PressSeen = 0.15f, OpenHand = 0.25f, BendOnTheRun = 24f; // degrees
 
         HeroSpell _spell;
         HeroSpell.Key[] _keys;
@@ -163,11 +163,13 @@ namespace CanapRena.MapArt
             // on the run the hips keep their way: the turn is in the back
             _pose.TurnTorso(Quaternion.AngleAxis(p.Turn * body, Vector3.up), Mathf.Lerp(0.55f, 0.2f, run), 0f);
             var tilt = facing * new Vector3(p.Bend, 0f, -p.Side);
-            float angle = tilt.magnitude * body * (1f - 0.3f * run); // the run leans already
+            // the run leans already, and its knees come high: he bends less over them
+            float angle = tilt.magnitude * body;
+            angle = Mathf.Lerp(angle, Mathf.Min(angle * 0.7f, BendOnTheRun), run);
             if (angle > 0.05f) _pose.Lean(Quaternion.AngleAxis(angle, tilt));
             _pose.Head.rotation = Quaternion.Slerp(_pose.Head.rotation, look, 0.65f * body); // the eyes stay on the aim
             var hips = p.Hips;
-            _pose.MoveHips(facing * new Vector3(hips.x * (stands + 0.4f * run), hips.y * (stands + 0.35f * run), hips.z * (stands + 0.3f * run)));
+            _pose.MoveHips(facing * new Vector3(hips.x * (stands + 0.4f * run), Mathf.Max(hips.y, -0.2f * run - 1f + run) * (stands + 0.35f * run), hips.z * (stands + 0.3f * run)));
             if (stands <= 0f) return;
             _pose.ShiftFoot(0, facing * p.Left * stands);
             _pose.ShiftFoot(1, facing * p.Right * stands);

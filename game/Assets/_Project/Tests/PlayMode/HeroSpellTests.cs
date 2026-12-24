@@ -24,7 +24,7 @@ namespace CanapRena.Tests.PlayMode
         const string ScenePath = "Assets/_Project/Scenes/Dev/RueTest.unity";
         protected override string CaptureFolder => null;
         static string Folder => Environment.GetEnvironmentVariable("HERO_SPELLS");
-        static readonly Vector3 From = new Vector3(12.5f, 1f, 7.4f);
+        static readonly Vector3 From = new Vector3(13.5f, 1f, 7.4f); // then toward -X: 8 m are free
 
         [DefaultExecutionOrder(1000)]
         sealed class Eye : MonoBehaviour { public Action Look; void LateUpdate() => Look?.Invoke(); }
@@ -48,7 +48,7 @@ namespace CanapRena.Tests.PlayMode
             new Play { Id = "ICE_BLOCK", Images = 74, Again = new[] { (30, 0f) }, Phases = new[] { "Cast", "Hold", "End" } },
             new Play { Id = "LIGHTNING" },
             new Play { Id = "RECALL", Images = 80, Again = new[] { (40, 0f) }, Phases = new[] { "Cast", "Act" } },
-            new Play { Id = "ZIGZAG", Images = 110, Again = new[] { (18, 60f), (38, -50f), (58, 40f) }, Phases = new[] { "Cast", "Hold", "Act", "Act", "Act" } },
+            new Play { Id = "ZIGZAG", Images = 100, Again = new[] { (16, 60f), (32, -50f), (48, 40f) }, Phases = new[] { "Cast", "Hold", "Act", "Act", "Act" } },
             new Play { Id = "WAVE" },
             new Play { Id = "TORNADO" },
             new Play { Id = "WALL", Images = 96, Again = new[] { (46, 0f) }, Phases = new[] { "Cast", "Act" } },
@@ -130,7 +130,7 @@ namespace CanapRena.Tests.PlayMode
                     _hero.Kit.SetSpell(0, Definition(play));
                     _hero.Respawn(From);
                     Set(_pad.rightStick, Stick(Vector3.left)); yield return Wait(40);
-                    if (runs) { Set(_pad.leftStick, Stick(Vector3.left)); yield return Wait(20); }
+                    if (runs) { Set(_pad.leftStick, Stick(Vector3.left)); yield return Wait(12); }
                     int before = _hero.SpellsCast, cast = -1, shown = -1, image = 0, jumps = 0;
                     float low = 9f, worst = 0f; string what = "";
                     var phases = new List<string>(); string phase = null;
@@ -143,7 +143,7 @@ namespace CanapRena.Tests.PlayMode
                         if (_motion.SpellShown != phase) { phase = _motion.SpellShown; if (phase != null) phases.Add(phase.Substring(phase.IndexOf('/') + 1)); }
                         if (cast >= 0) hand.Add(Quaternion.Inverse(_agent.rotation) * (_b["Hand.L"].position - _agent.position));
                         low = Mathf.Min(low, Mathf.Min(_b["Toes.L"].position.y, _b["Toes.R"].position.y) - _agent.position.y);
-                        for (int i = 0; i < 4; i++) { float a = Quaternion.Angle(last[i], bones[i].rotation); if (image > 1 && a > worst) { worst = a; what = $"{bones[i].name} at {image}"; } last[i] = bones[i].rotation; }
+                        for (int i = 0; i < 4; i++) { var turn = Quaternion.Inverse(_agent.rotation) * bones[i].rotation; float a = Quaternion.Angle(last[i], turn); if (image > 1 && a > worst) { worst = a; what = $"{bones[i].name} at {image}"; } last[i] = turn; } // his own movement, not the turn of the aim
                         if (_motion.SpellShown != null && _agent.position.y - _hero.Position.y > 1f) jumps++;
                     };
                     Press(_pad.leftShoulder);
@@ -154,6 +154,7 @@ namespace CanapRena.Tests.PlayMode
                         yield return null;
                         image++;
                         if (!string.IsNullOrEmpty(Folder) && image % 2 == 1) Shoot($"{name}-{image:000}");
+                        if (image == 50) Set(_pad.leftStick, Vector2.zero); // the end of the street is near
                         if (image == release) Release(_pad.leftShoulder);
                         if (again.Count == 0) continue;
                         if (image == again.Peek().at - 2) Set(_pad.rightStick, Stick(Quaternion.AngleAxis(again.Peek().aim, Vector3.up) * Vector3.left));

@@ -165,9 +165,9 @@ namespace CanapRena.MapArt
                 },
                 End = new[]
                 {
-                    K(0f, E, 0.05f, -0.45f, 0.85f, 6f).Hips(0f, 0f, 0f).Feet(-0.05f, 0.10f, 0.05f, -0.08f).Air(0.10f, 0.05f),
-                    K(0.09f, S, -0.18f, -0.90f, 0.38f, 40f, 10f, -6f).Hips(0f, -0.28f, 0.02f).Feet(-0.10f, 0.12f, 0.08f, -0.16f),
-                    K(0.20f, E, -0.18f, -0.88f, 0.40f, 42f, 11f, -6f).Hips(0f, -0.29f, 0.03f).Feet(-0.10f, 0.12f, 0.08f, -0.16f),
+                    K(0f, E, 0.05f, -0.45f, 0.85f, -4f).Hips(0f, 0.04f, 0f).Feet(-0.05f, 0.18f, 0.05f, 0.04f).Air(0.14f, 0.09f),
+                    K(0.12f, E, -0.18f, -0.90f, 0.38f, 40f, 10f, -6f).Hips(0f, -0.28f, 0.02f).Feet(-0.10f, 0.12f, 0.08f, -0.16f),
+                    K(0.22f, E, -0.18f, -0.88f, 0.40f, 42f, 11f, -6f).Hips(0f, -0.29f, 0.03f).Feet(-0.10f, 0.12f, 0.08f, -0.16f),
                     Back(0.48f),
                 },
             });
@@ -216,8 +216,8 @@ namespace CanapRena.MapArt
             // Retour: he plants the spark at his feet; pressed again, he comes out of the flash dragged by his own fist.
             Add(new HeroSpell("SPELL_RECALL",
                 K(0f, E, -0.15f, 0.55f, 0.55f, -4f, -8f).Hips(0f, 0f, 0f),
-                K(0.08f, S, -0.12f, -0.95f, 0.30f, 48f, 12f, -8f).Hips(0f, -0.32f, 0.02f).Feet(-0.04f, 0.10f, 0.05f, -0.16f),
-                K(0.19f, E, -0.12f, -0.94f, 0.32f, 49f, 13f, -8f).Hips(0f, -0.33f, 0.02f).Feet(-0.04f, 0.10f, 0.05f, -0.16f),
+                K(0.08f, S, -0.10f, -0.98f, -0.02f, 44f, 12f, -10f).Hips(0f, -0.32f, 0.02f).Feet(-0.04f, 0.10f, 0.05f, -0.16f),
+                K(0.19f, E, -0.10f, -0.98f, 0f, 45f, 13f, -10f).Hips(0f, -0.33f, 0.02f).Feet(-0.04f, 0.10f, 0.05f, -0.16f),
                 Back(0.42f))
             {
                 Act = new[]
@@ -244,18 +244,18 @@ namespace CanapRena.MapArt
                 Hold = leads,
                 Act = new[]
                 {
-                    K(0f, E, -0.85f, 0.10f, 0.25f, 4f, -30f, -10f).Hips(-0.06f, -0.03f, 0f),
-                    K(0.07f, S, 0.78f, -0.02f, 0.62f, 18f, 44f, 14f).Hips(0.10f, -0.12f, 0.04f).Feet(0f, 0f, 0.10f, 0f),
-                    K(0.13f, E, 0.64f, -0.05f, 0.72f, 16f, 38f, 11f).Hips(0.09f, -0.10f, 0.04f).Feet(0f, 0f, 0.10f, 0f),
-                    K(0.20f, E, 0.60f, -0.06f, 0.74f, 16f, 37f, 10f).Hips(0.08f, -0.10f, 0.04f).Feet(0f, 0f, 0.10f, 0f),
+                    K(0f, E, -0.95f, 0.15f, -0.10f, 2f, -40f, -12f).Hips(-0.06f, -0.03f, 0f),
+                    K(0.07f, S, 0.52f, 0f, 0.84f, 20f, 36f, 14f).Hips(0.10f, -0.12f, 0.04f).Feet(0f, 0f, 0.10f, 0f),
+                    K(0.13f, E, 0.36f, -0.05f, 0.92f, 17f, 29f, 10f).Hips(0.09f, -0.10f, 0.04f).Feet(0f, 0f, 0.10f, 0f),
+                    K(0.20f, E, 0.34f, -0.06f, 0.92f, 17f, 28f, 9f).Hips(0.08f, -0.10f, 0.04f).Feet(0f, 0f, 0.10f, 0f),
                     K(0.32f, E, 0.02f, -0.22f, 0.93f, 14f, 14f).Hips(0f, -0.06f, 0.03f),
                 },
                 ActLeft = new[]
                 {
-                    K(0f, E, 0.72f, 0.10f, 0.42f, 6f, 36f, 10f).Hips(0.05f, -0.03f, 0f),
-                    K(0.07f, S, -0.98f, 0.04f, 0.12f, 14f, -38f, -15f).Hips(-0.10f, -0.12f, 0.03f).Feet(-0.10f, 0f, 0f, 0f),
-                    K(0.13f, E, -0.90f, -0.02f, 0.30f, 13f, -32f, -12f).Hips(-0.09f, -0.10f, 0.03f).Feet(-0.10f, 0f, 0f, 0f),
-                    K(0.20f, E, -0.88f, -0.03f, 0.33f, 13f, -31f, -11f).Hips(-0.08f, -0.10f, 0.03f).Feet(-0.10f, 0f, 0f, 0f),
+                    K(0f, E, 0.82f, 0.18f, 0.25f, 4f, 40f, 12f).Hips(0.05f, -0.03f, 0f),
+                    K(0.07f, S, -0.70f, 0.12f, 0.70f, 12f, -20f, -15f).Hips(-0.10f, -0.12f, 0.03f).Feet(-0.10f, 0f, 0f, 0f),
+                    K(0.13f, E, -0.52f, 0.05f, 0.84f, 12f, -13f, -11f).Hips(-0.09f, -0.10f, 0.03f).Feet(-0.10f, 0f, 0f, 0f),
+                    K(0.20f, E, -0.50f, 0.04f, 0.85f, 12f, -12f, -10f).Hips(-0.08f, -0.10f, 0.03f).Feet(-0.10f, 0f, 0f, 0f),
                     K(0.32f, E, 0.02f, -0.22f, 0.93f, 14f, 14f).Hips(0f, -0.06f, 0.03f),
                 },
                 End = new[] { K(0f, E, 0.02f, -0.22f, 0.93f, 14f, 14f).Hips(0f, -0.06f, 0.03f), Back(0.20f) },
@@ -303,8 +303,8 @@ namespace CanapRena.MapArt
             Add(new HeroSpell("SPELL_SHADOW_OPPOSITE",
                 K(0f, E, 0.70f, 0.30f, 0.45f, 8f, 28f, 6f).Hips(0f, -0.04f, 0f).Fingers(0f, 1f, 0f),
                 K(0.07f, E, 0.45f, 0.28f, 0.62f, 6f, 22f, 4f).Hips(0f, -0.04f, 0f).Fingers(0f, 1f, 0f),
-                K(0.18f, S, -0.90f, 0.32f, 0.22f, -8f, -34f, -10f).Hips(-0.06f, -0.02f, -0.04f).Feet(-0.12f, -0.04f, 0f, 0f).Fingers(-0.3f, 1f, 0f),
-                K(0.33f, E, -0.93f, 0.22f, 0.12f, -9f, -37f, -11f).Hips(-0.07f, -0.02f, -0.04f).Feet(-0.12f, -0.04f, 0f, 0f).Fingers(-0.5f, 0.9f, 0f),
+                K(0.18f, S, -0.80f, 0.55f, 0.20f, -14f, -22f, -9f).Hips(-0.06f, -0.02f, -0.04f).Feet(-0.12f, -0.04f, 0f, 0f).Fingers(-0.3f, 1f, 0f),
+                K(0.33f, E, -0.86f, 0.44f, 0.10f, -15f, -25f, -10f).Hips(-0.07f, -0.02f, -0.04f).Feet(-0.12f, -0.04f, 0f, 0f).Fingers(-0.5f, 0.9f, 0f),
                 Back(0.54f)));
 
             // ---- the 8 of the third lot ----
