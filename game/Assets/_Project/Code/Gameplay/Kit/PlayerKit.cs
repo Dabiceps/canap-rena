@@ -156,6 +156,15 @@ namespace CanapRena.Gameplay
             return false;
         }
 
+        /// <summary>Takes every card off a carrier (try mode, tests). The spell stays.</summary>
+        public void ClearCards(Carrier carrier)
+        {
+            var loadout = Loadout(carrier);
+            if (loadout == null || carrier == Carrier.None) return;
+            var all = new List<AugmentationInstance>(loadout.Instances);
+            for (int i = 0; i < all.Count; i++) loadout.Remove(all[i].Definition);
+        }
+
         public int PlacesUsed(Carrier carrier) => carrier == Carrier.None ? 0 : _loadouts[(int)carrier]?.Instances.Count ?? 0;
 
         /// <summary>True when the card can go there: right kind of carrier, spell present, a free place or a level to gain.</summary>

@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using System.Text;
+using CanapRena.Core.Augmentations;
 using CanapRena.Gameplay;
 using CanapRena.UI;
 using UnityEngine.InputSystem;
@@ -17,9 +18,73 @@ namespace CanapRena.Match
         static readonly string[] MorphTryLabels = { "Num7/Ins  Corps", "Num8/Début  Arme", "Num9/PgHaut  Sort" };
         static readonly LawKind[] TryLaws = (LawKind[])System.Enum.GetValues(typeof(LawKind));
 
+        // ---- BUILDS.md try mode: Num7/Ins next card, Num8/Home add it to spell 1, Num9/PgUp remove all, Num0/Del a random build of 5 ----
+        int _tryCard = -1;
+        List<AugmentationDefinition> _tryCards;
+
+        List<AugmentationDefinition> TryCards()
+        {
+            if (_tryCards != null) return _tryCards;
+            _tryCards = new List<AugmentationDefinition>();
+            foreach (var card in AugmentationRegistry.Discover().All) if (card != null && card.transformation) _tryCards.Add(card);
+            _tryCards.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
+            return _tryCards;
+        }
+
+        void UpdateBuildTry(Keyboard k)
+        {
+            var cards = TryCards();
+            if (cards.Count == 0) return;
+            int step = k.shiftKey.isPressed ? -1 : 1;
+            if (k.numpad7Key.wasPressedThisFrame || k.insertKey.wasPressedThisFrame) _tryCard = ((_tryCard < 0 ? (step > 0 ? -1 : 0) : _tryCard) + step + cards.Count) % cards.Count;
+            if ((k.numpad8Key.wasPressedThisFrame || k.homeKey.wasPressedThisFrame) && _tryCard >= 0)
+                for (int i = 0; i < players.Length; i++) TryKit(i)?.Place(cards[_tryCard], Carrier.Spell1);
+            if (k.numpad9Key.wasPressedThisFrame || k.pageUpKey.wasPressedThisFrame)
+                for (int i = 0; i < players.Length; i++) TryKit(i)?.ClearCards(Carrier.Spell1);
+            if (k.numpad0Key.wasPressedThisFrame || k.deleteKey.wasPressedThisFrame) TryRandomBuild(5);
+        }
+
+        /// <summary>Spell 1 of every human player gets the same random build of <paramref name="count"/> cards it accepts.</summary>
+        public void TryRandomBuild(int count)
+        {
+            var first = FirstTryKit();
+            if (first == null) return;
+            var cards = TryCards();
+            first.ClearCards(Carrier.Spell1);
+            var chosen = new List<AugmentationDefinition>();
+            var rng = new System.Random(UnityEngine.Random.Range(0, int.MaxValue));
+            for (int guard = 0; guard < 400 && chosen.Count < count; guard++)
+            {
+                var card = cards[rng.Next(cards.Count)];
+                if (chosen.Contains(card) || !first.CanPlace(card, Carrier.Spell1)) continue;
+                if (!first.Place(card, Carrier.Spell1)) continue;
+                chosen.Add(card);
+            }
+            for (int i = 0; i < players.Length; i++)
+            {
+                var kit = TryKit(i);
+                if (kit == null || kit == first) continue;
+                kit.ClearCards(Carrier.Spell1);
+                foreach (var c in chosen) kit.Place(c, Carrier.Spell1);
+            }
+        }
+
+        void AppendBuildTry(StringBuilder sb, PlayerKit kit)
+        {
+            sb.Append("\nNum7/Ins  Carte suivante : ");
+            var cards = TryCards();
+            if (_tryCard >= 0 && _tryCard < cards.Count) AugmentationTexts.AppendName(sb, cards[_tryCard].id); else sb.Append("aucune");
+            sb.Append("\nNum8/Début  L'ajouter au sort 1   Num9/PgHaut  Tout retirer   Num0/Suppr  Build au hasard (5)");
+            sb.Append("\nSort 1 :");
+            var loadout = kit.Loadout(Carrier.Spell1);
+            if (loadout == null || loadout.Instances.Count == 0) sb.Append(" aucune carte");
+            else foreach (var inst in loadout.Instances) { sb.Append(' '); AugmentationTexts.AppendName(sb, inst.Definition.id); sb.Append(';'); }
+            sb.Append("\n(Maj : en arrière)");
+        }
+
         void UpdateMorphTry(Keyboard k)
         {
-            if (!MatchRules.RogueliteLayer) return;
+            if (!MatchRules.RogueliteLayer) { UpdateBuildTry(k); return; }
             int step = k.shiftKey.isPressed ? -1 : 1;
             if (k.numpad7Key.wasPressedThisFrame || k.insertKey.wasPressedThisFrame) TryMorph(MorphSlot.Body, step);
             if (k.numpad8Key.wasPressedThisFrame || k.homeKey.wasPressedThisFrame) TryMorph(MorphSlot.Weapon, step);
@@ -53,7 +118,7 @@ namespace CanapRena.Match
 
         void AppendMorphTry(StringBuilder sb, PlayerKit kit)
         {
-            if (!MatchRules.RogueliteLayer) return;
+            if (!MatchRules.RogueliteLayer) { AppendBuildTry(sb, kit); return; }
             for (int s = 0; s < MorphTryLabels.Length; s++)
             {
                 sb.Append('\n').Append(MorphTryLabels[s]).Append(" : ");
