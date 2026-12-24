@@ -299,6 +299,38 @@ namespace CanapRena.Tests.PlayMode
             return _tex;
         }
 
+        /// <summary>The effects of the second set, played without their rules (VFX_FILM to look at them): each one is drawn, then gives everything back.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator SecondSet_IsDrawn_AndGivesEverythingBack()
+        {
+            foreach (string map in new[] { "RUE", "BARRAGE" })
+            {
+                _where = map.ToLowerInvariant() + "-";
+                yield return Begin(map == "RUE" ? null : map);
+                CanvasesToCamera(Camera.main);
+                Time.captureFramerate = 60;
+                var path = new List<Vector3>(); // a tail, then a loop that closes on it
+                for (int i = 0; i < 6; i++) path.Add(At(i * 0.4f, 0.2f * Mathf.Sin(i)));
+                for (int i = 0; i <= 18; i++) { float a = Mathf.PI + i * Mathf.PI / 9f; path.Add(At(3.5f + 1.5f * Mathf.Cos(a), 1.3f * Mathf.Sin(a))); }
+                foreach (string what in new[] { "miroir", "reacteur", "retour", "poudre" })
+                {
+                    Place(what == "reacteur" ? new Vector2(1f, 0f) : new Vector2(0f, -1.4f), new Vector2(3.6f, 0.2f)); _look = At(3f, 0f) + Vector3.up * 0.6f;
+                    yield return Film("rien", 0.6f);
+                    _image = _frame = 0; float.TryParse(Environment.GetEnvironmentVariable("VFX_ZOOM"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _zoom);
+                    _film = Environment.GetEnvironmentVariable("VFX_FILM"); if (string.IsNullOrEmpty(_film)) _film = null; else Directory.CreateDirectory(_film);
+                    float start = Time.time; int most = 0; _magic.Staged = () => { _magic.Stage(what, what == "miroir" ? At(2f, 0f) : At(what == "reacteur" ? 1f : 0.6f, 0f), _along, Time.time - start, path); };
+                    var film = Film(what, what == "miroir" ? 3.4f : 2f);
+                    while (film.MoveNext()) { yield return film.Current; most = Mathf.Max(most, _magic.Drawn); }
+                    _film = null; _magic.Staged = null;
+                    Assert.Greater(most, 2, what + ": drawn");
+                    for (int i = 0; i < 300 && (_magic.Drawn > 0 || _magic.Motes > 0); i++) yield return null;
+                    Assert.AreEqual(0, _magic.Drawn, what + ": nothing left"); Assert.AreEqual(0, _magic.Moments, what + ": no moment left");
+                }
+                yield return Unload();
+                Forget();
+            }
+        }
+
         /// <summary>The ice that breaks and the line that ends take over at once: between their first and last image, none is empty.</summary>
         [UnityTest, Timeout(300000)]
         public IEnumerator Ends_LeaveNoEmptyImage()

@@ -411,7 +411,7 @@ namespace CanapRena.Gameplay
             else
             {
                 AdvanceStrike(dt);
-                float maxSpeed = Stats.Get(StatIds.MoveSpeed);
+                float maxSpeed = Stats.Get(StatIds.MoveSpeed) * (IceBlock ? GameplayWorld.IceBlockSlide : 1f);
                 if (IsStriking) maxSpeed *= Kit.Weapon != null ? Kit.Weapon.moveSpeedFactor : Tuning.strikeMoveSpeedFactor;
                 maxSpeed *= Statuses.SpeedMultiplier * (1f - GroundSlow);
                 Vector3 target = move * maxSpeed;
@@ -421,6 +421,7 @@ namespace CanapRena.Gameplay
                     ? baseSpeed / Tuning.accelerationTime * accelScale
                     : baseSpeed / Tuning.decelerationTime * accelScale;
                 MoveVelocity = Vector3.MoveTowards(MoveVelocity, target, rate * dt);
+                if (_world.TryFly(this, dt, out var flight)) MoveVelocity = flight;
                 displacement = MoveVelocity * dt;
             }
 
@@ -463,7 +464,7 @@ namespace CanapRena.Gameplay
             {
                 TimeOffGround += dt;
                 // A dash crosses the void to its end, then the fall is immediate (no forgiveness after it).
-                if (Action == PlayerAction.Dash) { }
+                if (Action == PlayerAction.Dash || _world.JetOf(Id) != null) { }
                 else if (justDashed || TimeOffGround > Tuning.coyoteTime + Epsilon) StartFalling();
             }
         }
@@ -513,7 +514,9 @@ namespace CanapRena.Gameplay
         /// <summary>Applies damage and growing knockback. False if dead, falling or invulnerable (dash i-frames).</summary>
         public bool ReceiveHit(in HitInfo hit)
         {
-            if (State != PlayerLifeState.Alive || IsInvulnerable) return false;
+            if (State != PlayerLifeState.Alive) return false;
+            if (IceBlock) { PushOnly(in hit); return false; } // Glaçon: untouchable, but a blow still pushes
+            if (IsInvulnerable) return false;
             Health = Mathf.Max(0f, Health - Absorb(hit.Damage));
             TryReprieve();
             if (hit.AttackerId != Id) LastAttackerId = hit.AttackerId;
@@ -528,6 +531,17 @@ namespace CanapRena.Gameplay
         }
 
         bool _reprieveUsed;
+
+        /// <summary>Glaçon: the player is a block of ice (no damage, no status, still pushed, walks x1.5).</summary>
+        public bool IceBlock { get; internal set; }
+        internal void ClearIceBlock() => IceBlock = false;
+
+        void PushOnly(in HitInfo hit)
+        {
+            Vector3 dir = Planar(hit.Direction);
+            if (hit.Knockback <= 0f || dir.sqrMagnitude < Epsilon) return;
+            KnockbackVelocity = dir.normalized * (hit.Knockback * KnockbackMultiplier * Stats.Get(StatIds.KnockbackTaken) * PushFactor);
+        }
 
         // Sursis: once per round, a killing blow leaves 1 HP and a short invulnerability.
         void TryReprieve()

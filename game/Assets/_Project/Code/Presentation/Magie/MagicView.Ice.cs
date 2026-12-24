@@ -98,16 +98,22 @@ namespace CanapRena.Presentation
         // The block gives way: the pieces it was cut into fall outward, land, stay an instant and go.
         void PlayShellBreak(ref Effect e)
         {
-            float t = e.T, fade = 1f - Smooth(0.68f, 1f, t / e.Life); var turn = BlockTurn(e.Subject, e.D);
+            var turn = BlockTurn(e.Subject, e.D);
+            Pieces(ref e, turn, Look.Piece0, MagicMeshes.PieceAt, 1f, false);
+        }
+
+        void Pieces(ref Effect e, Quaternion turn, Look first, Vector3[] middles, float force, bool slab)
+        {
+            float t = e.T, fade = 1f - Smooth(0.68f, 1f, t / e.Life);
             for (int i = 0; i < MagicMeshes.Pieces; i++)
             {
-                var middle = MagicMeshes.PieceAt[i]; var from = turn * middle; var out_ = Planar(from + turn * new Vector3(0.05f * (i - 2.5f), 0f, 0f));
+                var middle = middles[i]; var from = turn * middle; var out_ = Planar(slab ? turn * new Vector3(0.25f * middle.x, 0f, i % 2 == 0 ? 1f : -1f) : from + turn * new Vector3(0.05f * (i - 2.5f), 0f, 0f));
                 float up = 1.1f + 0.5f * (i % 3), low = 0.17f, high = Mathf.Max(0.01f, from.y - low), lands = (up + Mathf.Sqrt(up * up + 2f * 13f * high)) / 13f, fly = Mathf.Min(t, lands), after = Mathf.Max(0f, t - lands);
-                float far = (1.5f + 0.35f * (i * 2 % 3)) * (fly + 0.10f * (1f - Mathf.Exp(-after * 9f)));
+                float far = force * (1.5f + 0.35f * (i * 2 % 3)) * (fly + 0.10f * (1f - Mathf.Exp(-after * 9f)));
                 var at = e.P + new Vector3(from.x, from.y + up * fly - 6.5f * fly * fly, from.z) + out_ * far;
                 if (after > 0f) at.y = e.P.y + low + 0.06f * Mathf.Abs(Mathf.Sin(Mathf.Min(1f, after / 0.13f) * Mathf.PI));
                 var spin = Quaternion.AngleAxis((150f + 45f * (i % 3)) * (fly + 0.25f * Mathf.Min(after, 0.13f)), Side(out_));
-                _pool.Draw(Look.Piece0 + i, at, spin * turn, Vector3.one * (0.94f - 0.12f * (1f - fade)), 5, new Vector4(fade, 0f, 0.10f, 0f));
+                _pool.Draw(first + i, at, spin * turn, Vector3.one * (0.94f - 0.12f * (1f - fade)), 5, new Vector4(fade, 0f, 0.10f, 0f));
             }
         }
 

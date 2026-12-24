@@ -31,6 +31,14 @@ namespace CanapRena.Presentation
             Chips(Up(position, 0.5f), Vector3.zero, 6, 0.12f);
         }
 
+        /// <summary>In a block of ice: Glaçon, or frozen by someone.</summary>
+        bool Iced(PlayerSimulation p, out float left)
+        {
+            for (int i = 0; i < _world.IceBlocks.Count; i++) if (_world.IceBlocks[i].OwnerId == p.Id) { left = _world.IceBlocks[i].Duration - _world.IceBlocks[i].Elapsed; return true; }
+            left = p.Statuses.LockRemaining;
+            return p.Statuses.IsLocked;
+        }
+
         void DrawBodies()
         {
             var players = _world.Players; float between = Time.fixedDeltaTime > 0f ? _ahead / Time.fixedDeltaTime : 1f;
@@ -38,12 +46,12 @@ namespace CanapRena.Presentation
             {
                 var p = players[i]; int slot = p.Id & 7; bool alive = p.State == PlayerLifeState.Alive;
                 var feet = Vector3.Lerp(p.PreviousPosition, p.Position, between);
-                bool locked = alive && p.Statuses.IsLocked;
+                bool locked = Iced(p, out float iceLeft) && alive;
                 if (_locked[slot] && !locked) { var at = alive ? feet : _bodies[slot]; ref var broken = ref Add(Fx.ShellBreak, at, Planar(_cam.transform.forward), 0.95f); broken.Subject = p.Id; Play(ref broken); /* at once: no image without ice */ Chips(Up(at, 0.9f), Vector3.zero, 7, 0.11f); }
                 _lockAge[slot] = locked && _locked[slot] ? _lockAge[slot] + _dt : 0f;
                 _locked[slot] = locked; _bodies[slot] = feet;
                 if (!alive) { Edge(p, AugTag.None); continue; }
-                if (locked) DrawShell(p, feet);
+                if (locked) DrawShell(p, feet, iceLeft);
                 var all = p.Statuses.All;
                 for (int n = 0; n < all.Count; n++)
                 {
@@ -90,9 +98,9 @@ namespace CanapRena.Presentation
         Quaternion BlockTurn(int id, Vector3 away) => Along(away) * Quaternion.Euler(0f, (id * 37 % 23) - 11f, 0f);
 
         /// <summary>A block of clear ice: it stands up at once, does not move, and shows its cracks just before it breaks.</summary>
-        void DrawShell(PlayerSimulation p, Vector3 feet)
+        void DrawShell(PlayerSimulation p, Vector3 feet, float left)
         {
-            float left = p.Statuses.LockRemaining, crack = 1f - Smooth(0.02f, 0.34f, left), age = _lockAge[p.Id & 7], rise = Smooth(-0.03f, 0.09f, age), settle = 1f + 0.07f * Mathf.Sin(Mathf.Clamp01((age - 0.05f) / 0.12f) * Mathf.PI);
+            float crack = 1f - Smooth(0.02f, 0.34f, left), age = _lockAge[p.Id & 7], rise = Smooth(-0.03f, 0.09f, age), settle = 1f + 0.07f * Mathf.Sin(Mathf.Clamp01((age - 0.05f) / 0.12f) * Mathf.PI);
             var turn = BlockTurn(p.Id, Planar(_cam.transform.forward)); var scale = new Vector3(0.86f + 0.14f * rise, rise * settle, 0.86f + 0.14f * rise);
             _pool.Draw(Look.Shade, Up(feet, Floor), turn, Flat(1.75f), 0, new Vector4(0.50f, 0.68f, 0.82f, 0.75f * rise), new Vector4(0f, 0f, 0f, 0.45f));
             _pool.Draw(Look.Block, Up(feet, 0.02f), turn, scale, 5, new Vector4(1f, crack, 0.35f * (1f - Smooth(0.04f, 0.16f, age)), 0f));

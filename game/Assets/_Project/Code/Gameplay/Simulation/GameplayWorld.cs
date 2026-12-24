@@ -257,6 +257,7 @@ namespace CanapRena.Gameplay
             if (target == null) return false;
             bool shadowed = attacker != null && attacker != target && hit.Damage > 0f && target.Statuses.HasTag(AugTag.SHADOW);
             if (!target.ReceiveHit(hit)) return false;
+            if (hit.Damage > 0f) StopJet(target.Id);
             if (shadowed) QueueShadowCopy(attacker, target, in hit);
             int attackerId = attacker != null ? attacker.Id : -1;
             if (attacker != null && attacker != target) ApplyPassives(attacker, target, in hit);
@@ -1200,6 +1201,7 @@ namespace CanapRena.Gameplay
                 if (stats.Get(StatIds.StrikeReflect, tags) > 0.5f) ReflectProjectiles(attacker, range, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
                 Arena?.TryCatch(attacker, range, halfArc);
                 BreakShadowsInArc(attacker, range, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
+                StrikePowder(attacker, range, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
                 for (int t = 0; t < _players.Count; t++)
                 {
                     var target = _players[t];

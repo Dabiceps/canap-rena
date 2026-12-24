@@ -212,9 +212,9 @@ namespace CanapRena.Presentation
             }
             if (e.Extra > 0.5f && e.Extra < 1.5f) return;
             Chain(e.Path, e.Data, e.P, e.D, e.Size, e.Data.w, false);
-            float all = _strokes.Length, first = e.Path != null ? 0f : Mathf.Max(0f, all - 3f), swell = 1f + 0.35f * (1f - Smooth(0.02f, 0.08f, t));
+            float all = _strokes.Length, first = e.Path != null || e.Extra > 2.5f ? 0f : Mathf.Max(0f, all - 3f), swell = 1f + 0.35f * (1f - Smooth(0.02f, 0.08f, t));
             float light = 1f - Smooth(0.05f, 0.30f, t);
-            if (light > 0f) Ground(e.Path, e.Path != null ? e.P : e.P - e.D * Mathf.Min(all, 3f), e.P, 0.5f * light * e.Size);
+            if (light > 0f) Ground(e.Path, e.Path != null ? e.P : e.Extra > 2.5f ? (Vector3)e.Data : e.P - e.D * Mathf.Min(all, 3f), e.P, 0.5f * light * e.Size);
             int n = 0;
             for (float s = first; s < all - 0.05f; n++)
             {

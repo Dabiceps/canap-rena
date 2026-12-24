@@ -245,7 +245,7 @@ namespace CanapRena.AI
             for (int i = 0; i < Carriers.SpellSlots; i++)
             {
                 int slot = (_spellTurn + i) % Carriers.SpellSlots;
-                if (!self.Kit.HasSpell(slot) || self.SpellCooldown(slot) > 0f) continue;
+                if (!self.Kit.HasSpell(slot) || self.SpellCooldown(slot) > 0f || self.Kit.Spell(slot)?.shape is JetShape or PowderTrailShape) continue; // bots do not hold a button
                 _spellTurn = slot + 1;
                 return slot;
             }

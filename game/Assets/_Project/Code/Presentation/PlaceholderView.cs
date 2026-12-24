@@ -113,6 +113,7 @@ namespace CanapRena.Presentation
                 if (!_real) DrawFrost(world);
                 DrawDeployed(world);
                 if (!_real) DrawLot(world);
+                DrawFireLot(world);
                 DrawPlayers(world, dt);
                 DrawPillars(world);
                 DrawArena(world);
