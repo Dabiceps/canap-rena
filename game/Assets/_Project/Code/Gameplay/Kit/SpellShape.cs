@@ -18,5 +18,15 @@ namespace CanapRena.Gameplay
 
         /// <summary>The button pressed again while <see cref="CanRecast"/>. The recharge is not looked at.</summary>
         internal virtual void Recast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, Vector3 aim) { }
+
+        /// <summary>True when <see cref="SpawnChild"/> is overridden: the spell is one the cards copy as itself, not as a shot.</summary>
+        internal virtual bool MakesChildren => false;
+
+        /// <summary>
+        /// A reduced copy of this very spell, made by a card at the strong moment (or at the cast, for an echo): at <c>request.Position</c>, along
+        /// <paramref name="direction"/>, at <c>request.Scale</c>, with the lineage and the launch of the request. True when the shape made it;
+        /// false leaves the old rule (a plain shot) in place.
+        /// </summary>
+        internal virtual bool SpawnChild(GameplayWorld world, PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 direction) => false;
     }
 }

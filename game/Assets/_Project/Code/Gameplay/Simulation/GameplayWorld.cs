@@ -382,6 +382,7 @@ namespace CanapRena.Gameplay
         {
             var owner = GetPlayer(playerId);
             var source = FindProjectile(sourceProjectileId);
+            if (source == null && EchoLot3(owner, sourceProjectileId, delaySeconds, damageFactor, lineage)) return;
             if (owner == null || owner.IsRemoved || source == null || delaySeconds <= 0f || damageFactor <= 0f) return;
             if (source.LaunchId > 0 && (source.Scale < PlayerTuning.MinScale - 1e-4f || LiveInLaunch(source.LaunchId) >= owner.Tuning.maxObjectsPerLaunch)) return; // the echo counts among the 40 of its cast
             for (int i = 0; i < MaxRecasts; i++)
@@ -880,7 +881,7 @@ namespace CanapRena.Gameplay
             for (int i = 0; i < _projectiles.Count; i++) if (_projectiles[i].Alive && _projectiles[i].LaunchId == launchId) n++;
             for (int i = 0; i < _pendingProjectiles.Count; i++) if (_pendingProjectiles[i].Alive && _pendingProjectiles[i].LaunchId == launchId) n++;
             for (int i = 0; i < MaxRecasts; i++) if (_recasts[i].Active && _recasts[i].LaunchId == launchId) n++;
-            return n;
+            return n + LiveInLot3(launchId);
         }
 
         // GDD 4.3 rule 7: at most N offensive objects per player, the oldest one goes first. A cast of BUILDS.md is bound by its own 40 instead.
@@ -1471,6 +1472,7 @@ namespace CanapRena.Gameplay
                 BreakShadowsInArc(attacker, ahead, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
                 StrikePowder(attacker, ahead, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
                 StrikeMirrors(attacker, ahead, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
+                StrikeSliders(attacker, ahead, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
                 for (int t = 0; t < _players.Count; t++)
                 {
                     var target = _players[t];

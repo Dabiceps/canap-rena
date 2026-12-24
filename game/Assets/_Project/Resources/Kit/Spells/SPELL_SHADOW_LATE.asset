@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e138137fdacc6242a1517581f3659e5, type: 3}
+  m_Name: SPELL_SHADOW_LATE
+  m_EditorClassIdentifier:
+  id: SPELL_SHADOW_LATE
+  nameKey: SPELL_SHADOW_LATE.name
+  descKey: SPELL_SHADOW_LATE.desc
+  draftable: 1
+  form: 256
+  element: 67108864
+  cooldown: 8
+  damage: 50
+  speed: 0
+  range: 3
+  radius: 0.5
+  knockback: 0
+  pierce: 0
+  duration: 3
+  arc: 90
+  shape:
+    rid: 1000
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: LateShadowShape, ns: CanapRena.Gameplay, asm: CanapRena.Gameplay}
+      data: 

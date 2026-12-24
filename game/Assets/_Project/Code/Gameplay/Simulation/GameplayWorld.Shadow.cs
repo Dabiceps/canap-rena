@@ -111,6 +111,7 @@ namespace CanapRena.Gameplay
         /// </summary>
         internal void ShadowsStrike(PlayerSimulation owner, WeaponDefinition weapon, float charge)
         {
+            NoteBlow(owner, weapon, charge);
             int count = _shadows.Count; // a copy born from this blow waits for the next one
             for (int i = 0; i < count && i < _shadows.Count; i++)
             {
@@ -177,6 +178,7 @@ namespace CanapRena.Gameplay
 
         void BreakShadowsInArc(PlayerSimulation attacker, float range, float halfArc)
         {
+            BreakLoneShadowsInArc(attacker, range, halfArc);
             for (int i = _shadows.Count - 1; i >= 0; i--)
             {
                 var s = _shadows[i];
@@ -191,7 +193,7 @@ namespace CanapRena.Gameplay
         /// <summary>A blow that sweeps from a to b with this radius: breaks the shadows of the others on its way.</summary>
         bool BreakShadowsAlong(int attackerId, Vector3 from, Vector3 to, float radius)
         {
-            bool any = false;
+            bool any = BreakLoneShadowsAlong(attackerId, from, to, radius);
             for (int i = _shadows.Count - 1; i >= 0; i--)
             {
                 var s = _shadows[i];

@@ -438,7 +438,7 @@ namespace CanapRena.Gameplay
                 AdvanceStrike(dt);
                 float maxSpeed = Stats.Get(StatIds.MoveSpeed) * (IceBlock ? GameplayWorld.IceBlockSlide : 1f);
                 if (IsStriking) maxSpeed *= Kit.Weapon != null ? StrikeSpeedShare : Tuning.strikeMoveSpeedFactor;
-                maxSpeed *= Statuses.SpeedMultiplier * (1f - GroundSlow) * MorphSpeedFactor;
+                maxSpeed *= Statuses.SpeedMultiplier * (1f - GroundSlow) * MorphSpeedFactor * CarrySpeed;
                 Vector3 target = move * maxSpeed;
                 float baseSpeed = Mathf.Max(Stats.Get(StatIds.MoveSpeed), Epsilon);
                 float accelScale = Mathf.Max(Stats.Get(StatIds.Acceleration), 0.01f);
@@ -447,6 +447,7 @@ namespace CanapRena.Gameplay
                     : baseSpeed / Tuning.decelerationTime * accelScale;
                 MoveVelocity = Vector3.MoveTowards(MoveVelocity, target, rate * dt);
                 if (_world.TryFly(this, dt, out var flight)) MoveVelocity = flight;
+                else if (_world.TrySurf(this, move, dt, out var ride)) MoveVelocity = ride;
                 displacement = WithLunge(MoveVelocity * dt, dt);
             }
 
@@ -469,6 +470,7 @@ namespace CanapRena.Gameplay
                 hasGround = _world.Ground == null || _world.Ground.HasGround(Position);
             }
 
+            hasGround |= Lifted;
             StepMorphBody();
             bool justDashed = _dashEnded;
             if (Action == PlayerAction.Dash || _dashEnded) StepDashWall(before, hasGround);
@@ -1031,6 +1033,7 @@ namespace CanapRena.Gameplay
             _spellWasCooling[slot] = _spellCooldowns[slot] > 0f;
             if (spell == null || spell.shape == null) _world.LaunchSpell(this, carrier, tags, Aim);
             else spell.shape.Cast(_world, this, carrier, tags, spell.form == SpellForm.Projectile || spell.form == SpellForm.Orb ? Aim : _world.AssistedAim(this, Aim, carrier));
+            _world.SosiesCopy(this, slot);
         }
 
         void AdvanceStrike(float dt)
