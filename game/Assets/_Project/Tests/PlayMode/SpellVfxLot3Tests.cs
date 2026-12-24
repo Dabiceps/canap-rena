@@ -111,7 +111,7 @@ namespace CanapRena.Tests.PlayMode
             {
                 bool small = asked.StartsWith("petit:"); var parts = asked.Substring(asked.IndexOf(':') + 1).Split('+'); string what = parts[0]; _magic.StageScale = small ? 0.65f : 1f; _magic.StageCards(parts.Skip(1).Select(CardId));
                 Place(new Vector2(0f, 0f), what == "collet" ? new Vector2(3f, 0f) : what == "caillou" ? new Vector2(6.3f, 0f) : new Vector2(4.6f, 1.9f)); for (int i = 0; i < 30; i++) yield return null;
-                float start = Time.time; int most = 0; _magic.Staged = () => _magic.Stage(what, At(0f, 0f), _along, Time.time - start, null); var when = Instants[what];
+                float start = Time.time; int most = 0, taken = 0; _magic.Staged = () => _magic.Stage(what, At(0f, 0f), _along, Time.time - start, null); var when = Instants[what];
                 for (int n = 0; n < 135; n++)
                 {
                     float t = Time.time - start;
@@ -120,7 +120,7 @@ namespace CanapRena.Tests.PlayMode
                     if (what == "retardataire" && n == 0) _world.Players[0].Teleport(At(6.4f, -0.4f));
                     yield return null; most = Mathf.Max(most, _magic.Drawn); float now = Time.time - start;
                     if (string.IsNullOrEmpty(_film)) continue; string file = asked.Replace(':', '-');
-                    if (every) { if (n % 3 == 0) Shoot($"{file}-{n / 3:00}"); } else for (int i = 0; i < when.Length; i++) if (now >= when[i] && now - Time.deltaTime < when[i]) Shoot($"{file}-{i}");
+                    if (every) { if (n % 3 == 0) Shoot($"{file}-{n / 3:00}"); } else for (int i = 0; i < when.Length; i++) if (taken == i && now >= when[i] - 0.001f) { taken++; Shoot($"{file}-{i}"); break; }
                 }
                 _magic.Staged = null; Assert.Greater(most, 2, asked + ": drawn"); Debug.Log($"[Lot3] {asked}: {most} shapes at most");
                 for (int i = 0; i < 400 && (_magic.Drawn > 0 || _magic.Motes > 0); i++) yield return null;
