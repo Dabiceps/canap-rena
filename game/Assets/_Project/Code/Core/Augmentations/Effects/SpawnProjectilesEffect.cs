@@ -61,6 +61,9 @@ namespace CanapRena.Core.Augmentations
                     Direction = Quaternion.AngleAxis(offset, Vector3.up) * baseDirection,
                     Damage = damage,
                     Range = range,
+                    CopyFactor = layout == FanLayout.Ring ? 0f : context.GetValue(damageFactorKey, 1f),
+                    CopyTurn = offset,
+                    CopyStep = layout == FanLayout.AlternatingStep ? angle : count > 1 ? angle / (count - 1) : 0f,
                 };
                 context.World.Spawn(in request);
             }
