@@ -32,3 +32,5 @@ archive/
 # Captures QA (tools/capture.mjs)
 docs/qa/captures/**/*.mp4
 docs/qa/captures/**/*.png
+
+__pycache__/
