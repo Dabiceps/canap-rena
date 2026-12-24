@@ -719,7 +719,7 @@ namespace CanapRena.MapArt
                 }
             }
             _heldBack = Mathf.MoveTowards(_heldBack, back, GiveWay * Time.deltaTime);
-            if (_heldBack > 0.001f && far > 0.1f) _pose.MoveHips(way * -_heldBack);
+            if (_heldBack > 0.001f && far > 0.1f) _pose.ShiftHips(way * -_heldBack);
         }
 
         /// <summary>The weight of a reaction that began this many seconds ago: whole, then eased out over its last third.</summary>
