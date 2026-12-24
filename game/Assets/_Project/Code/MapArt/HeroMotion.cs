@@ -14,17 +14,17 @@ namespace CanapRena.MapArt
     /// when it starts, stops and turns, the feet take real steps where the run does not fit (HeroSteps), and the reactions (hit, parried, spell) are added to whatever it is doing.
     /// </summary>
     [RequireComponent(typeof(Animator))]
-    public sealed class HeroMotion : MonoBehaviour
+    public sealed partial class HeroMotion : MonoBehaviour
     {
         /// <summary>Speed of the planted foot in the run clip (m/s) and length of its cycle (s), made by course_jambes.py: short and quick strides.</summary>
         public const float RunSpeed = 6.36f, RunCycle = 0.6f;
         const float StartTime = 0.08f, StopTime = 0.12f, StrikeIn = 0.03f, StrikeOut = 0.08f, CatchUp = 2.5f;
         /// <summary>Clips made by mouvement.py: the dash fills DashPart, then gets up until DashClip; the others in seconds.</summary>
-        const float DashPart = 0.15f, DashClip = 0.36f, DashIn = 0.02f, DashOut = 0.16f, SpellClip = 0.4f, FallClip = 0.9f, DeathClip = 1.0f, DownIn = 0.06f;
+        const float DashPart = 0.15f, DashClip = 0.36f, DashIn = 0.02f, DashOut = 0.16f, FallClip = 0.9f, DeathClip = 1.0f, DownIn = 0.06f;
         /// <summary>The lean of the body: degrees per m/s of change, at most, and how long the body takes to follow the legs (s).</summary>
         const float LeanRate = 4.3f, LeanMost = 25f, LeanTime = 0.14f;
-        /// <summary>The lean is a spring: its pace (rad/s) and its damping (under 1 = goes past, then comes back). A spell pushes it forward (degrees/s).</summary>
-        const float LeanPace = 21f, LeanDamping = 0.5f, SpellPush = 520f;
+        /// <summary>The lean is a spring: its pace (rad/s) and its damping (under 1 = goes past, then comes back).</summary>
+        const float LeanPace = 21f, LeanDamping = 0.5f;
         /// <summary>Share of a turn of the torso given by the hips: looking elsewhere than where the legs go, and in a blow.</summary>
         const float HipsAim = 0.4f, HipsBlow = 0.8f;
         /// <summary>
@@ -52,6 +52,9 @@ namespace CanapRena.MapArt
         /// <summary>The run takes over the end of a blow in this time (s). A blow out of a dash: how much more the body leans (degrees) and sinks (m).</summary>
         const float HandOver = 0.1f, DashBlowLean = 17f, DashBlowSink = 0.09f;
         const float ThrownEnd = 0.21f;
+        /// <summary>How far a foot may point from the hips while he walks (degrees).</summary>
+        const float OpenFoot = 50f;
+        readonly float[] _stepYaws = new float[2];
         /// <summary>Dazed by a parry: where the clip waits (s), how much the body and the head sway (degrees), turns per second.</summary>
         const float Reels = 0.3f, SwayBody = 9f, SwayHead = 16f, SwayPace = 1.7f;
         float _dazed, _sway;
@@ -61,24 +64,22 @@ namespace CanapRena.MapArt
         /// <summary>A running foot lands (player id). For the step sound: looks only, the simulation never knows it.</summary>
         public static event Action<int> FootPlanted;
         static readonly int DashState = Animator.StringToHash("Dash"),
-            Spell = Animator.StringToHash("Sort"), GroundSpell = Animator.StringToHash("SortSol"), FallState = Animator.StringToHash("Chute"),
+            Spell = Animator.StringToHash("Sort"), FallState = Animator.StringToHash("Chute"),
             DeathBack = Animator.StringToHash("Mort"), DeathFront = Animator.StringToHash("MortAvant");
         static readonly string[] Sides = { "Avant", "Droite", "Arriere", "Gauche" }; // where the blow comes from, clockwise
 
         PlayerAgent _agent;
         Animator _animator;
-        Transform _armL, _handL;
+        Transform _armL, _foreL, _handL, _armR, _foreR, _handR;
         HeroPose _pose;
-        HeroClips.Track _guardTrack, _runTrack, _strikeTrack, _spellTrack, _groundTrack;
+        HeroClips.Track _guardTrack, _runTrack, _strikeTrack;
         readonly HeroClips.Track[] _light = new HeroClips.Track[4], _heavy = new HeroClips.Track[4];
         HeroClips _clips;
         string _model;
         int _guard, _run;
         bool _bare; // the disc is out of his hand
-        float _phase, _legYaw, _strikeTime, _dashTime = DashClip, _dashYaw, _spellTime = SpellClip, _fallTime, _deathTime, _deathYaw;
-        int _spells = -1;
-        readonly float[] _cooldowns = new float[Carriers.SpellSlots];
-        bool _fell, _down, _throwing, _discOut, _catching, _onGround, _onFace, _otherFoot;
+        float _phase, _legYaw, _strikeTime, _dashTime = DashClip, _dashYaw, _fallTime, _deathTime, _deathYaw;
+        bool _fell, _down, _throwing, _discOut, _catching, _onFace, _otherFoot;
         HeroGesture _gesture = HeroGesture.Of(WeaponModels.Light);
         float _loosed;
         bool _held;
@@ -134,12 +135,15 @@ namespace CanapRena.MapArt
             foreach (var t in GetComponentsInChildren<Transform>())
             {
                 if (t.name == "UpperArm.L") _armL = t;
+                else if (t.name == "LowerArm.L") _foreL = t;
                 else if (t.name == "Hand.L") _handL = t;
+                else if (t.name == "UpperArm.R") _armR = t;
+                else if (t.name == "LowerArm.R") _foreR = t;
+                else if (t.name == "Hand.R") _handR = t;
             }
             _pose = HeroPose.Of(transform);
             _clips = Resources.Load<HeroClips>(HeroClips.ResourceName);
             if (_clips == null) { Debug.LogError("[Hero] no HerosHommeClips: run CanapRena/Build hero character."); return; }
-            _spellTrack = _clips.Find("Sort"); _groundTrack = _clips.Find("SortSol");
             for (int i = 0; i < 4; i++) { _light[i] = _clips.Find("Touche" + Sides[i]); _heavy[i] = _clips.Find("ToucheLourd" + Sides[i]); }
             Take(WeaponModels.NameOf(agent != null && agent.Simulation != null && agent.Simulation.Kit != null ? agent.Simulation.Kit.Weapon : null));
         }
@@ -313,7 +317,7 @@ namespace CanapRena.MapArt
             _animator.Play(DashState, 4, _dashTime / DashClip);
             _animator.Play(FallState, 5, Mathf.Min(_fallTime / FallClip, 1f));
             _animator.Play(_onFace ? DeathFront : DeathBack, 6, Mathf.Min(_deathTime / DeathClip, 1f));
-            _animator.Play(_onGround ? GroundSpell : Spell, 7, Mathf.Min(_spellTime / SpellClip, 1f));
+            _animator.Play(Spell, 7, OpenHand); // the open hand; where it goes is said by HeroSpell
             _animator.SetLayerWeight(1, Mathf.SmoothStep(0f, 1f, Running)); // eased: no snap when the legs start and stop
             _animator.SetLayerWeight(2, StrikeWeight * (1f - Running));
             _animator.SetLayerWeight(3, StrikeWeight * Running);
@@ -342,7 +346,7 @@ namespace CanapRena.MapArt
             var moved = (sim.Position - sim.PreviousPosition) / Time.fixedDeltaTime;
             moved.y = 0f;
             var want = sim.Action == PlayerAction.Dash ? moved : sim.MoveVelocity;
-            float speed = sim.State == PlayerLifeState.Alive ? Mathf.Min(want.magnitude, moved.magnitude) : 0f;
+            float speed = sim.State == PlayerLifeState.Alive && !SpellHoldsLegs ? Mathf.Min(want.magnitude, moved.magnitude) : 0f;
             bool runs = speed > 0.3f;
             RunWeight = Mathf.MoveTowards(RunWeight, runs ? 1f : 0f, dt / (runs ? StartTime : StopTime));
             float yaw = 0f;
@@ -369,7 +373,7 @@ namespace CanapRena.MapArt
             _aside = runs && Mathf.Abs(yaw) > (_aside ? AsideTo : AsideFrom);
             // between two blows of the dagger, and while the arm finishes to throw the disc, the feet go on
             bool blow = _cut <= 0f && (sim.IsStriking || _sinceBlow < RepeatGap || _throwing && StrikeWeight > 0.5f), lunges = sim.IsStriking && sim.Kit.Weapon != null && sim.Kit.Weapon.lunge != null && sim.Kit.Weapon.lunge.Length > 0;
-            bool can = !_down && sim.State == PlayerLifeState.Alive && sim.Action != PlayerAction.Dash && DashWeight < 0.3f;
+            bool can = !SpellHoldsLegs && !_down && sim.State == PlayerLifeState.Alive && sim.Action != PlayerAction.Dash && DashWeight < 0.3f;
             bool want = can && (runs ? blow || _aside : blow && lunges || _cut <= 0f && _gesture.OwnFeet && StrikeWeight > 0f || _turning > 0f || RunWeight > 0f || _stepping && !_steps.AtRest); // the run that stops: the feet catch the body, they do not slide back to the guard
             if (want && !_stepping) _begun = false;
             // the run goes on from the foot that carries the body
@@ -386,7 +390,15 @@ namespace CanapRena.MapArt
             if (own <= 0f) return;
             var centre = _agent.transform.position;
             float floor = transform.position.y;
-            _pose.Feet(out var balls, out var yaws);
+            _pose.Feet(out var balls, out var clipYaws);
+            // walking, a foot does not stand wide open to the hips as some guards do (the disc: 70 degrees)
+            var yaws = _stepYaws;
+            float walks = Mathf.Clamp01(_legs.magnitude / 2f) * (1f - StrikeWeight), hipsYaw = _pose.HipsYaw;
+            for (int i = 0; i < 2; i++)
+            {
+                float open = Mathf.DeltaAngle(hipsYaw, clipYaws[i]);
+                yaws[i] = clipYaws[i] + (Mathf.Clamp(open, -OpenFoot, OpenFoot) - open) * walks;
+            }
             if (!_begun)
             {
                 _begun = true;
@@ -477,29 +489,6 @@ namespace CanapRena.MapArt
             DashWeight = Mathf.MoveTowards(DashWeight, 0f, dt / (sim.IsStriking ? 0.05f : DashOut)); // a blow out of the dash shows at once
         }
 
-        void StepSpell(PlayerSimulation sim, float dt)
-        {
-            if (_spells < 0) _spells = sim.SpellsCast;
-            if (sim.SpellsCast != _spells) { _spells = sim.SpellsCast; _spellTime = 0f; _onGround = OnTheGround(sim); _leanSpeed += _agent.transform.forward * SpellPush; }
-            else _spellTime = Mathf.Min(_spellTime + dt, SpellClip);
-            for (int i = 0; i < _cooldowns.Length; i++) _cooldowns[i] = sim.SpellCooldown(i);
-            // the hand is out at once, holds, then comes back: the shot is already gone
-            float t = _spellTime;
-            SpellWeight = t >= SpellClip ? 0f : Mathf.Min(Mathf.Clamp01(t / 0.04f + 0.8f), 1f - Mathf.SmoothStep(0f, 1f, (t - 0.18f) / (SpellClip - 0.18f)));
-        }
-
-        /// <summary>The spell just cast is laid on the ground (a zone, a wall, a burst): the hand goes down instead of out.</summary>
-        bool OnTheGround(PlayerSimulation sim)
-        {
-            for (int i = 0; i < _cooldowns.Length; i++)
-            {
-                if (sim.SpellCooldown(i) <= _cooldowns[i]) continue;
-                var spell = sim.Kit != null ? sim.Kit.Spell(i) : null;
-                return spell != null && ((spell.form & (SpellForm.Zone | SpellForm.Wall | SpellForm.Well | SpellForm.Burst)) != 0 || spell.shape is FallingWallShape || spell.shape is WaveShape || spell.shape is ZigzagShape);
-            }
-            return false;
-        }
-
         void StepDown(PlayerSimulation sim, float dt)
         {
             if (sim.State == PlayerLifeState.Alive)
@@ -509,7 +498,7 @@ namespace CanapRena.MapArt
             }
             if (!_down)
             {
-                _down = true; DashWeight = 0f; _spellTime = SpellClip;
+                _down = true; DashWeight = 0f; DropSpell();
                 // it falls the way the blow pushes: on its back, or on its face when hit from behind
                 var push = _hitDirection.sqrMagnitude > 1e-4f && _hurtTime < 0.5f ? _hitDirection : -_agent.transform.forward;
                 float to = Vector3.SignedAngle(_agent.transform.forward, push, Vector3.up);
@@ -722,16 +711,11 @@ namespace CanapRena.MapArt
                 _pose.Lean(Quaternion.AngleAxis(SwayBody * _dazed * up, way));
                 _pose.Head.rotation = Quaternion.AngleAxis(SwayHead * _dazed * up, way) * _pose.Head.rotation;
             }
+            SpellBody(facing, up);
             React(facing, up);
             StayOutOfWalls(up);
             _pose.PlantFeet();
-            if (SpellWeight > 0f && _armL != null && _handL != null)
-            {
-                // the free hand points where the spell goes, whatever the stance
-                var from = _handL.position - _armL.position;
-                var to = _agent.transform.forward * new Vector2(from.x, from.z).magnitude + Vector3.up * from.y;
-                _armL.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(from, to), SpellWeight * up) * _armL.rotation;
-            }
+            SpellHands(facing, up);
             _pose.End(dt, Mathf.Max(run, _feetOwn) * up);
             if (_dazed > 0f || _stars != null)
             {
@@ -785,9 +769,6 @@ namespace CanapRena.MapArt
                 _pose.Add(clips[a], _hurtTime, hurt * (1f - b), arms, facing);
                 _pose.Add(clips[(a + 1) % 4], _hurtTime, hurt * b, arms, facing);
             }
-            // the shoulder and the chest go behind the hand that casts; a blow struck at the same time keeps the body
-            var spell = _onGround ? _groundTrack : _spellTrack;
-            if (SpellWeight > 0f && spell != null) _pose.Add(spell, _spellTime, Shown(_spellTime, spell) * up * (1f - 0.7f * StrikeWeight), 0f, facing);
         }
     }
 }
