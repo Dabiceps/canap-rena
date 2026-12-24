@@ -305,8 +305,9 @@ namespace CanapRena.Gameplay
         internal void Nudge(float dx, float dz)
         {
             var terrain = _world.Terrain;
-            if (terrain != null) MoveOnTerrain(terrain, new Vector3(dx, 0f, dz), 0f);
-            else Position += new Vector3(dx, 0f, dz);
+            Vector3 move = HoldAtMirrors(new Vector3(dx, 0f, dz), 0f);
+            if (terrain != null) MoveOnTerrain(terrain, move, 0f);
+            else Position += move;
         }
 
         /// <summary>Called by the world: out of the game for good, without a death event.</summary>
@@ -437,6 +438,7 @@ namespace CanapRena.Gameplay
             bool hasGround;
             Vector3 before = Position;
             var terrain = _world.Terrain;
+            displacement = HoldAtMirrors(displacement, dt);
             if (terrain != null) hasGround = MoveOnTerrain(terrain, displacement, dt);
             else
             {
@@ -472,6 +474,15 @@ namespace CanapRena.Gameplay
             }
         }
 
+        /// <summary>A plate of ice (Miroir) is a wall for everybody: what a knockback pushes into it is absorbed, like a wall.</summary>
+        Vector3 HoldAtMirrors(Vector3 displacement, float dt)
+        {
+            if (_world.Mirrors.Count == 0) return displacement;
+            Vector3 held = _world.HoldAtMirrors(Position, displacement, Tuning.bodyRadius, dt, out var normal);
+            if (normal.sqrMagnitude > 0f && Vector3.Dot(KnockbackVelocity, normal) < 0f && !TryBounce(normal.x, normal.z)) KnockbackVelocity = RemoveInto(KnockbackVelocity, normal.x, normal.z);
+            return held;
+        }
+
         /// <summary>
         /// Moves against the terrain (walls, covers, mound edges block and slide), follows the ground height (steps
         /// up at once, drops with gravity), and removes the velocity that pushed into an obstacle. True if there is
@@ -504,6 +515,8 @@ namespace CanapRena.Gameplay
                     y = Mathf.Max(ground, y - _dropSpeed * dt);
                 }
             }
+            // sliding off a block never takes the body to the other side of a plate
+            if (_world.Mirrors.Count > 0 && _world.CrossesMirror(Position, new Vector3(x, Position.y, z), Tuning.bodyRadius)) return true;
             Position = new Vector3(x, y, z);
             return hasGround;
         }
@@ -848,6 +861,7 @@ namespace CanapRena.Gameplay
         internal void Pull(Vector3 displacement)
         {
             var terrain = _world.Terrain;
+            displacement = HoldAtMirrors(displacement, 0f);
             if (terrain != null) MoveOnTerrain(terrain, displacement, 0f);
             else Position += new Vector3(displacement.x, 0f, displacement.z);
         }
@@ -912,6 +926,7 @@ namespace CanapRena.Gameplay
             {
                 float d = Mathf.Min(reach, i * spacing);
                 Vector3 p = from + ActionDirection * d;
+                if (_world.CrossesMirror(from, p, Tuning.bodyRadius)) break; // a plate of ice stops it, unlike a block
                 if (terrain == null)
                 {
                     if (_world.Ground != null && !_world.Ground.HasGround(p)) break;
