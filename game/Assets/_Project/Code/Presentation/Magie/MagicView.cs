@@ -19,7 +19,7 @@ namespace CanapRena.Presentation
         const float Floor = 0.026f;
         const int MaxFx = 160, MaxTracks = 96;
 
-        enum Fx { FireHit, FireBlast, Fuse, IceTooth, Frost, IceBreak, Strike, Arc, ZigzagEnd, Turn, Spark, WaveEnd, Splash, WallLand, WindEnd, Gust, Stroke, InkTear, InkSink, InkRun, InkMark, DustBlast, ShellBreak }
+        enum Fx { FireHit, FireBlast, Fuse, IceTooth, Frost, IceBreak, Strike, Arc, ZigzagEnd, Turn, Spark, WaveEnd, Splash, WallLand, WindEnd, Gust, Stroke, InkTear, InkSink, InkRun, InkMark, DustBlast, ShellBreak, MirrorBreak }
 
         struct Effect
         {
@@ -33,7 +33,7 @@ namespace CanapRena.Presentation
             public List<Vector3> Path;
         }
 
-        enum Thing { Shot, Wave, Wall, Tornado, Shadow }
+        enum Thing { Shot, Wave, Wall, Tornado, Shadow, Mirror, Powder }
 
         /// <summary>What is known of a thing of the world beyond its state: when it was first seen, where from. Matched by kind and number.</summary>
         sealed class Track
@@ -74,6 +74,9 @@ namespace CanapRena.Presentation
         public int Created => _pool.Created;
         public int Motes => _motes != null ? _motes.Alive : 0;
         public int Moments { get { int n = 0; for (int i = 0; i < MaxFx; i++) if (_fx[i].On) n++; return n; } }
+
+        /// <summary>Tests: called once per image, where the things of the world are drawn (see <see cref="Stage"/>).</summary>
+        public System.Action Staged;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Active = true;
@@ -119,6 +122,7 @@ namespace CanapRena.Presentation
                 e.T += dt;
             }
             DrawWaves(); DrawTornadoes(); DrawWalls(); DrawShadows(); DrawThreads(); DrawFrost(); DrawBodies();
+            Staged?.Invoke();
         }
 
         public void End()
@@ -198,6 +202,7 @@ namespace CanapRena.Presentation
                 case Fx.Frost: PlayFrost(ref e); break;
                 case Fx.IceBreak: PlayIceBreak(ref e); break;
                 case Fx.ShellBreak: PlayShellBreak(ref e); break;
+                case Fx.MirrorBreak: PlayMirrorBreak(ref e); break;
                 case Fx.Strike: PlayStrike(ref e); break;
                 case Fx.Arc: PlayArc(ref e); break;
                 case Fx.ZigzagEnd: PlayZigzagEnd(ref e); break;
@@ -250,6 +255,7 @@ namespace CanapRena.Presentation
                 case Thing.Wall: WallGone(t); break;
                 case Thing.Tornado: TornadoGone(t); break;
                 case Thing.Shadow: ShadowGone(t); break;
+                case Thing.Mirror: MirrorGone(t); break;
             }
         }
 
@@ -405,7 +411,7 @@ namespace CanapRena.Presentation
                 { _fx[i].On = false; if (_fx[i].Kind == Fx.FireHit) family |= AugTag.FIRE; }
             float r = Mathf.Max(0.3f, e.Amount);
             if ((family & AugTag.FIRE) != 0) Add(Fx.FireBlast, e.Position, Vector3.zero, BlastLife, r);
-            else if ((family & AugTag.FROST) != 0) { ref var b = ref Add(Fx.IceBreak, e.Position, Vector3.zero, 0.75f, r); b.Extra = 9f; Add(Fx.Frost, e.Position, Vector3.zero, 1.2f, r); }
+            else if ((family & AugTag.FROST) != 0) { ref var b = ref Add(Fx.IceBreak, e.Position, Vector3.zero, 0.75f, r); b.Extra = r > 2.5f ? 18f : 9f; Add(Fx.Frost, e.Position, Vector3.zero, 1.2f, r); }
             else if ((family & AugTag.SHOCK) != 0) { ref var s = ref Add(Fx.Spark, Up(e.Position, 0.3f), Vector3.zero, 0.3f, r); s.Extra = r; }
             else if ((family & AugTag.WATER) != 0) Add(Fx.Splash, e.Position, Vector3.zero, 0.9f, r);
             else if ((family & AugTag.SHADOW) != 0) { ref var k = ref Add(Fx.InkMark, e.Position, Vector3.zero, 0.5f, r); k.Extra = 1f; InkBurst(Up(e.Position, 0.3f), Vector3.zero, 12, e.Position.y); }
