@@ -70,6 +70,19 @@ namespace CanapRena.Tests.Gameplay
         }
 
         [Test]
+        public void BigCaliber_OnlyTheMotherIsHuge_TheChildrenStartFromTheSpellRadius()
+        {
+            var (world, caster) = Setup("AUG_PROJ_BIG", "AUG_PROJ_SPLIT");
+            var seen = new List<ProjectileState>();
+            Fly(world, caster, 120, out _, seen);
+            var mother = seen.Find(p => p.Generation == 0);
+            var children = seen.FindAll(p => p.Generation == 1);
+            Assert.AreEqual(0.5f, mother.Radius, Tol, "the mother has the doubled radius");
+            Assert.AreEqual(5, children.Count);
+            foreach (var c in children) Assert.AreEqual(0.25f * 0.65f, c.Radius, Tol, "a child: the radius of the spell times its scale");
+        }
+
+        [Test]
         public void ACardActsOncePerLineage_AndTheChainEnds()
         {
             var (world, caster) = Setup("AUG_PROJ_SPLIT", "AUG_PROJ_MULTI", "AUG_PRISM_ECHO");

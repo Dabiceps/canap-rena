@@ -55,6 +55,10 @@ namespace CanapRena.Gameplay
         public bool Manual { get; internal set; }
         public AugmentationDefinition Chosen => HasChosen && ChosenIndex < _cards.Count ? _cards[ChosenIndex] : null;
 
+        /// <summary>BUILDS: picks still to make this round, this one included, and the rank of the current one (0 = the first, for a spell the player already has).</summary>
+        public int PicksLeft { get; internal set; } = 1;
+        public int Pick { get; internal set; }
+
         /// <summary>Phase time at which the current step began (for its own timeout).</summary>
         internal double StepStart;
         /// <summary>Nothing left to answer.</summary>
@@ -70,6 +74,8 @@ namespace CanapRena.Gameplay
             Step = DraftStep.Card;
             StepStart = 0;
             ChosenIndex = -1;
+            PicksLeft = 1;
+            Pick = 0;
             _cards.Clear();
             _offers.Clear();
         }

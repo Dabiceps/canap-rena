@@ -30,5 +30,7 @@ namespace CanapRena.Core.Augmentations
         OnParryStart = 14,
         /// <summary>Something was parried: TargetId = the attacker.</summary>
         OnParry = 15,
+        /// <summary>A projectile flew StatIds.SowEvery metres. Args: Position, Direction, Chain = how many times already (1, 2, 3...), Generation, Lineage, Scale, LaunchId.</summary>
+        OnTravel = 16,
     }
 }

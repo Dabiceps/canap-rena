@@ -92,11 +92,11 @@ namespace CanapRena.Tests.Gameplay
         }
 
         [Test]
-        public void Places_ThreeOnASpell_OneOnTheParry()
+        public void Places_NoLimitOnASpell_OneOnTheParry()
         {
             var a = Add(GameplayTestFactory.World(), 0f, 0f);
             for (int i = 0; i < 3; i++) Assert.IsTrue(a.Kit.Place(Transformation(StatIds.SpellDamage + i, 1f), Carrier.Spell1));
-            Assert.IsFalse(a.Kit.CanPlace(Transformation("x", 1f), Carrier.Spell1));
+            Assert.IsTrue(a.Kit.CanPlace(Transformation("x", 1f), Carrier.Spell1), "BUILDS: no limit on a spell");
             Assert.IsTrue(a.Kit.Place(Transformation("p", 1f), Carrier.Parry));
             Assert.IsFalse(a.Kit.CanPlace(Transformation("q", 1f), Carrier.Parry));
             Assert.IsFalse(a.Kit.CanPlace(Transformation("d", 1f, CarrierMask.Dash), Carrier.Strike));

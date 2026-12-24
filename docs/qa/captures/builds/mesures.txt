@@ -1,0 +1,12 @@
+01-division-ricochet: 3 shots at 0,7 s, 5 at most | g1 s0,65 | g1 s0,65 | g1 s0,65
+02-fourche-division: 13 shots at 0,7 s, 20 at most | g1 s0,65 | g1 s0,65 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55
+03-echo-division-fourche: 23 shots at 0,7 s, 29 at most | g1 s1,00 | g1 s0,85 | g2 s0,85 | g1 s0,65 | g1 s0,65 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g1 s0,55 | g1 s0,55 | g1 s0,55 | g1 s0,55 | g2 s0,55 | g2 s0,55 | g3 s0,55
+04-charge-division: 2 shots at 0,7 s, 5 at most | g1 s0,65 | g1 s0,65
+05-gros-calibre-fourche: 1 shots at 0,7 s, 3 at most | g1 s0,85
+06-chercheuse-fourche-division: 11 shots at 0,7 s, 25 at most | g1 s0,65 | g1 s0,65 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55
+07-boomerang-fourche-charge: 0 shots at 0,7 s, 3 at most
+08-gros-division-charge-echo: 6 shots at 0,7 s, 6 at most | g1 s1,00 | g1 s0,65 | g1 s0,65 | g1 s0,65 | g1 s0,65 | g1 s0,65
+09-ricochet-fourche-echo-charge-chercheuse: 8 shots at 0,7 s, 8 at most | g0 s1,00 | g1 s0,85 | g1 s0,85 | g1 s1,00 | g1 s0,85 | g1 s0,85 | g2 s0,85 | g2 s0,85
+10-division-echo-boomerang: 4 shots at 0,7 s, 6 at most | g1 s1,00 | g1 s0,65 | g1 s0,65 | g1 s0,65
+11-gros-echo-ricochet: 2 shots at 0,7 s, 2 at most | g0 s1,00 | g1 s1,00
+12-fourche-chercheuse-charge-division-gros: 23 shots at 0,7 s, 23 at most | g1 s0,65 | g1 s0,65 | g1 s0,65 | g1 s0,65 | g1 s0,65 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55 | g2 s0,55

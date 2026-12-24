@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1c0de00000000000000000000000001, type: 3}
+  m_Name: AUG_PROJ_AVALANCHE
+  m_EditorClassIdentifier: 
+  id: AUG_PROJ_AVALANCHE
+  nameKey: AUG_PROJ_AVALANCHE.name
+  descKey: AUG_PROJ_AVALANCHE.desc
+  rarity: {fileID: 11400000, guid: b2000000000000000000000000000002, type: 2}
+  family: {fileID: 11400000, guid: c3000000000000000000000000000001, type: 2}
+  tags: 1
+  maxLevel: 1
+  transformation: 1
+  accepts: 8
+  spellForms: 1
+  refusalNote: 'Refuse les sorts qui ne sont pas une boule : il n''y a rien qui roule.'
+  values:
+  - entries:
+    - key: growth
+      value: 0.3
+  vfxId: vfx_proj_avalanche
+  sfxId: sfx_proj_avalanche
+  iconId: icon_aug_proj_avalanche
+  fusionParents: []
+  effects:
+  - trigger: 0
+    subjectFilter: 0
+    period: 0
+    effect:
+      rid: 1000
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: StatModifierEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
+      data:
+        statId: AvalancheGrowth
+        op: 0
+        phase: {fileID: 11400000, guid: f6000000000000000000000000000001, type: 2}
+        valueKey: growth
+        scope: 1
