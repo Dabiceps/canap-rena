@@ -375,12 +375,12 @@ namespace CanapRena.MapArt
                 bool rushes = _gesture.OwnFeet && _gesture.Lunge < 0.5f && _legs.magnitude > 2f;
                 if (rushes)
                 {
-                    var w = sim.Kit.Weapon;
-                    var way = _legs + (strikes ? sim.ActionDirection * (sim.LungeLength / (w.startup + w.active + w.recovery)) : Vector3.zero);
+                    var w = sim.Kit.Weapon; // none before the first choice
+                    var way = _legs + (strikes && w != null ? sim.ActionDirection * (sim.LungeLength / (w.startup + w.active + w.recovery)) : Vector3.zero);
                     _steps.Step(dt, way, facing, centre, balls, yaws);
                 }
                 else if (_gesture.OwnFeet && StrikeWeight > 0f && _cut <= 0f && _parriedTime > 0.6f) _steps.Follow(dt, _legs, centre, floor, balls, yaws, left - facing * Vector3.forward * _gesture.LungeLeft(_strikeTime), slides);
-                else _steps.Step(dt, _legs, facing, centre, balls, yaws, left, strikes ? Mathf.Clamp(sim.Kit.Weapon.startup - sim.ActionTime, 0.08f, 0.15f) : 0f, slides);
+                else _steps.Step(dt, _legs, facing, centre, balls, yaws, left, strikes ? Mathf.Clamp((sim.Kit.Weapon != null ? sim.Kit.Weapon.startup : sim.Tuning.strikeStartup) - sim.ActionTime, 0.08f, 0.15f) : 0f, slides);
                 if (_steps.Landed && _legs.sqrMagnitude > 0.25f) FootPlanted?.Invoke(_agent.Simulation.Id);
             }
             var hips = _pose.Hips.position;
