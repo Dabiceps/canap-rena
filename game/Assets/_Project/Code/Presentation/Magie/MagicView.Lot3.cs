@@ -35,7 +35,7 @@ namespace CanapRena.Presentation
                 DrawChunk(o.Id, top, o.Direction, o.Half, o.Height, ground, crack ? 0 : fly ? 2 : 1, o.Progress, o.OwnerId, CardsOf(o));
             }
             var surfs = _world.Surfs;
-            for (int i = 0; i < surfs.Count; i++) { var o = surfs[i]; DrawSurf(o.Id, o.Position + o.Direction * (10f * _ahead), o.Direction, o.HalfWidth, o.Remaining, o.Riders.Count, o.OwnerId, CardsOf(o)); }
+            for (int i = 0; i < surfs.Count; i++) { var o = surfs[i]; DrawSurf(o.Id, o.Position + o.Direction * (o.Speed * _ahead), o.Direction, o.HalfWidth, o.Remaining, o.Riders.Count, o.OwnerId, CardsOf(o)); }
             var lates = _world.LateShadows;
             for (int i = 0; i < lates.Count; i++) { var o = lates[i]; DrawLate(o.Id, o.Position, o.Facing, o.Radius, o.Path, o.PathIndex, o.OwnerId, CardsOf(o)); }
             var rolls = _world.Rolls;
