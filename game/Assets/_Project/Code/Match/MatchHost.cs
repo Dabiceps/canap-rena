@@ -194,6 +194,7 @@ namespace CanapRena.Match
 
         void RefreshLobbyScreen()
         {
+            PlayerPalette.Apply(_roster.ColorsOfSlots());
             for (int s = 0; s < LobbyRoster.MaxPlayers; s++)
                 _lobbyScreen.SetSlot(s, _roster.IsSlotJoined(s), _roster.IsSlotJoined(s) ? _slotLabels[s] : "");
             _lobbyScreen.SetReady(CanStartMatch);
@@ -277,6 +278,7 @@ namespace CanapRena.Match
                 _slots[i].GetComponent<IDeviceBoundSource>().BindDevice(device);
                 _pads[i] = device >= 0 ? InputSystem.GetDeviceById(device) as Gamepad : null;
             }
+            PlayerPalette.Apply(_roster.ColorsOfSlots()); // the bots take colours nobody holds
             players = AddBots(joined);
             _lobbyScreen.Show(false);
             _lobbyScreen.Decor.Stage.Release(); // the menu heroes are destroyed and their texture freed when the match starts
@@ -513,6 +515,7 @@ namespace CanapRena.Match
             bool drafting = phase == RoundPhase.Draft;
             if (drafting != (_lastPhase == RoundPhase.Draft)) SetAllFocus(drafting ? 0 : -1);
             if (_lastPhase == RoundPhase.Vote && phase != RoundPhase.Vote) _hud?.HideVote();
+            MouseScreen(phase);
             _lastPhase = phase;
             if (phase == RoundPhase.Vote) { ReadVoteInput(); return; }
             if (!drafting) return;
@@ -525,6 +528,7 @@ namespace CanapRena.Match
                 if (index >= 0 && _round.ChooseDraftCard(_keyboardPlayerId, index)) { UiCue.Raise(Cue.Choose); _hud?.SetDraftFocus(_keyboardPlayerId, -1); }
                 ReadCarrierKeys(k);
             }
+            ReadDraftMouse();
             if (!_lobbyMode) return;
             for (int i = 0; i < players.Length; i++)
             {
@@ -619,6 +623,7 @@ namespace CanapRena.Match
                 int index = CardKey(k);
                 if (index >= 0) HumanVote(_keyboardPlayerId, index);
             }
+            ReadVoteMouse(holder);
             if (!_lobbyMode) return;
             for (int i = 0; i < players.Length; i++)
             {

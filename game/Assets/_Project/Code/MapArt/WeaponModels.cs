@@ -90,7 +90,8 @@ namespace CanapRena.MapArt
         static Material Dress(string paint, string slot, int id)
         {
             bool player = slot.StartsWith("Joueur"), edge = slot.StartsWith("Tranchant");
-            string key = paint + (player ? "_Joueur" + id : edge ? "_Tranchant" + id : "_Acier");
+            int ci = PlayerPalette.IndexOf(id);
+            string key = paint + (player ? "_Joueur" + ci : edge ? "_Tranchant" + ci : "_Acier");
             if (Materials.TryGetValue(key, out var m) && m != null) return m;
             m = new Material(Resources.Load<Material>("LookTestShader_B").shader) { name = key };
             m.SetTexture("_BaseMap", Resources.Load<Texture2D>(paint));

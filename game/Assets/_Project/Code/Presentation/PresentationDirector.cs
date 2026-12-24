@@ -29,6 +29,7 @@ namespace CanapRena.Presentation
         readonly HashSet<PlayerAgent> _decorated = new HashSet<PlayerAgent>();
         readonly List<PlayerAgent> _stale = new List<PlayerAgent>();
         readonly Dictionary<int, Material> _playerMaterials = new Dictionary<int, Material>();
+        int _paletteVersion = -1;
         FxPool _pool;
         CombatFx _combat;
         PlaceholderView _placeholders;
@@ -106,6 +107,18 @@ namespace CanapRena.Presentation
             for (int i = 0; i < _stale.Count; i++) _decorated.Remove(_stale[i]);
 
             var agents = FindObjectsByType<PlayerAgent>(FindObjectsSortMode.None);
+            if (_paletteVersion != PlayerPalette.Version)
+            {
+                // the colours were chosen (or changed) after the agents were decorated: the rings take the new ones
+                _paletteVersion = PlayerPalette.Version;
+                _playerMaterials.Clear();
+                foreach (var agent in agents)
+                {
+                    if (agent.Simulation == null || !_decorated.Contains(agent)) continue;
+                    var ring = agent.transform.Find("PlayerRing");
+                    if (ring != null && ring.TryGetComponent<MeshRenderer>(out var rr)) rr.sharedMaterial = PlayerMaterial(agent.Simulation.Id);
+                }
+            }
             _agents.Clear();
             for (int i = 0; i < agents.Length; i++)
             {
