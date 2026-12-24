@@ -370,6 +370,8 @@ namespace CanapRena.Gameplay
             /// <summary>An echo of a child leaves where the child was born; an echo of the first shot leaves the caster, wherever they stand then.</summary>
             public Vector3 Start;
             public bool FromOwner;
+            /// <summary>A drop of a rain: born where it falls, ends at once, and is not a cast (no orbit, no rain, no leash).</summary>
+            public bool Drop;
         }
 
         const int MaxRecasts = 16;
@@ -416,8 +418,10 @@ namespace CanapRena.Gameplay
                 var previous = _carrier;
                 _carrier = r.Carrier;
                 _launchBound = r.LaunchId > 0;
+                _childBirth = r.Drop;
                 var echo = CreateProjectile(owner.Id, r.FromOwner ? owner.Position : r.Start, r.Direction, r.Tags, 1, r.Damage, r.Speed, r.Radius, r.Knockback, r.Range);
                 _launchBound = false;
+                _childBirth = false;
                 _carrier = previous;
                 echo.CastPending = true;
                 echo.LaunchId = r.LaunchId; echo.Lineage = r.Lineage; echo.Scale = r.Scale > 0f ? r.Scale : 1f;
@@ -630,7 +634,9 @@ namespace CanapRena.Gameplay
             float speed = stats.Get(StatIds.SpellSpeed, tags);
             float range = request.Range > 0f ? request.Range
                 : request.Duration > 0f ? speed * request.Duration : stats.Get(StatIds.SpellRange, tags);
-            float radius = request.Radius > 0f ? request.Radius : stats.Get(StatIds.SpellRadius, tags) * (bound && request.Scale > 0f ? request.Scale : 1f);
+            // Only the mother of a bound cast carries the passive size (Gros calibre); a child starts from the spell's own radius times its Scale.
+            float baseRadius = bound && request.Generation > 0 ? stats.GetBase(StatIds.SpellRadius) : stats.Get(StatIds.SpellRadius, tags);
+            float radius = request.Radius > 0f ? request.Radius : baseRadius * (bound && request.Scale > 0f ? request.Scale : 1f);
             float knockback = stats.Get(StatIds.SpellKnockback, tags) * stats.Get(StatIds.Knockback, tags);
             Vector3 dir = PlayerSimulation.Planar(request.Direction);
             dir = dir.sqrMagnitude > Epsilon ? dir.normalized : owner.Facing;
@@ -683,9 +689,185 @@ namespace CanapRena.Gameplay
                 p.ReturnDamageFactor = factor > 0f ? factor : DefaultReturnDamageFactor;
                 if (p.PierceLeft > 0 || p.BoomerangReturn || p.BouncesLeft > 0) p.HitIds = new List<int>(4);
             }
+            if (stats != null) GiveBuildBehaviours(p, stats, tags);
             MakeRoom(ownerId);
             _pendingProjectiles.Add(p);
             return p;
+        }
+
+        /// <summary>True while a drop of a rain or a seed is made: it is born like a child, so it does not orbit, rain or follow the leash again.</summary>
+        bool _childBirth;
+
+        /// <summary>BUILDS: Avalanche, Semis, Fusion (every shot of the lineage) and Satellites, Laisse, Pluie (the shots born at the cast, not those born from an impact).</summary>
+        void GiveBuildBehaviours(ProjectileState p, StatSheet stats, AugTag tags)
+        {
+            p.StartRadius = p.Radius;
+            p.GrowRate = Mathf.Max(0f, stats.Get(StatIds.AvalancheGrowth, tags));
+            p.SowStep = Mathf.Max(0f, stats.Get(StatIds.SowEvery, tags));
+            p.Fusion = stats.Get(StatIds.Fusion, tags) > 0.5f;
+            if (_impacting > 0 || _childBirth) return;
+            var owner = GetPlayer(p.OwnerId);
+            if (owner == null) return;
+            if (stats.Get(StatIds.Leash, tags) > 0.5f) { p.Leash = true; p.LeashAim = owner.Aim; }
+            if (stats.Get(StatIds.Satellites, tags) > 0.5f)
+            {
+                int others = 0;
+                for (int i = 0; i < _pendingProjectiles.Count; i++) if (_pendingProjectiles[i].OwnerId == p.OwnerId && _pendingProjectiles[i].Orbiting) others++;
+                for (int i = 0; i < _projectiles.Count; i++) if (_projectiles[i].Alive && _projectiles[i].OwnerId == p.OwnerId && _projectiles[i].Orbiting) others++;
+                p.Orbiting = true;
+                p.OrbitAngle = Mathf.Repeat(others * 137.5f, 360f);
+            }
+            else if (stats.Get(StatIds.Rain, tags) > 0.5f)
+            {
+                p.RainTime = RainRiseSeconds;
+                p.RainYaw = Vector3.SignedAngle(owner.Aim, p.Direction, Vector3.up);
+            }
+        }
+
+        const float RainRiseSeconds = 0.45f, RainDropGap = 0.16f, RainDistanceShare = 0.8f, OrbitRadius = 1.5f, OrbitDegreesPerSecond = 260f, OrbitSeconds = 6f;
+        const float AvalancheMaxGrowth = 3f;
+
+        /// <summary>Satellites: the owner casts again, every shot that turns around them leaves along the aim. True when there were some (the cast makes nothing new).</summary>
+        internal bool ReleaseSatellites(PlayerSimulation owner, Carrier carrier, Vector3 aim)
+        {
+            bool any = false;
+            for (int i = 0; i < _projectiles.Count; i++)
+            {
+                var p = _projectiles[i];
+                if (!p.Alive || !p.Orbiting || p.OwnerId != owner.Id || p.Carrier != carrier) continue;
+                p.Orbiting = false;
+                p.Direction = aim.sqrMagnitude > Epsilon ? PlayerSimulation.Planar(aim).normalized : p.Direction;
+                p.RemainingDistance = Mathf.Max(1f, p.InitialRange);
+                p.HitIds?.Clear();
+                any = true;
+            }
+            return any;
+        }
+
+        /// <summary>One step of a shot that turns around its owner: returns the distance to the next place on the circle (the usual sweep then tests it).</summary>
+        float OrbitStep(ProjectileState p, float dt)
+        {
+            var owner = GetPlayer(p.OwnerId);
+            if (owner == null || owner.IsRemoved || owner.State != PlayerLifeState.Alive) { p.Alive = false; return 0f; }
+            p.OrbitTime += dt;
+            if (p.OrbitTime >= OrbitSeconds) { p.Orbiting = false; p.Direction = owner.Aim; p.RemainingDistance = Mathf.Max(1f, p.InitialRange); return 0f; }
+            p.OrbitAngle = Mathf.Repeat(p.OrbitAngle + OrbitDegreesPerSecond * dt, 360f);
+            float a = p.OrbitAngle * Mathf.Deg2Rad;
+            var to = owner.Position + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (OrbitRadius + p.Radius);
+            to.y = p.Position.y;
+            Vector3 move = to - p.Position;
+            float d = move.magnitude;
+            if (d > Epsilon) p.Direction = move / d;
+            return Mathf.Min(d, 12f);
+        }
+
+        /// <summary>Pluie: it has risen, now it falls where the caster aims now: itself on the spot and two more drops right after. False = nothing to do.</summary>
+        void FallRain(ProjectileState p)
+        {
+            var owner = GetPlayer(p.OwnerId);
+            p.RainTime = 0f;
+            if (owner == null || owner.IsRemoved || owner.State != PlayerLifeState.Alive) { p.Alive = false; return; }
+            Vector3 aim = Quaternion.AngleAxis(p.RainYaw, Vector3.up) * owner.Aim;
+            aim = PlayerSimulation.Planar(aim).normalized;
+            float distance = Mathf.Max(3f, p.InitialRange * RainDistanceShare);
+            Vector3 at = owner.Position + aim * distance;
+            if (Terrain != null && !Terrain.TryGetGroundHeight(at.x, at.z, out _)) at = owner.Position + aim * 3f;
+            p.Position = new Vector3(at.x, p.Position.y, at.z);
+            p.Direction = aim;
+            p.RemainingDistance = 0f; // it lands this very step
+            Vector3 side = new Vector3(-aim.z, 0f, aim.x);
+            for (int k = 0; k < 2; k++)
+                QueueDrop(p, p.Position + side * (k == 0 ? 0.9f : -0.9f), RainDropGap * (k + 1));
+        }
+
+        void QueueDrop(ProjectileState mother, Vector3 at, float delay)
+        {
+            if (mother.LaunchId > 0 && LiveInLaunch(mother.LaunchId) >= (GetPlayer(mother.OwnerId)?.Tuning.maxObjectsPerLaunch ?? 40)) return;
+            for (int i = 0; i < MaxRecasts; i++)
+            {
+                if (_recasts[i].Active) continue;
+                _recasts[i] = new Recast
+                {
+                    Active = true, OwnerId = mother.OwnerId, TimeLeft = delay, Direction = mother.Direction, Carrier = mother.Carrier, Tags = mother.Tags,
+                    Damage = mother.Damage * 0.8f, Speed = mother.Speed, Radius = mother.Radius, Knockback = mother.Knockback, Range = 0.02f,
+                    Lineage = mother.Lineage, Scale = mother.Scale, ScaleToMother = 1f, LaunchId = mother.LaunchId, Start = at, FromOwner = false, Drop = true,
+                };
+                return;
+            }
+        }
+
+        /// <summary>Avalanche: it grows while it rolls, and what it rolls over (crates, destructible blocks) goes with it.</summary>
+        void GrowAndCarry(ProjectileState p, float travel)
+        {
+            if (p.StartRadius <= 0f) p.StartRadius = p.Radius;
+            p.Radius = Mathf.Min(p.Radius + p.StartRadius * p.GrowRate * travel, p.StartRadius * AvalancheMaxGrowth);
+            var terrain = Terrain;
+            if (terrain == null) return;
+            Vector3 front = p.Position + p.Direction * (travel + p.Radius * 0.5f);
+            float reach = p.Radius + 0.25f;
+            int x0 = Mathf.Max(0, Mathf.FloorToInt(front.x - reach)), x1 = Mathf.Min(terrain.Width - 1, Mathf.FloorToInt(front.x + reach));
+            int z0 = Mathf.Max(0, Mathf.FloorToInt(front.z - reach)), z1 = Mathf.Min(terrain.Depth - 1, Mathf.FloorToInt(front.z + reach));
+            for (int cz = z0; cz <= z1; cz++)
+                for (int cx = x0; cx <= x1; cx++)
+                {
+                    float dx = Mathf.Max(Mathf.Max(cx - front.x, front.x - (cx + 1)), 0f);
+                    float dz = Mathf.Max(Mathf.Max(cz - front.z, front.z - (cz + 1)), 0f);
+                    if (dx * dx + dz * dz > reach * reach) continue;
+                    bool wasPillar = terrain.TemporaryAt(cx, cz) == TemporaryKind.Pillar;
+                    int pillarOwner = wasPillar ? TemporaryOwner(cx, cz) : -1;
+                    if (!terrain.DestroyBlock(cx, cz)) continue;
+                    ForgetTemporary(cx, cz);
+                    if (wasPillar) BurstPillar(pillarOwner, cx, cz);
+                    EmitTerrainChanged(terrain, p.OwnerId, cx, cz, 0);
+                }
+        }
+
+        /// <summary>Laisse: the shot turns by as much as its caster turned the aim since the last step (a fan stays a fan).</summary>
+        void FollowLeash(ProjectileState p, float dt)
+        {
+            var owner = GetPlayer(p.OwnerId);
+            if (owner == null || owner.IsRemoved) return;
+            float turn = Mathf.Clamp(Vector3.SignedAngle(p.LeashAim, owner.Aim, Vector3.up), -360f * dt, 360f * dt);
+            p.LeashAim = Quaternion.AngleAxis(turn, Vector3.up) * p.LeashAim;
+            if (Mathf.Abs(turn) > 1e-3f) p.Direction = Quaternion.AngleAxis(turn, Vector3.up) * p.Direction;
+        }
+
+        /// <summary>Fusion: two shots of the same owner that touch (and are no newborns) make one bigger: the older one swallows the other.</summary>
+        void FuseShots()
+        {
+            for (int i = 0; i < _projectiles.Count; i++)
+            {
+                var a = _projectiles[i];
+                if (!a.Alive || !a.Fusion || a.Age < 0.35f || a.Fused >= 3) continue;
+                for (int j = i + 1; j < _projectiles.Count; j++)
+                {
+                    var b = _projectiles[j];
+                    if (!b.Alive || !b.Fusion || b.OwnerId != a.OwnerId || b.Age < 0.35f || b.Orbiting != a.Orbiting) continue;
+                    float reach = (a.Radius + b.Radius) * 0.9f;
+                    if (PlayerSimulation.Planar(a.Position - b.Position).sqrMagnitude > reach * reach) continue;
+                    a.Radius = Mathf.Sqrt(a.Radius * a.Radius + b.Radius * b.Radius);
+                    a.Damage = Mathf.Max(a.Damage, b.Damage) + Mathf.Min(a.Damage, b.Damage) * 0.5f;
+                    a.Scale = Mathf.Max(a.Scale, b.Scale) * 1.25f;
+                    a.RemainingDistance = Mathf.Max(a.RemainingDistance, b.RemainingDistance);
+                    a.Lineage |= b.Lineage;
+                    a.Fused += b.Fused + 1;
+                    b.Alive = false; // swallowed: no landing
+                    if (a.Fused >= 3) break;
+                }
+            }
+        }
+
+        void DispatchTravel(ProjectileState p)
+        {
+            var owner = GetPlayer(p.OwnerId);
+            if (owner == null || owner.IsRemoved) return;
+            _childBirth = true; // a seed is a child: it does not orbit, rain or follow the leash
+            Trigger(owner, TriggerKind.OnTravel, p.Carrier, new TriggerArgs
+            {
+                SubjectTags = p.Tags, SubjectId = p.Id, TargetId = -1, Generation = p.Generation, Chain = p.SowCount,
+                Position = p.Position, Direction = p.Direction, Amount = p.Damage, Lineage = p.Lineage, Scale = p.Scale, LaunchId = p.LaunchId,
+            });
+            _childBirth = false;
         }
 
         /// <summary>True while a projectile of a cast (BUILDS.md) is created: its bound is the 40 objects of the cast, not the 60 of the player.</summary>
@@ -1356,14 +1538,30 @@ namespace CanapRena.Gameplay
                     if (!SteerToOwner(p)) { p.Alive = false; continue; }
                 }
                 else if (p.SeekTurnRate > 0f && p.SeekCone > 0f) ApplySeek(p, dt);
-                float travel = Mathf.Min(p.Speed * dt, p.RemainingDistance);
+                p.Age += dt;
+                if (p.Leash && !p.Orbiting && p.RainTime <= 0f) FollowLeash(p, dt);
+                if (p.RainTime > 0f)
+                {
+                    p.RainTime -= dt;
+                    if (p.RainTime > 0f) continue; // it rises: nothing moves, nothing is touched
+                    FallRain(p);
+                    if (!p.Alive) continue;
+                }
+                float travel = p.Orbiting ? OrbitStep(p, dt) : Mathf.Min(p.Speed * dt, p.RemainingDistance);
+                if (!p.Alive) continue;
+                if (p.GrowRate > 0f && travel > 0f) GrowAndCarry(p, travel);
                 // A wall, cover or hillside on the path cuts the travel: targets beyond it cannot be reached this step.
                 bool bounces = false;
                 bool hitTerrain = Terrain != null && TryFindTerrainImpact(Terrain, p, travel, out travel, out bounces);
                 Vector3 start = p.Position;
                 Vector3 step = p.Direction * travel + Wind * dt;
                 p.Position += step;
-                p.RemainingDistance -= travel;
+                if (!p.Orbiting) p.RemainingDistance -= travel;
+                if (p.SowStep > 0f && p.LaunchId > 0 && !p.Orbiting)
+                {
+                    p.SowCarry += travel;
+                    while (p.SowCarry >= p.SowStep && p.Alive) { p.SowCarry -= p.SowStep; p.SowCount++; DispatchTravel(p); }
+                }
 
                 // Swept test: every target within reach of the segment travelled this step, nearest along the path first.
                 _sweepHits.Clear();
@@ -1453,6 +1651,7 @@ namespace CanapRena.Gameplay
                 }
                 if (!p.Alive && !p.Shard) DispatchImpact(p, impactDirection, hitTargetId);
             }
+            FuseShots();
             _projectiles.RemoveAll(IsDead);
         }
 

@@ -74,28 +74,7 @@ namespace CanapRena.Tests.PlayMode
             if (at <= 0f) at = 1f;
             string only = Environment.GetEnvironmentVariable("BUILDS_ONLY");
 
-            AudioListener.volume = 0f;
-            yield return StartMatch(ScenePath, new Gamepad[3]);
-            _world = GameplayWorldHost.Instance.World;
-            var round = Object.FindAnyObjectByType<MatchHost>().Round;
-            var field = typeof(RoundController).GetField("_tuning", BindingFlags.NonPublic | BindingFlags.Instance);
-            var calm = Object.Instantiate((RoundTuning)field.GetValue(round));
-            calm.suddenDeathStart = 100000f; calm.hardCapSeconds = 0f;
-            field.SetValue(round, calm);
-            FindRoom();
-            var agents = Object.FindObjectsByType<PlayerAgent>(FindObjectsSortMode.None);
-            for (int i = 0; i < 4; i++)
-            {
-                var agent = agents.First(a => a.Simulation == _world.Players[i]);
-                _hands[i] = agent.gameObject.AddComponent<Scripted>();
-                typeof(PlayerAgent).GetField("commandSource", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(agent, _hands[i]);
-                var fireball = KitCatalog.Spells().First(s => s.id == "SPELL_FIREBALL");
-                _world.Players[i].Kit.SetSpell(0, fireball);
-            }
-            CanvasesToCamera(Camera.main);
-            Time.captureFramerate = 60;
-            Place();
-            yield return new WaitForSeconds(1.2f);
+            yield return Begin();
 
             var registry = AugmentationRegistry.Discover();
             foreach (var (name, cards) in Builds)
@@ -128,6 +107,107 @@ namespace CanapRena.Tests.PlayMode
                 for (int f = 0; f < 30; f++) yield return null;
             }
             yield return Unload();
+        }
+
+        IEnumerator Begin()
+        {
+            AudioListener.volume = 0f;
+            yield return StartMatch(ScenePath, new Gamepad[3]);
+            _world = GameplayWorldHost.Instance.World;
+            var round = Object.FindAnyObjectByType<MatchHost>().Round;
+            var field = typeof(RoundController).GetField("_tuning", BindingFlags.NonPublic | BindingFlags.Instance);
+            var calm = Object.Instantiate((RoundTuning)field.GetValue(round));
+            calm.suddenDeathStart = 100000f; calm.hardCapSeconds = 0f;
+            field.SetValue(round, calm);
+            FindRoom();
+            var agents = Object.FindObjectsByType<PlayerAgent>(FindObjectsSortMode.None);
+            for (int i = 0; i < 4; i++)
+            {
+                var agent = agents.First(a => a.Simulation == _world.Players[i]);
+                _hands[i] = agent.gameObject.AddComponent<Scripted>();
+                typeof(PlayerAgent).GetField("commandSource", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(agent, _hands[i]);
+                var fireball = KitCatalog.Spells().First(s => s.id == "SPELL_FIREBALL");
+                _world.Players[i].Kit.SetSpell(0, fireball);
+            }
+            CanvasesToCamera(Camera.main);
+            Time.captureFramerate = 60;
+            Place();
+            yield return new WaitForSeconds(1.2f);
+
+        }
+
+        static readonly (string name, string[] cards, float[] casts, bool turn)[] NewBuilds =
+        {
+            ("A1-division-ricochet-semis", new[] { "AUG_PROJ_SPLIT", "AUG_PROJ_BOUNCE", "AUG_PROJ_SOW" }, new[] { 0f }, false),
+            ("A2-satellites-fourche-avalanche", new[] { "AUG_PROJ_SATELLITES", "AUG_PROJ_MULTI", "AUG_PROJ_AVALANCHE" }, new[] { 0f, 1.1f }, false),
+            ("A3-pluie-division-chercheuse", new[] { "AUG_PROJ_RAIN", "AUG_PROJ_SPLIT", "AUG_PROJ_SEEK" }, new[] { 0f }, false),
+            ("A4-laisse-fusion-echo", new[] { "AUG_PROJ_LEASH", "AUG_PROJ_FUSION", "AUG_PRISM_ECHO" }, new[] { 0f }, true),
+            ("B5-avalanche-division", new[] { "AUG_PROJ_AVALANCHE", "AUG_PROJ_SPLIT" }, new[] { 0f }, false),
+            ("B6-semis-fourche-charge", new[] { "AUG_PROJ_SOW", "AUG_PROJ_MULTI", "AUG_PROJ_EXPLODE" }, new[] { 0f }, false),
+            ("B7-satellites-division-ricochet", new[] { "AUG_PROJ_SATELLITES", "AUG_PROJ_SPLIT", "AUG_PROJ_BOUNCE" }, new[] { 0f, 1.1f }, false),
+            ("B8-pluie-echo-fusion", new[] { "AUG_PROJ_RAIN", "AUG_PRISM_ECHO", "AUG_PROJ_FUSION" }, new[] { 0f }, false),
+            ("B9-laisse-boomerang-semis", new[] { "AUG_PROJ_LEASH", "AUG_PROJ_BOOMERANG", "AUG_PROJ_SOW" }, new[] { 0f }, true),
+        };
+
+        /// <summary>The board of the new cards: 9 mixes, each at three instants (the start, the first contact, just after). BUILDS_BOARD = output folder.</summary>
+        [UnityTest, Timeout(1200000)]
+        public IEnumerator NineMixes_ThreeInstants()
+        {
+            string folder = Environment.GetEnvironmentVariable("BUILDS_BOARD");
+            if (string.IsNullOrEmpty(folder) || Environment.GetEnvironmentVariable("BUILDS_NEW") != "1") Assert.Ignore("BUILDS_NEW is not set");
+            Directory.CreateDirectory(folder);
+            string only = Environment.GetEnvironmentVariable("BUILDS_ONLY");
+            yield return Begin();
+            var registry = AugmentationRegistry.Discover();
+            foreach (var (name, cards, casts, turn) in NewBuilds)
+            {
+                if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(name)) continue;
+                var host = Object.FindAnyObjectByType<MatchHost>();
+                yield return Until(() => host.Round.Phase == RoundPhase.Active, 120f);
+                var kit = _world.Players[0].Kit;
+                kit.ClearCards(Carrier.Spell1);
+                foreach (var id in cards)
+                {
+                    Assert.IsTrue(registry.TryGet(id, out var def), id);
+                    Assert.IsTrue(kit.Place(def, Carrier.Spell1), name + ": " + id);
+                }
+                _world.ClearProjectiles();
+                Place();
+                yield return new WaitForSeconds(0.8f);
+                Place();
+                float t = 0f; int next = 0; bool start = false, contact = false; float contactAt = -1f; bool after = false;
+                var baseAim = new Vector2(_along.x, _along.z);
+                float lastHealth = Health();
+                var log = new System.Text.StringBuilder(name + ":");
+                for (int f = 0; f < 60 * 5 && !after; f++)
+                {
+                    if (next < casts.Length && t >= casts[next]) { _hands[0].Slot = 0; next++; }
+                    if (turn) _hands[0].Aim = Rotate(baseAim, t > 0.25f && t < 0.9f ? 55f * Mathf.Clamp01((t - 0.25f) / 0.4f) : (t >= 0.9f ? 55f : 0f));
+                    yield return null; t += 1f / 60f;
+                    if (!start && t >= 0.25f) { start = true; Snap(folder, name, "1-depart"); log.Append($" depart {t:0.00}s {_world.Projectiles.Count}"); }
+                    float h = Health();
+                    if (!contact && h < lastHealth - 0.01f && t > 0.3f) { contact = true; contactAt = t; Snap(folder, name, "2-contact"); log.Append($" contact {t:0.00}s {_world.Projectiles.Count}"); }
+                    lastHealth = h;
+                    if (contact && t >= contactAt + 0.4f) { after = true; Snap(folder, name, "3-apres"); log.Append($" apres {t:0.00}s {_world.Projectiles.Count}"); }
+                }
+                if (!contact) { Snap(folder, name, "2-contact"); log.Append(" (no contact)"); }
+                if (!after) { Snap(folder, name, "3-apres"); log.Append(" (late)"); }
+                File.AppendAllText(Path.Combine(folder, "mesures-nouvelles.txt"), log + "\n");
+                Debug.Log("[Builds] " + log);
+                _hands[0].Aim = baseAim;
+                for (int f = 0; f < 30; f++) yield return null;
+            }
+            yield return Unload();
+        }
+
+        float Health() { float h = 0f; for (int i = 1; i < 4; i++) h += _world.Players[i].Health; return h; }
+
+        static Vector2 Rotate(Vector2 v, float degrees) { float r = degrees * Mathf.Deg2Rad, c = Mathf.Cos(r), s = Mathf.Sin(r); return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c); }
+
+        void Snap(string folder, string name, string instant)
+        {
+            var look = At(5.5f, 0f) + Vector3.up * 0.4f;
+            File.WriteAllBytes(Path.Combine(folder, name + "-" + instant + ".png"), Picture(1280, 720, 1.9f, look).EncodeToPNG());
         }
 
         void FindRoom()

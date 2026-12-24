@@ -154,7 +154,8 @@ namespace CanapRena.Tests.PlayMode
         }
 
         static readonly Dictionary<string, string> CardNames = new Dictionary<string, string> { { "fourche", "AUG_PROJ_MULTI" }, { "division", "AUG_PROJ_SPLIT" }, { "charge", "AUG_PROJ_EXPLODE" },
-            { "ricochet", "AUG_PROJ_BOUNCE" }, { "echo", "AUG_PRISM_ECHO" }, { "tete", "AUG_PROJ_SEEK" }, { "boomerang", "AUG_PROJ_BOOMERANG" }, { "gros", "AUG_PROJ_BIG" } };
+            { "ricochet", "AUG_PROJ_BOUNCE" }, { "echo", "AUG_PRISM_ECHO" }, { "tete", "AUG_PROJ_SEEK" }, { "boomerang", "AUG_PROJ_BOOMERANG" }, { "gros", "AUG_PROJ_BIG" },
+            { "avalanche", "AUG_PROJ_AVALANCHE" }, { "semis", "AUG_PROJ_SOW" }, { "satellites", "AUG_PROJ_SATELLITES" }, { "laisse", "AUG_PROJ_LEASH" }, { "pluie", "AUG_PROJ_RAIN" }, { "fusion", "AUG_PROJ_FUSION" } };
 
         IEnumerator Scene(string name)
         {
@@ -315,7 +316,8 @@ namespace CanapRena.Tests.PlayMode
 
         /// <summary>The nude ball, each card alone, then the mixes of the board (docs/art/vfx/builds).</summary>
         static readonly string[] Mixes = { "", "division", "charge", "ricochet", "fourche", "echo", "tete", "boomerang", "gros",
-            "division+ricochet+echo", "charge+gros+tete", "fourche+boomerang+charge", "division+gros+ricochet+tete", "fourche+echo+ricochet+charge", "boomerang+division+echo+gros+tete", "mur:ricochet", "mur:ricochet+charge+division", "pres:division", "pres:division+charge+boomerang", "pres:division+ricochet+tete", "pres:division+gros+echo+fourche" };
+            "division+ricochet+echo", "charge+gros+tete", "fourche+boomerang+charge", "division+gros+ricochet+tete", "fourche+echo+ricochet+charge", "boomerang+division+echo+gros+tete", "mur:ricochet", "mur:ricochet+charge+division", "pres:division", "pres:division+charge+boomerang", "pres:division+ricochet+tete", "pres:division+gros+echo+fourche",
+            "avalanche", "semis", "satellites", "laisse", "pluie", "fusion", "division+ricochet+semis", "satellites+fourche+avalanche", "pluie+division+tete", "laisse+fusion+echo", "boomerang+echo+fusion", "pres:avalanche+division+semis", "pres:tete+division+charge" };
 
         /// <summary>The marks of the cards on the ball of fire: every mix is drawn, then gives everything back. VFX_FILM = images of each; VFX_MIX = these mixes only, separated by commas. "mur:" = thrown at the nearest wall, "pres:" = at someone close, to see what is born from it.</summary>
         [UnityTest, Timeout(600000)]
@@ -354,8 +356,15 @@ namespace CanapRena.Tests.PlayMode
                 string film = Environment.GetEnvironmentVariable("VFX_FILM"); _film = string.IsNullOrEmpty(film) ? null : film; if (_film != null) Directory.CreateDirectory(_film);
                 _image = _frame = 0; _zoom = 0f; int most = 0;
                 Press(0);
-                var run = Film((wall ? "mur-" : near ? "pres-" : "") + (mix.Length == 0 ? "nue" : mix), wall || near ? 1.2f : 0.8f);
-                while (run.MoveNext()) { yield return run.Current; most = Mathf.Max(most, _magic.Drawn); }
+                string called = (wall ? "mur-" : near ? "pres-" : "") + (mix.Length == 0 ? "nue" : mix); bool orbits = mix.Contains("satellites"), led = mix.Contains("laisse");
+                float whole = wall || near ? 1.2f : orbits || mix.Contains("fusion") || mix.Contains("pluie") ? 1.5f : 0.8f, first = orbits ? 0.8f : led ? 0.2f : whole;
+                for (int part = 0; part < 2 && (part == 0 || first < whole); part++)
+                {   // satellites are sent by a second press, a leash is felt when the aim turns
+                    if (part == 1 && orbits) Press(0);
+                    if (part == 1 && led) Aim(0, Quaternion.Euler(0f, 35f, 0f) * aim);
+                    var run = Film(called, part == 0 ? first : whole - first);
+                    while (run.MoveNext()) { yield return run.Current; most = Mathf.Max(most, _magic.Drawn); }
+                }
                 _film = null;
                 Assert.Greater(most, 2, mix + ": drawn");
                 foreach (var c in cards) kit.Loadout(Carrier.Spell1).Remove(c);

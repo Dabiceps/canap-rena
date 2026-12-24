@@ -579,6 +579,7 @@ namespace CanapRena.Tests.Gameplay
                 foreach (var card in _registry.All)
                 {
                     if (!card.transformation || (card.accepts & CarrierMask.Spell) == 0) continue;
+                    if (card.momentRefused) continue; // BUILDS: the ball cards need a shot that flies
                     var s = new Scene(id);
                     Assert.IsTrue(s.Hero.Kit.CanPlace(card, Carrier.Spell1), card.id + " on " + id);
                 }
