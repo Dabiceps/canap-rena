@@ -19,7 +19,7 @@ namespace CanapRena.Presentation
         const float Floor = 0.026f;
         const int MaxFx = 160, MaxTracks = 96;
 
-        enum Fx { FireHit, FireBlast, Fuse, IceTooth, Frost, IceBreak, Strike, Arc, ZigzagEnd, Turn, Spark, WaveEnd, Splash, WallLand, WindEnd, Gust, Stroke, InkTear, InkSink, InkRun, InkMark, DustBlast, ShellBreak, MirrorBreak, Sweep, Crack, Crown, Blot, Charge }
+        enum Fx { FireHit, FireBlast, Fuse, IceTooth, Frost, IceBreak, Strike, Arc, ZigzagEnd, Turn, Spark, WaveEnd, Splash, WallLand, WindEnd, Gust, Stroke, InkTear, InkSink, InkRun, InkMark, HollowBlast, ShellBreak, MirrorBreak, Sweep, Crack, Crown, Blot, Charge }
 
         struct Effect
         {
@@ -220,7 +220,7 @@ namespace CanapRena.Presentation
                 case Fx.InkTear: case Fx.InkSink: PlayInkEnd(ref e); break;
                 case Fx.InkRun: PlayInkRun(ref e); break;
                 case Fx.InkMark: PlayInkMark(ref e); break;
-                case Fx.DustBlast: PlayDustBlast(ref e); break;
+                case Fx.HollowBlast: PlayHollowBlast(ref e); break;
                 case Fx.Sweep: PlaySweep(ref e); break;
                 case Fx.Crack: PlayCrack(ref e); break;
                 case Fx.Crown: PlayCrown(ref e); break;
@@ -427,7 +427,7 @@ namespace CanapRena.Presentation
             else if ((family & AugTag.SHOCK) != 0) { ref var s = ref Add(Fx.Spark, Up(e.Position, 0.3f), Vector3.zero, 0.3f, r); s.Extra = r; }
             else if ((family & AugTag.WATER) != 0) Add(Fx.Splash, e.Position, Vector3.zero, 0.9f, r);
             else if ((family & AugTag.SHADOW) != 0) { ref var k = ref Add(Fx.InkMark, e.Position, Vector3.zero, 0.5f, r); k.Extra = 1f; InkBurst(Up(e.Position, 0.3f), Vector3.zero, 12, e.Position.y); }
-            else { ref var d = ref Add(Fx.DustBlast, e.Position, Vector3.zero, 0.8f, r); d.Tags = family; Grit(Up(e.Position, 0.2f), Vector3.zero, 16, 4.5f, e.Position.y); Puffs(Up(e.Position, 0.2f), Vector3.zero, 9, r * 0.6f, 1f); }
+            else HollowBlast(e.Position, r);
             return true;
         }
 
@@ -486,13 +486,6 @@ namespace CanapRena.Presentation
         }
 
         static Color LeafColor(int i) => i % 3 == 0 ? new Color(0.42f, 0.13f, 0.03f, 1f) : i % 3 == 1 ? new Color(0.30f, 0.24f, 0.04f, 1f) : new Color(0.11f, 0.17f, 0.045f, 1f);
-
-        void PlayDustBlast(ref Effect e)
-        {
-            float k = e.T / e.Life;
-            _pool.Draw(Look.Ground, Up(e.P, Floor), Quaternion.identity, Flat(e.Size * 2.4f), 1, new Vector4(5f, _time, 1f - Mathf.Exp(-e.T / 0.06f), 1f), new Vector4(e.Size, 0f, e.Seed, k), _dust * 1.15f);
-            _pool.Draw(Look.Shade, Up(e.P, Floor), Quaternion.identity, Flat(e.Size * 2f), 0, new Vector4(0.45f, 0.42f, 0.46f, 0.7f * (1f - k)), new Vector4(2f, 1.1f, e.Seed, 0.3f));
-        }
 
         // ---- helpers ----
 

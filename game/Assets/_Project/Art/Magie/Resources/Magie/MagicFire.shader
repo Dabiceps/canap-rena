@@ -1,7 +1,7 @@
 // Fire in layered masses (style validated on docs/art/magie/sorts/boule-animee.png, same formulas): a ball with its tail, curtains of flames
 // standing on a real cone (the back wall passes behind the body, the front one is low), a sheet running on the ground, a burst.
 // _A: mode (0 ball, 1 ribbon round the tail, 2 curtain, 3 ground, 4 burst, 5 star), time of the drawing, age, strength
-//     7 jet (_B.y length, _B.z half width)
+//     7 jet (_B.y length, _B.z half width), 8 ball of powder: it swells, then blackens from its crust in (_A.y = seed, size in _B.x)
 // _B: curtain = foot radius, slope, height, number of flames | ground = radius | burst, star = size | ball = size
 // _C: curtain = seed, +1 back wall / -1 front wall, part of the height kept in front | ribbon = side
 Shader "CanapRena/Magic/Fire"
@@ -130,6 +130,18 @@ Shader "CanapRena/Magic/Fire"
                 float4 c = masse(F, (g + .5 * g2 - .1 - N.y * .35) * .5, (.55 - r + .4 * g - 1.6 * u) * .5, px); return float4(c.rgb * c.a, c.a);
             }
 
+            // powder: white at first, then the crust turns to soot, fire left in the folds; at last it tears
+            float4 poudre(float2 p, float3 e, float3 rd, float x, float seed, float px)
+            {
+                float R = .24 + .50 * (1 - exp(-x / .042)), b = dot(e, rd), pres2 = dot(e, e) - b * b, d = R * R - pres2; if (d < 0) return 0;
+                float3 N = (e + rd * (-b - sqrt(d))) / R, q = N * 2.1 + float3(seed, -x * 2.2, 3); float g = bruit3(q), g2 = bruit3(N * 4.8 + float3(seed, -x * 3, 7)), r = sqrt(max(pres2, 0)) / R;
+                float tear = smoothstep(.17, .46, x), F = (1 - r) * R * 1.35 + .22 * g + .13 * g2 - .10 - 1.0 * tear * (1 - .45 * r), fold = g + .55 * g2;
+                float4 c = masse(F, -.2, .62 - r + .3 * g - x * 7, px); // still all fire
+                float black = smoothstep(-.12, .12, x * 7.5 - .55 + .45 * (r - .5) + .9 * fold), up = smoothstep(-.55, .95, N.y + .55 * fold);
+                float3 soot = lerp(float3(.020, .014, .026), float3(.155, .125, .150), up); soot = lerp(soot, ROUGE * .9, smoothstep(-.12, -.34, fold) * (1 - smoothstep(.16, .34, x)));
+                c.rgb = lerp(c.rgb, soot, black); c.a *= lerp(1, .93, black); return float4(c.rgb * c.a, c.a);
+            }
+
             // the jet: narrow where it leaves the body, full at a third of its way, torn at its end. s = metres from its mouth
             float4 jet(float2 p, float t, float T, float L, float W, float px)
             {
@@ -153,6 +165,7 @@ Shader "CanapRena/Magic/Fire"
                     if (mode == 0) c = boule(p, e, rd, t, _A.z, m);
                     else if (mode == 1) { c = ruban(p, t, _A.z, max(m, .012), _C.x); c.rgb *= c.a; }
                     else if (mode == 4) c = souffle(p, e, rd, x, m);
+                    else if (mode == 8) c = poudre(p, e, rd, x, _A.y, m);
                     else
                     {   // the star of the shock: one or two images
                         float a2 = atan2(p.y, p.x), d = length(p) - .22 - .70 * pow(abs(cos(a2 * 2.5 + _C.x)), 22) * (.6 + .4 * sin(a2 * 2 + 1)); float a = pas(-d, max(m, .02)) ;

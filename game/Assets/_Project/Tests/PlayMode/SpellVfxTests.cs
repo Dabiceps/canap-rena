@@ -153,7 +153,7 @@ namespace CanapRena.Tests.PlayMode
             }
         }
 
-        static readonly Dictionary<string, string> CardNames = new Dictionary<string, string> { { "salve", "AUG_PROJ_MULTI" }, { "fourche", "AUG_PROJ_SPLIT" } };
+        static readonly Dictionary<string, string> CardNames = new Dictionary<string, string> { { "salve", "AUG_PROJ_MULTI" }, { "fourche", "AUG_PROJ_SPLIT" }, { "charge", "AUG_PROJ_EXPLODE" } };
 
         IEnumerator Scene(string name)
         {
@@ -233,6 +233,10 @@ namespace CanapRena.Tests.PlayMode
                     _world.Spawn(new SpawnRequest { OwnerId = 0, Kind = OffensiveKind.Explosion, Position = At(1.5f, 0f), Radius = 1.6f, Tags = AugTag.SHOCK });
                     _world.Spawn(new SpawnRequest { OwnerId = 0, Kind = OffensiveKind.Explosion, Position = At(4.5f, 0f), Radius = 2.2f, Tags = AugTag.FIRE });
                     yield return Film(full, 0.9f);
+                    break;
+                case "poudre": // the hollow charge alone, at its three radii
+                    for (int i = 0; i < 3; i++) { _world.Spawn(new SpawnRequest { OwnerId = 0, Kind = OffensiveKind.Explosion, Position = At(1.2f + 2.6f * i, 0f), Radius = 1.5f + 0.3f * i, Tags = AugTag.EXPLO }); yield return Film(full, 0.6f); }
+                    yield return Film(full, 1.0f);
                     break;
                 case "tornade":
                     Press(0); yield return Film(full, 1.4f);
