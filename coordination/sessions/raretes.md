@@ -51,3 +51,7 @@ Je change les noms des raretés et j'ajoute les textes des 7 cartes dans `Resour
 - Plagiat : le joueur en tête a le plus de rounds gagnés ; à égalité, au hasard parmi eux ; jamais proposé à celui qui est seul en tête. Il copie ce que le joueur avait à l'ouverture du choix, donc l'ordre des réponses ne change rien.
 - Page blanche : une Interdite effacée donne une autre Interdite ; s'il n'y en a plus assez, le rang du dessous complète, pour rendre toujours le même nombre de cartes.
 - Une carte-méta ne donne jamais un changement d'arme, un malus ou une fusion.
+
+## Tests (EditMode, filtrés)
+- `RarityTests` : 200 matchs à 4 joueurs × 5 rounds (même rareté, garantie), même graine rejouée 10 fois, complément, chaque carte-méta avec build vide, build plein et build mixte.
+- 410 tests verts sur 411 en deux lancements. Seul rouge : `CombosMatrixTests` (71 % de cases utiles pour 75 % demandés), déjà rouge sur `main` : la table produite est identique à celle de `main`. C'est le chantier de `gameplay`.
