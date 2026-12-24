@@ -20,7 +20,7 @@ namespace CanapRena.Gameplay
         }
 
         /// <summary>The projectile of a cast, with the numbers of its carrier.</summary>
-        internal void LaunchSpell(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
+        internal void LaunchSpell(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim, int splitShards = 0, int turns = 0, float turnShare = 0f, FrostBandSpec frost = default)
         {
             var stats = caster.Kit.Stats(carrier);
             var previous = _carrier;
@@ -32,6 +32,9 @@ namespace CanapRena.Gameplay
                 stats.Get(StatIds.SpellKnockback, tags) * stats.Get(StatIds.Knockback, tags),
                 stats.Get(StatIds.SpellRange, tags));
             _carrier = previous;
+            projectile.SplitShards = splitShards;
+            projectile.Frost = frost;
+            if (turns > 0) MakeZigzag(projectile, turns, turnShare);
             Emit(new GameplayEvent(GameplayEventKind.Cast, caster.Id, -1, projectile.Id, tags, caster.Position, aim, Carriers.SpellSlot(carrier)));
             Trigger(caster, TriggerKind.OnCast, carrier, new TriggerArgs
             {
@@ -43,18 +46,20 @@ namespace CanapRena.Gameplay
         /// An "impact" of something that is not a projectile (the arc of a strike, the arrival of a dash, a parry): the carrier's
         /// OnImpact cards (Charge creuse, Fourche, Pilier...) fire there, which is what lets one card sit on any action (KIT §4).
         /// </summary>
-        internal void DispatchCarrierImpact(PlayerSimulation owner, Carrier carrier, AugTag tags, int subjectId, int hitTargetId, Vector3 position, Vector3 direction, float amount)
+        internal void DispatchCarrierImpact(PlayerSimulation owner, Carrier carrier, AugTag tags, int subjectId, int hitTargetId, Vector3 position, Vector3 direction, float amount, int generation = 0)
         {
             if (owner == null || owner.IsRemoved) return;
             _impactTargetId = hitTargetId;
+            _impacting++;
             int explosions = _pendingExplosions.Count;
             Trigger(owner, TriggerKind.OnImpact, carrier, new TriggerArgs
             {
-                SubjectTags = tags | AugTag.PROJ | AugTag.CARRIERHIT, SubjectId = subjectId, TargetId = hitTargetId, Generation = 0,
+                SubjectTags = tags | AugTag.PROJ | AugTag.CARRIERHIT, SubjectId = subjectId, TargetId = hitTargetId, Generation = generation,
                 Position = position, Direction = direction, Amount = amount,
             });
             _impactTargetId = -1;
-            SurgeImpact(owner, 0, position, explosions);
+            _impacting--;
+            SurgeImpact(owner, generation, position, explosions);
         }
 
         // ---- Melee shapes (ARMES §3) ----
@@ -89,18 +94,24 @@ namespace CanapRena.Gameplay
             return true;
         }
 
+        const float BladeBottom = 0.1f; // above the feet: what is not higher is the ground the wielder stands on
+
+        /// <summary>The blade breaks the blocks in front: inside the arc, within reach, at the height of the body. Never the cell under the wielder nor the ground around it.</summary>
         void BreakBlocksInArc(PlayerSimulation attacker, float range, float halfArc)
         {
             var terrain = Terrain;
             if (terrain == null) return;
+            int ownX = Mathf.FloorToInt(attacker.Position.x), ownZ = Mathf.FloorToInt(attacker.Position.z);
+            float bottom = attacker.Position.y + BladeBottom, top = attacker.Position.y + attacker.Tuning.bodyHeight;
             int x0 = Mathf.Max(0, Mathf.FloorToInt(attacker.Position.x - range)), x1 = Mathf.Min(terrain.Width - 1, Mathf.FloorToInt(attacker.Position.x + range));
             int z0 = Mathf.Max(0, Mathf.FloorToInt(attacker.Position.z - range)), z1 = Mathf.Min(terrain.Depth - 1, Mathf.FloorToInt(attacker.Position.z + range));
             for (int cz = z0; cz <= z1; cz++)
                 for (int cx = x0; cx <= x1; cx++)
                 {
+                    if (cx == ownX && cz == ownZ) continue;
                     Vector3 offset = new Vector3(cx + 0.5f - attacker.Position.x, 0f, cz + 0.5f - attacker.Position.z);
-                    float d = offset.magnitude;
-                    if (d > range + 0.5f || (d > 0.7f && Vector3.Angle(attacker.ActionDirection, offset) > halfArc)) continue;
+                    if (offset.magnitude > range + 0.5f || Vector3.Angle(attacker.ActionDirection, offset) > halfArc) continue;
+                    if (!terrain.IsBlocked(cx, cz, bottom, top, out _)) continue;
                     if (!terrain.DestroyBlock(cx, cz)) continue;
                     ForgetTemporary(cx, cz);
                     EmitTerrainChanged(terrain, attacker.Id, cx, cz, 0);

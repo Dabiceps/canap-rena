@@ -459,7 +459,7 @@ namespace CanapRena.Tests.PlayMode
                                 peak = Mathf.Max(peak, motion.StrikeWeight);
                                 bool blow = hero.Action == PlayerAction.StrikeActive;
                                 if (blow && (carried.Model == WeaponModels.Spear || carried.Model == WeaponModels.Heavy)) away = Mathf.Max(away, ToShaft());
-                                if (charging && i > 12) string_ = Mathf.Max(string_, Vector3.Distance(Fist(), Weapon().TransformPoint(new Vector3(0.225f + 0.35f * Mathf.Lerp(0.02f, 1f, hero.BowCharge / weapon.chargeSeconds), -0.02f, 0f))));
+                                if (charging && i > 12) string_ = Mathf.Max(string_, Vector3.Distance(Fist(), Weapon().TransformPoint(new Vector3(0.225f + 0.43f * Mathf.Lerp(0.02f, 1f, hero.BowCharge / weapon.chargeSeconds), -0.02f, 0f))));
                                 if (i % (charging ? 6 : 3) == 0) Run(Near(hero, $"{name}-{shots++:00}"));
                             }
                         }

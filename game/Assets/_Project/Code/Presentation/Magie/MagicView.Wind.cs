@@ -1,0 +1,84 @@
+using CanapRena.Gameplay;
+using UnityEngine;
+
+namespace CanapRena.Presentation
+{
+    /// <summary>Wind: a few open ribbons and what they carry, dust and leaves. Never a full shape: one sees through it.</summary>
+    public sealed partial class MagicView
+    {
+        const float FunnelHeight = 1.9f;
+
+        void DrawTornadoes()
+        {
+            var list = _world.Tornadoes;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var w = list[i]; var at = w.Position + w.Direction * (w.Speed * _ahead);
+                var t = Follow(Thing.Tornado, w.Id, at, w.Direction, out bool fresh);
+                if (t == null) continue;
+                if (fresh) { Puffs(Up(at, 0.15f), Vector3.zero, 8, 0.8f, 1.2f); Leaves(Up(at, 0.3f), Vector3.up * 1.5f, 6); }
+                t.Radius = w.CoreRadius; t.Extra = w.PullRadius;
+                Funnel(at, w.CoreRadius, w.PullRadius, Smooth(0f, 0.30f, t.Age + 0.03f), 1f, t.Id);
+                if (_motes.Rand() < _dt * 16f)
+                {   // dust left behind
+                    var a = _motes.Around(0f); Puffs(Up(at, 0.12f) + a * (w.CoreRadius * 0.7f), new Vector3(-a.z, 0.3f, a.x) * 2.4f, 1, 0.75f, 0.4f);
+                }
+            }
+        }
+
+        void Funnel(Vector3 at, float core, float pull, float grown, float strength, int seed)
+        {
+            var foot = Up(at, Floor);
+            _pool.Draw(Look.Shade, foot, Quaternion.identity, Flat(core * 2.5f), 0, new Vector4(0.42f, 0.40f, 0.46f, 0.75f * grown * strength), new Vector4(0f, 0f, 0f, 0.55f));
+            _pool.Draw(Look.Ground, foot, Quaternion.identity, Flat(pull * 2f), 1, new Vector4(3f, _time, 1f, grown * strength), new Vector4(pull, core), _dust);
+            _pool.Draw(Look.Wind, at, Quaternion.identity, Vector3.one, 5, new Vector4(_time + seed, core * (0.7f + 0.3f * grown), FunnelHeight * grown, strength), new Vector4(0.62f, 0.215f), _dust);
+            for (int n = 0; n < 34; n++)
+            {   // what it holds, turning with it
+                float id = n * 0.618f % 1f, climb = Mathf.Repeat(_time * (0.35f + 0.25f * id) + id * 5f, 1f), a = _time * 7f - 2.5f * climb + n * 2.4f, r = core * (0.45f + 0.22f * id + 0.80f * climb);
+                var p = at + new Vector3(Mathf.Cos(a) * r, 0.08f + FunnelHeight * grown * climb, Mathf.Sin(a) * r); var v = new Vector3(-Mathf.Sin(a), 0.15f, Mathf.Cos(a)); float seen = strength * Mathf.Clamp01(climb * 8f) * Mathf.Clamp01((1f - climb) * 5f);
+                if (n % 3 == 0) { var c = LeafColor(n / 3); _motes.Put(Mote.Leaf, p, v + Vector3.up * Mathf.Sin(a * 3f), 0.24f * seen, 1f, c, id); }
+                else if (n % 3 == 1) _motes.Put(Mote.Grit, p, v, (0.08f + 0.05f * id) * seen, 1f, Dust(1f, 0.6f), id);
+                else if (climb < 0.55f) { var c = Dust(0.60f * seen, 1.15f); _motes.Put(Mote.Dust, p, Vector3.zero, 0.55f + 0.4f * climb, 1f, c, id, climb); }
+            }
+            for (int n = 0; n < 10; n++)
+            {   // what it draws in, from the edge of its reach
+                float id = n * 0.618f % 1f, k = Mathf.Repeat(_time * 0.55f + id, 1f), a = n * 0.628f - _time * 0.7f - k * 1.6f, r = Mathf.Lerp(pull, core, k);
+                var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); float seen = strength * grown * Mathf.Clamp01(k * 6f) * Mathf.Clamp01((1f - k) * 6f);
+                if (n % 2 == 0) _motes.Put(Mote.Leaf, Up(at + o * r, 0.12f + 0.1f * Mathf.Sin(_time * 9f + n)), new Vector3(o.z, 0.3f * Mathf.Sin(_time * 7f + n), -o.x) - o * 0.6f, 0.20f * seen, 1f, LeafColor(n / 2), id);
+                else _motes.Put(Mote.Dust, Up(at + o * r, 0.12f), Vector3.zero, 0.5f, 1f, Dust(0.35f * seen, 1.2f), id, 0.3f);
+            }
+        }
+
+        void TornadoGone(Track t)
+        {
+            ref var e = ref Add(Fx.WindEnd, t.P, t.D, 0.45f, t.Radius); e.Extra = t.Extra; e.Subject = t.Id;
+            Leaves(Up(t.P, 0.9f), Vector3.up, 10); Puffs(Up(t.P, 0.2f), Vector3.zero, 8, 0.8f, 1.4f);
+        }
+
+        void PlayWindEnd(ref Effect e)
+        {
+            float k = e.T / e.Life;
+            _pool.Draw(Look.Wind, e.P, Quaternion.identity, Vector3.one, 5, new Vector4(_time + e.Subject, e.Size * (1f + 0.9f * k), FunnelHeight * (1f - 0.35f * k), 1f - k), new Vector4(0.58f, 0.215f * (1f - 0.5f * k)), _dust);
+        }
+
+        // A blow of wind: strokes going the way of the push.
+        void PlayGust(ref Effect e)
+        {
+            float k = e.T / e.Life; var side = Side(e.D);
+            if (e.T == 0f) Puffs(Up(e.P, 0.15f), e.D * 3f, 5, 0.7f, 0.6f);
+            for (int i = 0; i < 6; i++)
+            {
+                float x = (i - 2.5f) * 0.22f * e.Size, own = Mathf.Clamp01(k * 1.3f - 0.05f * (i % 3)); var p = Up(e.P + side * x + e.D * Mathf.Lerp(-0.4f, 1.5f * e.Size, 1f - (1f - own) * (1f - own)), 0.35f + 0.26f * (i % 3));
+                _motes.Put(Mote.Spark, p, e.D, 0.14f * Mathf.Sin(own * 3.14f), 8f, new Color(0.80f, 0.90f, 0.86f, 0.85f), i * 0.1f);
+                _motes.Put(Mote.Spark, Up(p, -0.05f), e.D, 0.14f * Mathf.Sin(own * 3.14f), 8f, new Color(_dust.x * 0.2f, _dust.y * 0.2f, _dust.z * 0.2f, 0.5f), i * 0.1f);
+            }
+        }
+
+        void DrawGustShot(Track t)
+        {
+            var o = Up(t.P, ShotHeight); float r = Mathf.Max(0.25f, t.Radius); var side = Side(t.D);
+            for (int i = 0; i < 6; i++) { float a = _time * 14f + i * 1.047f; _motes.Put(Mote.Spark, o + (side * Mathf.Cos(a) + Vector3.up * Mathf.Sin(a)) * r - t.D * (0.12f * i), t.D * 0.8f + side * -Mathf.Sin(a) + Vector3.up * Mathf.Cos(a), 0.16f, 5f, new Color(0.82f, 0.92f, 0.88f, 0.9f), i * 0.1f); }
+            if (_motes.Rand() < _dt * 20f) Leaves(o, -t.D, 1);
+        }
+    }
+}

@@ -1,4 +1,4 @@
-# Le kit : arme, 4 sorts, parade, combos
+# Le kit : arme, 3 sorts, parade, combos
 
 Demande du client du 2026-12-21. Ce document l'emporte sur le GDD §2.1 (« aucun bouton supplémentaire »), §3.4 et §4 quand ils se contredisent. Tous les chiffres sont des valeurs de départ, à régler en playtest.
 
@@ -11,17 +11,18 @@ Demande du client du 2026-12-21. Ce document l'emporte sur le GDD §2.1 (« aucu
 | Carré / X | frappe de l'arme | clic gauche |
 | Croix / A | dash | Espace |
 | Rond / B | **parade** | F |
-| L1, R1, L2, R2 | **sorts 1 à 4** | clic droit, A, E, R |
+| L1, R1, R2 | **sorts 1 à 3** | clic droit, A, E |
+| L2 | **parade** aussi (Rond marche toujours) | F |
 | Triangle / Y | relance pendant le choix (libre en combat) | R pendant le choix |
 
-Les 4 sorts sont sur les gâchettes pour viser au stick droit sans lâcher les pouces. L1 et R1 ne font plus dash et sort : un bouton, une action.
+Les 3 sorts sont sur les gâchettes pour viser au stick droit sans lâcher les pouces. L1 et R1 ne font plus dash et sort : un bouton, une action.
 
 **Parade** (interprétation de la dictée du client, « mettre un pari », à confirmer) : fenêtre de 0,2 s, recharge 1,5 s. Un sort paré repart vers son lanceur et devient à nous ; une frappe parée fait reculer l'attaquant et le ralentit 0,5 s. Ratée, elle laisse vulnérable 0,25 s.
 
 ## 2. Le déroulé
 1. **Début de partie, choix 1 : l'arme.** 3 armes proposées parmi 7.
 2. **Choix 2 : le premier sort.** 3 sorts proposés, d'éléments différents.
-3. **Après chaque round : 1 choix parmi 3 cartes**, de types mélangés. Tant qu'un joueur a moins de 4 sorts, au moins une carte est un sort pendant les rounds 1 à 4.
+3. **Après chaque round : 1 choix parmi 3 cartes**, de types mélangés. Tant qu'un joueur a moins de 3 sorts, au moins une carte est un sort pendant les rounds 1 à 4.
 4. Un sort pris quand les 4 emplacements sont pleins remplace celui qu'on désigne.
 
 ## 3. Les armes
@@ -41,7 +42,7 @@ Les 4 sorts sont sur les gâchettes pour viser au stick droit sans lâcher les p
 **Aucun coup ne dépasse 60 dégâts**, toutes cartes comprises.
 
 ## 4. Les porteurs : la règle qui fait les combos
-Un **porteur** est une action qui reçoit des cartes : la frappe, le dash, la parade et chacun des 4 sorts.
+Un **porteur** est une action qui reçoit des cartes : la frappe, le dash, la parade et chacun des 3 sorts.
 
 - Une carte de **transformation** se **pose sur un porteur choisi par le joueur**, pas sur tout à la fois. « Explosion » sur le dash, sur la frappe ou sur le sort 3 donne trois builds différents.
 - **3 places par sort et par arme, 2 pour le dash, 1 pour la parade.** On ne peut donc pas tout mettre sur le même sort. Monter une carte de niveau ne prend pas de place.
@@ -121,6 +122,6 @@ Principe : reprendre les bonnes **mécaniques du genre** (roguelites, modes d'ar
 - Un build cassé de temps en temps, c'est voulu. Mourir en un coup sans pouvoir réagir, non.
 
 ## 9. Le choix à l'écran
-Une carte à poser se valide avec Croix, puis l'écran demande « Sur quoi ? » : on **appuie sur le bouton de l'action** voulue (L1, R1, L2, R2, Carré, Croix, Rond). Rond ne sert de retour que sur les cartes sans parade ; sinon le retour est Triangle. En combat, le HUD reste minimal (demande du client du 2026-12-22, « bcp trop de trucs à l’écran ») : la barre de vie au-dessus du perso, 4 petits crans de recharge dans l’ordre L2, L1, R1, R2, et un chrono. L’icône d’un sort n’apparaît que 0,6 s, quand on l’appuie pendant sa recharge.
+Une carte à poser se valide avec Croix, puis l'écran demande « Sur quoi ? » : on **appuie sur le bouton de l'action** voulue (L1, R1, R2, Carré, Croix, Rond ou L2). Rond ne sert de retour que sur les cartes sans parade ; sinon le retour est Triangle. En combat, le HUD reste minimal (demande du client du 2026-12-22, « bcp trop de trucs à l’écran ») : la barre de vie au-dessus du perso, 3 petits crans de recharge dans l’ordre L1, R1, R2, et un chrono. L’icône d’un sort n’apparaît que 0,6 s, quand on l’appuie pendant sa recharge.
 
 **Règle du client (2026-12-22)** : toutes les augmentations marchent avec toutes les armes ; changer d'arme ne fait perdre aucune carte, la variante prismatique reste et prend la forme de la nouvelle arme. Les 7 variantes et toutes les cartes de frappe marchent avec les 7 armes ; `WeaponMatrixTests` échoue si une case ne fait rien (tableau : `docs/qa/COMBOS_ARMES.md`).

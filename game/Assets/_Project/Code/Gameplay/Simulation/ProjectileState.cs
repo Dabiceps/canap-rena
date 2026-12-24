@@ -23,6 +23,25 @@ namespace CanapRena.Gameplay
         public bool Alive = true;
         /// <summary>Aimant à sorts: 0 not looked at yet, 1 this projectile pulls its owner's others and merges them, 2 it does not.</summary>
         public sbyte SpellMagnet;
+        /// <summary>Pic fendu: it breaks on the first body it touches and this many shards (more on a chilled target) leave behind it. 0 = a plain shot.</summary>
+        public int SplitShards;
+        /// <summary>Pic fendu: the band of frost it leaves on the ground it flies over (default = none).</summary>
+        public FrostBandSpec Frost;
+        internal FrostBand FrostLast;
+        internal int FrostLastId, FrostPieces;
+        /// <summary>A shard of a broken spike: drawn as one, and its own landing wakes no card (the break already did).</summary>
+        public bool Shard;
+        /// <summary>Zigzag: turns its caster can still give it by pressing again, and what each one adds to the damage.</summary>
+        public int TurnsLeft;
+        public float TurnDamage;
+        /// <summary>Zigzag: where it left and every corner since (null for anything else): the broken line it draws.</summary>
+        public System.Collections.Generic.List<Vector3> Corners;
+        /// <summary>The mirrored shot of a shadow: its landing is the strong moment of the shadow spell.</summary>
+        public bool ShadowShot;
+        internal int ShadowId = -1;
+        /// <summary>A shot of the weapon: what it puts in the gauge of its target (base damage, cards not counted) and the attack it belongs to.</summary>
+        public float Gauge, FarGauge;
+        public int AttackId;
         /// <summary>Rebounds left on bouncing surfaces (stat Bounces at creation).</summary>
         public int BouncesLeft;
         /// <summary>Fraction of damage lost per rebound (stat BounceDamageFalloff at creation).</summary>

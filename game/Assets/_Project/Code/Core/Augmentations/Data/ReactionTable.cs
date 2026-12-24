@@ -38,6 +38,8 @@ namespace CanapRena.Core.Augmentations
         public float projectileDamage;
         [Tooltip("Metres flown by each projectile (0 = the owner's spell range).")]
         public float projectileRange;
+        [Tooltip("Freezes the target at once for this long. Waits (nothing is consumed) while the target cannot be frozen again. 0 = none.")]
+        public float lockSeconds;
         [Tooltip("Tags of the reaction event and of the objects it creates (presentation and OnHit filters).")]
         public AugTag outputTags;
     }

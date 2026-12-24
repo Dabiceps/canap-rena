@@ -34,6 +34,11 @@ namespace CanapRena.Core.Augmentations
         /// <summary>Map reactions (KIT §6.2): steam (fire + frost on the ground) and the puddle a melted frost wall leaves.</summary>
         STEAM = 1 << 21,
         PUDDLE = 1 << 22,
+        /// <summary>The families of SORTS_V3 §1 beside fire, frost and lightning.</summary>
+        WATER = 1 << 23,
+        STONE = 1 << 24,
+        WIND = 1 << 25,
+        SHADOW = 1 << 26,
     }
 
     public static class AugTagExtensions

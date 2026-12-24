@@ -45,5 +45,9 @@ namespace CanapRena.Core.Augmentations
         public float Radius;
         /// <summary>Projectile only: distance to fly in metres. 0 = Duration x speed if Duration is set, else the owner's range stat.</summary>
         public float Range;
+        /// <summary>Set by a card that copies its subject in a fan (Salve, Fourche), 0 otherwise: the share of the subject the copy is worth.</summary>
+        public float CopyFactor;
+        /// <summary>Degrees between the direction of the subject and this copy, and between two neighbours of the fan.</summary>
+        public float CopyTurn, CopyStep;
     }
 }

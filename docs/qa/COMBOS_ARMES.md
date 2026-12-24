@@ -9,6 +9,7 @@
 | ELEM_FIRE | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | ELEM_FROST | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | ELEM_SHOCK | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| ELEM_WATER | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | FLAMEBACK | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | FUSE | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | GRAPPLE | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
@@ -40,4 +41,4 @@
 | WEAPON_LIGHT_THROUGH (variante) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | WEAPON_SPEAR_SKEWER (variante) | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 
-0 cases sans effet mesurable sur 245 (à faire pour la règle du client) :
+0 cases sans effet mesurable sur 252 (à faire pour la règle du client) :

@@ -43,21 +43,23 @@ namespace CanapRena.Tests.Gameplay
         }
 
         [Test]
-        public void TwelveSpells_FourElementsOfThree_CooldownsFrom07To8()
+        public void Catalog_KeepsEveryFormerSpell_CooldownsFrom07To9()
         {
-            var all = KitCatalog.Spells();
-            Assert.AreEqual(12, all.Length);
+            var ids = new System.Collections.Generic.List<string>();
             float min = 99f, max = 0f;
-            int fire = 0, frost = 0, shock = 0, magic = 0;
-            foreach (var s in all)
+            foreach (var s in KitCatalog.Spells())
             {
+                ids.Add(s.id);
                 min = Mathf.Min(min, s.cooldown); max = Mathf.Max(max, s.cooldown);
-                if (s.element == AugTag.FIRE) fire++; else if (s.element == AugTag.FROST) frost++; else if (s.element == AugTag.SHOCK) shock++; else magic++;
                 Assert.IsNotNull(s.shape, s.id);
+                Assert.AreNotEqual(SpellForm.None, s.form, s.id);
             }
+            // the first lot of SORTS_V3 leaves the former spells in the project: nothing is deleted, they only leave the draft
+            foreach (string id in new[] { "SPELL_FIREBALL", "SPELL_BREATH", "SPELL_EMBERS", "SPELL_ICE_SPIKE", "SPELL_FROST_WALL", "SPELL_COLD_CIRCLE",
+                         "SPELL_LIGHTNING", "SPELL_STORM_ORB", "SPELL_POLE", "SPELL_WAVE", "SPELL_WELL", "SPELL_DOUBLE" })
+                CollectionAssert.Contains(ids, id);
             Assert.AreEqual(0.7f, min, 1e-4f);
-            Assert.AreEqual(8f, max, 1e-4f);
-            Assert.AreEqual(new[] { 3, 3, 3, 3 }, new[] { fire, frost, shock, magic });
+            Assert.LessOrEqual(max, 9f + 1e-4f);
         }
 
         [Test]
@@ -146,13 +148,41 @@ namespace CanapRena.Tests.Gameplay
         }
 
         [Test]
-        public void Lightning_HitsAtOnce_AtTenMetres()
+        public void Lightning_ShowsItsThreadForAQuarterSecond_ThenHits_AtTenMetres()
         {
             var world = GameplayTestFactory.World();
             Caster(world, "SPELL_LIGHTNING");
             var b = Dummy(world, 0f, 10f);
-            Cast(world, Dt);
-            Assert.AreEqual(1000f - 16f, b.Health, 0.01f, "same step, no flight");
+            Cast(world, 0.2f);
+            Assert.AreEqual(1, world.Lines.Count, "the thread");
+            Assert.AreEqual(1000f, b.Health);
+            for (int i = 0; i < 8; i++) world.Step(Dt);
+            Assert.AreEqual(1000f - 16f, b.Health, 0.01f, "then the whole line at once");
+        }
+
+        [Test]
+        public void Lightning_IsStoppedByABlock_AndCanBeSteppedOutOf()
+        {
+            var world = GameplayTestFactory.World();
+            Caster(world, "SPELL_LIGHTNING");
+            var b = Dummy(world, 0f, 6f);
+            Cast(world, 0.1f);
+            b.Teleport(new Vector3(1.5f, 0f, 6f));
+            for (int i = 0; i < 30; i++) world.Step(Dt);
+            Assert.AreEqual(1000f, b.Health, "out of the thread in time");
+
+            const int size = 15;
+            var cells = new TerrainCellKind[size * size];
+            var heights = new float[size * size];
+            for (int i = 0; i < cells.Length; i++) cells[i] = TerrainCellKind.Floor;
+            cells[6 * size + 5] = TerrainCellKind.Block;
+            heights[6 * size + 5] = 3f;
+            world = GameplayTestFactory.World();
+            world.Terrain = new GridTerrain(size, size, cells, new int[size * size], heights);
+            Caster(world, "SPELL_LIGHTNING").Teleport(new Vector3(5.5f, 0f, 2.5f));
+            b = Dummy(world, 5.5f, 9.5f);
+            Cast(world, 0.5f);
+            Assert.AreEqual(1000f, b.Health, "behind the block");
         }
 
         [Test]
@@ -163,7 +193,7 @@ namespace CanapRena.Tests.Gameplay
             var b = Dummy(world, 0f, 3f);
             var c = Dummy(world, 0f, 5f);
             Cast(world, 0.5f);
-            Assert.AreEqual(1000f, c.Health, "still on its way after 0.5 s");
+            Assert.AreEqual(996f, c.Health, 0.01f, "still on its way after 0.5 s: only the arc that leaps from the first one (4)");
             Cast(world, 1.5f);
             Assert.Less(b.Health, 1000f);
             Assert.Less(c.Health, 1000f);

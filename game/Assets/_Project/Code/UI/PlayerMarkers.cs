@@ -15,10 +15,10 @@ namespace CanapRena.UI
     [DefaultExecutionOrder(100)] // after the group camera (50): the bars follow the camera of this frame
     public sealed class PlayerMarkers : MonoBehaviour
     {
-        const int Notches = 4;
+        const int Notches = 3;
         const float BarW = 150f, BarH = 24f, NotchW = 33f, NotchH = 11f, NotchGap = 5f, PopTime = 0.6f;
-        // Left to right: L2, L1, R1, R2 (= spell slots 3, 1, 2, 4).
-        static readonly int[] SlotOfNotch = { 2, 0, 1, 3 };
+        // Left to right: L1, R1, R2.
+        static readonly int[] SlotOfNotch = { 0, 1, 2 };
 
         sealed class Marker
         {
@@ -212,8 +212,6 @@ namespace CanapRena.UI
                 var feet = m.Sim.Position;
                 m.Root.position = new Vector3(feet.x, feet.y + UiStyle.RingLift, feet.z);
                 float sinceHurt = Time.unscaledTime - m.HurtAt;
-                float ringScale = sinceHurt >= 0f && sinceHurt < HitReact.RingSeconds ? HitReact.RingScale : 1f; // x1.5 for 150 ms
-                m.Root.localScale = new Vector3(ringScale, 1f, ringScale);
                 float max = Mathf.Max(1f, m.Sim.MaxHealth);
                 float fraction = Mathf.Clamp01(m.Sim.Health / max);
                 if (!Mathf.Approximately(fraction, m.Shown))

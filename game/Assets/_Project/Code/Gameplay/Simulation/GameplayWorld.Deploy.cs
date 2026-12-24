@@ -104,6 +104,7 @@ namespace CanapRena.Gameplay
             _decoys.Clear();
             _discs.Clear();
             _wells.Clear();
+            ClearLot();
             _orbCooldowns.Clear();
             _pillarCooldowns.Clear();
         }
@@ -310,6 +311,9 @@ namespace CanapRena.Gameplay
         public void GrantShield(int playerId, float amount, float seconds) => GetPlayer(playerId)?.GiveShield(amount, seconds);
 
         public void LineStrike(int ownerId, Vector3 from, Vector3 to, float halfWidth, float damage, AugTag tags, int generation)
+            => LineStrike(ownerId, from, to, halfWidth, damage, tags, generation, -1);
+
+        void LineStrike(int ownerId, Vector3 from, Vector3 to, float halfWidth, float damage, AugTag tags, int generation, int ignoreId)
         {
             var owner = GetPlayer(ownerId);
             if (owner == null || owner.IsRemoved || damage <= 0f) return;
@@ -318,10 +322,11 @@ namespace CanapRena.Gameplay
             if (length < Epsilon) return;
             Vector3 dir = along / length;
             Emit(new GameplayEvent(GameplayEventKind.LineStrike, ownerId, -1, Mathf.RoundToInt(halfWidth * 100f), tags, from, dir, length));
+            BreakShadowsAlong(ownerId, from, to, halfWidth);
             for (int t = 0; t < _players.Count; t++)
             {
                 var target = _players[t];
-                if (target == owner || target.State != PlayerLifeState.Alive) continue;
+                if (target == owner || target.Id == ignoreId || target.State != PlayerLifeState.Alive) continue;
                 Vector3 offset = PlayerSimulation.Planar(target.Position - from);
                 float k = Mathf.Clamp(Vector3.Dot(offset, dir), 0f, length);
                 float reach = halfWidth + target.HitRadius;
@@ -368,6 +373,8 @@ namespace CanapRena.Gameplay
                     stats.Get(StatIds.SpellDamage, tags) * share, stats.Get(StatIds.SpellSpeed, tags), stats.Get(StatIds.SpellRadius, tags),
                     stats.Get(StatIds.SpellKnockback, tags) * stats.Get(StatIds.Knockback, tags), stats.Get(StatIds.SpellRange, tags));
                 back.CastPending = true;
+                back.SplitShards = p.SplitShards;
+                back.Frost = p.Frost;
                 Emit(new GameplayEvent(GameplayEventKind.Reflect, striker.Id, p.OwnerId, back.Id, back.Tags, position, forward));
             }
         }

@@ -24,36 +24,10 @@ MonoBehaviour:
   spellForms: 215
   contact: 1
   refusalNote: 'Refuse le mur de sort (il bloque, il ne touche personne) et la doublure (elle copie un autre sort : pose la carte sur ce sort-là).'
-  values:
-  - entries:
-    - key: duration
-      value: 2
-    - key: slowPerStack
-      value: 0.12
-    - key: maxStacks
-      value: 3
-    - key: lockDuration
-      value: 0.8
+  passive: 2048
+  values: []
   vfxId: vfx_elem_frost
   sfxId: sfx_elem_frost
   iconId: icon_aug_elem_frost
   fusionParents: []
-  effects:
-  - trigger: 1
-    subjectFilter: 0
-    period: 0
-    effect:
-      rid: 1000
-  references:
-    version: 2
-    RefIds:
-    - rid: 1000
-      type: {class: ApplyStatusEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
-      data:
-        statusId: frost
-        tags: 2048
-        durationKey: duration
-        damagePerSecondKey:
-        slowPerStackKey: slowPerStack
-        maxStacksKey: maxStacks
-        lockDurationKey: lockDuration
+  effects: []

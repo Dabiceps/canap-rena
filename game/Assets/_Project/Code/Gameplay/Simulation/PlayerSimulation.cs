@@ -37,6 +37,10 @@ namespace CanapRena.Gameplay
         /// <summary>Knockback speed before the target's growing multiplier (m/s).</summary>
         public float Knockback;
         public Vector3 Direction;
+        /// <summary>A blow of the weapon: base damage (back and tip included, cards not) for the gauge of the target. 0 = fills nothing.</summary>
+        public float Gauge;
+        /// <summary>The attack it belongs to: one attack fills the gauge of a target once.</summary>
+        public int AttackId;
     }
 
     /// <summary>
@@ -44,7 +48,7 @@ namespace CanapRena.Gameplay
     /// same dt, same state. Moddable values are read from the StatSheet (never fields), triggers go through
     /// the AugmentationLoadout, presentation only sees GameplayEvents.
     /// </summary>
-    public sealed class PlayerSimulation
+    public sealed partial class PlayerSimulation
     {
         const float Epsilon = 1e-5f;
 
@@ -102,7 +106,7 @@ namespace CanapRena.Gameplay
         /// <summary>True when the command's aim (right stick / mouse) was past the dead zone on the last Step.</summary>
         public bool AimActive { get; private set; }
         /// <summary>
-        /// Where the model should look. Rule: the locked strike direction during a strike, else the manual aim
+        /// Where the model should look. Rule: the strike direction during a strike (a bow being drawn follows the aim), else the manual aim
         /// while the aim is active, else Facing (movement direction).
         /// </summary>
         public Vector3 LookDirection
@@ -118,7 +122,9 @@ namespace CanapRena.Gameplay
 
         public PlayerAction Action { get; private set; }
         public float ActionTime { get; private set; }
-        /// <summary>Strike direction or dash direction, locked when the action starts.</summary>
+        /// <summary>Share of the walking speed lost to the ground under the feet (frost band), 0 = none. Set by the world at every step; never a mark, never added up.</summary>
+        public float GroundSlow { get; internal set; }
+        /// <summary>Strike direction or dash direction, locked when the action starts. A bow follows the aim while it is drawn: locked when the arrow leaves.</summary>
         public Vector3 ActionDirection { get; private set; }
         public int CurrentStrikeId { get; private set; }
 
@@ -197,7 +203,7 @@ namespace CanapRena.Gameplay
         public float MaxHealth => Stats.Get(StatIds.MaxHealth);
         /// <summary>GDD §2.3: 1 + (health lost / 100) x 1.2.</summary>
         public float KnockbackMultiplier => 1f + Mathf.Max(0f, MaxHealth - Health) / 100f * Tuning.knockbackGrowth;
-        public float DashSpeed => Kit.Stats(Carrier.Dash).Get(StatIds.DashDistance, AugTag.DASH) / Tuning.dashDuration;
+        public float DashSpeed => DashReach / Tuning.dashDuration;
         public bool IsStriking => Action == PlayerAction.StrikeStartup || Action == PlayerAction.StrikeActive || Action == PlayerAction.StrikeRecovery;
 
         internal PlayerSimulation(int id, PlayerTuning tuning, Vector3 position, GameplayWorld world, ResolutionOrder order)
@@ -245,6 +251,7 @@ namespace CanapRena.Gameplay
             _ammoWeapon = null;
             _charge = 0f;
             StrikeHeldTime = 0f;
+            GroundSlow = 0f;
             SpellsHeld = 0;
             DashCooldownRemaining = 0f;
             _dashSpent = 0;
@@ -267,6 +274,7 @@ namespace CanapRena.Gameplay
             StrikeChain = 0;
             _sinceLastStrike = 999f;
             Statuses.Clear();
+            ClearPassives();
             _dashEnded = false;
             _forcedDashPending = false;
             Teleport(position);
@@ -323,6 +331,7 @@ namespace CanapRena.Gameplay
 
             // Statuses first: damage over time may kill, a lock (freeze) takes the commands away.
             if (_world.HazardsEnabled) StepStatuses(dt);
+            StepPassives(dt);
             if (State != PlayerLifeState.Alive) return;
             PlayerCommand command = Statuses.IsLocked ? default : rawCommand;
             if (Statuses.IsLocked) CancelDashOnLock();
@@ -349,19 +358,25 @@ namespace CanapRena.Gameplay
             _dashBuffer -= dt;
             float window = Mathf.Max(Tuning.inputBuffer, Epsilon);
             if (command.Strike) _strikeBuffer = window;
-            for (int i = 0; i < Carriers.SpellSlots; i++) if (command.SpellPressed(i)) _spellBuffers[i] = window;
+            int recast = 0; // slots whose spell is out and answers its button again
+            for (int i = 0; i < Carriers.SpellSlots; i++) if (command.SpellPressed(i))
+            {
+                if (_world.CanRecast(this, i)) { recast |= 1 << i; _spellBuffers[i] = 0f; }
+                else _spellBuffers[i] = window;
+            }
             if (command.Parry) _parryBuffer = window;
             StrikeHeld = command.StrikeHeld;
             StrikeHeldTime = StrikeHeld ? StrikeHeldTime + dt : 0f;
             SpellsHeld = command.SpellsHeld;
             StepParry(dt);
             if (command.Dash) _dashBuffer = window;
-            StepReadiness(in command);
+            StepReadiness(in command, recast);
 
             Vector3 move = ApplyDeadZone(command.Move);
             if (move.sqrMagnitude > 0f) Facing = move.normalized;
             AimActive = command.Aim.magnitude > Tuning.stickDeadZone;
             Aim = ComputeAim(command.Aim);
+            for (int i = 0; recast != 0 && i < Carriers.SpellSlots; i++) if ((recast & 1 << i) != 0) _world.RecastSlot(this, i);
 
             // Hit-stop (FEEL §3): only the movement of the target waits, every timer goes on. A dash that is ready ends it at once.
             bool frozen = FreezeRemaining > Epsilon;
@@ -379,7 +394,7 @@ namespace CanapRena.Gameplay
             Vector3 displacement;
             if (Action == PlayerAction.Dash)
             {
-                float reach = Kit.Stats(Carrier.Dash).Get(StatIds.DashDistance, AugTag.DASH);
+                float reach = DashReach;
                 float speed = DashSpeed;
                 float travelled = DashCurve(ActionTime + dt) - DashCurve(ActionTime);
                 displacement = _blinking ? Vector3.zero : ActionDirection * (reach * travelled);
@@ -396,9 +411,9 @@ namespace CanapRena.Gameplay
             else
             {
                 AdvanceStrike(dt);
-                float maxSpeed = Stats.Get(StatIds.MoveSpeed);
+                float maxSpeed = Stats.Get(StatIds.MoveSpeed) * (IceBlock ? GameplayWorld.IceBlockSlide : 1f);
                 if (IsStriking) maxSpeed *= Kit.Weapon != null ? Kit.Weapon.moveSpeedFactor : Tuning.strikeMoveSpeedFactor;
-                maxSpeed *= Statuses.SpeedMultiplier;
+                maxSpeed *= Statuses.SpeedMultiplier * (1f - GroundSlow);
                 Vector3 target = move * maxSpeed;
                 float baseSpeed = Mathf.Max(Stats.Get(StatIds.MoveSpeed), Epsilon);
                 float accelScale = Mathf.Max(Stats.Get(StatIds.Acceleration), 0.01f);
@@ -406,6 +421,7 @@ namespace CanapRena.Gameplay
                     ? baseSpeed / Tuning.accelerationTime * accelScale
                     : baseSpeed / Tuning.decelerationTime * accelScale;
                 MoveVelocity = Vector3.MoveTowards(MoveVelocity, target, rate * dt);
+                if (_world.TryFly(this, dt, out var flight)) MoveVelocity = flight;
                 displacement = MoveVelocity * dt;
             }
 
@@ -415,6 +431,7 @@ namespace CanapRena.Gameplay
                 displacement += KnockbackVelocity * dt;
                 KnockbackVelocity = Vector3.MoveTowards(KnockbackVelocity, Vector3.zero, Tuning.knockbackDeceleration * dt);
                 displacement += _world.Wind * dt;
+                displacement += DriftStep(dt);
             }
             bool hasGround;
             Vector3 before = Position;
@@ -447,7 +464,7 @@ namespace CanapRena.Gameplay
             {
                 TimeOffGround += dt;
                 // A dash crosses the void to its end, then the fall is immediate (no forgiveness after it).
-                if (Action == PlayerAction.Dash) { }
+                if (Action == PlayerAction.Dash || _world.JetOf(Id) != null) { }
                 else if (justDashed || TimeOffGround > Tuning.coyoteTime + Epsilon) StartFalling();
             }
         }
@@ -497,7 +514,9 @@ namespace CanapRena.Gameplay
         /// <summary>Applies damage and growing knockback. False if dead, falling or invulnerable (dash i-frames).</summary>
         public bool ReceiveHit(in HitInfo hit)
         {
-            if (State != PlayerLifeState.Alive || IsInvulnerable) return false;
+            if (State != PlayerLifeState.Alive) return false;
+            if (IceBlock) { PushOnly(in hit); return false; } // Glaçon: untouchable, but a blow still pushes
+            if (IsInvulnerable) return false;
             Health = Mathf.Max(0f, Health - Absorb(hit.Damage));
             TryReprieve();
             if (hit.AttackerId != Id) LastAttackerId = hit.AttackerId;
@@ -507,11 +526,22 @@ namespace CanapRena.Gameplay
             // Multiplier computed after the damage (the blow that brings you low sends you far).
             // A hit without knockback (zone tick, status) leaves the current knockback alone.
             bool braced = Kit.Weapon != null && Kit.Weapon.uninterruptible && (Action == PlayerAction.StrikeStartup || Action == PlayerAction.StrikeActive);
-            if (hit.Knockback > 0f && !braced) KnockbackVelocity = dir * (hit.Knockback * KnockbackMultiplier * Stats.Get(StatIds.KnockbackTaken));
+            if (hit.Knockback > 0f && !braced) KnockbackVelocity = dir * (hit.Knockback * KnockbackMultiplier * Stats.Get(StatIds.KnockbackTaken) * PushFactor);
             return true;
         }
 
         bool _reprieveUsed;
+
+        /// <summary>Glaçon: the player is a block of ice (no damage, no status, still pushed, walks x1.5).</summary>
+        public bool IceBlock { get; internal set; }
+        internal void ClearIceBlock() => IceBlock = false;
+
+        void PushOnly(in HitInfo hit)
+        {
+            Vector3 dir = Planar(hit.Direction);
+            if (hit.Knockback <= 0f || dir.sqrMagnitude < Epsilon) return;
+            KnockbackVelocity = dir.normalized * (hit.Knockback * KnockbackMultiplier * Stats.Get(StatIds.KnockbackTaken) * PushFactor);
+        }
 
         // Sursis: once per round, a killing blow leaves 1 HP and a short invulnerability.
         void TryReprieve()
@@ -603,8 +633,7 @@ namespace CanapRena.Gameplay
         internal void Freeze(in StatusRequest request)
         {
             if (State != PlayerLifeState.Alive || request.LockDuration <= 0f) return;
-            Statuses.Lock(in request);
-            BreakActionOnLock(in request);
+            if (Statuses.Lock(in request)) BreakActionOnLock(in request);
         }
 
         /// <summary>IPlayerControlWorld: heals, capped at max health (AUG_DEF_VAMP). Ignored when not alive.</summary>
@@ -667,7 +696,7 @@ namespace CanapRena.Gameplay
         }
 
         /// <summary>"Ready" once when a charge or a spell comes back, "refused" for a press that cannot work (FEEL §3, lot 7).</summary>
-        void StepReadiness(in PlayerCommand command)
+        void StepReadiness(in PlayerCommand command, int recast)
         {
             int charges = DashChargesLeft;
             if (_seenDashCharges >= 0 && _seenDashCharges == 0 && charges > 0)
@@ -686,7 +715,7 @@ namespace CanapRena.Gameplay
             int refused = -1;
             if (command.Dash && charges == 0 && DashCooldownRemaining > window) refused = 0;
             for (int i = 0; i < Carriers.SpellSlots && refused < 0; i++)
-                if (command.SpellPressed(i) && Kit.Spell(i) != null && _spellCooldowns[i] > window) refused = 1 + i;
+                if (command.SpellPressed(i) && (recast & 1 << i) == 0 && Kit.Spell(i) != null && _spellCooldowns[i] > window) refused = 1 + i;
             if (refused >= 0 && _world.Clock - _lastRefusedAt >= 0.5f - Epsilon)
             {
                 _lastRefusedAt = _world.Clock;
@@ -826,7 +855,7 @@ namespace CanapRena.Gameplay
             KnockbackVelocity = direction.normalized * Mathf.Sqrt(2f * Tuning.knockbackDeceleration * distance);
         }
 
-        internal void Push(Vector3 velocity) => KnockbackVelocity = velocity * Stats.Get(StatIds.KnockbackTaken);
+        internal void Push(Vector3 velocity) => KnockbackVelocity = velocity * (Stats.Get(StatIds.KnockbackTaken) * PushFactor);
 
         // Client decision 2026-12-14: a freeze stops a dash dead. The dash is cleared with its pending forced dash and its invulnerability
         // (the only source of InvulnerableRemaining); the speed it had is lost with it.
@@ -852,6 +881,7 @@ namespace CanapRena.Gameplay
             _dashSpent = Mathf.Min(_dashSpent + 1, MaxDashCharges);
             // One recharge runs at a time; a single charge (and a forced dash) restarts it in full.
             if (DashCooldownRemaining <= 0f || MaxDashCharges == 1) DashCooldownRemaining = Kit.Stats(Carrier.Dash).Get(StatIds.DashCooldown, AugTag.DASH);
+            _dashScale = Statuses.HasTag(AugTag.STONE) ? WeightedDash : 1f;
             _blinking = Kit.Stats(Carrier.Dash).Get(StatIds.DashBlink, AugTag.DASH) > 0.5f;
             InvulnerableRemaining = Kit.Stats(Carrier.Dash).Get(StatIds.DashInvulnerability, AugTag.DASH);
             _world.Emit(new GameplayEvent(GameplayEventKind.Dash, Id, -1, Id, AugTag.DASH, Position, ActionDirection));
@@ -867,7 +897,7 @@ namespace CanapRena.Gameplay
         void Blink()
         {
             Vector3 from = Position;
-            float reach = Kit.Stats(Carrier.Dash).Get(StatIds.DashDistance, AugTag.DASH);
+            float reach = DashReach;
             float spacing = Mathf.Max(0.02f, Tuning.blinkProbeSpacing);
             int n = Mathf.CeilToInt(reach / spacing);
             Vector3 best = from;
@@ -959,8 +989,10 @@ namespace CanapRena.Gameplay
             if (!IsStriking) return;
             var weapon = Kit.Weapon;
             float startup = weapon != null ? weapon.startup : Tuning.strikeStartup;
+            bool bow = weapon != null && weapon.kind == WeaponKind.Bow;
+            if (bow && !_strikeActiveFired) ActionDirection = Aim; // free aim for the whole draw
             // A bow stays drawn while the button is held (the draw is its startup, stretched).
-            if (weapon != null && weapon.kind == WeaponKind.Bow && ActionTime + dt >= startup - Epsilon && Action != PlayerAction.StrikeRecovery && !_strikeActiveFired
+            if (bow && ActionTime + dt >= startup - Epsilon && Action != PlayerAction.StrikeRecovery && !_strikeActiveFired
                 && StrikeHeld && _charge < weapon.chargeSeconds + weapon.flashSeconds + 5f)
             {
                 _charge += dt;
@@ -980,6 +1012,7 @@ namespace CanapRena.Gameplay
             if (!_strikeActiveFired && (Action == PlayerAction.StrikeActive || Action == PlayerAction.StrikeRecovery))
             {
                 _strikeActiveFired = true;
+                if (bow) ActionDirection = _world.AssistedAim(this, Aim, Carrier.Strike); // where it aims when it lets go
                 // A slow weapon chains too: the window is stretched by the weapon's own cycle (the heavy blow takes 0.9 s, the disc must come back first).
                 float window = Tuning.strikeChainWindow;
                 if (weapon != null) window = Mathf.Max(window, weapon.startup + weapon.active + weapon.recovery + 0.4f + (weapon.kind == WeaponKind.Disc ? 1f : 0f));
@@ -1000,6 +1033,7 @@ namespace CanapRena.Gameplay
                     _world.FireWeapon(this, weapon, fraction, perfect);
                     if (weapon.kind == WeaponKind.Crossbow && Ammo > 0 && --Ammo == 0) ReloadRemaining = weapon.reloadSeconds;
                 }
+                _world.ShadowsStrike(this, weapon, weapon != null && weapon.chargeSeconds > 0f ? Mathf.Clamp01(_charge / weapon.chargeSeconds) : 1f);
                 _world.Trigger(this, TriggerKind.OnStrike, Carrier.Strike, new TriggerArgs
                 {
                     SubjectTags = AugTag.MELEE, SubjectId = CurrentStrikeId, TargetId = -1, Position = Position, Direction = ActionDirection, Chain = StrikeChain,

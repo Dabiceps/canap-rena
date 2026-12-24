@@ -1,3 +1,4 @@
+using CanapRena.Core.Augmentations;
 using CanapRena.Gameplay;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -67,9 +68,9 @@ namespace CanapRena.Input
 
         Camera Cam => viewCamera != null ? viewCamera : Camera.main;
 
-        // KIT §1: the four spells on the triggers and bumpers (keyboard: right click, A, E, R in AZERTY), parry on B / F.
+        // KIT §1: the three spells on L1, R1, R2 (keyboard: right click, A, E in AZERTY), parry on Circle or L2 (keyboard: F).
         static ButtonControl SpellButton(Gamepad pad, int slot)
-            => slot == 0 ? pad.leftShoulder : slot == 1 ? pad.rightShoulder : slot == 2 ? pad.leftTrigger : pad.rightTrigger;
+            => slot == 0 ? pad.leftShoulder : slot == 1 ? pad.rightShoulder : pad.rightTrigger;
 
         void Update()
         {
@@ -78,9 +79,9 @@ namespace CanapRena.Input
             {
                 bool strike = pad.buttonWest.wasPressedThisFrame;
                 bool dash = pad.buttonSouth.wasPressedThisFrame;
-                bool parry = pad.buttonEast.wasPressedThisFrame;
+                bool parry = pad.buttonEast.wasPressedThisFrame || pad.leftTrigger.wasPressedThisFrame;
                 int spells = 0;
-                for (int i = 0; i < 4; i++) if (SpellButton(pad, i).wasPressedThisFrame) spells |= 1 << i;
+                for (int i = 0; i < Carriers.SpellSlots; i++) if (SpellButton(pad, i).wasPressedThisFrame) spells |= 1 << i;
                 _strike |= strike;
                 _dash |= dash;
                 _parry |= parry;
@@ -93,14 +94,13 @@ namespace CanapRena.Input
             var mouse = Mouse.current;
             if (keyboard != null)
             {
-                // Physical keys: Q/E/R = A/E/R on AZERTY.
+                // Physical keys: Q/E = A/E on AZERTY.
                 _strike |= keyboard.jKey.wasPressedThisFrame;
                 _dash |= keyboard.spaceKey.wasPressedThisFrame;
                 _parry |= keyboard.fKey.wasPressedThisFrame;
                 if (keyboard.kKey.wasPressedThisFrame) _spells |= 1;
                 if (keyboard.qKey.wasPressedThisFrame) _spells |= 2;
                 if (keyboard.eKey.wasPressedThisFrame) _spells |= 4;
-                if (keyboard.rKey.wasPressedThisFrame) _spells |= 8;
                 if (keyboard.anyKey.wasPressedThisFrame) _usingGamepad = false;
             }
             if (mouse != null)
@@ -122,7 +122,6 @@ namespace CanapRena.Input
                 Spell = (_spells & 1) != 0,
                 Spell2 = (_spells & 2) != 0,
                 Spell3 = (_spells & 4) != 0,
-                Spell4 = (_spells & 8) != 0,
                 Dash = _dash,
                 Parry = _parry,
             };
@@ -138,7 +137,7 @@ namespace CanapRena.Input
             if (pad != null)
             {
                 command.StrikeHeld = pad.buttonWest.isPressed;
-                for (int i = 0; i < 4; i++) if (SpellButton(pad, i).isPressed) command.SpellsHeld |= 1 << i;
+                for (int i = 0; i < Carriers.SpellSlots; i++) if (SpellButton(pad, i).isPressed) command.SpellsHeld |= 1 << i;
             }
             if (!useKeyboardMouse) return;
             var keyboard = Keyboard.current;
@@ -149,7 +148,6 @@ namespace CanapRena.Input
                 if (keyboard.kKey.isPressed) command.SpellsHeld |= 1;
                 if (keyboard.qKey.isPressed) command.SpellsHeld |= 2;
                 if (keyboard.eKey.isPressed) command.SpellsHeld |= 4;
-                if (keyboard.rKey.isPressed) command.SpellsHeld |= 8;
             }
             if (mouse == null) return;
             command.StrikeHeld |= mouse.leftButton.isPressed;

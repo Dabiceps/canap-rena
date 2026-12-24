@@ -1,0 +1,57 @@
+// Shared by the spell shaders. Everything is drawn from formulas: no texture. Colours are linear, distances in metres.
+// Parameters come from MagicPool through a property block: _A, _B, _C, _D.
+#ifndef MAGIC_INCLUDED
+#define MAGIC_INCLUDED
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+float4 _A, _B, _C, _D;
+
+struct MagicIn { float4 pos : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; };
+struct MagicOut { float4 pos : SV_POSITION; float2 p : TEXCOORD0; float3 ws : TEXCOORD1; float3 normal : TEXCOORD2; float2 uv : TEXCOORD3; float3 os : TEXCOORD4; };
+
+float3 ObjectSize() { return float3(length(UNITY_MATRIX_M._m00_m10_m20), length(UNITY_MATRIX_M._m01_m11_m21), length(UNITY_MATRIX_M._m02_m12_m22)); }
+// Pulled a little toward the eye: a mark on the ground does not sink into a ramp or fight with the player's ring.
+float4 Closer(float3 ws, float by) { return TransformWorldToHClip(ws + normalize(_WorldSpaceCameraPos - ws) * by); }
+
+// A quad lying on the ground (mesh in XZ): p = metres from the centre, x along the direction, y to its side.
+MagicOut GroundVert(MagicIn v)
+{
+    MagicOut o; float3 s = ObjectSize();
+    o.ws = TransformObjectToWorld(v.pos.xyz); o.pos = Closer(o.ws, 0.006); o.normal = float3(0, 1, 0); // stays under the ring of the players
+    o.p = float2(v.pos.z * s.z, v.pos.x * s.x); o.uv = v.uv; o.os = v.pos.xyz; return o;
+}
+// A quad standing in XY: p = metres from the centre.
+MagicOut QuadVert(MagicIn v)
+{
+    MagicOut o; float3 s = ObjectSize();
+    o.ws = TransformObjectToWorld(v.pos.xyz); o.pos = TransformWorldToHClip(o.ws); o.normal = TransformObjectToWorldNormal(v.normal);
+    o.p = v.pos.xy * s.xy; o.uv = v.uv; o.os = v.pos.xyz; return o;
+}
+
+float Mod(float a, float b) { return a - b * floor(a / b); }
+float h1(float n) { return frac(sin(n * 127.1 + 3.3) * 43758.547); }
+float2 h2(float2 p) { p = float2(dot(p, float2(127.1, 311.7)), dot(p, float2(269.5, 183.3))); return frac(sin(p) * 43758.547) * 2 - 1; }
+float bruit(float2 p)
+{
+    float2 i = floor(p), f = p - i, u = f * f * f * (f * (f * 6 - 15) + 10);
+    return 1.5 * lerp(lerp(dot(h2(i), f), dot(h2(i + float2(1, 0)), f - float2(1, 0)), u.x), lerp(dot(h2(i + float2(0, 1)), f - float2(0, 1)), dot(h2(i + 1), f - 1), u.x), u.y);
+}
+float bruit3(float3 p) { float z = floor(p.z), f = p.z - z; f = f * f * (3 - 2 * f); return lerp(bruit(p.xy + z * 17.3), bruit(p.xy + (z + 1) * 17.3), f); }
+float uni(float a, float b, float k) { float h = max(k - abs(a - b), 0) / k; return max(a, b) + h * h * k * 0.25; }
+float pas(float f, float px) { return smoothstep(-px, px, f); }
+float Pixel(float2 p) { return max(length(ddx(p)), length(ddy(p))) * 0.8; }
+void Over(inout float4 s, float3 c, float a) { s = float4(c * a, a) + s * (1 - a); } // premultiplied
+// Cells with straight edges: x = distance to the nearest edge, y = a number per cell, zw = its centre
+float4 Cells(float2 p)
+{
+    float2 g = floor(p), f = p - g; float a = 9, b = 9, id = 0; float2 c = 0;
+    [unroll] for (int j = -1; j < 2; j++)
+        [unroll] for (int i = -1; i < 2; i++)
+        {
+            float2 o = float2(i, j), q = o + 0.5 + 0.40 * h2(g + o) - f; float l = dot(q, q);
+            if (l < a) { b = a; a = l; id = h1(dot(g + o, float2(1.7, 9.1))); c = q + p; } else if (l < b) b = l;
+        }
+    return float4((sqrt(b) - sqrt(a)) * 0.5, id, c);
+}
+#endif

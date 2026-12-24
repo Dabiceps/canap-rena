@@ -65,6 +65,14 @@ namespace CanapRena.Gameplay
         PressRefused = 27,
         /// <summary>A Mèche was lit: the blow is held for Amount seconds. PlayerId = owner, OtherId = target, Position = where it will go off, Tags = the blow's tags.</summary>
         FuseLit = 28,
+        /// <summary>The strong moment of a spell (SORTS_V3 §3: a break, a turn, a fall, a contact), when its cards act. PlayerId = caster, OtherId = the player touched (-1 = none), Position, Direction, Amount = its size or count, Tags = the spell's.</summary>
+        SpellMoment = 29,
+        /// <summary>A shadow strikes when its caster does (Vis-à-vis). PlayerId = caster, Position = the shadow, Direction, Amount = reach.</summary>
+        ShadowStrike = 30,
+        /// <summary>A shadow was broken by a blow. PlayerId = its caster, OtherId = who broke it, Position.</summary>
+        ShadowBroken = 31,
+        /// <summary>Ombre collée: the blow just received comes again at Position after Amount seconds. PlayerId = attacker, OtherId = target, Direction.</summary>
+        ShadowCopy = 32,
     }
 
     public enum DeathCause
