@@ -28,6 +28,8 @@ Avant l'allègement de la foule, la première ligne coûtait 13,5 ms de plus ave
 ## Planches : `docs/art/vfx/builds/tous/`
 Une par sort (nu + 14 cartes, Rue), et `ruche.jpg` (12 sorts, 4 cas, autre sol). Images : `Cards_AreSeenOnEverySpell` avec `VFX_FILM`, `VFX_SPELLS`, `VFX_MIX`, `VFX_MAP=RUE,RUCHE`.
 
+`fusion-et-eclair.jpg` : la fusion de deux boules (une image sur deux) et la frappe finale de l'Éclair ; `eclair.jpg` montre encore ses traits d'avant, plus fins (`Fusion_IsSeen`).
+
 ## Encore faible
 - Poudre et Réacteur : Division, Charge creuse et Fourche se lisent, les autres cartes presque pas (fumée, sort bref).
 - Tornade : Charge, Écho, Satellites et Laisse restent discrets ; la colonne nue est encore grise à distance.
