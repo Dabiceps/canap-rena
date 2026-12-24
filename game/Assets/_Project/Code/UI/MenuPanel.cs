@@ -10,14 +10,16 @@ namespace CanapRena.UI
     /// shown by a blade drawn left to right, with a hilt in the player colour sticking out on its left. Shows state only: the caller
     /// reads the devices and moves <see cref="Focus"/>. All looks come from <see cref="UiStyle"/>. No mouse needed.
     /// </summary>
-    public sealed class MenuPanel : MonoBehaviour
+    public sealed partial class MenuPanel : MonoBehaviour
     {
         public enum Layout { Page, Pause, Bottom }
 
         sealed class Row
         {
             public RectTransform Rt;
-            public Image Blade, Guard;
+            public Image Blade, Guard, Track, Fill;
+            public float Slider = -1f, Top;
+            public bool Scrolled; // pushed out of the page by a scroll: not drawn, not clickable
             public Text Label, Value;
             public CanvasGroup Group;
             public string Raw = "";
@@ -33,7 +35,8 @@ namespace CanapRena.UI
         HintBar _hint;
         Layout _layout;
         int _focus;
-        float _bottom = float.NaN, _openTime;
+        float _bottom = float.NaN, _openTime, _usedStep, _usedHeight;
+        Canvas _canvas;
         HintItem[] _hintItems;
         InputFamily _family;
         Color _hiltColor = PlayerPalette.Get(0);
@@ -66,6 +69,7 @@ namespace CanapRena.UI
             {
                 if (_rows.Count == 0) return;
                 _focus = (value % _rows.Count + _rows.Count) % _rows.Count;
+                EnsureVisible(_focus);
                 Paint();
             }
         }
@@ -146,11 +150,19 @@ namespace CanapRena.UI
                 g.sizeDelta = new Vector2(row.Guard.sprite.rect.width, row.Guard.sprite.rect.height);
                 row.Label = MakeText(row.Rt, "Label", RowFont, TextAnchor.MiddleLeft);
                 row.Value = MakeText(row.Rt, "Value", UiStyle.SizeMenuValue, TextAnchor.MiddleRight);
+                row.Track = MakeImage(row.Rt, "Track");
+                row.Fill = MakeImage(row.Rt, "Fill");
+                row.Track.gameObject.SetActive(false);
+                row.Fill.gameObject.SetActive(false);
                 row.Label.text = labels[i];
-                row.Rt.anchoredPosition = new Vector2(RowX, -(top + i * step));
+                row.Top = top + i * step;
+                row.Rt.anchoredPosition = new Vector2(RowX, -row.Top);
                 Resize(row);
                 _rows.Add(row);
             }
+            _usedStep = step;
+            _usedHeight = RowHeight;
+            _scroll = 0f;
             _focus = Mathf.Clamp(_focus, 0, Mathf.Max(0, _rows.Count - 1));
             _openTime = -OpenDelay; // rows appear after this wait (the logo is still climbing); never blocks input
             OpenDelay = 0f;
@@ -187,7 +199,7 @@ namespace CanapRena.UI
         }
 
         /// <summary>Validation: the row jumps to the right and comes back (0.14 s).</summary>
-        public void Hit() { if (_focus < _rows.Count) _rows[_focus].Hit = 0f; }
+        public void Hit() { if (_focus >= 0 && _focus < _rows.Count) _rows[_focus].Hit = 0f; }
 
         void Resize(Row r)
         {
@@ -206,6 +218,7 @@ namespace CanapRena.UI
             Place(r.Value.rectTransform, LabelPad, 0f, w - LabelPad - TipPad, h);
             r.Label.alignment = _layout == Layout.Bottom ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
             if (_layout == Layout.Bottom) Place(r.Label.rectTransform, 0f, 0f, w, h);
+            PlaceTrack(r);
         }
 
         void Paint()
@@ -217,12 +230,14 @@ namespace CanapRena.UI
                 r.Label.color = on ? UiStyle.Ink : UiStyle.Bone;
                 r.Value.color = on ? UiStyle.Ink : UiStyle.Bone;
                 r.Value.text = r.Raw.Length == 0 ? "" : on ? "<  " + r.Raw + "  >" : r.Raw;
+                PaintSlider(r, on);
             }
         }
 
         void Update()
         {
             Animate(Time.unscaledDeltaTime, false);
+            FitToWindow();
         }
 
         void Animate(float dt, bool snap)
@@ -247,7 +262,8 @@ namespace CanapRena.UI
                 }
                 float open = ScreenCut.Skip ? 1f : Mathf.Clamp01((_openTime - i * 0.035f) / 0.2f);
                 open = 1f - (1f - open) * (1f - open) * (1f - open);
-                r.Group.alpha = open;
+                r.Scrolled = _scroll > 0.5f && r.Top - _scroll < RowTop - _usedStep * 0.4f;
+                r.Group.alpha = r.Scrolled ? 0f : open;
                 var p = r.Rt.anchoredPosition;
                 r.Rt.anchoredPosition = new Vector2(RowX + x - (1f - open) * SlideIn, p.y);
             }
@@ -256,6 +272,7 @@ namespace CanapRena.UI
         void Build(int sortingOrder)
         {
             var canvas = gameObject.AddComponent<Canvas>();
+            _canvas = canvas;
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = sortingOrder;
             var scaler = gameObject.AddComponent<CanvasScaler>();

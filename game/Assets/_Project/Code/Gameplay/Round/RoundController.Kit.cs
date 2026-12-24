@@ -54,6 +54,7 @@ namespace CanapRena.Gameplay
             draft.Step = DraftStep.Done;
             Emit(new RoundEvent(RoundEventKind.DraftCarrierChosen, RoundNumber, playerId, cardIndex: (int)carrier,
                 augmentationId: draft.Offers[draft.ChosenIndex].Id));
+            FinishPick(draft, p);
             return true;
         }
 

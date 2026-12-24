@@ -7,7 +7,7 @@ namespace CanapRena.Gameplay
     /// What a player carries: one weapon, four spell slots, and for each carrier (strike, dash, parry, spells) its own
     /// transformations and stat sheet, laid over the player's. A transformation only sees the triggers of its carrier.
     /// </summary>
-    public sealed class PlayerKit
+    public sealed partial class PlayerKit
     {
         readonly PlayerSimulation _player;
         readonly IEffectWorld _world;
@@ -57,7 +57,7 @@ namespace CanapRena.Gameplay
             if (_sheets[i] == null)
             {
                 _sheets[i] = new StatSheet(_player.Stats);
-                _loadouts[i] = new AugmentationLoadout(_player.Id, _sheets[i], _world, _events);
+                _loadouts[i] = new AugmentationLoadout(_player.Id, _sheets[i], _world, _events, tracksLineage: true);
             }
             return _sheets[i];
         }
@@ -154,6 +154,15 @@ namespace CanapRena.Gameplay
             if (instances == null) return false;
             for (int i = 0; i < instances.Count; i++) if (instances[i].Definition != null && instances[i].Definition.contact) return true;
             return false;
+        }
+
+        /// <summary>Takes every card off a carrier (try mode, tests). The spell stays.</summary>
+        public void ClearCards(Carrier carrier)
+        {
+            var loadout = Loadout(carrier);
+            if (loadout == null || carrier == Carrier.None) return;
+            var all = new List<AugmentationInstance>(loadout.Instances);
+            for (int i = 0; i < all.Count; i++) loadout.Remove(all[i].Definition);
         }
 
         public int PlacesUsed(Carrier carrier) => carrier == Carrier.None ? 0 : _loadouts[(int)carrier]?.Instances.Count ?? 0;

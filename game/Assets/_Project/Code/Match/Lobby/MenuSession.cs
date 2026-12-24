@@ -31,6 +31,7 @@ namespace CanapRena.Match.Lobby
             {
                 if (!roster.TryJoin(Roster.DeviceAt(i), out int slot)) continue;
                 labels[slot] = Labels[i];
+                roster.SetColor(slot, Roster.ColorOf(i)); // the colour chosen in the menus travels with the player
             }
             return roster.Count > 0;
         }
@@ -41,6 +42,7 @@ namespace CanapRena.Match.Lobby
             Labels = new string[LobbyRoster.MaxPlayers];
             ReturnTo = Entry.Title;
             MatchSettings.Reset();
+            PlayerPalette.Reset(); // colours are chosen at each lobby: nothing is kept between two launches
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

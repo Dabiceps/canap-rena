@@ -38,7 +38,10 @@ MonoBehaviour:
   startup: 0.12
   active: 0.02
   recovery: 0.02
-  moveSpeedFactor: 0.8
+  moveSpeedFactor: 0.25
+  lunge:
+  - 0.3
+  lungeFrom: 0
   lineWidth: 0
   tipLength: 0
   tipMultiplier: 2

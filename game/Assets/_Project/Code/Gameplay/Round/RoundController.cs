@@ -218,7 +218,7 @@ namespace CanapRena.Gameplay
                 for (int i = 0; i < _scratch.Count; i++) draft.CardList.Add(_scratch[i]);
                 return false;
             }
-            AddSpellOffer(draft, p);
+            AddKitOffers(draft, p);
             _rerollsUsed[playerId]++; // only a successful reroll changes the seed of the next one
             if (_freeRerolls[playerId] > 0) _freeRerolls[playerId]--; else _rerolls[playerId]--; // the free reroll of the round goes first
             Emit(new RoundEvent(RoundEventKind.Rerolled, RoundNumber, playerId));
@@ -277,6 +277,7 @@ namespace CanapRena.Gameplay
             RoundNumber = 0;
             MatchWinnerId = -1;
             LastRoundWinnerId = -1;
+            ApplyRules();
             if (!BeginOpeningDraft()) BeginRound();
         }
 
@@ -453,6 +454,51 @@ namespace CanapRena.Gameplay
             else BeginRound();
         }
 
+        int _picksPerRound = 1;
+
+        /// <summary>BUILDS: cards picked after each round (3 offers each time). The first goes to a spell the player already has, the others are free. Default 1.</summary>
+        public void ConfigurePicks(int picks) => _picksPerRound = Math.Max(1, picks);
+
+        /// <summary>A transformation that fits a spell the player already owns (the first pick of a round).</summary>
+        static bool FitsAnOwnedSpell(PlayerSimulation p, AugmentationDefinition c)
+        {
+            if (c == null || !c.transformation) return false;
+            for (int s = 0; s < Carriers.SpellSlots; s++)
+                if (p.Kit.HasSpell(s) && p.Kit.CanPlace(c, Carriers.Spell(s))) return true;
+            return false;
+        }
+
+        void DrawPick(PlayerDraft draft, PlayerSimulation p, List<string> slots)
+        {
+            int id = p.Id;
+            draft.CardList.Clear();
+            draft.OfferList.Clear();
+            ulong seed = DraftRandom.Derive(_draftSeed, RoundNumber * 16 + draft.Pick, id);
+            _draftService.Eligibility = c => p.Kit.IsOfferable(c, RoundNumber) && (_picksPerRound < 2 || draft.Pick > 0 || FitsAnOwnedSpell(p, c));
+            _draftService.DrawInSlots(_draftCandidates, p.Loadout, seed, _tuning.draftExcludedRarityIds, _draftRules, draft.CardList, slots, _tuning.rarityTiers);
+            if (draft.CardList.Count == 0 && draft.Pick == 0 && _picksPerRound > 1)
+            {
+                _draftService.Eligibility = c => p.Kit.IsOfferable(c, RoundNumber); // nothing fits an owned spell: any card
+                _draftService.DrawInSlots(_draftCandidates, p.Loadout, seed, _tuning.draftExcludedRarityIds, _draftRules, draft.CardList, slots, _tuning.rarityTiers);
+            }
+            draft.Step = DraftStep.Card;
+            draft.ChosenIndex = -1;
+            draft.StepStart = _phaseTime;
+            AddKitOffers(draft, p);
+        }
+
+        /// <summary>A pick is over: the next one opens at once (same player, new offers), or the player is done.</summary>
+        void FinishPick(PlayerDraft draft, PlayerSimulation p)
+        {
+            if (draft.Step != DraftStep.Done || draft.PicksLeft <= 1 || p == null || p.IsRemoved) return;
+            draft.PicksLeft--;
+            draft.Pick++;
+            var slots = _slotRarities[p.Id] ?? (_slotRarities[p.Id] = new List<string>());
+            DrawPick(draft, p, slots);
+            if (draft.CardList.Count == 0) { draft.PicksLeft = 1; draft.Step = DraftStep.Done; return; }
+            if (!draft.Manual) AutoAnswer(draft, p);
+        }
+
         bool DraftActive => _tuning.draftEnabled && _draftCandidates != null && _draftCandidates.Count > 0;
 
         string GuaranteedRarity() =>
@@ -467,6 +513,7 @@ namespace CanapRena.Gameplay
                 _drafts = new PlayerDraft[_ids.Length];
                 for (int i = 0; i < _drafts.Length; i++) _drafts[i] = new PlayerDraft();
             }
+            PlanMorphOffers();
             string guaranteed = GuaranteedRarity();
             var band = _tuning.BandFor(RoundNumber);
             if (guaranteed != null) Emit(new RoundEvent(RoundEventKind.PrismaticRound, RoundNumber));
@@ -490,11 +537,16 @@ namespace CanapRena.Gameplay
                 int draws = _bonusDraws[id] + (id == _firstEliminated ? _tuning.firstEliminatedBonuses : 0);
                 _bonusDraws[id] = 0;
                 DrawBonuses(id, draws, slots);
-                _draftService.Eligibility = c => p.Kit.IsOfferable(c, RoundNumber);
-                _draftService.DrawInSlots(_draftCandidates, p.Loadout, DraftRandom.Derive(_draftSeed, RoundNumber, id),
-                    _tuning.draftExcludedRarityIds, _draftRules, draft.CardList, slots, _tuning.rarityTiers);
-                draft.Step = DraftStep.Card;
-                AddSpellOffer(draft, p);
+                draft.PicksLeft = _picksPerRound;
+                if (_picksPerRound < 2)
+                {
+                    _draftService.Eligibility = c => p.Kit.IsOfferable(c, RoundNumber);
+                    _draftService.DrawInSlots(_draftCandidates, p.Loadout, DraftRandom.Derive(_draftSeed, RoundNumber, id),
+                        _tuning.draftExcludedRarityIds, _draftRules, draft.CardList, slots, _tuning.rarityTiers);
+                    draft.Step = DraftStep.Card;
+                    AddKitOffers(draft, p);
+                }
+                else DrawPick(draft, p, slots);
             }
             Emit(new RoundEvent(RoundEventKind.DraftOpened, RoundNumber));
             for (int i = 0; i < _bonusEvents.Count; i++) Emit(_bonusEvents[i]);
@@ -646,10 +698,12 @@ namespace CanapRena.Gameplay
             draft.StepStart = _phaseTime;
             var card = draft.Cards[index];
             var spell = index < draft.Offers.Count ? draft.Offers[index].Spell : null;
+            var morph = index < draft.Offers.Count ? draft.Offers[index].Morph : null;
             draft.Step = DraftStep.Done;
             Emit(new RoundEvent(RoundEventKind.DraftCardChosen, RoundNumber, draft.PlayerId, cardIndex: index,
-                augmentationId: spell != null ? spell.id : card.id));
-            if (spell != null)
+                augmentationId: spell != null ? spell.id : morph != null ? morph.Id : card.id));
+            if (morph != null) player.Kit.SetMorph(morph);
+            else if (spell != null)
             {
                 int slot = player.Kit.FreeSpellSlot();
                 if (slot >= 0) player.Kit.SetSpell(slot, spell);
@@ -660,6 +714,7 @@ namespace CanapRena.Gameplay
             else if (player.Kit.FirstFree(card) != Carrier.None) draft.Step = DraftStep.Carrier;
             // A manual player answers the second question; the others at once.
             if (!draft.Manual && draft.Step != DraftStep.Done) AutoAnswer(draft, player);
+            FinishPick(draft, player);
         }
 
         // Chaos (KIT §7): each round the posed transformations change carrier at random.

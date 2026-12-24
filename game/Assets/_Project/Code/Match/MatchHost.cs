@@ -139,6 +139,7 @@ namespace CanapRena.Match
             _demo = LaunchOptions.Demo;
             if (_demo) InstallDemo();
             else if (LaunchOptions.QuitAfter <= 0f || _driver != null) SetupLobby();
+            if (_lobbyMode && _driver == null) matchSeed = (int)(System.DateTime.UtcNow.Ticks & 0x7FFFFFFF); // a real game: never the same draws twice
             ConfigureDraft();
         }
 
@@ -202,6 +203,7 @@ namespace CanapRena.Match
 
         void RefreshLobbyScreen()
         {
+            PlayerPalette.Apply(_roster.ColorsOfSlots());
             for (int s = 0; s < LobbyRoster.MaxPlayers; s++)
                 _lobbyScreen.SetSlot(s, _roster.IsSlotJoined(s), _roster.IsSlotJoined(s) ? _slotLabels[s] : "");
             _lobbyScreen.SetReady(CanStartMatch);
@@ -286,6 +288,7 @@ namespace CanapRena.Match
                 else _slots[i].GetComponent<IDeviceBoundSource>().BindDevice(device);
                 _pads[i] = device >= 0 ? InputSystem.GetDeviceById(device) as Gamepad : null;
             }
+            PlayerPalette.Apply(_roster.ColorsOfSlots()); // the bots take colours nobody holds
             players = AddBots(joined);
             _lobbyScreen.Show(false);
             _lobbyScreen.Decor.Stage.Release(); // the menu heroes are destroyed and their texture freed when the match starts
@@ -324,7 +327,16 @@ namespace CanapRena.Match
             IDraftChooser chooser = _demo ? new DemoDraftChooser(matchSeed)
                 : RequestedBots > 0 ? new SeededRandomDraftChooser(matchSeed) : (IDraftChooser)null;
             _round.ConfigureDraft(registry.All, matchSeed, chooser, rules);
-            if (useKit && MatchSettings.KitEnabled) _round.ConfigureKit(KitCatalog.Weapons(), KitCatalog.DraftSpells());
+            if (useKit && MatchSettings.KitEnabled)
+            {
+                _round.ConfigureKit(KitCatalog.Weapons(), KitCatalog.DraftSpells());
+                if (!MatchRules.RogueliteLayer) _round.ConfigurePicks(2); // BUILDS: two cards after each round, the first for a spell already owned
+                if (MatchRules.RogueliteLayer) // cut for now (BUILDS.md): no law, no morph, every family and every card in the draw
+                {
+                    _round.ConfigureMorphs(MorphCatalog.Coded());
+                    _round.ConfigureRules(MatchRules.Draw(matchSeed, LawCatalog.Coded())); // the law, 4 families and half of the cards
+                }
+            }
             Debug.Log($"[MatchHost] draft: {registry.All.Count} augmentations, seed {matchSeed}{(_demo ? ", demo" : "")}.", this);
         }
 
@@ -451,6 +463,7 @@ namespace CanapRena.Match
             _hud = MatchHud.Create(transform, _round, sims.ToArray(), _keyboardPlayerId);
             _hud.SetCrown(-1);
             _hud.ShowReplayHint(!MenuSession.FromMenu);
+            if (_round.Rules != MatchRules.Open) _hud.ShowLaw(_round.Rules);
             _pause = PauseMenu.Create(transform);
             if (_driver != null) _pause.Asked = _driver.AskPause;
             for (int i = 0; i < sims.Count; i++) _hud.SetRerolls(sims[i].Id, _round.RerollsLeft(sims[i].Id));
@@ -511,7 +524,10 @@ namespace CanapRena.Match
 #if UNITY_EDITOR
             UpdateSpellTry();
 #endif
-            ReadDraftInput();
+            bool announcing = _hud != null && _hud.LawPanelVisible;
+            if (announcing && _hud.LawCanBePassed && LawPassPressed()) _hud.DismissLaw();
+            GameplayWorldHost.Instance.Hold = _hud != null && _hud.LawPanelVisible;
+            if (!announcing) ReadDraftInput(); // the press that passes the announcement never picks the card behind it
             ReadRestart();
         }
 
@@ -525,7 +541,16 @@ namespace CanapRena.Match
             return true;
         }
 
-        // Draft choice. Keyboard player: 1/2/3 = card 0/1/2. Gamepad players (lobby): left stick or d-pad left/right moves the
+        /// <summary>The card asked for on the keyboard: 1 to 4, above the letters or on the numeric pad. -1 = none.</summary>
+        static int CardKey(Keyboard k)
+        {
+            if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame) return 0;
+            if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) return 1;
+            if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) return 2;
+            return k.digit4Key.wasPressedThisFrame || k.numpad4Key.wasPressedThisFrame ? 3 : -1;
+        }
+
+        // Draft choice. Keyboard player: 1-4 = card 0-3. Gamepad players (lobby): left stick or d-pad left/right moves the
         // focus, south confirms. The HUD focus is set when the draft opens (card 0), on each move, and cleared on a choice
         // and when the draft closes. Nobody pressing: the existing automatic choice at the timeout.
         void ReadDraftInput()
@@ -535,6 +560,7 @@ namespace CanapRena.Match
             bool drafting = phase == RoundPhase.Draft;
             if (drafting != (_lastPhase == RoundPhase.Draft)) SetAllFocus(drafting ? 0 : -1);
             if (_lastPhase == RoundPhase.Vote && phase != RoundPhase.Vote) _hud?.HideVote();
+            MouseScreen(phase);
             _lastPhase = phase;
             if (phase == RoundPhase.Vote) { ReadVoteInput(); return; }
             if (!drafting) return;
@@ -543,13 +569,11 @@ namespace CanapRena.Match
             if (_keyboardPlayerId >= 0 && k != null)
             {
                 if (k.rKey.wasPressedThisFrame && Choose(_keyboardPlayerId, ChoiceKind.Reroll)) UiCue.Raise(Cue.Aim);
-                int index = -1;
-                if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame) index = 0;
-                else if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) index = 1;
-                else if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) index = 2;
+                int index = CardKey(k); // four cards after the golden chicken; a number without a card does nothing
                 if (index >= 0 && Choose(_keyboardPlayerId, ChoiceKind.Offer, index)) { UiCue.Raise(Cue.Choose); _hud?.SetDraftFocus(_keyboardPlayerId, -1); }
                 ReadCarrierKeys(k);
             }
+            ReadDraftMouse();
             if (!_lobbyMode) return;
             for (int i = 0; i < players.Length; i++)
             {
@@ -641,13 +665,10 @@ namespace CanapRena.Match
             var k = Keyboard.current;
             if (_keyboardPlayerId >= 0 && _keyboardPlayerId != holder && k != null)
             {
-                int index = -1;
-                if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame) index = 0;
-                else if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) index = 1;
-                else if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) index = 2;
-                else if (k.digit4Key.wasPressedThisFrame || k.numpad4Key.wasPressedThisFrame) index = 3;
+                int index = CardKey(k);
                 if (index >= 0) HumanVote(_keyboardPlayerId, index);
             }
+            ReadVoteMouse(holder);
             if (!_lobbyMode) return;
             for (int i = 0; i < players.Length; i++)
             {
@@ -801,7 +822,10 @@ namespace CanapRena.Match
         {
             switch (e.Kind)
             {
-                case RoundEventKind.RoundStarted: RefreshAllRerolls(); break; // a free reroll expires when the round opens
+                case RoundEventKind.RoundStarted:
+                    RefreshAllRerolls(); // a free reroll expires when the round opens
+                    if (e.Round > 1 && _round.Rules.Law != LawKind.None) _hud?.ShowBanner(LawReminder(_round.Rules.Law), false); // the law, recalled at each round
+                    break;
                 case RoundEventKind.RoundWon: _lastEvent = $"Round {e.Round} : joueur {e.PlayerId}"; break;
                 case RoundEventKind.RoundDrawn: _lastEvent = $"Round {e.Round} : égalité"; break;
                 case RoundEventKind.MatchWon: _lastEvent = $"Partie : joueur {e.PlayerId}"; ShowPodium(e.PlayerId); break;
@@ -842,6 +866,22 @@ namespace CanapRena.Match
                 Debug.Log("[MatchHost] " + _lastEvent);
             RoundEventRaised?.Invoke(e);
             RoundEventBus.Publish(e); // camera rotation (presentation has no Match reference)
+        }
+
+        static bool LawPassPressed()
+        {
+            var k = Keyboard.current;
+            if (k != null && (k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame)) return true;
+            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) return true;
+            foreach (var pad in Gamepad.all) if (pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame) return true;
+            return false;
+        }
+
+        static string LawReminder(LawKind law)
+        {
+            var sb = new StringBuilder();
+            AugmentationTexts.AppendName(sb, LawCatalog.IdOf(law));
+            return string.Format(UiStrings.LawReminderFormat, sb);
         }
 
         void OnGUI()

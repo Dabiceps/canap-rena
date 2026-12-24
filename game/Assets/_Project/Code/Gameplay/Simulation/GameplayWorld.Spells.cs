@@ -21,8 +21,10 @@ namespace CanapRena.Gameplay
         public IReadOnlyList<WellState> Wells => _wells;
 
         Carrier _spellPrev;
+        /// <summary>The cast being made (BUILDS.md): set by a spell that takes part in the engine (Tornade, Muraille), 0 for the others.</summary>
+        int _spellLaunch;
 
-        void BeginSpell(Carrier carrier, out Carrier previous) { previous = _carrier; _spellPrev = _carrier; _carrier = carrier; }
+        void BeginSpell(Carrier carrier, out Carrier previous) { previous = _carrier; _spellPrev = _carrier; _carrier = carrier; _spellLaunch = 0; }
 
         void EndSpell(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim, float amount, int subjectId = -1)
         {
@@ -31,6 +33,7 @@ namespace CanapRena.Gameplay
             Trigger(caster, TriggerKind.OnCast, carrier, new TriggerArgs
             {
                 SubjectTags = tags, SubjectId = subjectId, TargetId = -1, Position = caster.Position, Direction = aim, Amount = amount,
+                Scale = _spellLaunch != 0 ? 1f : 0f, LaunchId = _spellLaunch,
             });
         }
 

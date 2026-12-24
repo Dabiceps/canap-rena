@@ -3,7 +3,8 @@ using UnityEngine.UI;
 
 namespace CanapRena.UI
 {
-    public enum InputFamily { Keyboard, Xbox, PlayStation }
+    /// <summary>The device whose keys a hint shows. Mouse = keyboard and mouse, the mouse having been moved last.</summary>
+    public enum InputFamily { Keyboard, Xbox, PlayStation, Mouse }
 
     public enum HintAction { Confirm, Back, Start, Pause }
 
@@ -43,6 +44,32 @@ namespace CanapRena.UI
         public string Plain { get; private set; } = "";
         /// <summary>Width of the line after the last <see cref="Set"/>.</summary>
         public float Width { get; private set; }
+        /// <summary>Where each item of the line sits (key and label), in the bar's own units: lets a mouse click a hint.</summary>
+        public int ItemCount => _items.Count;
+        readonly System.Collections.Generic.List<Rect> _items = new System.Collections.Generic.List<Rect>();
+
+        /// <summary>Centre of an item in screen pixels, given the screen rectangle of the bar (tests, tools).</summary>
+        public Vector2 ItemCentre(int item, Rect bar, Canvas canvas)
+        {
+            float s = UiPointer.Scale(canvas);
+            var r = _items[item];
+            return new Vector2(bar.xMin + (r.xMin + r.xMax) * 0.5f * s, bar.center.y);
+        }
+
+        /// <summary>The item of the line under a screen point, grown by <paramref name="grow"/> canvas units; -1 when none.</summary>
+        public int ItemAt(Vector2 screen, Canvas canvas, float grow = 12f)
+        {
+            if (!gameObject.activeInHierarchy) return -1;
+            var bar = UiPointer.ScreenRect(_rt, canvas);
+            float s = UiPointer.Scale(canvas);
+            for (int i = 0; i < _items.Count; i++)
+            {
+                var r = _items[i];
+                var box = Rect.MinMaxRect(bar.xMin + r.xMin * s - grow * s, bar.center.y - (KeySize * 0.5f + grow) * s, bar.xMin + r.xMax * s + grow * s, bar.center.y + (KeySize * 0.5f + grow) * s);
+                if (box.Contains(screen)) return i;
+            }
+            return -1;
+        }
 
         /// <summary>Moves the line so that it ends at <paramref name="right"/> (canvas x) / is centred on <paramref name="centre"/>.</summary>
         public void AlignRight(float right) => _rt.anchoredPosition = new Vector2(right - Width, _rt.anchoredPosition.y);
@@ -52,15 +79,18 @@ namespace CanapRena.UI
         {
             for (int i = _rt.childCount - 1; i >= 0; i--) Destroy(_rt.GetChild(i).gameObject);
             Plain = "";
+            _items.Clear();
             float x = 0f;
             foreach (var item in items)
             {
+                float itemStart = x;
                 x += item.Pad.HasValue ? PadCap(family, item.Pad.Value, x) : Key(family, item.Action, x);
                 var t = MakeText("Label", item.Label, UiStyle.SizeHint, TextAnchor.MiddleLeft, UiStyle.Bone);
                 t.rectTransform.anchoredPosition = new Vector2(x + 12f, 0f);
                 float w = t.preferredWidth + 4f;
                 t.rectTransform.sizeDelta = new Vector2(w, KeySize);
                 x += 12f + w + Gap;
+                _items.Add(Rect.MinMaxRect(itemStart, 0f, x - Gap, KeySize));
                 Plain += (Plain.Length > 0 ? "   " : "") + (item.Pad.HasValue ? KeyCaps.Name(family, item.Pad.Value) : KeyName(family, item.Action)) + " : " + item.Label;
             }
             Width = Mathf.Max(0f, x - Gap);
@@ -72,6 +102,7 @@ namespace CanapRena.UI
             {
                 case InputFamily.PlayStation: return a == HintAction.Confirm ? "Croix" : a == HintAction.Back ? "Rond" : "Options";
                 case InputFamily.Xbox: return a == HintAction.Confirm ? "A" : a == HintAction.Back ? "B" : "Menu";
+                case InputFamily.Mouse: return a == HintAction.Confirm || a == HintAction.Start ? "Clic" : a == HintAction.Back ? "Clic droit" : "Échap";
                 default: return a == HintAction.Confirm || a == HintAction.Start ? "Entrée" : "Échap";
             }
         }

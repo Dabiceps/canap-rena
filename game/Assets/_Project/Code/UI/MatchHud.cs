@@ -83,6 +83,7 @@ namespace CanapRena.UI
             BuildVote(n);
             BuildEnd();
             BuildBanner();
+            BuildLaw();
         }
 
         // ---- per frame -----------------------------------------------------------------------------------------------
@@ -101,6 +102,7 @@ namespace CanapRena.UI
             if (_votePanel.activeSelf) UpdateVote();
             UpdateBanner();
             UpdateEnd(phase);
+            UpdateLaw();
         }
 
         // ---- the banner of 1.5 s ("Round prismatique !", "Prime !") ----------------------------------------------------
@@ -140,6 +142,13 @@ namespace CanapRena.UI
 
         /// <summary>The crowned player (-1 = nobody). Shown in the title of the vote, no marker in a fight.</summary>
         public void SetCrown(int playerId) => _crownId = playerId;
+
+        /// <summary>The colour the HUD shows for a player (tests).</summary>
+        public Color ViewColorOf(int playerId)
+        {
+            foreach (var v in _views) if (v.Sim.Id == playerId) return v.Color;
+            return Color.clear;
+        }
 
         /// <summary>Kept for the host; the active maluses are not drawn in a fight (KIT §9: nothing but the bar, the notches and the timer).</summary>
         public void SetMalusTags(int playerId, string[] malusIds) { }

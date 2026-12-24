@@ -2,6 +2,8 @@
 // _A: mode, time, growth 0-1, strength. _B: radius or half width, second length (foam: metres run), seed, fade 0-1. _C.rgb: colour (dust of the map)
 // modes: 0 frost plates | 1 lane of the lightning (half width _B.x) | 2 foam and puddle (half width _B.x) | 3 draught (outer _B.x, core _B.y)
 //        4 ink | 5 dust ring | 6 ink stroke (reach _B.x) | 7 arcs crawling in a circle | 8 band of frost (half width _B.x, place of its middle along its way _B.y; _A.y, _A.z = seconds left at its start and at its end)
+//        10 embers at the edge of a blow of powder (radius _B.x: they never pass it), they die one by one as the strength goes down
+//        9 light in the cracks of a blow (radius _B.x, growth _A.z, colour _C.rgb; same cracks as Shade 5 with the same seed)
 Shader "CanapRena/Magic/Ground"
 {
     SubShader
@@ -10,7 +12,7 @@ Shader "CanapRena/Magic/Ground"
         Pass
         {
             Tags { "LightMode" = "UniversalForward" }
-            Cull Off ZWrite Off Blend One OneMinusSrcAlpha
+            Cull Off ZWrite Off Blend One OneMinusSrcAlpha Stencil { Ref 64 ReadMask 64 Comp NotEqual } // under the characters
             HLSLPROGRAM
             #pragma vertex GroundVert
             #pragma fragment frag
@@ -59,12 +61,10 @@ Shader "CanapRena/Magic/Ground"
             float4 Draught(float2 p, float m)
             {
                 float r = length(p), a = atan2(p.y, p.x) / 6.28318; float4 s = 0; float R = _B.x, c0 = _B.y, k = saturate((r - c0) / (R - c0));
-                for (int n = 0; n < 2; n++)
-                {   // three long strokes winding in, then their shade: readable on pale and dark floors
-                    float u = (a + .5) * 3 + r * .55 + _A.y * 1.15 + n * .035, id = floor(u), d = (frac(u) - .5) * 6.28318 * r / 3 * .72;
-                    float dash = smoothstep(-.12, .22, bruit(float2(r * 1.15 + _A.y * 2.2, h1(id) * 0 + 3 + n * 0)) + .12), w = .055 * (1 - .4 * k) * smoothstep(1, .7, k) * smoothstep(0, .08, k);
-                    float line_ = (1 - smoothstep(w * .4, w + m, abs(d))) * dash * step(c0, r) * step(r, R);
-                    Over(s, n == 0 ? _C.rgb * .22 : lerp(_C.rgb, float3(.92, 1, .97), .65), line_ * (n == 0 ? .5 : .85));
+                {   // five sheets of dust dragged in over the paving, thick near the column, torn at the edge of its reach
+                    float u = (a + .5) * 5 + r * 1.05 + _A.y * 1.9, id = floor(u), y = (frac(u) - .5) * 2, g = bruit(float2(r * 1.6 + _A.y * 3.4, y * 1.6 + 5 * (id - 5 * floor(id / 5)))) + .5 * bruit(float2(r * 4.2 + _A.y * 6, y * 4 + 9));
+                    float sheet = smoothstep(.95, .25, abs(y) + .55 * g + .45 * k) * step(c0 * .8, r) * smoothstep(1, .82, k);
+                    Over(s, lerp(_C.rgb, 1, .22 + .18 * g), sheet * .34 * (1 - .5 * k));
                 }
                 float ring = .5 + .5 * bruit(float2(a * 14, _A.y * 3)) , e = abs(r - c0 * (.97 + .05 * bruit(float2(a * 20 + _A.y * 4, 5)))); // the core, at its true size: a rim of dust turning
                 float turn = smoothstep(-.3, .3, bruit(float2(cos(6.28318 * (a + _A.y * 1.1)), sin(6.28318 * (a + _A.y * 1.1))) * 2.2));
@@ -92,7 +92,7 @@ Shader "CanapRena/Magic/Ground"
                 float r = length(p), a = atan2(p.y, p.x), R = _B.x, k = _A.z, head = lerp(-1.25, 1.15, k), len = 1.9, u = (head - a) / len; float4 s = 0; if (u < 0 || u > 1) return s;
                 float w = (R * .42) * pow(1 - u, .7) * smoothstep(0, .10, u), mid = R - w * .55 - .10 * u, hair = bruit(float2(r * 17, a * 1.2 + _B.z)) * .5 + bruit(float2(r * 41, a * 2)) * .25;
                 float d = w * .55 - abs(r - mid) - .10 * u * (hair + .3); float al = smoothstep(0, .05 + m, d) * smoothstep(1, .55, u + hair * .4) * step(r, R + .01);
-                Over(s, lerp(float3(.030, .016, .070), float3(.24, .14, .44), smoothstep(.06, .0, d) + .25 * max(hair, 0)), al * .90); return s;
+                Over(s, lerp(float3(.030, .016, .070), float3(.24, .14, .44), smoothstep(.06, .0, d) + .25 * max(hair, 0)), al * .90); Over(s, float3(.80, .50, 1.55), al * smoothstep(R - .16, R - .03, r) * smoothstep(.75, .1, u) * .85); return s;
             }
 
             float4 Crawl(float2 p, float m)
@@ -120,11 +120,22 @@ Shader "CanapRena/Magic/Ground"
                 return s;
             }
 
+            float4 Embers(float2 p, float m)
+            {
+                float R = _B.x * _A.z, r = length(p), hot = _A.w; float2 dir = p / max(r, 1e-3); float n = bruit(dir * 4.2 + _B.z) + .5 * bruit(dir * 12 + _B.z), g = bruit(p * 7 + _B.z) + .5 * bruit(p * 15 - _B.z);
+                float u = atan2(p.y, p.x) / 6.28318 * 23 + _B.z, id = floor(u); u -= id; id -= 23 * floor(id / 23); // tongues thrown out from the middle: their points give the edge, no line is drawn
+                float len = R * (.80 + .20 * h1(id + _B.z)), wide = _B.x * (.16 + .26 * h1(id * 3 + _B.z)), k = saturate((r - len + wide) / wide), w = (.46 * (1 - k) * smoothstep(0, .35, k) + .05 * (1 - k)) * (.55 + .45 * h1(id * 5 + _B.z));
+                float d = w - abs(u - .5 - .25 * (h1(id * 7 + _B.z) - .5) - .10 * g), a = smoothstep(0, .10, d) * step(r, len) * smoothstep(-.35, .15, g + 1.6 * hot - .8); float4 s = 0;
+                float spots = smoothstep(.34, .60, g + .25 * hot) * smoothstep(R, R * .55, r) * hot; // a few left inside
+                Over(s, lerp(float3(.42, .030, .008), float3(1.25, .50, .07), saturate(hot * 1.25 - .35 + .8 * g)), saturate(a + spots * .8) * saturate(hot * 2.2)); return s;
+            }
+
             float4 frag(MagicOut i) : SV_Target
             {
                 int mode = (int)(_A.x + .5); float2 p = i.p; float m = Pixel(p); float4 c = 0;
                 if (mode == 0) c = Frost(p, m); else if (mode == 1) c = Lane(p, m); else if (mode == 2) c = Foam(p, m); else if (mode == 3) c = Draught(p, m);
-                else if (mode == 4) c = Ink(p, m); else if (mode == 5) c = Dust(p, m); else if (mode == 6) c = Stroke(p, m); else if (mode == 7) c = Crawl(p, m); else c = Band(p, m);
+                else if (mode == 4) c = Ink(p, m); else if (mode == 5) c = Dust(p, m); else if (mode == 6) c = Stroke(p, m); else if (mode == 7) c = Crawl(p, m); else if (mode == 8) c = Band(p, m); else if (mode == 10) return Embers(p, m);
+                else { float k = Radial(p, _B.x, _A.z, _B.z, m) * smoothstep(1.05, .2, length(p) / _B.x); c = float4(lerp(_C.rgb, 1.25, .55 * k) * k, k * .85); }
                 return c * _A.w;
             }
             ENDHLSL

@@ -19,18 +19,21 @@ namespace CanapRena.Gameplay
         Done = 5,
     }
 
-    /// <summary>One thing on offer: exactly one of the three is set.</summary>
+    /// <summary>One thing on offer: exactly one of the four is set.</summary>
     public readonly struct DraftOffer
     {
         public readonly AugmentationDefinition Card;
         public readonly SpellDefinition Spell;
         public readonly WeaponDefinition Weapon;
+        /// <summary>A metamorphosis (rounds 1, 3 and 5): a form for the body, the weapon or a spell.</summary>
+        public readonly MorphDefinition Morph;
 
-        public DraftOffer(AugmentationDefinition card) { Card = card; Spell = null; Weapon = null; }
-        public DraftOffer(SpellDefinition spell) { Card = null; Spell = spell; Weapon = null; }
-        public DraftOffer(WeaponDefinition weapon) { Card = null; Spell = null; Weapon = weapon; }
+        public DraftOffer(AugmentationDefinition card) { Card = card; Spell = null; Weapon = null; Morph = null; }
+        public DraftOffer(SpellDefinition spell) { Card = null; Spell = spell; Weapon = null; Morph = null; }
+        public DraftOffer(WeaponDefinition weapon) { Card = null; Spell = null; Weapon = weapon; Morph = null; }
+        public DraftOffer(MorphDefinition morph) { Card = null; Spell = null; Weapon = null; Morph = morph; }
 
-        public string Id => Card != null ? Card.id : Spell != null ? Spell.id : Weapon != null ? Weapon.id : null;
+        public string Id => Card != null ? Card.id : Spell != null ? Spell.id : Weapon != null ? Weapon.id : Morph != null ? Morph.Id : null;
     }
 
     /// <summary>One player's choice during a draft phase. Read by the UI; only RoundController changes it.</summary>
@@ -52,6 +55,10 @@ namespace CanapRena.Gameplay
         public bool Manual { get; internal set; }
         public AugmentationDefinition Chosen => HasChosen && ChosenIndex < _cards.Count ? _cards[ChosenIndex] : null;
 
+        /// <summary>BUILDS: picks still to make this round, this one included, and the rank of the current one (0 = the first, for a spell the player already has).</summary>
+        public int PicksLeft { get; internal set; } = 1;
+        public int Pick { get; internal set; }
+
         /// <summary>Phase time at which the current step began (for its own timeout).</summary>
         internal double StepStart;
         /// <summary>Nothing left to answer.</summary>
@@ -67,6 +74,8 @@ namespace CanapRena.Gameplay
             Step = DraftStep.Card;
             StepStart = 0;
             ChosenIndex = -1;
+            PicksLeft = 1;
+            Pick = 0;
             _cards.Clear();
             _offers.Clear();
         }

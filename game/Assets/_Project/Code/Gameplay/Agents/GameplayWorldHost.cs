@@ -115,10 +115,18 @@ namespace CanapRena.Gameplay
             if (World != null && agent.Simulation != null) World.RemovePlayer(agent.Simulation.Id);
         }
 
+        /// <summary>True while a full screen (the announcement of the law) holds the match: nothing is simulated, the inputs pressed meanwhile are dropped.</summary>
+        public bool Hold { get; set; }
+
         void FixedUpdate()
         {
             float dt = Time.fixedDeltaTime;
             if (Stepper != null) { Stepper(dt); return; }
+            if (Hold)
+            {
+                for (int i = 0; i < _agents.Count; i++) if (_agents[i] != null && _agents[i].Simulation != null) _agents[i].ReadCommand();
+                return;
+            }
             bool acceptsInput = Round == null || Round.AcceptsInput;
             for (int i = 0; i < _agents.Count; i++)
             {

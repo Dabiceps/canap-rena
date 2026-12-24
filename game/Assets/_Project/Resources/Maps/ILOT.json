@@ -1,5 +1,6 @@
 {
  "formatVersion": 1,
+ "test": true,
  "id": "ilot",
  "name": "L'Îlot",
  "width": 14,

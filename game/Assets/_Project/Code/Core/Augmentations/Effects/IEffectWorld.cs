@@ -49,5 +49,13 @@ namespace CanapRena.Core.Augmentations
         public float CopyFactor;
         /// <summary>Degrees between the direction of the subject and this copy, and between two neighbours of the fan.</summary>
         public float CopyTurn, CopyStep;
+        /// <summary>BUILDS.md: the cards that acted on the ancestors (plus the one that makes this), the size relative to the first shot, the cast it belongs to.</summary>
+        public ulong Lineage;
+        /// <summary>The copies are made all around a place (a ring), not side by side in a fan.</summary>
+        public bool Ring;
+        public float Scale;
+        /// <summary>Size of this object relative to the one that made it (a child: 0.65). 0 = not set, read as 1.</summary>
+        public float ScaleToMother;
+        public int LaunchId;
     }
 }

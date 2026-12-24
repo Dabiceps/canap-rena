@@ -29,6 +29,7 @@ namespace CanapRena.Presentation
         readonly HashSet<PlayerAgent> _decorated = new HashSet<PlayerAgent>();
         readonly List<PlayerAgent> _stale = new List<PlayerAgent>();
         readonly Dictionary<int, Material> _playerMaterials = new Dictionary<int, Material>();
+        int _paletteVersion = -1;
         FxPool _pool;
         CombatFx _combat;
         PlaceholderView _placeholders;
@@ -53,6 +54,8 @@ namespace CanapRena.Presentation
             _placeholders = new PlaceholderView(transform);
             _feel = gameObject.AddComponent<FeelController>();
             _feel.Fader.Agents = _agents;
+            _placeholders.Magie.Shook = _feel.OnSpell;
+            gameObject.AddComponent<Warmup>().Fighting = () => _host != null && _host.Round != null && (_host.Round.Phase == RoundPhase.Countdown || _host.Round.Phase == RoundPhase.Active || _host.Round.Phase == RoundPhase.SuddenDeath);
         }
 
         void OnDestroy() => Unsubscribe();
@@ -105,6 +108,18 @@ namespace CanapRena.Presentation
             for (int i = 0; i < _stale.Count; i++) _decorated.Remove(_stale[i]);
 
             var agents = FindObjectsByType<PlayerAgent>(FindObjectsSortMode.None);
+            if (_paletteVersion != PlayerPalette.Version)
+            {
+                // the colours were chosen (or changed) after the agents were decorated: the rings take the new ones
+                _paletteVersion = PlayerPalette.Version;
+                _playerMaterials.Clear();
+                foreach (var agent in agents)
+                {
+                    if (agent.Simulation == null || !_decorated.Contains(agent)) continue;
+                    var ring = agent.transform.Find("PlayerRing");
+                    if (ring != null && ring.TryGetComponent<MeshRenderer>(out var rr)) rr.sharedMaterial = PlayerMaterial(agent.Simulation.Id);
+                }
+            }
             _agents.Clear();
             for (int i = 0; i < agents.Length; i++)
             {
@@ -124,7 +139,7 @@ namespace CanapRena.Presentation
                 if (renderers[i] is ParticleSystemRenderer) continue;
                 renderers[i].sharedMaterial = mat;
             }
-            FxPool.CreateGroundRing(agent.transform, mat);
+            PlayerRing.Create(agent, mat.color);
         }
 
         Material PlayerMaterial(int id)
@@ -185,7 +200,7 @@ namespace CanapRena.Presentation
                 }
                 case GameplayEventKind.Parried:
                 {
-                    CanapRena.Core.HitReact.RaiseParry(e.PlayerId); // the weapon itself flashes
+                    CanapRena.Core.HitReact.RaiseParry(e.PlayerId); // the parrier turns to gold
                     _agents.TryGetValue(e.PlayerId, out var parrier);
                     _agents.TryGetValue(e.OtherId, out var struck);
                     _combat.OnParry(e, parrier, struck);

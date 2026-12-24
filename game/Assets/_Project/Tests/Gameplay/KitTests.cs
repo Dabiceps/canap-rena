@@ -92,11 +92,11 @@ namespace CanapRena.Tests.Gameplay
         }
 
         [Test]
-        public void Places_ThreeOnASpell_OneOnTheParry()
+        public void Places_NoLimitOnASpell_OneOnTheParry()
         {
             var a = Add(GameplayTestFactory.World(), 0f, 0f);
             for (int i = 0; i < 3; i++) Assert.IsTrue(a.Kit.Place(Transformation(StatIds.SpellDamage + i, 1f), Carrier.Spell1));
-            Assert.IsFalse(a.Kit.CanPlace(Transformation("x", 1f), Carrier.Spell1));
+            Assert.IsTrue(a.Kit.CanPlace(Transformation("x", 1f), Carrier.Spell1), "BUILDS: no limit on a spell");
             Assert.IsTrue(a.Kit.Place(Transformation("p", 1f), Carrier.Parry));
             Assert.IsFalse(a.Kit.CanPlace(Transformation("q", 1f), Carrier.Parry));
             Assert.IsFalse(a.Kit.CanPlace(Transformation("d", 1f, CarrierMask.Dash), Carrier.Strike));
@@ -129,6 +129,50 @@ namespace CanapRena.Tests.Gameplay
             for (int t = 0; t < 12; t++) world.Step(Dt);
             Assert.AreEqual(100f, b.Health, Tol);
             Assert.Less(a.Position.z, -0.1f);
+        }
+
+        /// <summary>Client, 2026-12-24: who strikes a parry is dazed about 0.6 s. He can act again before anybody can daze him a second time.</summary>
+        [Test]
+        public void Parry_DazesWhoStruck_ThenLetsHimAct_AndNeverInARow()
+        {
+            var world = GameplayTestFactory.World();
+            var a = Add(world, 0f, 0f);
+            var b = Add(world, 0f, 1.2f);
+            world.SetCommand(0, new PlayerCommand { Strike = true, Aim = new Vector2(0f, 1f) });
+            world.SetCommand(1, new PlayerCommand { Parry = true });
+            for (int t = 0; t < 40 && !a.IsStunned; t++) world.Step(Dt);
+            Assert.IsTrue(a.IsStunned);
+            Assert.IsFalse(b.IsStunned);
+            Assert.IsFalse(a.IsStriking);
+            Assert.IsFalse(a.Statuses.IsLocked, "a daze is not a freeze");
+            float held = 0f;
+            while (a.IsStunned && held < 3f)
+            {
+                world.SetCommand(0, new PlayerCommand { Strike = true, Dash = true, Spell = true, Parry = true, Move = new Vector2(1f, 0f), Aim = new Vector2(0f, 1f) });
+                world.Step(Dt); held += Dt;
+                if (a.IsStunned) Assert.AreEqual(PlayerAction.None, a.Action);
+            }
+            Assert.AreEqual(a.Tuning.parryStun, held, 0.05f);
+            Assert.IsFalse(a.Stun(1f, 1f), "protected for a moment");
+            GameplayTestFactory.Run(world, Mathf.RoundToInt(0.3f / Dt), (t, p) => p == 0 ? GameplayTestFactory.Move(1f, 0f) : default);
+            Assert.Greater(a.MoveVelocity.x, 1f, "he walks again");
+            GameplayTestFactory.Run(world, Mathf.RoundToInt(a.Tuning.parryStunImmunity / Dt));
+            Assert.IsTrue(a.Stun(0.2f, 1f), "and later another parry works");
+        }
+
+        [Test]
+        public void Parry_OfAShot_DazesNobody()
+        {
+            var world = GameplayTestFactory.World();
+            var a = Add(world, 0f, 0f);
+            var b = Add(world, 0f, 4f);
+            world.SetCommand(0, new PlayerCommand { Spell = true, Aim = new Vector2(0f, 1f) });
+            for (int t = 0; t < 120; t++)
+            {
+                if (world.Projectiles.Count > 0 && b.Position.z - world.Projectiles[0].Position.z < 1.2f) world.SetCommand(1, new PlayerCommand { Parry = true });
+                world.Step(Dt);
+                Assert.IsFalse(a.IsStunned || b.IsStunned);
+            }
         }
 
         [Test]

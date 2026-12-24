@@ -6,12 +6,12 @@ using UnityEngine.Rendering;
 namespace CanapRena.Presentation
 {
     /// <summary>Numbers read by MagicMote.shader.</summary>
-    enum Mote { FireDrop = 0, Dust = 1, IceChip = 2, WaterDrop = 3, Leaf = 4, Spark = 5, Grit = 6, InkDrop = 7, Glow = 8 }
+    enum Mote { FireDrop = 0, Dust = 1, IceChip = 2, WaterDrop = 3, Leaf = 4, Spark = 5, Grit = 6, InkDrop = 7, Glow = 8, Billow = 9 }
 
     /// <summary>Every small flying thing of the spells: one fixed list, one mesh, one draw. The oldest gives its place when the list is full.</summary>
     sealed class MagicMotes
     {
-        public const int Max = 700;
+        public const int Max = 900;
 
         struct One
         {
@@ -137,8 +137,9 @@ namespace CanapRena.Presentation
                 var c = m.Color;
                 if (m.Kind == Mote.Dust) c.a *= Mathf.Clamp01(k * 9f) * (1f - k) * (1f - k * 0.4f);
                 else if (m.Kind == Mote.Glow) c.a *= 1f - k;
+                else if (m.Kind == Mote.Billow) size *= Mathf.Min(1f, 0.35f + k * 9f); // it swells at once, then breaks up in the shader
                 else size *= Mathf.Clamp01((1f - k) * 3f);
-                var along = m.Stretch > 0f ? m.V : m.Kind == Mote.Dust || m.Kind == Mote.Glow ? Vector3.zero
+                var along = m.Stretch > 0f ? m.V : m.Kind == Mote.Dust || m.Kind == Mote.Glow || m.Kind == Mote.Billow ? Vector3.zero
                     : _right * Mathf.Cos(m.Seed * 6.28f + m.Spin * m.Age) + _up * Mathf.Sin(m.Seed * 6.28f + m.Spin * m.Age);
                 Put(m.Kind, m.P, along, size, m.Stretch > 0f ? m.Stretch : 1f, c, m.Seed, k);
             }

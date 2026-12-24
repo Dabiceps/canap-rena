@@ -19,7 +19,7 @@ namespace CanapRena.Presentation
         const float Floor = 0.026f;
         const int MaxFx = 160, MaxTracks = 96;
 
-        enum Fx { FireHit, FireBlast, Fuse, IceTooth, Frost, IceBreak, Strike, Arc, ZigzagEnd, Turn, Spark, WaveEnd, Splash, WallLand, WindEnd, Gust, Stroke, InkTear, InkSink, InkRun, InkMark, DustBlast, ShellBreak, MirrorBreak }
+        enum Fx { FireHit, FireBlast, Fuse, IceTooth, Frost, IceBreak, Strike, Arc, ZigzagEnd, Turn, Spark, WaveEnd, Splash, WallLand, WindEnd, Gust, Stroke, InkTear, InkSink, InkRun, InkMark, HollowBlast, ShellBreak, MirrorBreak, Sweep, Crack, Crown, Blot, Charge, Rebound, Skip, Drop }
 
         struct Effect
         {
@@ -45,10 +45,11 @@ namespace CanapRena.Presentation
             public int Corners;
             public float Age, Carry, Radius, Lean, Arm, Side, Extra;
             public AugTag Tags;
-            public Vector4 Lanes;
+            public Vector4 Lanes, HitA, HitB, HitC;
             public float Lane5;
             public bool Shard, Spike, Falling, Copy;
             public List<Vector3> Path;
+            public Build Build; // what the cards of its spell add to a ball of fire
         }
 
         readonly MagicPool _pool;
@@ -88,7 +89,7 @@ namespace CanapRena.Presentation
             _root.AddComponent<Owner>().View = this;
             _pool = new MagicPool(_root.transform);
             if (_pool.Ready) { _motes = new MagicMotes(_root.transform); _strokes = new MagicStrokes(_root.transform); }
-            for (int i = 0; i < MaxTracks; i++) _tracks[i] = new Track();
+            for (int i = 0; i < MaxTracks; i++) { _tracks[i] = new Track(); _tracks[i].Build.Trace = new Vector4[TraceLength]; }
         }
 
         sealed class Owner : MonoBehaviour { public MagicView View; void OnDestroy() => View?.Dispose(); }
@@ -101,6 +102,8 @@ namespace CanapRena.Presentation
         public void Begin(GameplayWorld world, float dt)
         {
             _time += dt; _dt = dt;
+            _crowd = Smooth(140f, 280f, _pool.Drawn);
+            _balls = _ballsNow; _ballsNow = 0; _sinceBuilt += dt; _glowCount = 0;
             _pool.Begin();
             if (_cam == null || !_cam.isActiveAndEnabled) _cam = Camera.main;
             if (world != _world) { Forget(); _world = world; }
@@ -109,6 +112,7 @@ namespace CanapRena.Presentation
             _ahead = Mathf.Clamp(Time.time - Time.fixedTime, 0f, Time.fixedDeltaTime); // the simulation moves by steps: fill in between
             if (_warm < 3) Warm();
             if (_serial++ % 120 == 0) ReadMap();
+            ReadBodies();
             for (int i = 0; i < MaxTracks; i++) _tracks[i].Seen = false;
             _strokes.Begin(_eye);
             _motes.Look(_cam.transform);
@@ -121,6 +125,7 @@ namespace CanapRena.Presentation
                 Play(ref e);
                 e.T += dt;
             }
+            DrawChunks();
             DrawWaves(); DrawTornadoes(); DrawWalls(); DrawShadows(); DrawThreads(); DrawFrost(); DrawMirrors(); DrawRecalls(); DrawPowders(); DrawBodies(); DrawJets();
             Staged?.Invoke();
         }
@@ -138,6 +143,7 @@ namespace CanapRena.Presentation
                     Gone(t);
                     t.Path = null;
                 }
+                DrawGlows();
                 _motes.End();
                 _strokes.End();
             }
@@ -150,6 +156,7 @@ namespace CanapRena.Presentation
             for (int i = 0; i < MaxFx; i++) { _fx[i].On = false; _fx[i].Path = null; }
             foreach (var t in _tracks) { t.On = false; t.Path = null; }
             System.Array.Clear(_locked, 0, _locked.Length);
+            _flying = 0;
             _motes?.Clear();
             _strokes?.Hide();
             _blocks = null;
@@ -217,7 +224,15 @@ namespace CanapRena.Presentation
                 case Fx.InkTear: case Fx.InkSink: PlayInkEnd(ref e); break;
                 case Fx.InkRun: PlayInkRun(ref e); break;
                 case Fx.InkMark: PlayInkMark(ref e); break;
-                case Fx.DustBlast: PlayDustBlast(ref e); break;
+                case Fx.HollowBlast: PlayHollowBlast(ref e); break;
+                case Fx.Sweep: PlaySweep(ref e); break;
+                case Fx.Crack: PlayCrack(ref e); break;
+                case Fx.Crown: PlayCrown(ref e); break;
+                case Fx.Blot: PlayBlot(ref e); break;
+                case Fx.Charge: PlayCharge(ref e); break;
+                case Fx.Rebound: PlayRebound(ref e); break;
+                case Fx.Skip: PlaySkip(ref e); break;
+                case Fx.Drop: PlayDrop(ref e); break;
             }
         }
 
@@ -236,7 +251,7 @@ namespace CanapRena.Presentation
             if (free == null) return null;
             fresh = true;
             free.On = free.Seen = true; free.Touched = free.Shard = free.Spike = free.Falling = false; free.Kind = kind; free.Id = id; free.Owner = -1; free.Path = null;
-            free.Start = free.P = free.Drawn = p; free.D = d; free.Age = free.Carry = free.Lean = free.Arm = free.Extra = 0f; free.Side = 1f; free.Tags = AugTag.None; free.Lanes = Vector4.one; free.Lane5 = 1f;
+            free.Start = free.P = free.Drawn = p; free.D = d; free.Age = free.Carry = free.Lean = free.Arm = free.Extra = 0f; free.Side = 1f; free.Tags = AugTag.None; free.Lanes = Vector4.one; free.HitA = free.HitB = free.HitC = Vector4.zero; free.Lane5 = 1f; free.Build.Marks = 0;
             return free;
         }
 
@@ -266,12 +281,14 @@ namespace CanapRena.Presentation
             var family = FamilyOf(p);
             if (family == AugTag.None || p.Carrier == Carrier.Strike && !p.ShadowShot) return false;
             var d = Planar(p.Direction);
-            var at = p.Position + d * (p.Speed * _ahead);
+            float speed = p.RainTime > 0f ? 0f : p.Speed;
+            if (p.Orbiting) { var owner = _world.GetPlayer(p.OwnerId); if (owner != null) speed = Mathf.Min(p.Speed, Planar2(p.Position - owner.Position).magnitude * 4.54f); } // 260 degrees per second
+            var at = p.Position + d * (speed * _ahead);
             var t = Follow(Thing.Shot, p.Id, at, d, out bool fresh);
             if (t == null) return false;
-            if (fresh) { t.Owner = p.OwnerId; t.Tags = p.Tags | family; t.Path = p.Corners; t.Corners = p.Corners != null ? p.Corners.Count : 0; t.Copy = p.Generation > 0; t.Shard = p.Shard; t.Spike = p.SplitShards > 0; }
+            if (fresh) { t.Owner = p.OwnerId; t.Tags = p.Tags | family; t.Path = p.Corners; t.Corners = p.Corners != null ? p.Corners.Count : 0; t.Copy = p.Generation > 0; t.Shard = p.Shard; t.Spike = p.SplitShards > 0; if ((family & AugTag.FIRE) != 0) ReadBuild(t, p); }
             t.Radius = Mathf.Lerp(p.Radius, t.Radius <= 0f ? p.Radius : t.Radius, Mathf.Exp(-_dt * 18f)); // a shot that eats another swells, it does not jump
-            if ((family & AugTag.FIRE) != 0) DrawBall(t);
+            if ((family & AugTag.FIRE) != 0) { if (t.Build.Marks != 0 || t.Build.Child) DrawBuilt(t, p); else DrawBall(t); }
             else if ((family & AugTag.FROST) != 0) DrawSpike(t);
             else if ((family & AugTag.SHOCK) != 0) DrawZigzag(t);
             else if ((family & AugTag.SHADOW) != 0) DrawInkShot(t);
@@ -285,6 +302,7 @@ namespace CanapRena.Presentation
         void ShotGone(Track t)
         {
             if ((t.Tags & AugTag.SHOCK) != 0 && (t.Tags & (AugTag.FIRE | AugTag.FROST)) == 0) { ZigzagGone(t); return; }
+            if ((t.Tags & AugTag.FIRE) != 0) { RainLands(t); if (Swallowed(t)) return; }
             if (t.Touched) return;
             var family = t.Tags & GameplayWorld.Families; // the end of its range: it goes out, smaller than an impact
             if ((family & AugTag.FIRE) != 0) Add(Fx.FireHit, t.P, t.D, FireLife, 0.42f * Growth(t.Radius)).Extra = ShotHeight;
@@ -415,11 +433,11 @@ namespace CanapRena.Presentation
                 { _fx[i].On = false; if (_fx[i].Kind == Fx.FireHit) family |= AugTag.FIRE; }
             float r = Mathf.Max(0.3f, e.Amount);
             if ((family & AugTag.FIRE) != 0) Add(Fx.FireBlast, e.Position, Vector3.zero, BlastLife, r);
-            else if ((family & AugTag.FROST) != 0) { ref var b = ref Add(Fx.IceBreak, e.Position, Vector3.zero, 0.75f, r); b.Extra = r > 2.5f ? 18f : 9f; Add(Fx.Frost, e.Position, Vector3.zero, 1.2f, r); }
+            else if ((family & AugTag.FROST) != 0) IceBlast(e.Position, r);
             else if ((family & AugTag.SHOCK) != 0) { ref var s = ref Add(Fx.Spark, Up(e.Position, 0.3f), Vector3.zero, 0.3f, r); s.Extra = r; }
             else if ((family & AugTag.WATER) != 0) Add(Fx.Splash, e.Position, Vector3.zero, 0.9f, r);
             else if ((family & AugTag.SHADOW) != 0) { ref var k = ref Add(Fx.InkMark, e.Position, Vector3.zero, 0.5f, r); k.Extra = 1f; InkBurst(Up(e.Position, 0.3f), Vector3.zero, 12, e.Position.y); }
-            else { ref var d = ref Add(Fx.DustBlast, e.Position, Vector3.zero, 0.8f, r); d.Tags = family; Grit(Up(e.Position, 0.2f), Vector3.zero, 16, 4.5f, e.Position.y); Puffs(Up(e.Position, 0.2f), Vector3.zero, 9, r * 0.6f, 1f); }
+            else HollowBlast(e.Position, r);
             return true;
         }
 
@@ -428,11 +446,12 @@ namespace CanapRena.Presentation
             var d = Planar(e.Direction);
             if ((family & AugTag.STONE) != 0) WallLands(e, d);
             else if ((family & AugTag.SHOCK) != 0) { if (Find(Thing.Shot, e.SubjectId) == null) Add(Fx.Spark, Up(e.Position, 0.15f), d, 0.26f, 1f); } // a turn of the zigzag draws itself
-            else if ((family & AugTag.FROST) != 0) { if (Find(Thing.Mirror, e.SubjectId) != null) return true; if (OwnsBlock(e.SubjectId)) Frozen(e.Position); else SpikeBreaks(e, d); }
-            else if ((family & AugTag.WATER) != 0) { Drops(Up(e.Position, 0.5f), d * 3.5f, 14, 3.2f, e.Position.y); Add(Fx.Splash, e.Position, d, 0.5f, 0.55f); }
-            else if ((family & AugTag.WIND) != 0) { Add(Fx.Gust, e.Position, d, 0.45f, 1.2f); Leaves(Up(e.Position, 0.5f), d * 5f, 6); }
-            else if ((family & AugTag.SHADOW) != 0) InkBurst(Up(e.Position, ShotHeight), d, 7, e.Position.y);
-            else if ((family & AugTag.FIRE) == 0) return false;
+            else if ((family & AugTag.FROST) != 0) { if (Find(Thing.Mirror, e.SubjectId) != null) { Struck(e.SubjectId, e.Position, d); return true; } if (OwnsBlock(e.SubjectId)) BlockRises(e.Position); else SpikeBreaks(e, d); }
+            else if ((family & AugTag.WATER) != 0) WaveHits(e.Position, d);
+            else if ((family & AugTag.WIND) != 0) { Add(Fx.Gust, e.Position, d, 0.45f, 1.3f); Leaves(Up(e.Position, 0.5f), d * 5f, 6); Roll(e.Position, 0.3f, 8, 3.6f, 0.75f, Billow(0.6f), 0.5f); Rubble(false, Up(e.Position, 0.2f), d, 5, 3.6f, 0.12f, e.Position.y); Kick(d, 0.45f); } // it lets go of someone
+            else if ((family & AugTag.SHADOW) != 0) InkHits(e.Position, d);
+            else if ((family & AugTag.FIRE) != 0) { if (Find(Thing.Powder, e.SubjectId) == null) JetLands(e.Position); }
+            else return false;
             return true;
         }
 
@@ -477,13 +496,6 @@ namespace CanapRena.Presentation
         }
 
         static Color LeafColor(int i) => i % 3 == 0 ? new Color(0.42f, 0.13f, 0.03f, 1f) : i % 3 == 1 ? new Color(0.30f, 0.24f, 0.04f, 1f) : new Color(0.11f, 0.17f, 0.045f, 1f);
-
-        void PlayDustBlast(ref Effect e)
-        {
-            float k = e.T / e.Life;
-            _pool.Draw(Look.Ground, Up(e.P, Floor), Quaternion.identity, Flat(e.Size * 2.4f), 1, new Vector4(5f, _time, 1f - Mathf.Exp(-e.T / 0.06f), 1f), new Vector4(e.Size, 0f, e.Seed, k), _dust * 1.15f);
-            _pool.Draw(Look.Shade, Up(e.P, Floor), Quaternion.identity, Flat(e.Size * 2f), 0, new Vector4(0.45f, 0.42f, 0.46f, 0.7f * (1f - k)), new Vector4(2f, 1.1f, e.Seed, 0.3f));
-        }
 
         // ---- helpers ----
 

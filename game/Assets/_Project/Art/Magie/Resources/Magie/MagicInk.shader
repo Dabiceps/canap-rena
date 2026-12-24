@@ -30,7 +30,7 @@ Shader "CanapRena/Magic/Ink"
                 float born = _A.y * 1.7 + .12 * n; d = min(d, born - p.y); // it rises out of the ground
                 float2 g = p * 3.4 + _B.w; float rag = Cells(g + .4 * n).x; d -= _A.z * (.34 - .55 * rag) + .10 * _A.z;
                 float a = smoothstep(-.004, .035 + m, d) * lerp(.97, .74, smoothstep(.40, .02, p.y - .06 * n)) * (1 - _A.z); float3 c = lerp(float3(.040, .018, .100), float3(.150, .075, .330), smoothstep(-.1, .45, n + .5 * (1 - p.y)));
-                float rim = exp(-max(d, 0) / .030); c = lerp(c, float3(.58, .36, 1.05), rim * .9); c = lerp(c, float3(.95, .74, 1.5), smoothstep(-.012, .012 + m, sg)); c += float3(.42, .22, .85) * .7 * exp(min(sg, 0) / .05);                 // a soft violet edge
+                float rim = exp(-max(d, 0) / .022); c = lerp(c * .8, float3(.72, .42, 1.45), rim * .95); c = lerp(c, float3(.95, .74, 1.5), smoothstep(-.012, .012 + m, sg)); c += float3(.42, .22, .85) * .7 * exp(min(sg, 0) / .05);                 // a soft violet edge
                 float haze = .22 * exp(min(d, 0) / .07) * (1 - a) * step(-.4, d) * smoothstep(0, .25, p.y) * (1 - _A.z) * smoothstep(.05, .2, .62 - abs(i.p.x) / _B.z);
                 float4 s = float4(c * a, a); Over(s, float3(.10, .06, .20), haze * (1 - a)); return s * _A.w;
             }

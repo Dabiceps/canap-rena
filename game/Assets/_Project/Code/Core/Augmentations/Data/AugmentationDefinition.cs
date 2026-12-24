@@ -26,7 +26,10 @@ namespace CanapRena.Core.Augmentations
         public const int MomentForm = 256;
 
         /// <summary>True when this card works with a spell of that form.</summary>
-        public bool AcceptsForm(int form) => (form & (spellForms | MomentForm)) != 0;
+        public bool AcceptsForm(int form) => (form & (momentRefused ? spellForms : spellForms | MomentForm)) != 0;
+
+        [UnityEngine.Tooltip("BUILDS: the card needs a shot that flies (a ball): it is refused by the spells of strong moments (Tornade, Muraille...), which accept the others whatever they say.")]
+        public bool momentRefused;
 
         [UnityEngine.Tooltip("The card acts through a hit (element, lifesteal, kill). On a dash, a parry or a well, which hit no one by themselves, it makes them touch: the dash path, the parried attacker and its neighbours, the bodies inside the well take a light hit that carries the card.")]
         public bool contact;

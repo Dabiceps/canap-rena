@@ -22,6 +22,9 @@ namespace CanapRena.MapArt
         float _join, _joinTime = -1f;
         float _own; // how much the feet are elsewhere than in the clip
         bool _known, _asked, _moved;
+        readonly float _built;
+        /// <summary>How much bigger the body is than its model (the Giant: 1.6). The clips, the reach of the legs and the heights are those of the model.</summary>
+        float Size => _root.lossyScale.y / _built;
 
         public Transform Chest => _chest;
         public Transform Hips => _hips;
@@ -30,6 +33,7 @@ namespace CanapRena.MapArt
         HeroPose(Transform root, Dictionary<string, Transform> bones)
         {
             _root = root;
+            _built = Mathf.Max(0.01f, root.lossyScale.y);
             _hips = bones["Hips"]; _spine = bones["Spine"]; _chest = bones["Chest"]; _head = bones["Head"];
             string[] legs = { "UpperLeg.L", "LowerLeg.L", "Foot.L", "UpperLeg.R", "LowerLeg.R", "Foot.R" };
             for (int i = 0; i < 6; i++) _legs[i] = bones[legs[i]];
@@ -94,7 +98,7 @@ namespace CanapRena.MapArt
             to = Quaternion.AngleAxis(Mathf.Max(0f, heel - Mathf.Max(0f, already)), Quaternion.AngleAxis(yaw, Vector3.up) * Vector3.right) * to;
             var at = new Vector3(ball.x, _balls[i].y + ball.y, ball.z) + to * (_feet[i] - _balls[i]);
             // on its way back to the clip, it is lifted over the floor
-            at.y += weight * (1f - weight) * 0.3f * Mathf.Clamp01((_feet[i] - at).magnitude / 0.2f) / Mathf.Max(weight, 0.05f);
+            at.y += weight * (1f - weight) * 0.3f * Size * Mathf.Clamp01((_feet[i] - at).magnitude / (0.2f * Size)) / Mathf.Max(weight, 0.05f);
             _feet[i] = Vector3.Lerp(_feet[i], at, weight);
             _feetTurn[i] = Quaternion.Slerp(_feetTurn[i], to * _feetTurn[i], weight);
             _own = weight;
@@ -129,7 +133,10 @@ namespace CanapRena.MapArt
         /// <summary>The world rotation that brings the hips of now to the given ones.</summary>
         public Quaternion HipsTo(Quaternion world) => world * Quaternion.Inverse(_hips.rotation);
 
-        public void MoveHips(Vector3 world) { _hips.position += world; _moved = true; }
+        /// <summary>In metres for a body of the normal size.</summary>
+        public void MoveHips(Vector3 way) => ShiftHips(way * Size);
+        /// <summary>In metres of the world.</summary>
+        public void ShiftHips(Vector3 world) { _hips.position += world; _moved = true; }
 
         /// <summary>The body leans, feet planted: a part from the ground, the rest in the back, which curves; the head stays nearer to upright.</summary>
         public void Lean(Quaternion lean)
@@ -149,7 +156,7 @@ namespace CanapRena.MapArt
         {
             if (track == null || weight <= 0.001f) return;
             var turn = Quaternion.Slerp(Quaternion.identity, facing * (track.Hips(time) * Quaternion.Inverse(track.hips[0])) * Quaternion.Inverse(facing), weight);
-            _hips.position += facing * (track.HipsAt(time) - track.hipsAt[0]) * weight;
+            _hips.position += facing * (track.HipsAt(time) - track.hipsAt[0]) * (weight * Size);
             _hips.rotation = turn * _hips.rotation;
             if (track.HasTurns)
                 for (int i = 0; i < _upper.Length; i++)
@@ -161,13 +168,14 @@ namespace CanapRena.MapArt
         public void PlantFeet()
         {
             if (!_moved) return;
+            float size = Size;
             // the hips went too far for a foot that stands: they come back to it; a foot in the air just follows
             for (int turn = 0; turn < 6; turn++)
                 for (int i = 0; i < 2; i++)
                 {
-                    float stands = Mathf.Lerp(1f - Mathf.SmoothStep(0f, 1f, (_feet[i].y - _root.position.y - 0.16f) / 0.12f), _carries[i], _own);
+                    float stands = Mathf.Lerp(1f - Mathf.SmoothStep(0f, 1f, (_feet[i].y - _root.position.y - 0.16f * size) / (0.12f * size)), _carries[i], _own);
                     var leg = _feet[i] - _legs[i * 3].position;
-                    float far = leg.magnitude - _reach[i];
+                    float far = leg.magnitude - _reach[i] * size;
                     if (far > 0f && stands > 0f) _hips.position += leg.normalized * (far * stands);
                 }
             for (int i = 0; i < 2; i++)

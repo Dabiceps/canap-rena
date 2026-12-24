@@ -39,6 +39,7 @@ namespace CanapRena.Match.Lobby
         public bool Tick(bool allowed)
         {
             _input.Read();
+            MenuPointer.ApplyCursor(Paused);
             if (Paused) _panel.SetFamily(_input.Family);
             var k = Keyboard.current;
             bool toggle = _input.Start || (k != null && k.escapeKey.wasPressedThisFrame);
@@ -46,6 +47,7 @@ namespace CanapRena.Match.Lobby
             {
                 if (!allowed || !toggle) return false;
                 Paused = true;
+                MenuPointer.Arm();
                 SetTime(false);
                 _panel.Show(true);
                 OpenRoot(ResumeRow);
@@ -57,6 +59,7 @@ namespace CanapRena.Match.Lobby
                 if (_optionsMenu.Tick(_input)) OpenRoot(OptionsRow);
                 return true;
             }
+            if (!ScreenCut.Busy) _input.Drive(_panel);
             if (toggle || _input.Back) { UiCue.Raise(Cue.Back); Resume(); return true; }
             if (ScreenCut.Busy) return true;
             if (_input.Vertical != 0) { _panel.Focus += _input.Vertical; UiCue.Raise(Cue.Move); }
@@ -105,6 +108,7 @@ namespace CanapRena.Match.Lobby
 
         void OnDestroy()
         {
+            MenuPointer.ApplyCursor(false);
             if (Paused) Time.timeScale = 1f;
         }
     }

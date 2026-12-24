@@ -121,7 +121,7 @@ namespace CanapRena.EditorTools
                 if (Extra(s.Item1, s.Item2, false, null) != null) reactions.Add(s.Item2);
 
             // the gestures of the weapons (gestes.py): more states on the two layers of the strike
-            var gestures = new[] { "Lance", "Lourde", "Arc", "Arbalete", "Recharge", "Disque", "Rattrape", "Dague", "Dague-ouvre", "Dague-a", "Dague-b", "Dague-fin-a", "Dague-fin-b" }.Select(n => Clip(n.ToLowerInvariant(), n, false, avatar)).ToArray();
+            var gestures = new[] { "Lance", "Lourde", "Arc", "Arbalete", "Recharge", "Disque", "Rattrape", "Dague", "Dague-ouvre", "Dague-a", "Dague-b", "Dague-c", "Dague-d", "Dague-ouvre-fin", "Dague-fin-a", "Dague-fin-b", "Dague-c-fin", "Dague-d-fin", "Frappe-b", "Frappe-c", "Frappe-fin", "Frappe-b-fin", "Frappe-c-fin" }.Select(n => Clip(n.ToLowerInvariant(), n, false, avatar)).ToArray();
             foreach (var layer in controller.layers)
                 if (layer.name.StartsWith("Frappe"))
                     foreach (var gesture in gestures) layer.stateMachine.AddState(gesture.name).motion = gesture;

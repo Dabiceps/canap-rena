@@ -18,23 +18,21 @@ MonoBehaviour:
   rarity: {fileID: 11400000, guid: b2000000000000000000000000000002, type: 2}
   family: {fileID: 11400000, guid: c3000000000000000000000000000001, type: 2}
   tags: 65
-  maxLevel: 3
+  maxLevel: 1
   transformation: 1
   accepts: 15
   values:
   - entries:
     - key: count
-      value: 3
-    - key: angle
-      value: 60
-    - key: damageFactor
-      value: 0.4
-  - entries:
-    - key: count
-      value: 4
-  - entries:
-    - key: count
       value: 5
+    - key: angle
+      value: 360
+    - key: damageFactor
+      value: 0.5
+    - key: scale
+      value: 0.65
+    - key: range
+      value: 6
   vfxId: vfx_proj_split
   sfxId: sfx_proj_split
   iconId: icon_aug_proj_split
@@ -52,9 +50,10 @@ MonoBehaviour:
       type: {class: SpawnProjectilesEffect, ns: CanapRena.Core.Augmentations, asm: CanapRena.Core}
       data:
         tags: 0
-        layout: 1
+        layout: 2
         countKey: count
         angleKey: angle
         damageFactorKey: damageFactor
-        rangeKey:
+        rangeKey: range
         maxSourceGeneration: 0
+        copyStandingSpells: 1

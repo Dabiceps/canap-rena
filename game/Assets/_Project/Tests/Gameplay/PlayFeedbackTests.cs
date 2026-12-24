@@ -155,7 +155,7 @@ namespace CanapRena.Tests.Gameplay
             var disc = world.DiscOf(0);
             Assert.AreEqual(DiscPhase.Planted, disc.Phase);
             Assert.AreEqual(0f, disc.Position.y, 1e-3f);
-            Assert.AreEqual(10.2f, disc.Position.z, 0.05f, "straight down from the end of its reach");
+            Assert.AreEqual(a.Position.z + 6.7f, disc.Position.z, 0.05f, "straight down from the end of its reach, counted from where the lunge took him");
             Assert.That(heights.Count * Dt, Is.InRange(0.2f, 0.6f), "a short fall that can be read");
             for (int i = 1; i < heights.Count; i++) Assert.Less(heights[i], heights[i - 1]);
             Assert.AreEqual(100f, under.Health, 0.01f, "it flew 3 m above that head");

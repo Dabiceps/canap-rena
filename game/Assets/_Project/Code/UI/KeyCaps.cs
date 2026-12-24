@@ -13,6 +13,13 @@ namespace CanapRena.UI
 
         public static string Name(InputFamily family, PadKey key)
         {
+            if (family == InputFamily.Mouse)
+            {
+                // keyboard and mouse: a card is taken with a click, the way back is the right click, the rest stays on the keys
+                if (key == PadKey.Pick) return "Clic";
+                if (key == PadKey.Back || key == PadKey.BackCircle) return "Clic droit";
+                family = InputFamily.Keyboard;
+            }
             switch (family)
             {
                 case InputFamily.PlayStation:

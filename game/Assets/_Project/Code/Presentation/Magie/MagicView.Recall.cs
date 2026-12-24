@@ -12,7 +12,13 @@ namespace CanapRena.Presentation
         void DrawRecalls()
         {
             var all = _world.Recalls;
-            for (int i = 0; i < all.Count; i++) { Follow(Thing.Recall, all[i].Id, all[i].Spark, Vector3.forward, out _); DrawRecallSpark(all[i].Id, all[i].Spark, all[i].Remaining); }
+            for (int i = 0; i < all.Count; i++) { Follow(Thing.Recall, all[i].Id, all[i].Spark, Vector3.forward, out bool fresh); if (fresh) RecallPlanted(all[i].Spark); DrawRecallSpark(all[i].Id, all[i].Spark, all[i].Remaining); }
+        }
+
+        // The spark is driven into the street.
+        void RecallPlanted(Vector3 p)
+        {
+            Crack(p, 0.85f, 1.2f, HotCrack, 0.4f); Rubble(false, Up(p, 0.05f), Vector3.zero, 5, 2.8f, 0.11f, p.y); Roll(p, 0.2f, 5, 2.6f, 0.45f, Billow(0.5f), 0.45f); Sweep(p, Vector3.zero, LineLight * 1.5f, 2.0f, 0.20f);
         }
 
         void DrawRecallSpark(int id, Vector3 at, float left)
@@ -37,10 +43,16 @@ namespace CanapRena.Presentation
 
         void RecallStrikes(int id, Vector3 from, Vector3 to)
         {
-            var d = Planar(to - from);
-            ref var z = ref Add(Fx.ZigzagEnd, to, d, 0.55f, 1.25f); z.Data = new Vector4(from.x, from.y, from.z, id * 1.31f + 0.7f); z.Extra = 3f; // the whole line, without a star
+            var d = Planar(to - from); float long_ = Planar2(to - from).magnitude;
+            Fires(from, d, 1.15f);
+            Sweep((from + to) * 0.5f, d, LineLight * 1.9f, 2.4f, 0.26f, long_); // the whole lane lights the walls
+            for (float s = 1.3f; s < long_ - 0.9f; s += 1.5f)
+            {   // the street splits under it
+                var p = from + d * s; Rubble(false, Up(p, 0.05f), d * 0.5f, 4, 3.2f, 0.12f, p.y); Blow(Up(p, 0.1f), Vector3.up * 0.5f, 2, 0.45f, Billow(0.5f), 0.4f);
+            }
+            ref var z = ref Add(Fx.ZigzagEnd, to, d, 0.70f, 1.45f); z.Data = new Vector4(from.x, from.y, from.z, id * 1.31f + 0.7f); z.Extra = 3f; // the whole line, without a star
             Play(ref z);
-            Discharge(to, d, 1f);
+            Discharge(to, d, 1.05f);
         }
     }
 }
