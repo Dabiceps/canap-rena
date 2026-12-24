@@ -37,6 +37,7 @@ namespace CanapRena.Match
             if (k.f9Key.wasPressedThisFrame) TrySpell(2, step);
             if (k.f10Key.wasPressedThisFrame) TryWeapon(step);
             if (k.f11Key.wasPressedThisFrame) TryElement();
+            UpdateMorphTry(k);
         }
 
         PlayerKit TryKit(int index)
@@ -108,6 +109,7 @@ namespace CanapRena.Match
             bool any = false;
             foreach (var id in SpellTryElements) if (HasCard(kit, id)) { sb.Append(' '); AugmentationTexts.AppendName(sb, id); any = true; }
             if (!any) sb.Append(" aucun");
+            AppendMorphTry(sb, kit);
             var content = new GUIContent(sb.ToString());
             var size = _tryStyle.CalcSize(content);
             GUI.Box(new Rect(16f, Screen.height - size.y - 16f, size.x, size.y), content, _tryStyle);

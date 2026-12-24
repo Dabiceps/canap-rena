@@ -132,6 +132,7 @@ namespace CanapRena.Match
             _demo = LaunchOptions.Demo;
             if (_demo) InstallDemo();
             else if (LaunchOptions.QuitAfter <= 0f) SetupLobby();
+            if (_lobbyMode) matchSeed = (int)(System.DateTime.UtcNow.Ticks & 0x7FFFFFFF); // a real game: never the same draws twice
             ConfigureDraft();
         }
 
@@ -308,7 +309,12 @@ namespace CanapRena.Match
             IDraftChooser chooser = _demo ? new DemoDraftChooser(matchSeed)
                 : RequestedBots > 0 ? new SeededRandomDraftChooser(matchSeed) : (IDraftChooser)null;
             _round.ConfigureDraft(registry.All, matchSeed, chooser, rules);
-            if (useKit && MatchSettings.KitEnabled) _round.ConfigureKit(KitCatalog.Weapons(), KitCatalog.DraftSpells());
+            if (useKit && MatchSettings.KitEnabled)
+            {
+                _round.ConfigureKit(KitCatalog.Weapons(), KitCatalog.DraftSpells());
+                _round.ConfigureMorphs(MorphCatalog.Coded());
+                _round.ConfigureRules(MatchRules.Draw(matchSeed, LawCatalog.Coded())); // the law, 4 families and half of the cards
+            }
             Debug.Log($"[MatchHost] draft: {registry.All.Count} augmentations, seed {matchSeed}{(_demo ? ", demo" : "")}.", this);
         }
 
@@ -433,6 +439,7 @@ namespace CanapRena.Match
             _hud = MatchHud.Create(transform, _round, sims.ToArray(), _keyboardPlayerId);
             _hud.SetCrown(-1);
             _hud.ShowReplayHint(!MenuSession.FromMenu);
+            if (_round.Rules != MatchRules.Open) _hud.ShowLaw(_round.Rules);
             _pause = PauseMenu.Create(transform);
             for (int i = 0; i < sims.Count; i++) _hud.SetRerolls(sims[i].Id, _round.RerollsLeft(sims[i].Id));
             // the keys of each quarter follow the device of its player
@@ -490,6 +497,8 @@ namespace CanapRena.Match
 #if UNITY_EDITOR
             UpdateSpellTry();
 #endif
+            if (_hud != null && _hud.LawCanBePassed && LawPassPressed()) _hud.DismissLaw();
+            GameplayWorldHost.Instance.Hold = _hud != null && _hud.LawPanelVisible;
             ReadDraftInput();
             ReadRestart();
         }
@@ -765,7 +774,10 @@ namespace CanapRena.Match
         {
             switch (e.Kind)
             {
-                case RoundEventKind.RoundStarted: RefreshAllRerolls(); break; // a free reroll expires when the round opens
+                case RoundEventKind.RoundStarted:
+                    RefreshAllRerolls(); // a free reroll expires when the round opens
+                    if (e.Round > 1 && _round.Rules.Law != LawKind.None) _hud?.ShowBanner(LawReminder(_round.Rules.Law), false); // the law, recalled at each round
+                    break;
                 case RoundEventKind.RoundWon: _lastEvent = $"Round {e.Round} : joueur {e.PlayerId}"; break;
                 case RoundEventKind.RoundDrawn: _lastEvent = $"Round {e.Round} : égalité"; break;
                 case RoundEventKind.MatchWon: _lastEvent = $"Partie : joueur {e.PlayerId}"; ShowPodium(e.PlayerId); break;
@@ -806,6 +818,21 @@ namespace CanapRena.Match
                 Debug.Log("[MatchHost] " + _lastEvent);
             RoundEventRaised?.Invoke(e);
             RoundEventBus.Publish(e); // camera rotation (presentation has no Match reference)
+        }
+
+        static bool LawPassPressed()
+        {
+            var k = Keyboard.current;
+            if (k != null && (k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame)) return true;
+            foreach (var pad in Gamepad.all) if (pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame) return true;
+            return false;
+        }
+
+        static string LawReminder(LawKind law)
+        {
+            var sb = new StringBuilder();
+            AugmentationTexts.AppendName(sb, LawCatalog.IdOf(law));
+            return string.Format(UiStrings.LawReminderFormat, sb);
         }
 
         void OnGUI()

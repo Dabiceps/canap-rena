@@ -7,7 +7,7 @@ namespace CanapRena.Gameplay
     /// What a player carries: one weapon, four spell slots, and for each carrier (strike, dash, parry, spells) its own
     /// transformations and stat sheet, laid over the player's. A transformation only sees the triggers of its carrier.
     /// </summary>
-    public sealed class PlayerKit
+    public sealed partial class PlayerKit
     {
         readonly PlayerSimulation _player;
         readonly IEffectWorld _world;

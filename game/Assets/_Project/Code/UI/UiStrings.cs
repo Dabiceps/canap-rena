@@ -24,6 +24,12 @@ namespace CanapRena.UI
         public const string DraftRerollFormat = "Relancer ({0})";
         public const string KindWeapon = "Arme";
         public const string KindSpell = "Sort";
+        public const string KindMorph = "Métamorphose";
+        public const string LawLabel = "LOI DE LA PARTIE";
+        public const string LawLabelNone = "CETTE PARTIE";
+        public const string LawFamilies = "Familles : ";
+        public const string LawContinue = "Entrée ou A : continuer";
+        public const string LawReminderFormat = "Loi : {0}";
         public const string KindPlace = "À poser";
         public const string KindSelf = "Pour toi";
         public const string QuestionCard = "Va dans une place libre.";
