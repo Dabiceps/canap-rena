@@ -130,6 +130,57 @@ namespace CanapRena.Tests.PlayMode
             yield return Unload();
         }
 
+        static readonly string[] Spells = { "SPELL_ICE_SNARE", "SPELL_SLIDER", "SPELL_WIND_SHIFT", "SPELL_SHADOW_DOUBLE", "SPELL_MOVE_OUT", "SPELL_SURF", "SPELL_SHADOW_LATE", "SPELL_ROLL" };
+
+        /// <summary>The same eight, cast with their real rules: each is drawn, then gone. LOT3_FILM: an image every 0.15 s ("vrai-&lt;spell>-nn").</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator Real_IsDrawn_AndGivesEverythingBack()
+        {
+            yield return Begin(); _film = Environment.GetEnvironmentVariable("LOT3_FILM"); if (!string.IsNullOrEmpty(_film)) Directory.CreateDirectory(_film);
+            string only = Environment.GetEnvironmentVariable("LOT3_SCENES"); int made = _magic.Created; var bad = new List<string>();
+            foreach (string id in Spells)
+            {
+                if (!string.IsNullOrEmpty(only) && !only.Contains(id)) continue;
+                var spell = KitCatalog.Spells().FirstOrDefault(x => x.id == id); Assert.IsNotNull(spell, id);
+                Place(new Vector2(0f, 0f), new Vector2(id == "SPELL_ICE_SNARE" ? 3f : 4.6f, id == "SPELL_ICE_SNARE" ? 0f : 0.6f)); _world.Players[0].Kit.SetSpell(0, spell); for (int i = 0; i < 40; i++) yield return null;
+                _hands[0].Aim = Flat(_along); _hands[0].Slot = 0; _hands[0].Hold = true; int most = 0;
+                for (int n = 0; n < 210; n++)
+                {
+                    if (n == 40) _hands[0].Hold = false;
+                    if (id == "SPELL_SLIDER" && n == 45) { _hands[0].Move = Vector2.zero; _hands[0].Strike = true; }
+                    if (id == "SPELL_SHADOW_DOUBLE" || id == "SPELL_SHADOW_LATE") { _hands[0].Move = n > 20 && n < 60 ? Flat(_along + _side * 0.5f) : Vector2.zero; if (n == 75) _hands[0].Strike = true; }
+                    if (id == "SPELL_ICE_SNARE" && n == 50) _hands[1].Move = Flat(-_along); else if (n == 110) _hands[1].Move = Vector2.zero;
+                    yield return null; most = Mathf.Max(most, _magic.Drawn); if (!string.IsNullOrEmpty(_film) && n % 9 == 0) Shoot($"vrai-{id}-{n / 9:00}");
+                }
+                Debug.Log($"[Lot3] vrai {id}: {most} shapes at most"); if (most < 3) bad.Add(id + " not drawn");
+                for (int i = 0; i < 900 && (_magic.Drawn > 0 || _magic.Motes > 0); i++) yield return null;
+                if (_magic.Drawn > 0) bad.Add($"{id} leaves {_magic.Drawn} shapes");
+            }
+            if (_magic.Created != made) bad.Add("made while playing"); yield return Unload(); Assert.IsEmpty(bad, string.Join("; ", bad));
+        }
+
+        /// <summary>Four players, the eight spells in turn with cards: drawing gives no work to the garbage collector.</summary>
+        [UnityTest, Timeout(180000)]
+        public IEnumerator Drawing_AllocatesNothing()
+        {
+            yield return Begin(); var all = Spells.Select(id => KitCatalog.Spells().First(x => x.id == id)).ToArray(); var book = AugmentationRegistry.Discover();
+            for (int i = 0; i < 4; i++) for (int s = 0; s < 3; s++) foreach (string n in i % 2 == 0 ? new[] { "charge", "division", "tete" } : new[] { "boomerang", "echo", "gros" }) { _world.Players[i].Kit.SetSpell(s, all[0]); _world.Players[i].Kit.Loadout(Carriers.Spell(s)).Acquire(Of(book, CardId(n))); }
+            var at = new[] { new Vector2(0f, -1.2f), new Vector2(7f, -1.2f), new Vector2(0f, 1.2f), new Vector2(7f, 1.2f) };
+            var recorder = UnityEngine.Profiling.Recorder.Get("GC.Alloc"); recorder.FilterToCurrentThread(); recorder.enabled = true; var witness = new byte[64]; recorder.enabled = false; Assert.Greater(recorder.sampleBlockCount, 0, "the counter sees nothing"); GC.KeepAlive(witness);
+            int bad = 0, blocks = 0, most = 0, turn = 0; float next = 0f;
+            for (int i = 0; i < 1100; i++)
+            {
+                if (Time.time >= next) { next = Time.time + 0.7f; Place(at); for (int p = 0; p < 4; p++) { _world.Players[p].Kit.SetSpell(turn % 3, all[(turn * 4 + p + turn / 2) % 8]); _hands[p].Aim = Flat(p % 2 == 0 ? _along : -_along); _hands[p].Slot = turn % 3; } turn++; }
+                yield return null; float dt = Time.deltaTime; recorder.enabled = true; _magic.Begin(_world, dt);
+                for (int n = 0; n < _world.Projectiles.Count; n++) if (_world.Projectiles[n].Alive) _magic.Shot(_world.Projectiles[n]);
+                for (int n = 0; n < _world.Zones.Count; n++) if (_world.Zones[n] != null && _world.Zones[n].Active) _magic.Zone(_world.Zones[n]);
+                _magic.End(); recorder.enabled = false; most = Mathf.Max(most, _magic.Drawn); if (i >= 60 && recorder.sampleBlockCount > 0) { bad++; blocks += recorder.sampleBlockCount; }
+            }
+            Debug.Log($"[Lot3] allocations: {bad} images of 1040, {blocks} blocks, {most} shapes at most"); yield return Unload(); Assert.Greater(most, 20); Assert.AreEqual(0, bad);
+        }
+
+        static AugmentationDefinition Of(AugmentationRegistry book, string id) { Assert.IsTrue(book.TryGet(id, out var def), id); return def; }
+
         static string CardId(string n) => n == "fourche" ? "AUG_PROJ_MULTI" : n == "division" ? "AUG_PROJ_SPLIT" : n == "charge" ? "AUG_PROJ_EXPLODE" : n == "ricochet" ? "AUG_PROJ_BOUNCE" : n == "echo" ? "AUG_PRISM_ECHO" : n == "tete" ? "AUG_PROJ_SEEK" : n == "boomerang" ? "AUG_PROJ_BOOMERANG"
             : n == "gros" ? "AUG_PROJ_BIG" : n == "avalanche" ? "AUG_PROJ_AVALANCHE" : n == "semis" ? "AUG_PROJ_SOW" : n == "satellites" ? "AUG_PROJ_SATELLITES" : n == "laisse" ? "AUG_PROJ_LEASH" : n == "pluie" ? "AUG_PROJ_RAIN" : n == "fusion" ? "AUG_PROJ_FUSION" : throw new ArgumentException(n);
     }
