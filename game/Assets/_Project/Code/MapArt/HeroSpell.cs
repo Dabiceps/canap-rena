@@ -253,9 +253,9 @@ namespace CanapRena.MapArt
                 ActLeft = new[]
                 {
                     K(0f, E, 0.82f, 0.18f, 0.25f, 4f, 40f, 12f).Hips(0.05f, -0.03f, 0f),
-                    K(0.07f, S, -0.70f, 0.12f, 0.70f, 12f, -20f, -15f).Hips(-0.10f, -0.12f, 0.03f).Feet(-0.10f, 0f, 0f, 0f),
-                    K(0.13f, E, -0.52f, 0.05f, 0.84f, 12f, -13f, -11f).Hips(-0.09f, -0.10f, 0.03f).Feet(-0.10f, 0f, 0f, 0f),
-                    K(0.20f, E, -0.50f, 0.04f, 0.85f, 12f, -12f, -10f).Hips(-0.08f, -0.10f, 0.03f).Feet(-0.10f, 0f, 0f, 0f),
+                    K(0.07f, S, -0.70f, 0.12f, 0.70f, 8f, -16f, -5f).Hips(-0.10f, -0.12f, 0.03f).Feet(-0.10f, 0f, 0f, 0f),
+                    K(0.13f, E, -0.52f, 0.05f, 0.84f, 9f, -11f, -4f).Hips(-0.09f, -0.10f, 0.03f).Feet(-0.10f, 0f, 0f, 0f),
+                    K(0.20f, E, -0.50f, 0.04f, 0.85f, 9f, -10f, -3f).Hips(-0.08f, -0.10f, 0.03f).Feet(-0.10f, 0f, 0f, 0f),
                     K(0.32f, E, 0.02f, -0.22f, 0.93f, 14f, 14f).Hips(0f, -0.06f, 0.03f),
                 },
                 End = new[] { K(0f, E, 0.02f, -0.22f, 0.93f, 14f, 14f).Hips(0f, -0.06f, 0.03f), Back(0.20f) },
@@ -303,8 +303,8 @@ namespace CanapRena.MapArt
             Add(new HeroSpell("SPELL_SHADOW_OPPOSITE",
                 K(0f, E, 0.70f, 0.30f, 0.45f, 8f, 28f, 6f).Hips(0f, -0.04f, 0f).Fingers(0f, 1f, 0f),
                 K(0.07f, E, 0.45f, 0.28f, 0.62f, 6f, 22f, 4f).Hips(0f, -0.04f, 0f).Fingers(0f, 1f, 0f),
-                K(0.18f, S, -0.80f, 0.55f, 0.20f, -14f, -22f, -9f).Hips(-0.06f, -0.02f, -0.04f).Feet(-0.12f, -0.04f, 0f, 0f).Fingers(-0.3f, 1f, 0f),
-                K(0.33f, E, -0.86f, 0.44f, 0.10f, -15f, -25f, -10f).Hips(-0.07f, -0.02f, -0.04f).Feet(-0.12f, -0.04f, 0f, 0f).Fingers(-0.5f, 0.9f, 0f),
+                K(0.18f, S, -0.80f, 0.55f, 0.20f, -14f, -14f, 5f).Hips(-0.06f, -0.02f, -0.04f).Feet(-0.12f, -0.04f, 0f, 0f).Fingers(-0.3f, 1f, 0f),
+                K(0.33f, E, -0.86f, 0.44f, 0.10f, -15f, -16f, 6f).Hips(-0.07f, -0.02f, -0.04f).Feet(-0.12f, -0.04f, 0f, 0f).Fingers(-0.5f, 0.9f, 0f),
                 Back(0.54f)));
 
             // ---- the 8 of the third lot ----

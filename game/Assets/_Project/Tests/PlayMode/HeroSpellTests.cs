@@ -48,7 +48,7 @@ namespace CanapRena.Tests.PlayMode
             new Play { Id = "ICE_BLOCK", Images = 74, Again = new[] { (30, 0f) }, Phases = new[] { "Cast", "Hold", "End" } },
             new Play { Id = "LIGHTNING" },
             new Play { Id = "RECALL", Images = 80, Again = new[] { (40, 0f) }, Phases = new[] { "Cast", "Act" } },
-            new Play { Id = "ZIGZAG", Images = 100, Again = new[] { (16, 60f), (32, -50f), (48, 40f) }, Phases = new[] { "Cast", "Hold", "Act", "Act", "Act" } },
+            new Play { Id = "ZIGZAG", Images = 100, Again = new[] { (16, 60f), (32, -50f), (48, 40f) }, Phases = new[] { "Cast", "Act", "Act", "Act" } },
             new Play { Id = "WAVE" },
             new Play { Id = "TORNADO" },
             new Play { Id = "WALL", Images = 96, Again = new[] { (46, 0f) }, Phases = new[] { "Cast", "Act" } },
@@ -133,14 +133,14 @@ namespace CanapRena.Tests.PlayMode
                     if (runs) { Set(_pad.leftStick, Stick(Vector3.left)); yield return Wait(12); }
                     int before = _hero.SpellsCast, cast = -1, shown = -1, image = 0, jumps = 0;
                     float low = 9f, worst = 0f; string what = "";
-                    var phases = new List<string>(); string phase = null;
+                    var phases = new List<string>(); int phase = _motion.SpellPhases;
                     var hand = new List<Vector3>();
                     var last = new Quaternion[4]; var bones = new[] { _b["Hips"], _b["Chest"], _b["UpperLeg.L"], _b["UpperLeg.R"] };
                     _eye.Look = () =>
                     {
                         if (_hero.SpellsCast != before && cast < 0) cast = image;
                         if (cast >= 0 && shown < 0 && _motion.SpellWeight >= 0.95f) shown = image - cast;
-                        if (_motion.SpellShown != phase) { phase = _motion.SpellShown; if (phase != null) phases.Add(phase.Substring(phase.IndexOf('/') + 1)); }
+                        if (_motion.SpellPhases != phase) { phase = _motion.SpellPhases; string now = _motion.SpellShown; if (now != null) phases.Add(now.Substring(now.IndexOf('/') + 1)); }
                         if (cast >= 0) hand.Add(Quaternion.Inverse(_agent.rotation) * (_b["Hand.L"].position - _agent.position));
                         low = Mathf.Min(low, Mathf.Min(_b["Toes.L"].position.y, _b["Toes.R"].position.y) - _agent.position.y);
                         for (int i = 0; i < 4; i++) { var turn = Quaternion.Inverse(_agent.rotation) * bones[i].rotation; float a = Quaternion.Angle(last[i], turn); if (image > 1 && a > worst) { worst = a; what = $"{bones[i].name} at {image}"; } last[i] = turn; } // his own movement, not the turn of the aim
@@ -173,7 +173,8 @@ namespace CanapRena.Tests.PlayMode
                     if (left > 0f) problems.Add($"{name}: the hand is still out at the end ({_motion.SpellShown})");
                     if (both && model != WeaponModels.Bow && held < 0.8f) problems.Add($"{name}: the left hand is not back on the weapon ({held:0.00})");
                     if (low < -0.06f) problems.Add($"{name}: the toes go {-low * 100f:0} cm under the ground");
-                    if (worst > 50f) problems.Add($"{name}: {what} turns {worst:0} deg in one image");
+                    if (worst > 60f) // the thigh of a run that stops or lands does up to 54, as under the blows (HeroLegsTests)
+                        problems.Add($"{name}: {what} turns {worst:0} deg in one image");
                     if (hand.Count >= 24) ways[play.Id] = hand.Take(24).ToArray();
                 }
                 if (!runs)
@@ -230,7 +231,7 @@ namespace CanapRena.Tests.PlayMode
         void Save(RenderTexture rt, int x, int y, string name)
         {
             RenderTexture.active = rt;
-            _near.ReadPixels(new Rect(x, SystemInfo.graphicsUVStartsAtTop ? rt.height - y - _near.height : y, _near.width, _near.height), 0, 0);
+            _near.ReadPixels(new Rect(x, y, _near.width, _near.height), 0, 0);
             RenderTexture.active = null;
             File.WriteAllBytes(Path.Combine(Folder, name + ".png"), _near.EncodeToPNG());
         }

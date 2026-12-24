@@ -27,6 +27,8 @@ namespace CanapRena.MapArt
 
         /// <summary>The spell whose gesture is shown and its phase ("SPELL_ZIGZAG/Act"), null when there is none, for the tests.</summary>
         public string SpellShown => _spell != null ? _spell.Id + "/" + _phaseOf : null;
+        /// <summary>How many phases have begun: a turn of Zigzag may come before the flick of the last one is over.</summary>
+        public int SpellPhases { get; private set; }
         /// <summary>He flies, slides or is planted: the legs do not run.</summary>
         bool SpellHoldsLegs => _spell != null && _spell.Still && _phaseOf != Phase.End;
 
@@ -37,7 +39,7 @@ namespace CanapRena.MapArt
 
         void Begin(Phase phase, HeroSpell.Key[] keys)
         {
-            _fromSpell = _shownSpell;
+            _fromSpell = _shownSpell; SpellPhases++;
             _phaseOf = phase; _keys = keys; _spellTime = 0f; _spellBlend = 0f;
         }
 
