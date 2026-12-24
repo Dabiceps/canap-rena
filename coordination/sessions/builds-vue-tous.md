@@ -16,3 +16,20 @@ Au-delà de 10 objets à cartes, chacun ne montre plus que deux de ses cartes, p
 ## À brancher après la fusion de `claude/builds-tous`
 Sur `main`, seuls les tirs, la Tornade et la Muraille portent `Lineage`. Ailleurs l'enfant est deviné par sa taille (moins de 0,75 fois le sort). Après la fusion : dans `MagicView.Water.cs`, `MagicView.Shadow.cs` et `MagicView.Dress.cs`, passer `x.Lineage` à `ReadCards` à la place du `0`.
 Le code compile contre `claude/builds-tous` (1a58036) ; il n'a pas tourné avec.
+
+## Mesure (`Cards_FortyThings`, 40 à 41 objets, 1080p, Rue, éditeur en batch, une autre session Unity ouverte)
+| Familles | nus | 4 cartes par joueur |
+|---|---|---|
+| glace, foudre, eau, ombre | 10,7 ms | 11,8 ms, 95 % sous 15,9, pire 24,9 |
+| pierre, vent, glace, eau | 9,7 ms | 11,2 ms, 95 % sous 14,8, pire 23,3 |
+
+Avant l'allègement de la foule, la première ligne coûtait 13,5 ms de plus avec cartes que sans. Le banc lance des tirs de chaque famille, pas 40 Vagues ou 40 Murailles. Aucune allocation (`Drawing_AllocatesNothing`).
+
+## Planches : `docs/art/vfx/builds/tous/`
+Une par sort (nu + 14 cartes, Rue), et `ruche.jpg` (12 sorts, 4 cas, autre sol). Images : `Cards_AreSeenOnEverySpell` avec `VFX_FILM`, `VFX_SPELLS`, `VFX_MIX`, `VFX_MAP=RUE,RUCHE`.
+
+## Encore faible
+- Poudre et Réacteur : Division, Charge creuse et Fourche se lisent, les autres cartes presque pas (fumée, sort bref).
+- Tornade : Charge, Écho, Satellites et Laisse restent discrets ; la colonne nue est encore grise à distance.
+- Muraille : Charge, Écho, Avalanche et Laisse discrets. Vis-à-vis : les morceaux d'encre sont petits depuis que leur liseré est parti.
+- Gros calibre n'agrandit pas encore Miroir ni Glaçon : le moteur de `main` ne le fait pas.
