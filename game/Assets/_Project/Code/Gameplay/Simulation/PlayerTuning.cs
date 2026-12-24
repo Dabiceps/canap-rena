@@ -94,6 +94,10 @@ namespace CanapRena.Gameplay
         public float parryKnockback = 7f;
         [Range(0f, 1f)] public float parrySlow = 0.4f;
         [Min(0f)] public float parrySlowDuration = 0.5f;
+        [Tooltip("Seconds without any action nor step for who struck a parried blow (not for a parried shot).")]
+        [Min(0f)] public float parryStun = 0.6f;
+        [Tooltip("Seconds after a stun during which no parry can stun again: no chain.")]
+        [Min(0f)] public float parryStunImmunity = 1.2f;
 
         [Header("Character")]
         public float maxHealth = 100f;

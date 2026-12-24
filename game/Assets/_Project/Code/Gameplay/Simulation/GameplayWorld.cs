@@ -1205,6 +1205,7 @@ namespace CanapRena.Gameplay
                 Arena?.TryCatch(attacker, ahead, halfArc);
                 BreakShadowsInArc(attacker, ahead, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
                 StrikePowder(attacker, ahead, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
+                StrikeMirrors(attacker, ahead, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
                 for (int t = 0; t < _players.Count; t++)
                 {
                     var target = _players[t];
@@ -1228,7 +1229,7 @@ namespace CanapRena.Gameplay
                         }
                     }
                     if (!reached) continue;
-                    if (!HasLineOfSight(attacker, target)) continue;
+                    if (!HasLineOfSight(attacker, target) || CrossesMirror(attacker.Position, target.Position, 0f)) continue;
                     if (target.IsParrying && !target.IsInvulnerable)
                     {
                         attacker.RegisterStrikeHit(target.Id);
