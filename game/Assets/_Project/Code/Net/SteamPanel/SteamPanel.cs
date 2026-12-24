@@ -1,30 +1,24 @@
 using System.Collections.Generic;
 using CanapRena.Match.Lobby;
-using CanapRena.Net.Game;
-using CanapRena.Net.Session;
-using CanapRena.Net.Steam;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 
 namespace CanapRena.Net.SteamPanel
 {
     /// <summary>
-    /// A bare test panel for Steam, on F1, until the true "En ligne" screens: text and function keys, no style on purpose. To delete with
-    /// its assembly the day they exist. Steam starts at the first F1, never before.
+    /// A bare test panel for the online game, on F1, until the true "En ligne" screens: text and function keys, no style on purpose. It
+    /// only speaks to OnlineDoor, as the screens do. To delete with its assembly the day they exist.
     /// </summary>
     public sealed class SteamPanel : MonoBehaviour
     {
         const int Width = 620, Line = 24;
 
-        SteamOnline _online;
-        ISteamWorld _steam;
-        OnlineGame _game;
-        List<OpenGame> _friends = new List<OpenGame>();
+        OnlineDoor _door;
+        List<OnlineRoom> _rooms = new List<OnlineRoom>();
         List<MatchSetup.Map> _maps;
         readonly List<int[]> _setups = new List<int[]>();
         int _setup, _y;
-        float _friendsAt;
+        float _roomsAt;
         bool _shown;
         string _news = "";
         GUIStyle _text;
@@ -32,106 +26,64 @@ namespace CanapRena.Net.SteamPanel
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Begin()
         {
-            if (Application.isBatchMode) return;
+            if (Application.isBatchMode || OnlineDoor.Current == null) return;
             var go = new GameObject("SteamPanel");
             DontDestroyOnLoad(go);
             go.AddComponent<SteamPanel>();
         }
 
-        bool Playing => _online?.Session != null && (_online.Session.Phase == SessionPhase.Playing || _online.Session.Phase == SessionPhase.Loading);
+        void Awake()
+        {
+            _door = OnlineDoor.Current;
+            _door.Failed += e => _news = Text(e);
+            _door.News += (n, name) => _news = Text(n, name);
+        }
+
+        bool Playing => _door.State == OnlineState.Playing || _door.State == OnlineState.Loading;
 
         void Update()
         {
-            _online?.Update(Time.realtimeSinceStartupAsDouble);
             var k = Keyboard.current;
             if (k == null || Playing) return;
-            if (k.f1Key.wasPressedThisFrame) { _shown = !_shown; if (_shown && _online == null) OpenSteam(); }
-            if (!_shown || _online == null) return;
-            var s = _online.Session;
-            if (s == null) Outside(k);
-            else if (s.Phase == SessionPhase.Lobby) InLobby(k, s);
-            else if (k.f8Key.wasPressedThisFrame) _online.Leave();
+            if (k.f1Key.wasPressedThisFrame) { _shown = !_shown; if (_shown) _news = _door.Open() ? "" : Text(_door.Error); }
+            if (!_shown) return;
+            if (_door.State == OnlineState.Outside) Outside(k);
+            else if (_door.State == OnlineState.Lobby) InLobby(k);
+            else if (k.f8Key.wasPressedThisFrame) _door.Leave();
         }
-
-        void OpenSteam()
-        {
-            var steam = SteamWorld.Open(out var trouble, out string detail);
-            if (steam == null)
-            {
-                _news = (trouble == SteamTrouble.NotRunning ? "Ouvre Steam pour jouer en ligne, puis F1 deux fois." : "Steam ne répond pas.") + " " + detail;
-                Debug.LogWarning("[Steam] " + trouble + " " + detail);
-                return;
-            }
-            _steam = steam;
-            // The same build on both sides: the version is the build itself.
-            _online = new SteamOnline(steam, Application.isEditor ? "editor " + Application.version : Application.buildGUID);
-            _online.Began += SessionBegan;
-            _online.Ended += reason => { _news = Text(reason); BackToMenu(); };
-            _online.Invited += lobby => { _shown = true; if (Playing) _news = "Invitation reçue : quitte d'abord la partie."; else _online.JoinLobby(lobby, Devices.Length); };
-            _news = "";
-        }
-
-        void SessionBegan(NetSession session)
-        {
-            _news = "";
-            if (_game != null) Destroy(_game.gameObject);
-            _game = OnlineGame.Begin(session, Devices);
-            session.BackInLobby += () => LoadMenu();
-            session.Noticed += n => _news = Text(n);
-        }
-
-        void BackToMenu()
-        {
-            if (_game == null) return;
-            bool inMatch = _game.Session.Recipe != null;
-            Destroy(_game.gameObject);
-            _game = null;
-            if (inMatch) LoadMenu();
-        }
-
-        void LoadMenu()
-        {
-            _shown = true;
-            MenuSession.Clear();
-            if (Application.CanStreamedLevelBeLoaded(MenuSession.BootScene)) SceneManager.LoadScene(MenuSession.BootScene);
-            else SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-        }
-
-        // ---- keys ----
 
         void Outside(Keyboard k)
         {
-            if (Time.unscaledTime > _friendsAt) { _friendsAt = Time.unscaledTime + 3f; _friends = _online.FriendGames(); }
-            if (k.f2Key.wasPressedThisFrame) _online.Create(true, Devices.Length);
-            else if (k.f3Key.wasPressedThisFrame) _online.Create(false, Devices.Length);
-            else if (k.f4Key.wasPressedThisFrame) _online.JoinByCode(GUIUtility.systemCopyBuffer, Devices.Length);
-            else if (k.f5Key.wasPressedThisFrame && _friends.Count > 0) _online.JoinLobby(_friends[0].Lobby, Devices.Length);
+            if (Time.unscaledTime > _roomsAt) { _roomsAt = Time.unscaledTime + 3f; _rooms = _door.FriendRooms(); }
+            if (k.f2Key.wasPressedThisFrame) _door.Create(true, Devices);
+            else if (k.f3Key.wasPressedThisFrame) _door.Create(false, Devices);
+            else if (k.f4Key.wasPressedThisFrame) _door.JoinByCode(GUIUtility.systemCopyBuffer, Devices);
+            else if (k.f5Key.wasPressedThisFrame && _rooms.Count > 0) _door.Join(_rooms[0].Id, Devices);
             else if (k.f6Key.wasPressedThisFrame) NextSetup();
         }
 
-        void InLobby(Keyboard k, NetSession s)
+        void InLobby(Keyboard k)
         {
-            var me = s.Roster.Computers[s.LocalPeer];
             if (k.f2Key.wasPressedThisFrame)
             {
-                if (!s.IsHost) s.SetReady(!me.Ready);
-                else if (!s.Launch(System.Environment.TickCount)) _news = "Il faut au moins deux joueurs, tous prêts.";
+                if (_door.IsHost) { if (!_door.Launch()) _news = "Il faut au moins deux joueurs, tous prêts."; }
+                else foreach (var s in _door.Seats) if (s.LocalIndex == 0) _door.SetReady(!s.Ready);
             }
-            else if (k.f3Key.wasPressedThisFrame) s.SetColor(0, s.Roster.Seats.Find(x => x.Peer == s.LocalPeer).Color + 1);
-            else if (k.f4Key.wasPressedThisFrame) { if (!_online.ShowInvite()) _news = "Steam ne peut pas s'afficher ici : donne le code (F5) à ton ami."; }
-            else if (k.f5Key.wasPressedThisFrame) { GUIUtility.systemCopyBuffer = _online.Code; _news = "Code copié."; }
-            else if (k.f6Key.wasPressedThisFrame) { NextSetup(); _game.SetDevices(Devices); }
-            else if (k.f7Key.wasPressedThisFrame && s.IsHost) NextMap(s);
-            else if (k.f8Key.wasPressedThisFrame) _online.Leave();
+            else if (k.f3Key.wasPressedThisFrame) _door.CycleColor(0, 1);
+            else if (k.f4Key.wasPressedThisFrame) { if (!_door.ShowInvite()) _news = "Steam ne peut pas s'afficher ici : donne le code (F5) à ton ami."; }
+            else if (k.f5Key.wasPressedThisFrame) { GUIUtility.systemCopyBuffer = _door.Code; _news = "Code copié."; }
+            else if (k.f6Key.wasPressedThisFrame) { NextSetup(); _door.SetDevices(Devices); }
+            else if (k.f7Key.wasPressedThisFrame && _door.IsHost) NextMap();
+            else if (k.f8Key.wasPressedThisFrame) _door.Leave();
         }
 
-        void NextMap(NetSession s)
+        void NextMap()
         {
             _maps = _maps ?? MatchSetup.LoadMaps();
             if (_maps.Count == 0) return;
-            var o = s.Roster.Options;
-            int at = _maps.FindIndex(m => m.Id == o.MapId);
-            s.SetOptions(new LobbyOptions { MapId = _maps[(at + 1) % _maps.Count].Id, Bots = o.Bots, Events = o.Events, TargetScore = o.TargetScore });
+            var o = _door.Options;
+            o.MapId = _maps[(_maps.FindIndex(m => m.Id == o.MapId) + 1) % _maps.Count].Id;
+            _door.SetOptions(o);
         }
 
         int[] Devices { get { if (_setups.Count == 0) FindSetups(); return _setups[_setup % _setups.Count]; } }
@@ -152,29 +104,31 @@ namespace CanapRena.Net.SteamPanel
 
         // ---- text ----
 
-        static string Text(CloseReason r)
+        static string Text(OnlineError e)
         {
-            switch (r)
+            switch (e)
             {
-                case CloseReason.OtherVersion: return "Vous n'avez pas la même version du jeu.";
-                case CloseReason.Full: return "Cette partie est déjà pleine.";
-                case CloseReason.MatchRunning: return "La partie a déjà commencé. Réessaie après le podium.";
-                case CloseReason.NoAnswer: return "La partie ne répond pas. Elle est peut-être fermée.";
-                case CloseReason.WrongCode: return "Aucune partie avec ce code.";
-                case CloseReason.NotOurs: return "Ce n'est pas une partie de Respell.";
-                case CloseReason.ConnectionLost: return "Connexion perdue.";
-                case CloseReason.Unsupported: return "Le jeu en ligne ne marche pas sur ce PC.";
+                case OnlineError.SteamClosed: return "Ouvre Steam pour jouer en ligne, puis F1 deux fois.";
+                case OnlineError.SteamSilent: return "Steam ne répond pas.";
+                case OnlineError.OtherVersion: return "Vous n'avez pas la même version du jeu.";
+                case OnlineError.Full: return "Cette partie est déjà pleine.";
+                case OnlineError.MatchRunning: return "La partie a déjà commencé. Réessaie après le podium.";
+                case OnlineError.NoAnswer: return "La partie ne répond pas. Elle est peut-être fermée.";
+                case OnlineError.WrongCode: return "Aucune partie avec ce code.";
+                case OnlineError.NotOurs: return "Ce n'est pas une partie de Respell.";
+                case OnlineError.ConnectionLost: return "Connexion perdue.";
+                case OnlineError.Unsupported: return "Le jeu en ligne ne marche pas sur ce PC.";
                 default: return "";
             }
         }
 
-        static string Text(SessionNotice n)
+        static string Text(OnlineNews n, string name)
         {
-            switch (n.Kind)
+            switch (n)
             {
-                case NoticeKind.Joined: return n.Name + " est là.";
-                case NoticeKind.PlayerLeft: return n.Name + " a quitté la partie.";
-                case NoticeKind.NewHost: return n.Name + " est maintenant l'hôte.";
+                case OnlineNews.Joined: return name + " est là.";
+                case OnlineNews.PlayerLeft: return name + " a quitté la partie.";
+                case OnlineNews.NewHost: return name + " est maintenant l'hôte.";
                 default: return "";
             }
         }
@@ -197,40 +151,33 @@ namespace CanapRena.Net.SteamPanel
             GUI.color = Color.white;
             _y = 18;
             Write("RESPELL EN LIGNE, ESSAI STEAM   (F1 : fermer)");
-            var s = _online?.Session;
-            if (_online == null) { }
-            else if (_online.Entering || s != null && s.Phase == SessionPhase.Joining) Write("Connexion…   F8 : annuler");
-            else if (s == null)
+            if (_door.State == OnlineState.Entering) Write("Connexion…   F8 : annuler");
+            else if (_door.State == OnlineState.Outside)
             {
                 Write("F2 : créer une partie, amis seulement");
                 Write("F3 : créer une partie privée");
                 Write("F4 : rejoindre avec le code copié");
-                Write(_friends.Count == 0 ? "Aucun ami n'a de partie ouverte." : $"F5 : rejoindre {_friends[0].Friend}" + (_friends[0].SameVersion ? "" : " (autre version)"));
+                Write(_rooms.Count == 0 ? "Aucun ami n'a de partie ouverte." : $"F5 : rejoindre {_rooms[0].Friend}" + (_rooms[0].SameVersion ? "" : " (autre version)"));
                 Write("F6 : je joue avec " + Text(Devices));
             }
-            else Lobby(s);
+            else if (_door.State == OnlineState.Lobby) Lobby();
             _y += Line / 2;
             Write(_news);
         }
 
-        void Lobby(NetSession s)
+        void Lobby()
         {
-            Write($"Code : {_online.Code}   {(_online.FriendsOnly ? "amis seulement" : "privée")}   carte : {s.Roster.Options.MapId}");
-            foreach (var seat in s.Roster.Seats)
+            Write($"Code : {_door.Code}   {(_door.FriendsOnly ? "amis seulement" : "privée")}   carte : {_door.Options.MapId}");
+            foreach (var seat in _door.Seats)
             {
-                var c = s.Roster.Computers[seat.Peer];
-                var picture = _steam.Avatar(c.Id);
-                if (picture != null) GUI.DrawTexture(new Rect(20, _y, Line - 2, Line - 2), picture);
-                Write($"      {seat.Name}   couleur {seat.Color + 1}   {(seat.Peer == s.Roster.Host ? "hôte" : c.Ready ? "prêt" : "pas prêt")}");
+                if (seat.Avatar != null) GUI.DrawTexture(new Rect(20, _y, Line - 2, Line - 2), seat.Avatar);
+                Write($"      {seat.Name}   couleur {seat.Color + 1}   {(seat.IsHost ? "hôte" : seat.Ready ? "prêt" : "pas prêt")}");
             }
-            Write(s.IsHost ? "F2 : lancer   F7 : carte suivante" : "F2 : prêt / pas prêt");
+            Write(_door.IsHost ? "F2 : lancer   F7 : carte suivante" : "F2 : prêt / pas prêt");
             Write("F3 : couleur   F4 : inviter   F5 : copier le code");
             Write("F6 : je joue avec " + Text(Devices) + "   F8 : quitter");
         }
 
         void Write(string line) { GUI.Label(new Rect(20, _y, Width - 20, Line), line, _text); _y += Line; }
-
-        void OnApplicationQuit() { _online?.Dispose(); _online = null; }
-        void OnDestroy() { _online?.Dispose(); _online = null; }
     }
 }

@@ -1,6 +1,32 @@
 # Multi en ligne : suivi
 
-Branche `claude/multi-steam-6026b5`. Architecture : `docs/tech/MULTI.md`.
+Branche `claude/multi-v9`. Architecture : `docs/tech/MULTI.md`.
+
+## Interface pour les écrans (contrat, passe du 25)
+Tout est dans **`Code/Match/Lobby/OnlineDoor.cs`** (à copier tel quel dans ta branche pour compiler). `ui` n'a besoin d'aucun module réseau : on parle à `OnlineDoor.Current` (null = pas de jeu en ligne, cacher l'entrée). `multi` écrit la vraie classe derrière ; pour tes captures, fais une fausse classe qui étend `OnlineDoor`.
+
+| Besoin de l'écran | Appel |
+|---|---|
+| Entrer dans « En ligne » (démarre Steam) | `Open()` ; faux = lire `Error` |
+| Créer, amis seulement ou privé | `Create(bool amis, appareils)` |
+| Rejoindre par code | `JoinByCode(texte, appareils)` |
+| Parties des amis | `FriendRooms()` toutes les 3 s, puis `Join(Id, appareils)` ; griser si `SameVersion` est faux |
+| Inviter | `ShowInvite()` ; faux = proposer `Code` ou `OnlineFriends()` + `Invite(Id)` |
+| Liste des joueurs | `Seats` : pseudo, avatar, couleur, prêt, hôte, `LocalIndex` (-1 = ailleurs), `Waited` |
+| Prêt, couleur, joueur en plus au canapé | `SetReady`, `CycleColor(LocalIndex, ±1)`, `SetDevices(appareils)` |
+| Réglages (hôte seul) | `Options`, `SetOptions` |
+| Lancer (hôte seul) | `Launch()`, bouton actif si `CanLaunch` |
+| Quitter ou annuler, à tout moment | `Leave()` |
+| Attente | `State == Entering` : « Connexion… » ; `State == Loading` : « On attend » + les places `Waited` |
+| Pause | `Paused`, `PausedBy`, « Reprendre » si `CanResume` ; `PauseMenu` envoie déjà la demande |
+| Erreurs | évènement `Failed(OnlineError)`, textes dans `docs/tech/MULTI_ECRANS.md` |
+| Petites nouvelles | évènement `News(genre, pseudo)` |
+| Invitation acceptée | évènement `Invited(id)`, puis `Join(id, appareils)` |
+
+- Redessiner à chaque `Changed`. Aucun appel ne bloque. Tout arrive sur le fil principal. Se désabonner quand la scène se ferme : `Current` lui survit.
+- **Scènes** : `multi` charge la partie au lancement, et la scène des menus au retour. Quand le menu démarre, si `Current != null && Current.State == OnlineState.Lobby`, ouvrir directement le lobby en ligne. Si la partie s'arrête sur une erreur, le menu démarre avec `State == Outside` et `Error` rempli : afficher le message.
+- **Podium** : seul l'hôte ramène tout le monde (touche actuelle) ; les autres lisent « L'hôte choisit la suite ».
+- En ligne : pas d'essai F6, pas de « Rejouer » local.
 
 ## Fait
 - État : copie, remise, empreinte, envoi (`Net/State`).
