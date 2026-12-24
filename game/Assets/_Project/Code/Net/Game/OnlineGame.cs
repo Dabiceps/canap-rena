@@ -45,6 +45,8 @@ namespace CanapRena.Net.Game
         public NetSession Session { get; private set; }
         /// <summary>Tests and development: gives the commands in place of the devices.</summary>
         public Action<MatchSimulation, MatchInput[]> Fingers;
+        /// <summary>Rehearsals: changes the match before its first step, in the same way on every computer.</summary>
+        public Action<GameplayWorld, int> Prepare;
         readonly MatchInput[] _fingers = new MatchInput[SessionRoster.MaxPlayers];
 
         /// <param name="devices">Device of each player of this computer, in order (LobbyRoster.KeyboardDevice or a gamepad id).</param>
@@ -103,7 +105,8 @@ namespace CanapRena.Net.Game
             {
                 var seat = Session.Players[i];
                 bool here = seat.Peer == Session.LocalPeer;
-                roster.TryJoin(here && seat.Local < _devices.Length ? _devices[seat.Local] : MatchDriver.RemoteDevice - i, out _);
+                roster.TryJoin(here && seat.Local < _devices.Length ? _devices[seat.Local] : MatchDriver.RemoteDevice - i, out int slot);
+                roster.SetColor(slot, seat.Color); // only the seats before it hold one: always free
                 labels[i] = seat.Name;
             }
         }
@@ -118,6 +121,7 @@ namespace CanapRena.Net.Game
                 catalog.AddShared(world.World.GetPlayer(i).Tuning, "player " + i); // the scene may give each its own, without a name
                 if (i >= humans) bots[i] = new BotBrain(Session.Recipe.Seed + 104729 * (i + 1));
             }
+            Prepare?.Invoke(world.World, Session.Recipe.Seed);
             _gate = new EventGate(world.Tell, host.TellRoundEvent, world.Tell, world.Tell);
             world.EventRelay = _gate;
             world.AugmentationRelay = _gate;

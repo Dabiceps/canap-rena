@@ -42,14 +42,20 @@ Tout est dans **`Code/Match/Lobby/OnlineDoor.cs`** (à copier tel quel dans ta b
 - Steam (`Net/Steam`) : lobby amis ou privé, invitation, liste d'amis, code, pseudos, avatars, relais sans IP. Testé avec un faux Steam seulement (`Tests/Net/SteamTests`).
 - Panneau d'essai F1 (`Net/SteamPanel`), à supprimer quand les vrais écrans existeront.
 
+- `claude/multi-v9` : remis sur `main` v8 (14 cartes, 2 choix par round, souris). Choix à la souris et au clavier 1-4 envoyés comme les autres ; F6 coupé en ligne ; couleurs du lobby en ligne reprises en partie ; graine de l'hôte pour tous.
+- `OnlineDoor` et sa version Steam (`Net/Door/SteamDoor`), testées avec le faux Steam (`Tests/Net/DoorTests`). Le panneau F1 passe par elle.
+- Répétitions à builds chargés : `-netBuild 5` donne 5 cartes à chacun des 3 sorts de chaque joueur (`Net/Dev/LoadedBuild`).
+
 ## En cours
 - Essai par le client : deux PC, deux comptes (`docs/tech/MULTI_ESSAI_STEAM.md`). Premier contact avec le vrai Steam, et seule preuve qui manque : deux processeurs différents.
 
 ## Suite
-- Valider la proposition d'écrans (`docs/tech/MULTI_ECRANS.md`), puis les coder sur `SteamOnline`.
+- À l'assemblage : relancer `Tests/Net`, puis `NetRehearsal`, avec les raretés, les 21 sorts et les cartes sur tous les sorts. Refaire alors le build d'essai.
+- Supprimer `Net/SteamPanel` quand les écrans de `ui` seront là.
 - Notre propre numéro Steam : sans lui, une invitation acceptée jeu fermé ouvre Spacewar.
 - Revenir dans une partie après une coupure.
 
 ## Pour les autres équipes
-- `claude/roguelite` : la graine et la loi de la partie devront entrer dans `MatchRecipe` ; l'arrêt `GameplayWorldHost.Hold` devra être décidé dans la simulation ; les métamorphoses codées sont à déclarer avec `StateCatalog.AddShared`.
-- `claude/couleurs-lobby` : les couleurs du lobby en ligne sont dans `Seat.Color`.
+- `raretes` : rien à envoyer. La rareté du round, les cartes-méta et leurs tirages partent de `_draftSeed` (la graine de la partie, la même chez tous), et `RarityRolled` / `CardChanged` arrivent à l'écran une seule fois, quand ils sont sûrs. Un nouveau `Configure…` dans `MatchHost` est à recopier dans `Net/Play/MatchFactory` (tests).
+- `builds` et `sorts-lot3` : un nouvel état dans `GameplayWorld` voyage tout seul. À éviter : tableau à plusieurs dimensions, variable statique modifiée en partie, `UnityEngine.Random`, `Time`.
+- `ui` : un écran ne change jamais la partie ; dans `MatchHost`, passer par `Choose(id, genre, index)`, jamais par `_round.Choose…` directement.

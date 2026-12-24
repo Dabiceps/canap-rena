@@ -26,6 +26,7 @@ Le jeu local ne dépend d'aucun d'eux et marche sans Steam.
 | `Transport` | `ITransport` : porter des paquets. Mémoire (tests), boucle locale 127.0.0.1, `BadWeather` (mauvais réseau simulé) | le lobby, le jeu |
 | `Session` | `NetSession` (lobby, lancement, pause, départs), `NetMatch` (commandes, horloge, écarts) | Steam, les écrans |
 | `Steam` | trouver ses amis et porter les paquets par Steam | le jeu, les écrans |
+| `Door` | `SteamDoor`, derrière `OnlineDoor` (`Match/Lobby`) : tout ce que les écrans demandent et lisent | les règles |
 
 ## Ce que doit respecter une règle de jeu
 
@@ -33,7 +34,9 @@ Le jeu local ne dépend d'aucun d'eux et marche sans Steam.
 2. L'écran ne change jamais la partie. Un choix de joueur passe par `RoundController.Apply(id, ChoiceCommand)`. Un nouvel écran de choix ajoute une valeur à `ChoiceKind`, rien d'autre.
 3. Un asset de données n'est jamais modifié pendant une partie.
 4. Dans l'état : pas de tableau à plusieurs dimensions, pas de `HashSet`, des dictionnaires à clé simple, et jamais de résultat qui dépend de leur ordre.
-5. Un nouveau **bouton** de `PlayerCommand` s'ajoute dans `WireInput` (un test le rappelle).
+5. Une règle réglée au lancement (`Configure…` dans `MatchHost.ConfigureDraft`) s'ajoute aussi dans `MatchFactory.Create` : c'est elle que jouent les tests. Le jeu en ligne passe par `MatchHost`.
+6. Une carte, un sort ou une rareté tirés au hasard partent de la graine de la partie (`_draftSeed`, la même chez tous) : rien à envoyer. Le mode d'essai F6 est coupé en ligne.
+7. Un nouveau **bouton** de `PlayerCommand` s'ajoute dans `WireInput` (un test le rappelle).
 
 `Tests/Net/DeterminismTests` le vérifie et nomme le premier champ qui diffère.
 
@@ -64,12 +67,12 @@ Bibliothèque : Steamworks.NET 2025.165.0 (`Assets/ThirdParty/Steamworks.NET`, v
 | `ISteamWorld` | tout ce qu'on demande à Steam ; les tests ont un faux Steam derrière |
 | `SteamWorld` | le vrai, seule classe qui appelle Steamworks.NET |
 | `SteamRelay` | `ITransport` sur `SteamNetworkingMessages`, par les relais seulement : aucun joueur ne voit l'adresse IP d'un autre |
-| `SteamOnline` | créer, inviter, rejoindre, quitter. C'est elle que les écrans utiliseront |
+| `SteamOnline` | créer, inviter, rejoindre, quitter. Les écrans passent par `OnlineDoor` |
 
 - **Le lobby Steam n'est qu'un panneau sur la porte** : il porte notre marque, la version, l'hôte et un secret. `NetSession` décide qui entre. Sur le numéro d'essai 480, partagé par tout le monde, seuls les lobbies d'amis qui ont notre marque sont montrés.
 - **Amis seulement** (par défaut) ou **privé** (invitation ou code).
 - **Le code** (8 signes, `XXXX-XXXX`) désigne l'hôte et contient un secret. Rien n'est publié. Il change quand l'hôte change.
-- **`Net/SteamPanel`** : panneau d'essai sur F1, à supprimer quand les écrans « En ligne » existeront. Marche à suivre : `MULTI_ESSAI_STEAM.md`.
+- **`Net/SteamPanel`** : panneau d'essai sur F1. Il ne parle qu'à `OnlineDoor`, comme les écrans ; à supprimer quand les écrans « En ligne » existeront. Marche à suivre : `MULTI_ESSAI_STEAM.md`.
 
 ## Mesures
 

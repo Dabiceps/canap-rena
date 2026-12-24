@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using CanapRena.Gameplay;
+using CanapRena.Net.Dev;
 using CanapRena.Net.Play;
 using CanapRena.Net.State;
 using NUnit.Framework;
@@ -114,6 +115,46 @@ namespace CanapRena.Tests.Net
             TestContext.WriteLine($"{steps} pas, {steps / 5} retours en arrière de 8 pas");
         }
 
+        /// <summary>The same with six chained cards on each spell: children, lineages and launch numbers are born again in the same order.</summary>
+        [TestCase(21), TestCase(22)]
+        public void GoingBack_WithLoadedBuilds_ChangesNothing(int seed)
+        {
+            var recipe = new MatchRecipe { MapId = "RUE", Seed = seed, Humans = 4, Events = true, TargetScore = 3 };
+            MatchSimulation Loaded()
+            {
+                var m = MatchFactory.Create(recipe, RiggedMatch.Data<PlayerTuning>("PLAYER_TUNING_DEFAULT"), RiggedMatch.Data<RoundTuning>("ROUND_TUNING_DEFAULT"), RiggedMatch.Dt);
+                LoadedBuild.Give(m.World, seed, 6);
+                return m;
+            }
+            var straight = Loaded();
+            var shaken = Loaded();
+            var players = new ScriptedPlayers(4, seed);
+            var wrong = new ScriptedPlayers(4, 5);
+            var inputs = new MatchInput[4];
+            var other = new MatchInput[4];
+            var copy = new StateSnapshot(shaken.Catalog);
+            int steps = 0, most = 0, children = 0;
+            for (; !straight.IsOver && steps < MaxSteps; steps++)
+            {
+                if (steps % 5 == 0)
+                {
+                    shaken.Save(copy);
+                    for (int k = 0; k < 8; k++) { wrong.Play(shaken, other); shaken.Step(other); }
+                    copy.Restore();
+                }
+                players.Play(straight, inputs);
+                straight.Step(inputs);
+                shaken.Step(inputs);
+                most = Math.Max(most, straight.World.Projectiles.Count);
+                foreach (var p in straight.World.Projectiles) if (p.Lineage != 0UL) { children++; break; }
+                if (steps % 5 == 4 && straight.Fingerprint() != shaken.Fingerprint())
+                    Assert.Fail($"step {steps}:\n" + string.Join("\n", StateDumper.Differences(straight.Dump(), shaken.Dump())));
+            }
+            Assert.IsTrue(straight.IsOver);
+            Assert.Greater(children, 100, "children flew");
+            TestContext.WriteLine($"{steps} pas, {steps / 5} retours, {most} projectiles au plus, enfants en vol pendant {children} pas");
+        }
+
         /// <summary>The spare wheel: a match that left the road gets the whole state of another one, and the two then stay together.</summary>
         [Test]
         public void AStateSent_PutsALostMatchBackOnTheRoad([Range(0, 1)] int index)
@@ -148,10 +189,11 @@ namespace CanapRena.Tests.Net
             TestContext.WriteLine($"{sent} états envoyés, le plus gros {largest / 1024} Ko");
         }
 
-        [Test]
-        public void Costs()
+        [TestCase(0), TestCase(6)]
+        public void Costs(int cardsPerSpell)
         {
             var rig = new RiggedMatch(Recipe(0));
+            if (cardsPerSpell > 0) LoadedBuild.Give(rig.Match.World, 21, cardsPerSpell);
             var players = new ScriptedPlayers(4, 900);
             var inputs = new MatchInput[4];
             var copy = new StateSnapshot(rig.Match.Catalog);

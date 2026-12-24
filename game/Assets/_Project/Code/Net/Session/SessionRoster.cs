@@ -17,7 +17,8 @@ namespace CanapRena.Net.Session
         public PeerId Id;
         public string Name = "";
         public bool Ready;
-        internal bool Loaded;
+        /// <summary>While loading: its match is built, it waits for the others.</summary>
+        public bool Loaded { get; internal set; }
     }
 
     /// <summary>What the host decides for the next match.</summary>
@@ -77,7 +78,7 @@ namespace CanapRena.Net.Session
             for (int i = 0; i < Computers.Length; i++)
             {
                 w.Bool(Computers[i] != null);
-                if (Computers[i] != null) w.Long(Computers[i].Id.Value).Text(Computers[i].Name).Bool(Computers[i].Ready);
+                if (Computers[i] != null) w.Long(Computers[i].Id.Value).Text(Computers[i].Name).Bool(Computers[i].Ready).Bool(Computers[i].Loaded);
             }
             w.Byte(Seats.Count);
             foreach (var s in Seats) w.Byte(s.Peer).Byte(s.Local).Byte(s.Color).Text(s.Name);
@@ -88,7 +89,7 @@ namespace CanapRena.Net.Session
         {
             var roster = new SessionRoster { Host = r.Byte() };
             for (int i = 0; i < roster.Computers.Length; i++)
-                if (r.Bool()) roster.Computers[i] = new Computer { Id = new PeerId(r.Long()), Name = Clean(r.Text(256)), Ready = r.Bool() };
+                if (r.Bool()) roster.Computers[i] = new Computer { Id = new PeerId(r.Long()), Name = Clean(r.Text(256)), Ready = r.Bool(), Loaded = r.Bool() };
             int seats = r.Byte();
             if (seats > MaxPlayers || roster.Host >= MaxPlayers || roster.Computers[roster.Host] == null) throw new WireException("impossible lobby");
             for (int i = 0; i < seats; i++)

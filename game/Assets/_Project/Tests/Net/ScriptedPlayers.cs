@@ -94,7 +94,7 @@ namespace CanapRena.Tests.Net
         {
             _recipe = recipe;
             var tuning = Data<RoundTuning>("ROUND_TUNING_DEFAULT");
-            if (suddenDeath > 0f) { tuning = Object.Instantiate(tuning); tuning.suddenDeathStart = suddenDeath; }
+            if (suddenDeath > 0f) { tuning = Object.Instantiate(tuning); tuning.suddenDeathStart = suddenDeath; tuning.crownWinsMulti = tuning.crownMinRound = 1; }
             Match = MatchFactory.Create(recipe, Data<PlayerTuning>("PLAYER_TUNING_DEFAULT"), tuning, Dt, coverage, coverage);
             if (coverage != null) coverage.World = Match.World;
         }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CanapRena.Gameplay;
+using CanapRena.Net.Dev;
 using CanapRena.Net.Play;
 using CanapRena.Net.Session;
 using CanapRena.Net.Transport;
@@ -22,6 +23,11 @@ namespace CanapRena.Tests.Net
         public int Effects, Launches, BackInLobby;
         public CloseReason Closed;
         public bool AutoLoad = true;
+        /// <summary>Cards on each spell of everybody from the start.</summary>
+        public int Build;
+        /// <summary>One win is enough for the crown, so that a vote surely takes place.</summary>
+        public bool EarlyCrown;
+        public int MostObjects;
         ScriptedPlayers _fingers;
         readonly MatchInput[] _inputs = new MatchInput[4];
         readonly int _seed;
@@ -43,8 +49,12 @@ namespace CanapRena.Tests.Net
             Told.Clear();
             Prints.Clear();
             _fingers = new ScriptedPlayers(Session.Recipe.Humans, _seed);
-            var gate = new EventGate(e => Effects++, e => Told.Add($"{e.Kind} {e.Round} {e.PlayerId} {e.Ring} {e.CardIndex} {e.AugmentationId}"));
-            Session.MatchReady(MatchFactory.Create(Session.Recipe, RiggedMatch.Data<PlayerTuning>("PLAYER_TUNING_DEFAULT"), RiggedMatch.Data<RoundTuning>("ROUND_TUNING_DEFAULT"), RiggedMatch.Dt, gate, gate), gate);
+            var gate = new EventGate(e => Effects++, e => Told.Add($"{e.Kind} {e.Round} {e.PlayerId} {e.Ring} {e.CardIndex} {e.AugmentationId} {e.OtherId} {e.Amount}"));
+            var tuning = RiggedMatch.Data<RoundTuning>("ROUND_TUNING_DEFAULT");
+            if (EarlyCrown) { string name = tuning.name; tuning = UnityEngine.Object.Instantiate(tuning); tuning.name = name; tuning.crownWinsMulti = tuning.crownMinRound = 1; }
+            var match = MatchFactory.Create(Session.Recipe, RiggedMatch.Data<PlayerTuning>("PLAYER_TUNING_DEFAULT"), tuning, RiggedMatch.Dt, gate, gate);
+            if (Build > 0) LoadedBuild.Give(match.World, Session.Recipe.Seed, Build);
+            Session.MatchReady(match, gate);
         }
 
         public MatchSimulation Match => Session.Match?.Run.Match;
@@ -64,6 +74,7 @@ namespace CanapRena.Tests.Net
                 }
                 Session.FixedStep(now);
                 var run = Session.Match.Run;
+                MostObjects = Math.Max(MostObjects, Match.World.Projectiles.Count);
                 if (BreakAt >= 0 && run.Tick >= BreakAt) { BreakAt = -1; run.WriteCertain(out int tick); run.ReadCertain(tick, run.Match.Write()); } // the state of another step
                 int print = run.LastFingerprintTick;
                 if (print >= 0 && run.TryFingerprint(print, out ulong hash)) Prints[print] = hash;
@@ -78,6 +89,8 @@ namespace CanapRena.Tests.Net
         public readonly MemoryNetwork Network = new MemoryNetwork();
         public readonly List<TestComputer> Computers = new List<TestComputer>();
         public double Now = 1;
+        /// <summary>For the computers added after.</summary>
+        public int Build;
         readonly Weather _weather;
 
         public OnlineRig(Weather weather) => _weather = weather;
@@ -88,7 +101,7 @@ namespace CanapRena.Tests.Net
             var line = new BadWeather(Network.Join((ulong)(101 + i)), 40 + i) { Delay = _weather.Delay, Jitter = _weather.Jitter, Loss = _weather.Loss, Double = _weather.Loss };
             name = name ?? "P" + (i + 1);
             var session = i == 0 ? NetSession.Create(line, build, name, localPlayers) : NetSession.Join(line, new PeerId(101), build, name, localPlayers);
-            var c = new TestComputer(session, line, 900 + 50 * i);
+            var c = new TestComputer(session, line, 900 + 50 * i) { Build = Build };
             Computers.Add(c);
             return c;
         }

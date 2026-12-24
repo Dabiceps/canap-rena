@@ -22,7 +22,7 @@ namespace CanapRena.Net.Session
     public sealed class NetSession : IDisposable
     {
         /// <summary>To change with any change of the messages.</summary>
-        public const int Protocol = 2;
+        public const int Protocol = 3;
         const string Key = "RESPELL";
         const double JoinTimeout = 12, SilentLobby = 12, SilentLoading = 45, SilentMatch = 5, ClaimTimeout = 2, AloneTimeout = 3, HandoverTimeout = 6;
 
@@ -361,6 +361,7 @@ namespace CanapRena.Net.Session
                     if (Phase != SessionPhase.Loading) return;
                     computer.Loaded = true;
                     GoIfLoaded();
+                    if (Phase == SessionPhase.Loading) ShareRoster(); // the others see who is awaited
                     break;
             }
         }

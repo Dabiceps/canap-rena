@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using CanapRena.Core.Augmentations;
 using CanapRena.Gameplay;
 using CanapRena.Net.Play;
 using CanapRena.Net.Session;
@@ -31,6 +32,7 @@ namespace CanapRena.Tests.Net
 
         static void SameMatch(OnlineRig rig, params TestComputer[] who)
         {
+            rig.Until(() => who.All(c => c.Told.Count == who[0].Told.Count), 3); // a line is told when it is certain: not at the same moment for everybody
             foreach (var c in who)
             {
                 Assert.AreEqual(0, c.Session.Match.Differences, "difference at step " + c.Session.Match.DifferenceAt);
@@ -87,13 +89,38 @@ namespace CanapRena.Tests.Net
             }
         }
 
+        /// <summary>Everybody with three spells of five chained cards from the first second, then two more cards per round.</summary>
+        [TestCase(2, 50, 0.02, "RUE")]
+        [TestCase(4, 100, 0.03, "RUE")]
+        [TestCase(4, 150, 0.05, "ILOT")]
+        public void LoadedBuilds_AWholeMatch(int computers, int delayMs, double loss, string map)
+        {
+            using (var rig = new OnlineRig(Weather.Of(delayMs, loss)) { Build = 5 })
+            {
+                for (int i = 0; i < computers; i++) rig.Add();
+                Join(rig, 3, 0, true, map);
+                Launch(rig, 21);
+                Assert.IsTrue(rig.Until(() => rig.Computers.All(Over), 1500), "podium for everybody");
+                Say(rig);
+                var world = rig.Computers[0].Match.World;
+                TestContext.WriteLine($"projectiles en vol au plus : {rig.Computers[0].MostObjects} ; cartes sur les 3 sorts : "
+                    + string.Join(", ", world.Players.Select(p => p.Kit.PlacesUsed(Carrier.Spell1) + p.Kit.PlacesUsed(Carrier.Spell2) + p.Kit.PlacesUsed(Carrier.Spell3))));
+                SameMatch(rig, rig.Computers.ToArray());
+                foreach (var c in rig.Computers) { Assert.AreEqual(0, c.Session.Match.StatesSent); Heeded(c); }
+                foreach (var p in world.Players) Assert.GreaterOrEqual(p.Kit.PlacesUsed(Carrier.Spell2) + p.Kit.PlacesUsed(Carrier.Spell3), 6, "the builds really are loaded");
+                // two picks after each round: at least one player took two cards in the same round
+                Assert.IsTrue(rig.Computers[0].Told.Where(t => t.StartsWith("DraftCardChosen") && !t.StartsWith("DraftCardChosen 1 ")).GroupBy(t => string.Join(" ", t.Split(' ').Take(3))).Any(g => g.Count() >= 2), "two cards per round");
+            }
+        }
+
         [Test]
         public void ACouchAndTwoOthers_WithTheVote()
         {
             using (var rig = new OnlineRig(Weather.Of(50, 0.03)))
             {
                 rig.Add(2); rig.Add(); rig.Add();
-                Join(rig, 4);
+                foreach (var c in rig.Computers) c.EarlyCrown = true;
+                Join(rig, 3);
                 Assert.AreEqual(4, rig.Computers[2].Session.Roster.Seats.Count);
                 Assert.AreEqual(4, rig.Computers[2].Session.Roster.Seats.Select(s => s.Color).Distinct().Count(), "four colours");
                 Launch(rig);

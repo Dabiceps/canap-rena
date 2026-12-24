@@ -29,6 +29,12 @@ namespace CanapRena.Net.Play
             rules.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
             round.ConfigureDraft(cards, recipe.Seed, new SeededRandomDraftChooser(recipe.Seed), rules);
             round.ConfigureKit(KitCatalog.Weapons(), KitCatalog.DraftSpells());
+            if (!MatchRules.RogueliteLayer) round.ConfigurePicks(2); // as MatchHost.ConfigureDraft
+            else
+            {
+                round.ConfigureMorphs(MorphCatalog.Coded());
+                round.ConfigureRules(MatchRules.Draw(recipe.Seed, LawCatalog.Coded()));
+            }
 
             var ids = new List<int>();
             var spawns = new List<Vector3>();
@@ -60,6 +66,8 @@ namespace CanapRena.Net.Play
             foreach (var asset in KitCatalog.Weapons()) catalog.AddAsset(asset);
             foreach (var asset in KitCatalog.Spells()) catalog.AddAsset(asset);
             catalog.AddAsset(Resources.Load<ReactionTable>("ReactionTable"));
+            foreach (var morph in MorphCatalog.All) catalog.AddShared(morph, morph.Id);
+            catalog.AddShared(MatchRules.Open, "open"); // compared by reference
             catalog.AddAsset(roundTuning);
             catalog.AddAsset(playerTuning);
             foreach (var o in local) catalog.AddLocal(o);

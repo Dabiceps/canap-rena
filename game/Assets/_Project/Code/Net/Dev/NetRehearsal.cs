@@ -21,6 +21,7 @@ namespace CanapRena.Net.Dev
     ///   -netPlayers 2                     players of this copy        -netTarget 1   rounds to win       -netMap RUE   -netBots 1
     ///   -netBad 50,0.02                   delay (ms, one way) and losses added to what this copy sends
     ///   -netReport file                   what happened, one line per fact; the copy quits when it is back in the lobby
+    ///   -netBuild 5                       cards on each of the three spells of everybody from the start (the same number for every copy)
     ///   -netMatches 2                     matches in a row before that
     /// </summary>
     public sealed class NetRehearsal : MonoBehaviour
@@ -79,6 +80,8 @@ namespace CanapRena.Net.Dev
             _matches = Number("-netMatches", 1);
             var game = OnlineGame.Begin(_session);
             game.Fingers = Play;
+            int cards = Number("-netBuild", 0);
+            if (cards > 0) game.Prepare = (world, seed) => Say("build " + LoadedBuild.Give(world, seed, cards) + " cards");
         }
 
         void Say(string fact) => _report.Add(Time.realtimeSinceStartup.ToString("0.00", CultureInfo.InvariantCulture) + " " + fact);
@@ -149,6 +152,7 @@ namespace CanapRena.Net.Dev
             var m = _session.Match;
             var r = m.Run;
             _frames.Sort();
+            Say("cards " + string.Join(" ", Enumerable.Range(0, r.Match.PlayerCount).Select(i => Enumerable.Range(4, 3).Sum(c => r.Match.World.GetPlayer(i).Kit.PlacesUsed((Carrier)c)))));
             Say("podium " + string.Join(" ", Enumerable.Range(0, r.Match.PlayerCount).Select(i => r.Match.Round.GetScore(i))));
             Say($"steps {r.Tick} rollbacks {r.Rollbacks} deepest {r.DeepestRollback} delay {m.InputDelay} stalls {m.Stalls} filled {m.FilledInputs} differences {m.Differences} statesSent {m.StatesSent} statesTaken {m.StatesTaken} "
                 + $"KBs {_line.SentBytes / 1024.0 / Math.Max(1, r.Tick * 0.02):0.0} frame99 {(_frames.Count > 0 ? _frames[(int)(_frames.Count * 0.99f)] * 1000 : 0):0.0}ms longest {_longest * 1000:0}ms");

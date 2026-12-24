@@ -13,7 +13,11 @@
         "CanapRena.Net.Session",
         "CanapRena.Net.Transport",
         "CanapRena.Net.Steam",
-        "com.rlabrecque.steamworks.net"
+        "com.rlabrecque.steamworks.net",
+        "CanapRena.Match",
+        "CanapRena.Net.Door",
+        "CanapRena.Net.Game",
+        "CanapRena.Net.Dev"
     ],
     "includePlatforms": [
         "Editor"
