@@ -89,7 +89,7 @@ namespace CanapRena.Gameplay
             else
             {
                 if (distance > range + target.HitRadius) return false;
-                if (distance > Epsilon && Vector3.Angle(forward, offset) > halfArc) return false;
+                if (distance > Epsilon && Vector3.Angle(forward, offset + attacker.ActionDirection * attacker.LungeDone) > halfArc) return false; // the lunge does not leave behind who stood in the arc
             }
             if (weapon != null && weapon.backMultiplier > 1f && distance > Epsilon && Vector3.Dot(target.Facing, PlayerSimulation.Planar(target.Position - attacker.Position) / distance) > 0.5f)
                 multiplier *= weapon.backMultiplier;

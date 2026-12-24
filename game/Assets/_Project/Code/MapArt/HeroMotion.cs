@@ -303,6 +303,7 @@ namespace CanapRena.MapArt
             if (sim.IsStriking && sim.CurrentStrikeId != _cutId) { _cutId = sim.CurrentStrikeId; _cut = 0f; }
             bool goes = sim.StrikeReleased && sim.MoveVelocity.sqrMagnitude > 1f || !sim.IsStriking && _cut > 0f && StrikeWeight > 0f;
             _cut = goes ? Mathf.MoveTowards(_cut, 1f, dt / HandOver) : sim.IsStriking ? _cut : 0f;
+            if (_cut > 0f) { _sinceBlow = 9f; _body = Vector3.MoveTowards(_body, _legs, 60f * dt); } // the run is back: no more feet of the blow, nor the lean of a start
             _low = Mathf.MoveTowards(_low, sim.IsStriking && sim.DashBlow && _cut <= 0f && sim.ActionTime < sim.Kit.Weapon.startup + sim.Kit.Weapon.active + sim.Kit.Weapon.recovery * 0.6f ? 1f : 0f, dt / (sim.DashBlow && sim.IsStriking ? 0.05f : 0.16f));
         }
 
@@ -369,7 +370,15 @@ namespace CanapRena.MapArt
                 // the player is shown one step of the simulation late: so is what is left of his lunge
                 float at = sim.ActionTime + Mathf.Clamp(Time.time - Time.fixedTime, 0f, Time.fixedDeltaTime) - Time.fixedDeltaTime;
                 var left = strikes ? sim.LungeLeft(at) : Vector3.zero;
-                if (_gesture.OwnFeet && StrikeWeight > 0f && _cut <= 0f && _parriedTime > 0.6f) _steps.Follow(dt, _legs, centre, floor, balls, yaws, left - facing * Vector3.forward * _gesture.LungeLeft(_strikeTime), slides);
+                // held on the run (the dagger): faster than the steps of the clip, the feet run under it. Not under a whole turn.
+                bool rushes = _gesture.OwnFeet && _gesture.Lunge < 0.5f && _legs.magnitude > 2f;
+                if (rushes)
+                {
+                    var w = sim.Kit.Weapon;
+                    var way = _legs + (strikes ? sim.ActionDirection * (_gesture.Lunge / (w.startup + w.active + w.recovery)) : Vector3.zero);
+                    _steps.Step(dt, way, facing, centre, balls, yaws);
+                }
+                else if (_gesture.OwnFeet && StrikeWeight > 0f && _cut <= 0f && _parriedTime > 0.6f) _steps.Follow(dt, _legs, centre, floor, balls, yaws, left - facing * Vector3.forward * _gesture.LungeLeft(_strikeTime), slides);
                 else _steps.Step(dt, _legs, facing, centre, balls, yaws, left, strikes ? Mathf.Clamp(sim.Kit.Weapon.startup - sim.ActionTime, 0.08f, 0.15f) : 0f, slides);
                 if (_steps.Landed && _legs.sqrMagnitude > 0.25f) FootPlanted?.Invoke(_agent.Simulation.Id);
             }

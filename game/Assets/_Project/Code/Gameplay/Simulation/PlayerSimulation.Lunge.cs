@@ -49,7 +49,10 @@ namespace CanapRena.Gameplay
         /// A weapon that strikes along a line counts its reach from where the blow began: its lunge is part of it. How far the player has come
         /// since, up to the lunge of the weapon (what a dash adds, the point carries further).
         /// </summary>
-        public float LungeInReach => Lunges && Kit.Weapon.lineWidth > 0f ? Mathf.Clamp(Vector3.Dot(Position - _strikeFrom, ActionDirection), 0f, Kit.Weapon.lunge[StrikeRank % Kit.Weapon.lunge.Length]) : 0f;
+        public float LungeInReach => Lunges && Kit.Weapon.lineWidth > 0f ? Mathf.Min(LungeDone, Kit.Weapon.lunge[StrikeRank % Kit.Weapon.lunge.Length]) : 0f;
+
+        /// <summary>How far ahead the player is of where his blow began (m).</summary>
+        public float LungeDone => IsStriking && Lunges ? Mathf.Max(0f, Vector3.Dot(Position - _strikeFrom, ActionDirection)) : 0f;
 
         float LungeCurve(float t)
         {

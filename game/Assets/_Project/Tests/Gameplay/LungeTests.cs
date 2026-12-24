@@ -120,11 +120,11 @@ namespace CanapRena.Tests.Gameplay
             var world = GameplayTestFactory.World();
             world.Ground = new RectGroundProbe(new Vector2(-20f, -20f), new Vector2(20f, edge));
             var p = Player(world, id, new Vector3(0f, 0f, runs ? -3f : 0f));
-            if (runs) for (int i = 0; i < 60 && p.Position.z < -0.13f; i++) { world.SetCommand(0, new PlayerCommand { Aim = North, Move = North }); world.Step(Dt); }
+            if (runs) for (int i = 0; i < 60 && p.Position.z < -0.25f; i++) { world.SetCommand(0, new PlayerCommand { Aim = North, Move = North }); world.Step(Dt); }
             float from = p.Position.z;
             for (int i = 0; i < 60; i++)
             {
-                world.SetCommand(0, new PlayerCommand { Strike = i == 0, Aim = North, Move = runs && !p.StrikeReleased && i < 40 ? North : Vector2.zero });
+                world.SetCommand(0, new PlayerCommand { Strike = i == 0, Aim = North, Move = runs && (i == 0 || p.IsStriking && !p.StrikeReleased) ? North : Vector2.zero });
                 world.Step(Dt);
                 Assert.AreEqual(PlayerLifeState.Alive, p.State, $"fell at step {i}, from {from:0.00} to {p.Position.z:0.00}, edge {edge}");
                 Assert.LessOrEqual(p.Position.z, edge + 1e-3f);

@@ -124,7 +124,8 @@ namespace CanapRena.Tests.PlayMode
                     // starts, runs, strikes three times without letting go of the stick, runs on, stops
                     yield return Go(12);
                     Set(pad.leftStick, left); yield return Go(30);
-                    for (int i = 0; i < (shot ? 1 : model == WeaponModels.Dagger ? 5 : 3); i++) yield return Blow(cycle - 3);
+                    if (model == WeaponModels.Dagger) { Press(pad.buttonWest); yield return Go(5 * cycle - 14); Release(pad.buttonWest); yield return Go(8); } // held: the whole chain
+                    else for (int i = 0; i < (shot ? 1 : 3); i++) yield return Blow(cycle - 3);
                     yield return Go(14); Set(pad.leftStick, Vector2.zero); yield return Go(24); yield return Fetch();
                     // back the other way: one blow in the run, a half turn, one blow standing
                     _hero.Teleport(new Vector3(8.5f, 1f, 7.4f)); yield return null; yield return null;
