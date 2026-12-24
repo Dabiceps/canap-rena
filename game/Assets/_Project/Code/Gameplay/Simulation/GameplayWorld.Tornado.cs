@@ -48,12 +48,15 @@ namespace CanapRena.Gameplay
                 CoreRadius = core, PullRadius = pullRadius * scale, PullSpeed = pullSpeed, Speed = stats.Get(StatIds.SpellSpeed, tags),
                 Remaining = stats.Get(StatIds.SpellRange, tags), Damage = hit.Damage * _castFactor, Knockback = hit.Knockback,
                 Launch = hit.SubjectId, SeekTurnRate = Mathf.Max(0f, stats.Get(StatIds.SeekTurnRate, tags | shot)), SeekCone = Mathf.Clamp(stats.Get(StatIds.SeekCone, tags | shot), 0f, 180f),
-                BoomerangReturn = stats.Get(StatIds.BoomerangReturn, tags | shot) > 0.5f, ReturnFactor = ReturnFactorOf(stats, tags | shot),
+                BoomerangReturn = TornadoBoomerang && stats.Get(StatIds.BoomerangReturn, tags | shot) > 0.5f, ReturnFactor = ReturnFactorOf(stats, tags | shot),
                 Range = stats.Get(StatIds.SpellRange, tags), BouncesLeft = Mathf.Max(0, Mathf.RoundToInt(stats.Get(StatIds.Bounces, tags | shot))), Falloff = Mathf.Clamp01(stats.Get(StatIds.BounceDamageFalloff, tags | shot)),
             });
             _spellLaunch = hit.SubjectId; // the whirl names the cast
             EndSpell(caster, carrier, tags, aim, hit.Damage, hit.SubjectId);
         }
+
+        /// <summary>Boomerang on a whirl is written but off: with Division, Fourche and Écho the chain of returns lasts more than 25 s in the 200 mixes (BuildsMixTests). To finish before it is turned on.</summary>
+        const bool TornadoBoomerang = false;
 
         const float TornadoNose = 0.3f;
 

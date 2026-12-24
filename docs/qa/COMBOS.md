@@ -43,7 +43,7 @@
 | PROJ_MULTI | ✔ HPE | ✔ E | ✔ HPE | ✔ HPE | ✔ O | ✔ HEO | ✔ HPE | ✔ EO | ✔ HPSE | ✔ HE | ✔ HPEO | ✔ HEO | ✔ HPES | ✔ PEH | ✔ HE | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ EHP | ✔ HPE |
 | PROJ_PIERCE | ✔ HPE | ✔ E | ✔ HE | ✔ HPE | ✔ HPE | ✔ HEP | ✖ | ✔ HE | ✔ HPE | ✔ HE | ✖ | ✔ HE | ✔ HPE | ✔ HE | ✔ HE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HE | ✔ HPE |
 | PROJ_RAIN | ✖ | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ |
-| PROJ_SATELLITES | ✖ | ✖ | ✖ | ✔ HPSE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✔ HPSEO | ✖ | ✖ | ✖ | ✖ |
+| PROJ_SATELLITES | ✖ | ✖ | ✖ | ✔ HPSE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✔ HPSE | ✖ | ✖ | ✖ | ✖ |
 | PROJ_SEEK | ✔ P | ✔ P | ✖ | ✔ HPE | ✔ HPSE | ✔ HE | ✖ | ✔ E | ✖ | ✔ HSE | ✖ | ✔ HE | ✔ PHSE | ✔ HPE | ✔ HE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
 | PROJ_SOW | ✖ | ✖ | ✖ | ✔ EHP | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ |
 | PROJ_SPLIT | ✔ HPE | ✔ PE | ✔ PE | ✔ HPEO | ✔ O | ✔ HEO | ✔ EHP | ✔ EO | ✔ HPSE | ✔ HE | ✔ HPE | ✔ HEO | ✔ HPSE | ✔ HPE | ✔ EO | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ HPE | ✔ E |

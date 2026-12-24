@@ -118,7 +118,7 @@ namespace CanapRena.Gameplay
                 Falloff = Mathf.Clamp01(stats.Get(StatIds.BounceDamageFalloff, tags | shot)),
                 Launch = request.LaunchId, Lineage = request.Lineage, Scale = scale,
                 SeekTurnRate = Mathf.Max(0f, stats.Get(StatIds.SeekTurnRate, tags | shot)), SeekCone = Mathf.Clamp(stats.Get(StatIds.SeekCone, tags | shot), 0f, 180f),
-                BoomerangReturn = stats.Get(StatIds.BoomerangReturn, tags | shot) > 0.5f, ReturnFactor = ReturnFactorOf(stats, tags | shot),
+                BoomerangReturn = TornadoBoomerang && stats.Get(StatIds.BoomerangReturn, tags | shot) > 0.5f, ReturnFactor = ReturnFactorOf(stats, tags | shot),
             };
             if (_impactTargetId >= 0) whirl.Touched.Add(_impactTargetId); // spat out: it is left alone
             _tornadoes.Add(whirl);
