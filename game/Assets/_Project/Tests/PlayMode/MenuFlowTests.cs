@@ -409,6 +409,7 @@ namespace CanapRena.Tests.PlayMode
 
             // lobby
             yield return Tap(_first.dpad.up);
+            yield return Tap(_first.dpad.up); // back from Options: En ligne, then Jouer
             yield return Tap(_first.buttonSouth);
             Assert.AreEqual(BootMenu.Page.Lobby, menu.Current);
             Assert.AreEqual(0, menu.Lobby.Decor.Stage.HeroCount, "nobody has joined: rings only");

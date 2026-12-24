@@ -445,6 +445,94 @@ namespace CanapRena.Tests.PlayMode
             Assert.AreEqual(0, fake.FriendGames().Count);
         }
 
+
+        // ---- the same pages with the mouse and the keyboard ---------------------------------------------------------------
+
+        Mouse _mouse;
+
+        IEnumerator Click(Vector2 point)
+        {
+            Set(_mouse.position, point);
+            yield return Frames(3);
+            Press(_mouse.leftButton);
+            yield return Frames(3);
+            Release(_mouse.leftButton);
+            yield return Frames(3);
+        }
+
+        IEnumerator ClickUntil(Vector2 point, System.Func<bool> done)
+        {
+            for (int attempt = 0; attempt < 3 && !done(); attempt++) yield return Click(point);
+        }
+
+        [UnityTest, Timeout(300000)]
+        public IEnumerator Online_ByMouseAndKeyboard_TypedCode_Paste_LobbyButtons()
+        {
+            ScreenCut.Skip = true;
+            BootMenu.ResetIntro();
+            MenuPointer.Reset();
+            var fake = new FakeOnlineService { LocalName = "Alex" };
+            OnlineServices.Current = fake;
+            var kb = InputSystem.AddDevice<Keyboard>();
+            _mouse = InputSystem.AddDevice<Mouse>();
+#if UNITY_EDITOR
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(BootPath, new LoadSceneParameters(LoadSceneMode.Single));
+#endif
+            yield return Frames(5);
+            var menu = Object.FindFirstObjectByType<BootMenu>();
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return ClickUntil(new Vector2(40f, 40f), () => menu.Current == BootMenu.Page.Title);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return ClickUntil(menu.Panel.RowCentre(1), () => menu.Current == BootMenu.Page.Online);
+            Assert.AreEqual(BootMenu.Page.Online, menu.Current, "a click on En ligne opens it");
+            yield return new WaitForSecondsRealtime(0.5f);
+
+            // the code page: typed with the keyboard, then pasted with a click
+            yield return ClickUntil(menu.Panel.RowCentre(1), () => menu.Current == BootMenu.Page.OnlineCode);
+            Assert.AreEqual(BootMenu.Page.OnlineCode, menu.Current);
+            yield return new WaitForSecondsRealtime(0.5f);
+            foreach (char c in "k7qm-2xp") { InputSystem.QueueTextEvent(kb, c); yield return null; }
+            yield return Frames(3);
+            Assert.AreEqual("K7QM2XP", menu.TypedCode, "seven signs typed, the dash is not a sign");
+            InputSystem.QueueTextEvent(kb, '!'); InputSystem.QueueTextEvent(kb, 'u'); yield return Frames(3); // '!' and 'U' are not signs of the code
+            Assert.AreEqual("K7QM2XP", menu.TypedCode);
+            Press(kb.backspaceKey); yield return Frames(3); Release(kb.backspaceKey); yield return Frames(3);
+            Assert.AreEqual("K7QM2X", menu.TypedCode, "backspace erases one");
+            GUIUtility.systemCopyBuffer = "  k7qm-2xpa ";
+            yield return ClickUntil(menu.Panel.RowCentre(1), () => menu.TypedCode == "K7QM2XPA");
+            Assert.AreEqual("K7QM2XPA", menu.TypedCode, "the click on 'Coller le code' pastes it, dash and spaces ignored");
+            yield return Frames(10);
+            yield return UiPlaceholderCaptureTests.Shot("en-ligne-14-code-colle");
+            // the batch window is only 640x480: the last rows of a page scroll out of the mouse's reach there, so this step uses the keyboard
+            menu.Panel.Focus = 2;
+            Press(kb.enterKey); yield return Frames(3); Release(kb.enterKey); yield return Frames(3);
+            Assert.AreEqual(BootMenu.Page.OnlineLobby, menu.Current, "Rejoindre with a good code opens the lobby, note: " + menu.Panel.Note + " / problem " + OnlineServices.Current.Problem + " phase " + OnlineServices.Current.Phase + " focus " + menu.Panel.Focus + " busy " + ScreenCut.Busy + " code " + menu.TypedCode + " ptr " + MenuPointer.Active + " mouse " + _mouse.position.ReadValue());
+            yield return Until(() => fake.Phase == OnlinePhase.Lobby);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Set(_mouse.position, new Vector2(900f, 500f));
+            yield return Frames(5);
+            Assert.IsTrue(menu.OnlineButtons.Visible, "the lobby buttons show while the mouse is used");
+            Assert.AreEqual(3, menu.OnlineButtons.Count, "a guest: Prêt, Inviter, Partir");
+            yield return Frames(5);
+            yield return UiPlaceholderCaptureTests.Shot("en-ligne-13-lobby-souris");
+            yield return ClickUntil(menu.OnlineButtons.RowCentre(0), () => fake.Seat(1).Ready);
+            Assert.IsTrue(fake.Seat(1).Ready, "a click on Prêt readies the local player");
+            yield return ClickUntil(menu.OnlineButtons.RowCentre(menu.OnlineButtons.Count - 1), () => menu.Current == BootMenu.Page.Online);
+            Assert.AreEqual(BootMenu.Page.Online, menu.Current, "Partir leaves the lobby");
+            Assert.AreEqual(OnlinePhase.Idle, fake.Phase);
+
+            // a wrong code stays on the page with its message
+            yield return ClickUntil(menu.Panel.RowCentre(1), () => menu.Current == BootMenu.Page.OnlineCode);
+            yield return new WaitForSecondsRealtime(0.4f);
+            GUIUtility.systemCopyBuffer = "FFFF-FFFF";
+            yield return ClickUntil(menu.Panel.RowCentre(1), () => menu.TypedCode == "FFFFFFFF");
+            menu.Panel.Focus = 2;
+            Press(kb.enterKey); yield return Frames(3); Release(kb.enterKey); yield return Frames(3);
+            Assert.AreEqual(BootMenu.Page.OnlineCode, menu.Current);
+            Assert.AreEqual(UiStrings.OnlineFull, menu.Panel.Note, "a full game says so");
+            yield return UiPlaceholderCaptureTests.Shot("en-ligne-15-partie-pleine");
+        }
+
         [Test]
         public void FakeService_Codes_GiveTheirMessages()
         {
