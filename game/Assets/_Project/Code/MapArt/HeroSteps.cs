@@ -148,9 +148,9 @@ namespace CanapRena.MapArt
 
         /// <summary>
         /// One image of a clip that steps by itself: its feet leave the ground and land when it says, and one that stands does not move, whatever
-        /// the body really does. <paramref name="shift"/>: what the lunge of the game will cover more than that of the clip.
+        /// the body really does. <paramref name="shift"/>: what the lunge of the game will cover more than that of the clip; <paramref name="velocity"/>: what the stick adds.
         /// </summary>
-        public void Follow(float dt, Vector3 centre, float floor, Vector3[] balls, float[] yaws, Vector3 shift, bool slide)
+        public void Follow(float dt, Vector3 velocity, Vector3 centre, float floor, Vector3[] balls, float[] yaws, Vector3 shift, bool slide)
         {
             Landed = AtRest = _lunged = false;
             if (dt <= 0f) return;
@@ -162,7 +162,7 @@ namespace CanapRena.MapArt
             for (int i = 0; i < 2; i++)
             {
                 var f = _feet[i];
-                var want = balls[i] + shift;
+                var want = balls[i] + shift + velocity * (slide ? 0f : FollowLead);
                 var gap = f.Ball - want; gap.y = 0f;
                 bool up = balls[i].y - floor > ClipUp;
                 f.Since += dt;
@@ -185,7 +185,7 @@ namespace CanapRena.MapArt
         }
 
         /// <summary>The clip has the foot off the ground above this height of its ball (m); a foot that stands farther than this from its place steps to it.</summary>
-        const float ClipUp = 0.035f, Short = 0.34f;
+        const float ClipUp = 0.035f, Short = 0.34f, FollowLead = 0.1f; // s: half the time it stands
 
         /// <summary>The foot leaves the ground, or changes its way when it is already in the air.</summary>
         void Raise(int i, float time, float far)

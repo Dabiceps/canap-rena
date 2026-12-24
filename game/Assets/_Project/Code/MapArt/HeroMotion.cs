@@ -369,7 +369,7 @@ namespace CanapRena.MapArt
                 // the player is shown one step of the simulation late: so is what is left of his lunge
                 float at = sim.ActionTime + Mathf.Clamp(Time.time - Time.fixedTime, 0f, Time.fixedDeltaTime) - Time.fixedDeltaTime;
                 var left = strikes ? sim.LungeLeft(at) : Vector3.zero;
-                if (_gesture.OwnFeet && StrikeWeight > 0f && _cut <= 0f && _parriedTime > 0.6f) _steps.Follow(dt, centre, floor, balls, yaws, left - facing * Vector3.forward * _gesture.LungeLeft(_strikeTime), slides);
+                if (_gesture.OwnFeet && StrikeWeight > 0f && _cut <= 0f && _parriedTime > 0.6f) _steps.Follow(dt, _legs, centre, floor, balls, yaws, left - facing * Vector3.forward * _gesture.LungeLeft(_strikeTime), slides);
                 else _steps.Step(dt, _legs, facing, centre, balls, yaws, left, strikes ? Mathf.Clamp(sim.Kit.Weapon.startup - sim.ActionTime, 0.08f, 0.15f) : 0f, slides);
                 if (_steps.Landed && _legs.sqrMagnitude > 0.25f) FootPlanted?.Invoke(_agent.Simulation.Id);
             }

@@ -15,7 +15,7 @@ namespace CanapRena.Gameplay
         const float EdgeMargin = 0.2f, LungeProbe = 0.1f;
 
         float _lunge, _lungeFrom, _lungeEnd, _sinceDash = 9f, _lungePlanned;
-        Vector3 _lungeAt;
+        Vector3 _lungeAt, _strikeFrom;
 
         bool Lunges => Kit.Weapon != null && Kit.Weapon.lunge != null && Kit.Weapon.lunge.Length > 0;
 
@@ -45,6 +45,12 @@ namespace CanapRena.Gameplay
             }
         }
 
+        /// <summary>
+        /// A weapon that strikes along a line counts its reach from where the blow began: its lunge is part of it. How far the player has come
+        /// since, up to the lunge of the weapon (what a dash adds, the point carries further).
+        /// </summary>
+        public float LungeInReach => Lunges && Kit.Weapon.lineWidth > 0f ? Mathf.Clamp(Vector3.Dot(Position - _strikeFrom, ActionDirection), 0f, Kit.Weapon.lunge[StrikeRank % Kit.Weapon.lunge.Length]) : 0f;
+
         float LungeCurve(float t)
         {
             float left = 1f - Mathf.Clamp01((t - _lungeFrom) / Mathf.Max(_lungeEnd - _lungeFrom, Epsilon));
@@ -55,6 +61,7 @@ namespace CanapRena.Gameplay
         void PlanLunge()
         {
             _lunge = 0f;
+            _strikeFrom = Position;
             _lungePlanned = 0f;
             DashBlow = false;
             StrikeRank = 0;
@@ -77,7 +84,7 @@ namespace CanapRena.Gameplay
             var w = Kit.Weapon;
             float room = float.MaxValue;
             float reach = w.kind == WeaponKind.Melee ? Kit.Stats(Carrier.Strike).Get(StatIds.StrikeRange, AugTag.MELEE) : 0f;
-            reach = w.lineWidth > 0f ? reach - w.tipLength * 0.5f : reach * 0.7f;
+            reach = w.lineWidth > 0f ? reach - w.lunge[0] : reach * 0.7f; // the spear: where its point is at the end of the lunge
             for (int i = 0; i < _world.Players.Count; i++)
             {
                 var other = _world.Players[i];

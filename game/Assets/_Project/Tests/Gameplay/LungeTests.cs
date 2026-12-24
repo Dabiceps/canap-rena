@@ -1,4 +1,5 @@
 using CanapRena.Gameplay;
+using CanapRena.Core.Augmentations;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -82,6 +83,35 @@ namespace CanapRena.Tests.Gameplay
                 world.AddPlayer(GameplayTestFactory.Tuning(), new Vector3(0f, 0f, 0.85f));
                 Assert.Less(Mathf.Abs(Blow(world, p)), 0.05f, id + ": already there, no lunge");
             }
+        }
+
+        /// <summary>The 3 m of the spear count from where the blow began, its lunge included; the point is what doubles.</summary>
+        [TestCase(1.2f, 9f)]
+        [TestCase(2.3f, 18f)]
+        [TestCase(3.35f, 18f)]
+        [TestCase(3.45f, 0f)]
+        public void Spear_ReachCountsFromWhereTheBlowBegan(float meters, float damage)
+        {
+            var world = GameplayTestFactory.World();
+            var p = Player(world, "WEAPON_SPEAR", Vector3.zero);
+            var other = world.AddPlayer(GameplayTestFactory.Tuning(), new Vector3(0f, 0f, meters));
+            Blow(world, p);
+            Assert.AreEqual(100f - damage, other.Health, 0.01f);
+        }
+
+        [Test]
+        public void Dagger_HeldOnTheRun_KeepsEightyFivePercentOfTheRun()
+        {
+            var world = GameplayTestFactory.World();
+            var p = Player(world, "WEAPON_DAGGER", Vector3.zero);
+            float from = 0f;
+            for (int i = 0; i < 250; i++)
+            {
+                if (i == 50) from = p.Position.z;
+                world.SetCommand(0, new PlayerCommand { StrikeHeld = true, Strike = i == 0, Aim = North, Move = North });
+                world.Step(Dt);
+            }
+            Assert.AreEqual(0.85f, (p.Position.z - from) / (200 * Dt) / p.Stats.Get(StatIds.MoveSpeed), 0.05f);
         }
 
         [Test]

@@ -37,7 +37,7 @@ MonoBehaviour:
   startup: 0.04
   active: 0.06
   recovery: 0.1
-  moveSpeedFactor: 0.3
+  moveSpeedFactor: 0.52
   lunge:
   - 0.3
   - 0.3
