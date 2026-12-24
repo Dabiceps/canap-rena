@@ -861,11 +861,13 @@ namespace CanapRena.Gameplay
         {
             var owner = GetPlayer(p.OwnerId);
             if (owner == null || owner.IsRemoved) return;
+            _childBirth = true; // a seed is a child: it does not orbit, rain or follow the leash
             Trigger(owner, TriggerKind.OnTravel, p.Carrier, new TriggerArgs
             {
                 SubjectTags = p.Tags, SubjectId = p.Id, TargetId = -1, Generation = p.Generation, Chain = p.SowCount,
                 Position = p.Position, Direction = p.Direction, Amount = p.Damage, Lineage = p.Lineage, Scale = p.Scale, LaunchId = p.LaunchId,
             });
+            _childBirth = false;
         }
 
         /// <summary>True while a projectile of a cast (BUILDS.md) is created: its bound is the 40 objects of the cast, not the 60 of the player.</summary>
