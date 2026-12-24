@@ -51,3 +51,25 @@ Mesure, même machine et même scène que plus haut, avant la correction de ce t
 Images : `propre-*-rue.jpg` et `propre-*-claire.jpg` (avant en haut, après en bas ; pas d'avant pour les copies), `propre.mp4` (14 s, muet).
 
 **Défaut de règle, pas corrigé** : les copies de l'Éclair, de la Muraille et du Vis-à-vis héritent d'une vitesse nulle. Elles restent aux pieds du lanceur (ou au point d'impact avec Fourche) et ne disparaissent pas seules.
+
+## Passe « waouh » (24 décembre)
+**Fait** : les douze sorts, sauf la Boule de feu. Ses fichiers n'ont pas été touchés. Seulement Presentation, Art/Magie et `SpellVfxTests` : aucune règle, aucun dégât, aucune zone changés.
+
+Commits : `6e8cd86` Miroir et Zigzag ; `e1a3745` premier jet des dix autres ; `dc71dcc` matière (eau, pierre, tornade, sol fendu) ; puis débris allégés et petites ombres coupées ; puis planches et ce suivi.
+
+Outils communs dans `MagicView.Impact.cs` : éclats qui retombent et rebondissent, poussière qui roule, fissures, front de lumière au sol et sur les murs, couronnes d'eau et d'encre. Secousses par `FeelController.OnSpell`, une au plus toutes les 0,22 s sauf coup plus fort.
+
+Images : `docs/art/vfx/waouh/`, une planche par sort (avant en haut, après en bas) et `waouh.mp4` (33 s, muet). Pas d'avant pour le Glaçon lancé : la scène n'existait pas. Elles datent de juste avant le dernier commit de code : traits de la bourrasque raccourcis et ombres des petits débris coupées n'y sont pas.
+
+**Budget**, 4 joueurs, 4 sorts lancés ensemble toutes les 0,5 s, 3 séries de 900 images :
+| | formes grises | vrais effets | 95 % des images sous |
+|---|---|---|---|
+| avant allègement | 4,41 à 4,65 ms | 6,28 à 6,64 ms | 7,8 à 8,6 ms |
+| version livrée | 4,21 à 4,40 ms | 5,95 à 6,05 ms | 7,3 à 8,5 ms |
+
+Soit 5,99 ms de moyenne pour 6 demandés : tenu, sans marge. Le coût est côté processeur (jusqu'à 420 formes dessinées une par une).
+
+**Suite possible** : dessin groupé (instanciation) des éclats et marques au sol. Écrit, compile, pas gardé : mesuré une fois sur une machine chargée (formes grises à 5,3-6,8 ms, effets à 8,9-9,9 ms), donc sans conclusion. Patch des shaders : `vfx-dessin-groupe.patch` dans le dossier de notes partagé ; il faut aussi `enableInstancing` sur ces matériaux dans `MagicPool`.
+
+**Pas vérifié** : manette en main, « flashs réduits », petite carte graphique, autres maps que la rue et Barrage, lisibilité à 4 en vraie partie (seulement mesurée).
+Le test des images a été lancé 7 fois et la mesure 3 fois : au-delà des 3 prévues pour les images, une fois par retouche.
