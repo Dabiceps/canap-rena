@@ -124,7 +124,7 @@ namespace CanapRena.Presentation
                 if (renderers[i] is ParticleSystemRenderer) continue;
                 renderers[i].sharedMaterial = mat;
             }
-            FxPool.CreateGroundRing(agent.transform, mat);
+            PlayerRing.Create(agent, mat.color);
         }
 
         Material PlayerMaterial(int id)
@@ -185,7 +185,7 @@ namespace CanapRena.Presentation
                 }
                 case GameplayEventKind.Parried:
                 {
-                    CanapRena.Core.HitReact.RaiseParry(e.PlayerId); // the weapon itself flashes
+                    CanapRena.Core.HitReact.RaiseParry(e.PlayerId); // the parrier turns to gold
                     _agents.TryGetValue(e.PlayerId, out var parrier);
                     _agents.TryGetValue(e.OtherId, out var struck);
                     _combat.OnParry(e, parrier, struck);

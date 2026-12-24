@@ -13,9 +13,9 @@ namespace CanapRena.Core
 
         public static event Action<int> Hurt;
 
-        /// <summary>A parry succeeded: the weapon of this player flashes white (<see cref="ParrySeconds"/>).</summary>
+        /// <summary>A parry succeeded: the white of the attempt turns to gold on this player (<see cref="ParrySeconds"/>).</summary>
         public static event Action<int> Parried;
-        public const float ParrySeconds = 0.1f;
+        public const float ParrySeconds = 0.16f;
 
         public static void Raise(int victimId) => Hurt?.Invoke(victimId);
         public static void RaiseParry(int parrierId) => Parried?.Invoke(parrierId);

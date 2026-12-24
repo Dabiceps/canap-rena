@@ -10,7 +10,7 @@ Shader "CanapRena/Magic/Ground"
         Pass
         {
             Tags { "LightMode" = "UniversalForward" }
-            Cull Off ZWrite Off Blend One OneMinusSrcAlpha
+            Cull Off ZWrite Off Blend One OneMinusSrcAlpha Stencil { Ref 64 ReadMask 64 Comp NotEqual } // under the characters
             HLSLPROGRAM
             #pragma vertex GroundVert
             #pragma fragment frag

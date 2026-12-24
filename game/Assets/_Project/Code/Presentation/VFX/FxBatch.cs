@@ -52,6 +52,7 @@ namespace CanapRena.Presentation
             var shader = Resources.Load<Shader>("CombatFx");
             _material = new Material(shader) { name = name, renderQueue = queue };
             _material.SetFloat("_Bias", bias);
+            _material.SetFloat("_Under", bias < 0f ? 6f : 8f); // on the ground: under the characters
             _go = new GameObject(name);
             _go.transform.SetParent(parent, false);
             _go.AddComponent<MeshFilter>().sharedMesh = _mesh;

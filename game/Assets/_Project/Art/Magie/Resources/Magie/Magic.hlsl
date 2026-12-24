@@ -4,6 +4,7 @@
 #define MAGIC_INCLUDED
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "../../../Vfx/Combat/Resources/OnGround.hlsl"
 
 float4 _A, _B, _C, _D;
 
@@ -18,7 +19,7 @@ float4 Closer(float3 ws, float by) { return TransformWorldToHClip(ws + normalize
 MagicOut GroundVert(MagicIn v)
 {
     MagicOut o; float3 s = ObjectSize();
-    o.ws = TransformObjectToWorld(v.pos.xyz); o.pos = Closer(o.ws, 0.006); o.normal = float3(0, 1, 0); // stays under the ring of the players
+    o.ws = TransformObjectToWorld(v.pos.xyz); o.pos = OverRelief(o.ws); o.normal = float3(0, 1, 0); // the ring of the players is drawn after it
     o.p = float2(v.pos.z * s.z, v.pos.x * s.x); o.uv = v.uv; o.os = v.pos.xyz; return o;
 }
 // A quad standing in XY: p = metres from the centre.
