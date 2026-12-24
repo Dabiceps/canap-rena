@@ -108,11 +108,11 @@ namespace CanapRena.Presentation
         void Bent(Vector3 a, Vector3 b, float atStart, float middle, float atEnd, float hop, int hops, float turns, float wide, float seed, float strong)
         {
             var way = b - a; float l = way.magnitude; if (l < 0.3f || strong <= 0.02f) return;
-            var d = way / l; var side = Side(d); int n = Mathf.Clamp(Mathf.CeilToInt(l / 0.36f), 6, 30); _strokes.Open();
+            var d = way / l; var side = Side(d); int n = Mathf.Clamp(Mathf.CeilToInt(l / 0.52f), 5, 24); _strokes.Open();
             for (int i = 0; i <= n; i++)
             {
-                float u = i / (float)n, off = Mathf.Lerp(atStart, atEnd, u) + middle * (turns > 0f ? Mathf.Sin(u * turns * 6.283f + seed) : 4f * u * (1f - u)) + (i % 2 == 0 ? 0.07f : -0.07f) * (0.5f + Chance(seed + i * 3f));
-                _strokes.To(a + way * u + side * off + Vector3.up * (0.12f + (hops > 0 ? hop * Mathf.Abs(Mathf.Sin(u * hops * Mathf.PI)) : hop * u)), wide * (0.7f + 0.6f * Chance(seed + i * 7f)));
+                float u = i / (float)n, off = Mathf.Lerp(atStart, atEnd, u) + middle * (turns > 0f ? Mathf.Sin(u * turns * 6.283f + seed) : 4f * u * (1f - u)) + (i == 0 || i == n ? 0f : (i % 2 == 0 ? 0.24f : -0.24f) * (0.25f + Chance(seed + i * 3f))); // broken, never a ripple
+                _strokes.To(a + way * (i == 0 || i == n ? u : u + (Chance(seed + i * 11f) - 0.5f) * 0.6f / n) + side * off + Vector3.up * (0.12f + (hops > 0 ? hop * Mathf.Abs(Mathf.Sin(u * hops * Mathf.PI)) : hop * u)), wide * (0.8f + 1.1f * Chance(seed + i * 7f)));
             }
             _strokes.Lay(0f, _strokes.Length, strong, 1f, 0.3f, 0.3f);
         }
@@ -122,11 +122,11 @@ namespace CanapRena.Presentation
         {
             const float Shown = 0.46f; float t = e.T; if (t >= Shown) return;
             float L = e.Size, w = e.Extra, k = 1f - Smooth(0.20f, Shown, t), beat = e.Seed + Beat(18f); Vector3 a = e.P, b = e.P + e.D * L, side = Side(e.D);
-            if ((m & Splits) != 0) for (int i = -2; i <= 2; i++) Bent(a, b, i * 0.06f, 0f, i * Mathf.Max(0.42f, w * 0.75f), 0f, 0, 0f, 0.17f, beat + i * 9f, k); // a hand of five
+            if ((m & Splits) != 0) for (int i = -2; i <= 2; i++) Bent(a, b, i * 0.05f, 0f, i * Mathf.Max(0.62f, w * 0.9f), 0f, 0, 0f, 0.20f, beat + i * 9f, k); // a hand of five
             if ((m & Fuse) != 0) for (int i = -1; i <= 1; i += 2) Bent(a, b, i * 1.15f, i * 0.2f, 0f, 0.3f, 0, 0f, 0.24f, beat + i * 9f, k); // two that end in one
             if ((m & Orbit) != 0) for (int i = 0; i < 2; i++) Bent(a, b, 0f, w * 0.9f + 0.35f, 0f, 0.35f, 0, 1.6f, 0.15f, i * Mathf.PI + _time * 9f, k); // two wound round it
             if ((m & Bounces_) != 0) Bent(a, b, 0f, 0f, 0f, 1.25f, 4, 0f, 0.20f, beat, k); // it hops
-            if ((m & Returns) != 0) for (int i = -1; i <= 1; i += 2) Bent(b, a, 0f, i * (w + 0.75f), 0f, 0f, 0, 0f, 0.17f, beat + i * 5f, 1f - Smooth(0.30f, Shown, t)); // it comes back around
+            if ((m & Returns) != 0) for (int i = -1; i <= 1; i += 2) Bent(b, a, 0f, i * (w + 0.85f), 0f, 0f, 0, 0f, 0.22f, beat + i * 5f, 1f - Smooth(0.30f, Shown, t)); // it comes back around
             if ((m & Echoes) != 0 && t > 0.13f) Bent(a, b, 0.55f, 0f, 0.55f, 0.5f, 0, 0f, 0.20f * Mathf.Exp(-(t - 0.13f) / 0.2f), beat, 0.9f); // a second one, a moment late
             if ((m & Sows) != 0) for (int i = 0; i < 6; i++) { float s = i % 2 == 0 ? 1f : -1f; var at = Up(a + e.D * (L * (i + 0.7f) / 6.2f) + side * (s * (w + 0.35f)), 0.05f); for (int n = -1; n <= 1; n++) Spike(at, (Vector3.up + side * (0.6f * n + 0.3f * s)).normalized, 0.75f * k, 0.18f * k, 1f); } // buds, one side then the other
             if ((m & Rain) != 0) for (int i = 0; i < 7; i++) { float own = t - i * 0.045f; if (own > 0f) FromSky(a + e.D * (L * (Chance(e.Seed + i) * 0.9f + 0.08f)) + side * ((Chance(e.Seed + i * 5f) - 0.5f) * (2f * w + 1.6f)), 4.2f, 0.24f, own, 0.17f, e.Seed + i * 11f); }

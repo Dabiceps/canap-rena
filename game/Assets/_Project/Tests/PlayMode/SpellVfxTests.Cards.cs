@@ -70,6 +70,42 @@ namespace CanapRena.Tests.PlayMode
             Assert.IsEmpty(weak, string.Join("; ", weak));
         }
 
+        /// <summary>Two balls of one hand run into each other with Fusion: the moment is drawn. VFX_FILM: every other image of it, then the stroke of the lightning with a few cards.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Fusion_IsSeen()
+        {
+            string film = Environment.GetEnvironmentVariable("VFX_FILM"); if (string.IsNullOrEmpty(film)) film = null; else Directory.CreateDirectory(film);
+            yield return Begin(null); CanvasesToCamera(Camera.main); Time.captureFramerate = 60;
+            const System.Reflection.BindingFlags Inside = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            var make = typeof(Gameplay.GameplayWorld).GetMethod("CreateProjectile", Inside); var carrier = typeof(Gameplay.GameplayWorld).GetField("_carrier", Inside);
+            Vector2[] at = { new Vector2(0f, 0f), new Vector2(7.4f, 1.8f), new Vector2(7.6f, -1.8f), new Vector2(-0.8f, 2.2f) }; Place(at);
+            var kit = _world.Players[0].Kit; kit.SetSpell(0, Spell("SPELL_FIREBALL")); kit.Loadout(Carrier.Spell1).Acquire(Card(CardNames["fusion"]));
+            carrier.SetValue(_world, Carrier.Spell1); var two = new List<Gameplay.ProjectileState>();
+            for (int k = 0; k < 2; k++) { var p = (Gameplay.ProjectileState)make.Invoke(_world, new object[] { 0, At(k == 0 ? 1.2f : 6.6f, 0f), k == 0 ? _along : -_along, AugTag.FIRE | AugTag.PROJ, 0, 0f, 4f, 0.25f, 0f, 5f }); p.Fusion = true; two.Add(p); }
+            carrier.SetValue(_world, Carrier.None); int met = -1, shot = 0, most = 0;
+            for (int i = 0; i < 110 && (met < 0 || i < met + 26); i++)
+            {
+                yield return null;
+                if (met < 0 && two.Any(p => p.Fused > 0)) met = i;
+                if (met >= 0) most = Mathf.Max(most, _magic.Drawn);
+                if (film != null && (met >= 0 ? (i - met) % 2 == 0 : i % 12 == 0)) File.WriteAllBytes(Path.Combine(film, $"fusion_{(met >= 0 ? "moment" : "avant")}-{shot++:000}.jpg"), Picture(1920, 1080).EncodeToJPG(93));
+            }
+            Assert.GreaterOrEqual(met, 0, "the two balls became one"); Assert.Greater(most, 12, "and it is drawn");
+            kit.SetSpell(0, Spell("SPELL_LIGHTNING")); kit.Loadout(Carrier.Spell1).Remove(Card(CardNames["fusion"]));
+            foreach (string mix in film == null ? new[] { "division" } : new[] { "division", "ricochet", "boomerang", "satellites", "fusion", "charge" })
+            {
+                ClearAll(); yield return Film("", 1.2f); Place(at); Aim(0, _along); kit.Loadout(Carrier.Spell1).Acquire(Card(CardNames[mix])); shot = 0;
+                for (int i = 0; i < 40; i++)
+                {
+                    if (i == 2) Press(0);
+                    yield return null;
+                    if (film != null && (i == 17 || i == 21 || i == 26)) File.WriteAllBytes(Path.Combine(film, $"trait_{mix}-{shot++:000}.jpg"), Picture(1920, 1080).EncodeToJPG(93));
+                }
+                kit.Loadout(Carrier.Spell1).Remove(Card(CardNames[mix]));
+            }
+            yield return Unload();
+        }
+
         /// <summary>Forty things in flight at once, ten of each of four families, bare then with four cards per player. VFX_PERF = file. Everyone is followed, nothing is made.</summary>
         [UnityTest, Timeout(300000)]
         public IEnumerator Cards_FortyThings()
