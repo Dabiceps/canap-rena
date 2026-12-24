@@ -349,7 +349,7 @@ namespace CanapRena.UI
             card.Desc.rectTransform.anchoredPosition = new Vector2(20f, -CardText.DescTop);
             CardText.Apply(card.Desc, _qsb.ToString(), CardText.DescWidth(cw), CardText.DescHeight(CardH), CardText.Max, CardText.Min);
             card.Desc.color = ink;
-            int pips = weapon || offer.Spell != null ? 0 : PipsOf(def != null ? def.rarity : null);
+            int pips = weapon || offer.Spell != null || offer.Morph != null ? 0 : PipsOf(def != null ? def.rarity : null);
             for (int p = 0; p < 3; p++)
             {
                 card.Pips[p].gameObject.SetActive(pips > 0);
@@ -360,8 +360,9 @@ namespace CanapRena.UI
             _qsb.Clear();
             if (weapon) _qsb.Append(UiStrings.KindWeapon);
             else if (offer.Spell != null) _qsb.Append(UiStrings.KindSpell);
+            else if (offer.Morph != null) _qsb.Append(UiStrings.KindMorph);
             else if (def != null) _qsb.Append(def.transformation ? UiStrings.KindPlace : UiStrings.KindSelf);
-            if (def != null && offer.Spell == null && !weapon)
+            if (def != null && offer.Spell == null && offer.Morph == null && !weapon)
             {
                 int owned = OwnedLevel(q.View.Sim, def);
                 if (owned > 0) _qsb.Append(UiStrings.RarityLevelSeparator).AppendFormat(UiStrings.LevelFormat, owned + 1);
@@ -394,6 +395,7 @@ namespace CanapRena.UI
                     for (int slot = 0; slot < Carriers.SpellSlots; slot++)
                         if (kit.Spell(slot) == offer.Spell) { main = KeyCaps.Name(q.Family, SpellKey(slot)); icon = SpellIcons.Get(offer.Spell.id, false); }
                 }
+                else if (offer.Morph != null) { on = UiStrings.KindMorph; main = null; }
                 else if (def != null && def.transformation)
                 {
                     on = UiStrings.RecapOn;
