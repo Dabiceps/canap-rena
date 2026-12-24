@@ -44,7 +44,7 @@ namespace CanapRena.MapArt
         public static Quaternion HeldTurn(string model) => model == WeaponModels.Bow ? BowTilt : model == WeaponModels.Disc ? DiscTilt : Quaternion.identity;
 
         /// <summary>Where the model sits in the frame of the fist, in metres: the hand holds the spear behind its middle (melee-temps.md).</summary>
-        public static Vector3 HeldAt(string model) => model == WeaponModels.Spear ? Tilt(-30f, 10f) * Vector3.up * 0.72f : Vector3.zero;
+        public static Vector3 HeldAt(string model) => model == WeaponModels.Spear ? Tilt(-30f, 10f) * Vector3.up * 0.08f : Vector3.zero;
 
         static Quaternion Tilt(float x, float y) => Quaternion.AngleAxis(y, Vector3.forward) * Quaternion.AngleAxis(x, Vector3.right);
 

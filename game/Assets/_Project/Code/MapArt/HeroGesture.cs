@@ -12,19 +12,19 @@ namespace CanapRena.MapArt
         public readonly int State;
         public readonly float Startup, Blow, Length, Hold;
         /// <summary>The clip steps by itself: how far it expects the body to go during the blow (m, the same curve as the lunge of the game). Below zero: it does not, HeroSteps does.</summary>
-        public readonly float Lunge;
+        public readonly float Lunge, LungeFrom;
         /// <summary>The way back to the guard when no other blow follows.</summary>
         public readonly HeroGesture End;
         public bool OwnFeet => Lunge >= 0f;
 
-        HeroGesture(string name, float startup, float blow, float length, float hold, float lunge = -1f, HeroGesture end = null)
+        HeroGesture(string name, float startup, float blow, float length, float hold, float lunge = -1f, HeroGesture end = null, float lungeFrom = 0f)
         {
-            Lunge = lunge; End = end;
+            Lunge = lunge; LungeFrom = lungeFrom; End = end;
             Name = name; State = Animator.StringToHash(name); Startup = startup; Blow = blow; Length = length; Hold = hold;
         }
 
         public static readonly HeroGesture
-            Thrust = new HeroGesture("Lance", 0.15f, 0.25f, 0.55f, 0.42f),
+            Thrust = new HeroGesture("Lance", 0.1333f, 0.2167f, 0.5167f, 0.40f, 1f, null, 0.0667f),
             Heavy = new HeroGesture("Lourde", 0.30f, 0.45f, 0.90f, 0.76f),
             Bow = new HeroGesture("Arc", 0.10f, 0.8667f, 1.15f, 1.0f),
             Crossbow = new HeroGesture("Arbalete", 0.0833f, 0.15f, 0.2667f, 0.22f),
@@ -52,7 +52,7 @@ namespace CanapRena.MapArt
         public float LungeLeft(float time)
         {
             if (Lunge <= 0f) return 0f;
-            float left = 1f - Mathf.Clamp01(time / Blow);
+            float left = 1f - Mathf.Clamp01((time - LungeFrom) / (Blow - LungeFrom));
             return Lunge * left * left;
         }
 
