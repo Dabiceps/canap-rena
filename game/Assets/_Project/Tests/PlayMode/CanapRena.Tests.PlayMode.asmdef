@@ -2,6 +2,7 @@
     "name": "CanapRena.Tests.PlayMode",
     "rootNamespace": "CanapRena.Tests.PlayMode",
     "references": [
+        "CanapRena.AI",
         "CanapRena.Core",
         "CanapRena.Gameplay",
         "CanapRena.Input",

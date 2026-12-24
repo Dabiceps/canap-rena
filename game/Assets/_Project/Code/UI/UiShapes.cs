@@ -31,14 +31,32 @@ namespace CanapRena.UI
             }
             int x0 = Mathf.Max(0, Mathf.FloorToInt(minX - pad)), x1 = Mathf.Min(_w - 1, Mathf.CeilToInt(maxX + pad));
             int y0 = Mathf.Max(0, Mathf.FloorToInt(minY - pad)), y1 = Mathf.Min(_h - 1, Mathf.CeilToInt(maxY + pad));
-            for (int y = y0; y <= y1; y++)
+            if (x1 < x0 || y1 < y0) return;
+            Rows(y0, y1 + 1, (long)(x1 - x0 + 1) * (y1 - y0 + 1), y =>
+            {
+                // Only the edges this row can touch: further than the pad, a pixel is plainly in or plainly out.
+                float qy = y + 0.5f;
+                var near = new List<int>(p.Count);
+                for (int i = 0; i < p.Count; i++)
+                {
+                    float ya = p[i].y, yb = p[(i + 1) % p.Count].y;
+                    if (Mathf.Min(ya, yb) <= qy + pad && Mathf.Max(ya, yb) >= qy - pad) near.Add(i);
+                }
                 for (int x = x0; x <= x1; x++)
                 {
-                    var q = new Vector2(x + 0.5f, y + 0.5f);
-                    float d = DistanceToEdges(p, q);
-                    if (fill.a > 0f && Inside(p, q)) Over(x, y, fill, Mathf.Clamp01(d + 0.5f));
+                    var q = new Vector2(x + 0.5f, qy);
+                    float d = DistanceToEdges(p, near, q);
+                    if (fill.a > 0f && Inside(p, near, q)) Over(x, y, fill, Mathf.Clamp01(d + 0.5f));
                     if (sw > 0f) Over(x, y, stroke, Mathf.Clamp01(sw * 0.5f + 0.5f - d));
                 }
+            });
+        }
+
+        // The rows do not depend on one another: a large shape is shared between the cores, a small one is not worth it.
+        static void Rows(int from, int to, long pixels, System.Action<int> row)
+        {
+            if (pixels < 4096) { for (int y = from; y < to; y++) row(y); }
+            else System.Threading.Tasks.Parallel.For(from, to, row);
         }
 
         public void Rect(float x, float y, float w, float h, Color fill, Color stroke, float sw) =>
@@ -65,9 +83,9 @@ namespace CanapRena.UI
         /// <summary>Even-odd fill of several closed outlines (letters with holes), 4 sub-scanlines, exact horizontal coverage.</summary>
         public void FillPaths(List<Vector2[]> paths, Color color, float scale, Vector2 offset)
         {
-            var xs = new List<float>();
-            for (int y = 0; y < _h; y++)
+            Rows(0, _h, (long)_w * _h, y =>
             {
+                var xs = new List<float>();
                 var cover = new float[_w];
                 for (int s = 0; s < 4; s++)
                 {
@@ -93,19 +111,20 @@ namespace CanapRena.UI
                 }
                 for (int x = 0; x < _w; x++)
                     if (cover[x] > 0f) Over(x, y, color, Mathf.Clamp01(cover[x]));
-            }
+            });
         }
 
         public Sprite ToSprite()
         {
             var pixels = new Color32[_px.Length];
-            for (int y = 0; y < _h; y++)
-                for (int x = 0; x < _w; x++)
-                    pixels[(_h - 1 - y) * _w + x] = _px[y * _w + x];
+            Rows(0, _h, _px.Length, y =>
+            {
+                for (int x = 0; x < _w; x++) pixels[(_h - 1 - y) * _w + x] = _px[y * _w + x];
+            });
             var tex = new Texture2D(_w, _h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
             tex.SetPixels32(pixels);
             tex.Apply(false, false); // stays readable (tests read pixels)
-            return Sprite.Create(tex, new Rect(0, 0, _w, _h), new Vector2(0.5f, 0.5f), 100f);
+            return Sprite.Create(tex, new Rect(0, 0, _w, _h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect); // no outline to trace: an Image draws a plain rectangle
         }
 
         void Over(int x, int y, Color c, float cover)
@@ -117,24 +136,27 @@ namespace CanapRena.UI
             _px[y * _w + x] = new Color((c.r * a + b.r * b.a * (1f - a)) / oa, (c.g * a + b.g * b.a * (1f - a)) / oa, (c.b * a + b.b * b.a * (1f - a)) / oa, oa);
         }
 
-        static float DistanceToEdges(IList<Vector2> p, Vector2 q)
+        static float DistanceToEdges(IList<Vector2> p, List<int> edges, Vector2 q)
         {
             float best = float.MaxValue;
-            for (int i = 0; i < p.Count; i++)
+            for (int k = 0; k < edges.Count; k++)
             {
-                var a = p[i];
-                var ab = p[(i + 1) % p.Count] - a;
+                var a = p[edges[k]];
+                var ab = p[(edges[k] + 1) % p.Count] - a;
                 float t = ab.sqrMagnitude < 1e-6f ? 0f : Mathf.Clamp01(Vector2.Dot(q - a, ab) / ab.sqrMagnitude);
                 best = Mathf.Min(best, (q - (a + ab * t)).magnitude);
             }
             return best;
         }
 
-        static bool Inside(IList<Vector2> p, Vector2 q)
+        static bool Inside(IList<Vector2> p, List<int> edges, Vector2 q)
         {
             bool inside = false;
-            for (int i = 0, j = p.Count - 1; i < p.Count; j = i++)
-                if ((p[i].y > q.y) != (p[j].y > q.y) && q.x < (p[j].x - p[i].x) * (q.y - p[i].y) / (p[j].y - p[i].y) + p[i].x) inside = !inside;
+            for (int k = 0; k < edges.Count; k++)
+            {
+                Vector2 j = p[edges[k]], i = p[(edges[k] + 1) % p.Count];
+                if ((i.y > q.y) != (j.y > q.y) && q.x < (j.x - i.x) * (q.y - i.y) / (j.y - i.y) + i.x) inside = !inside;
+            }
             return inside;
         }
     }
