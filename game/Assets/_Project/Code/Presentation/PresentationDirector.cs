@@ -53,6 +53,7 @@ namespace CanapRena.Presentation
             _placeholders = new PlaceholderView(transform);
             _feel = gameObject.AddComponent<FeelController>();
             _feel.Fader.Agents = _agents;
+            _placeholders.Magie.Shook = _feel.OnSpell;
         }
 
         void OnDestroy() => Unsubscribe();

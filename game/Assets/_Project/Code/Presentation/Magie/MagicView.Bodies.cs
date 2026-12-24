@@ -47,7 +47,7 @@ namespace CanapRena.Presentation
                 var p = players[i]; int slot = p.Id & 7; bool alive = p.State == PlayerLifeState.Alive;
                 var feet = Vector3.Lerp(p.PreviousPosition, p.Position, between);
                 bool locked = Iced(p, out float iceLeft) && alive;
-                if (_locked[slot] && !locked) { var at = alive ? feet : _bodies[slot]; ref var broken = ref Add(Fx.ShellBreak, at, Planar(_cam.transform.forward), 0.95f); broken.Subject = p.Id; Play(ref broken); /* at once: no image without ice */ Chips(Up(at, 0.9f), Vector3.zero, 7, 0.11f); }
+                if (_locked[slot] && !locked) { var at = alive ? feet : _bodies[slot]; ref var broken = ref Add(Fx.ShellBreak, at, Planar(_cam.transform.forward), 0.95f); broken.Subject = p.Id; broken.Extra = Bursting(at) ? 2.1f : 0f; Play(ref broken); /* at once: no image without ice */ Chips(Up(at, 0.9f), Vector3.zero, 7, 0.11f); }
                 _lockAge[slot] = locked && _locked[slot] ? _lockAge[slot] + _dt : 0f;
                 _locked[slot] = locked; _bodies[slot] = feet;
                 if (!alive) { Edge(p, AugTag.None); continue; }
@@ -68,6 +68,13 @@ namespace CanapRena.Presentation
                 }
                 Edge(p, WeaponFamily(p));
             }
+        }
+
+        // The caster of the block opens it: its pieces go with the blast.
+        bool Bursting(Vector3 at)
+        {
+            for (int i = 0; i < MaxFx; i++) if (_fx[i].On && _fx[i].Kind == Fx.IceBreak && _fx[i].T < 0.12f && _fx[i].Size > 1.4f && _fx[i].D == Vector3.zero && Planar2(_fx[i].P - at).sqrMagnitude < 0.3f) return true;
+            return false;
         }
 
         void Burns(PlayerSimulation p, Vector3 feet, float seen)

@@ -23,6 +23,7 @@ namespace CanapRena.Presentation
                     t.Owner = s.OwnerId; t.Radius = s.Radius; t.Drawn = s.Position;
                     var caster = _world.GetPlayer(s.OwnerId);
                     if (caster != null) { ref var r = ref Add(Fx.InkRun, caster.Position, s.Position - caster.Position, 0.45f); r.Subject = s.Id; }
+                    float w = s.Radius / 0.4f; Splashes(s.Position, 0.62f * w, 1.25f * w, 0.62f, true); InkBurst(Up(s.Position, 0.3f), Vector3.up * 0.8f, 16, s.Position.y); Blot(s.Position, 0.95f * w, 1.9f); Kick(Vector3.zero, 0.25f); // it comes up out of the ground
                 }
                 var before = t.Drawn; t.Drawn = Vector3.Lerp(t.Drawn, s.Position, 1f - Mathf.Exp(-_dt * 30f));
                 float sideways = _dt > 0f ? Vector3.Dot(t.Drawn - before, _cam.transform.right) / _dt : 0f;
@@ -46,7 +47,7 @@ namespace CanapRena.Presentation
         void ShadowGone(Track t)
         {
             if (t.Touched) return; // torn by a blow
-            ref var e = ref Add(Fx.InkSink, t.Drawn, t.D, 0.35f, t.Radius / 0.4f); e.Subject = t.Owner;
+            Blot(t.Drawn, 0.75f * t.Radius / 0.4f, 1.5f); ref var e = ref Add(Fx.InkSink, t.Drawn, t.D, 0.35f, t.Radius / 0.4f); e.Subject = t.Owner;
         }
 
         void ShadowEvent(in GameplayEvent e)
@@ -57,13 +58,14 @@ namespace CanapRena.Presentation
                 var t = Find(Thing.Shadow, e.SubjectId);
                 if (t != null) t.Touched = true;
                 ref var f = ref Add(Fx.InkTear, e.Position, d, 0.42f, t != null ? t.Radius / 0.4f : 1f); f.Subject = e.PlayerId;
-                InkBurst(Up(e.Position, 0.7f), Vector3.zero, 18, e.Position.y);
+                InkBurst(Up(e.Position, 0.7f), d * 0.6f, 30, e.Position.y); Splashes(e.Position, 0.60f, 1.10f, 0.55f, true); Blot(e.Position + d * 0.3f, 1.15f, 2.2f); Streaks(Up(e.Position, 0.8f), d * 0.5f, 10, 1.3f, 0.15f, InkFlash, 0.5f); Kick(d, 0.5f);
                 return;
             }
             if (e.Kind == GameplayEventKind.ShadowCopy) { Add(Fx.InkMark, e.Position, Vector3.zero, Mathf.Max(0.1f, e.Amount), 0.5f); return; }
             var who = Find(Thing.Shadow, e.SubjectId);
             if (who != null) { who.Arm = 1f; who.Side = Vector3.Dot(d, _cam.transform.right) >= 0f ? 1f : -1f; }
-            Add(Fx.Stroke, e.Position, d, 0.22f, Mathf.Max(0.5f, e.Amount));
+            float reach = Mathf.Max(0.5f, e.Amount); Add(Fx.Stroke, e.Position, d, 0.24f, reach);
+            var far = e.Position + d * (reach * 0.75f); InkBurst(Up(far, 0.6f), d * 1.4f, 14, e.Position.y); Blot(far, 0.60f, 1.4f); Rubble(false, Up(far, 0.05f), d * 0.7f, 4, 2.6f, 0.11f, e.Position.y); Kick(d, 0.3f);
         }
 
         void PlayStroke(ref Effect e)
@@ -99,7 +101,15 @@ namespace CanapRena.Presentation
             _pool.Draw(Look.Ground, Up(e.P, Floor + 0.004f), Quaternion.identity, Flat(e.Size * 2.4f), 1, new Vector4(4f, _time, area ? 1f : 0.65f + 0.45f * k, area ? 1f - k : 0.6f + 0.4f * k), new Vector4(e.Size, 0f, e.Seed % 29));
             if (area) return;
             for (int i = 0; i < 6; i++) { float a = i * 1.047f + e.T * 3f; var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); _motes.Put(Mote.InkDrop, Up(e.P + o * (e.Size * Mathf.Lerp(1.9f, 0.5f, k * k)), 0.12f), -o, 0.15f, 2f, new Color(0.20f, 0.12f, 0.42f, 0.95f), i * 0.1f); }
-            if (e.T + _dt >= e.Life) InkBurst(Up(e.P, 0.3f), Vector3.zero, 10, e.P.y);
+            if (e.T + _dt >= e.Life) { InkBurst(Up(e.P, 0.3f), Vector3.zero, 14, e.P.y); Splashes(e.P, e.Size, 0.85f, 0.5f, true); Blot(e.P, e.Size, 1.4f); }
+        }
+
+        static readonly Color InkFlash = new Color(0.52f, 0.34f, 0.95f, 0.95f);
+
+        // The figure touches someone.
+        void InkHits(Vector3 feet, Vector3 d)
+        {
+            InkBurst(Up(feet, ShotHeight), d * 1.3f, 16, feet.y); Streaks(Up(feet, ShotHeight), d * 0.8f, 9, 1.2f, 0.15f, InkFlash, 0.5f); Blot(feet + d * 0.35f, 0.85f, 1.8f); Kick(d, 0.5f);
         }
 
         void InkBurst(Vector3 p, Vector3 d, int n, float floor)
