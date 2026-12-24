@@ -1201,6 +1201,7 @@ namespace CanapRena.Gameplay
                 if (stats.Get(StatIds.StrikeReflect, tags) > 0.5f) ReflectProjectiles(attacker, range, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
                 Arena?.TryCatch(attacker, range, halfArc);
                 BreakShadowsInArc(attacker, range, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
+                StrikePowder(attacker, range, weapon != null && weapon.lineWidth > 0f ? 20f : halfArc);
                 for (int t = 0; t < _players.Count; t++)
                 {
                     var target = _players[t];

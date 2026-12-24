@@ -6,11 +6,37 @@ namespace CanapRena.Presentation
     /// <summary>Grey shapes of Réacteur and Traînée de poudre, at the real size of what hurts. Each one is turned off by its real effect.</summary>
     public sealed partial class PlaceholderView
     {
-        public static bool GreyJet = true;
+        public static bool GreyJet = true, GreyPowder = true;
 
         void DrawFireLot(GameplayWorld world)
         {
             if (GreyJet && !_real) DrawJets(world);
+            if (GreyPowder) DrawPowder(world);
+        }
+
+        void DrawPowder(GameplayWorld world)
+        {
+            for (int i = 0; i < world.PowderTrails.Count; i++)
+            {
+                var t = world.PowderTrails[i];
+                float at = 0f;
+                for (int p = 1; p < t.Points.Count; p++)
+                {
+                    Vector3 a = t.Points[p - 1], b = t.Points[p], way = Planar(b - a);
+                    float length = way.magnitude, middle = at + length * 0.5f;
+                    at += length;
+                    if (length < 0.01f) continue;
+                    bool burnt = !t.Laying && middle >= t.BurntFrom && middle <= t.BurntTo;
+                    if (!t.Laying && !t.Lit && !burnt) continue; // cut off: it never burnt
+                    bool front = burnt && t.Lit && Mathf.Min(middle - t.BurntFrom, t.BurntTo - middle) < 1.2f;
+                    var look = Quaternion.LookRotation(way, Vector3.up);
+                    Draw(Shape.Cube, Ground((a + b) * 0.5f) + Vector3.up * 0.02f, look, new Vector3(t.HalfWidth * 2f, 0.02f, length), front ? Fire : IceTrack);
+                    if (front) Draw(Shape.Cube, (a + b) * 0.5f + Vector3.up * 0.35f, look * Quaternion.Euler(0f, 0f, 45f), new Vector3(0.35f, 0.35f, length), White);
+                }
+                if (t.Loop == null || t.Blown) continue;
+                for (int p = 0; p < t.Loop.Count; p += 2) // closed: small white marks around what will blow up
+                    Draw(Shape.Cube, Ground(t.Loop[p]) + Vector3.up * 0.05f, Quaternion.identity, new Vector3(0.14f, 0.05f, 0.14f), White);
+            }
         }
 
         void DrawJets(GameplayWorld world)
