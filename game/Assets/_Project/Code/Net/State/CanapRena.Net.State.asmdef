@@ -1,0 +1,14 @@
+{
+    "name": "CanapRena.Net.State",
+    "rootNamespace": "CanapRena.Net.State",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

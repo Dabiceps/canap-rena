@@ -1,0 +1,112 @@
+using System;
+using System.Collections.Generic;
+using CanapRena.Gameplay;
+using CanapRena.Net.Play;
+using CanapRena.Net.Session;
+using CanapRena.Net.Transport;
+using UnityEngine;
+
+namespace CanapRena.Tests.Net
+{
+    public struct Weather { public double Delay, Jitter, Loss; public static Weather Of(int ms, double loss) => new Weather { Delay = ms / 1000.0, Jitter = ms / 3000.0, Loss = loss }; }
+
+    /// <summary>One "computer" of the online tests: its session, its bad line, its own clock, and scripted fingers for its players.</summary>
+    public sealed class TestComputer
+    {
+        public readonly NetSession Session;
+        public readonly BadWeather Line;
+        public readonly List<string> Told = new List<string>();      // round events, as the screen hears them
+        public readonly List<string> Notices = new List<string>();
+        public readonly Dictionary<int, ulong> Prints = new Dictionary<int, ulong>();
+        public readonly HashSet<ChoiceKind> Chosen = new HashSet<ChoiceKind>();
+        public int Effects, Launches, BackInLobby;
+        public CloseReason Closed;
+        public bool AutoLoad = true;
+        ScriptedPlayers _fingers;
+        readonly MatchInput[] _inputs = new MatchInput[4];
+        readonly int _seed;
+        double _nextStep;
+        /// <summary>Breaks this computer's match on purpose, once, at this step.</summary>
+        public int BreakAt = -1;
+
+        public TestComputer(NetSession session, BadWeather line, int seed)
+        {
+            Session = session; Line = line; _seed = seed;
+            session.Launching += () => { Launches++; if (AutoLoad) Load(); };
+            session.Noticed += n => Notices.Add(n.Kind + " " + n.Name);
+            session.Closed += r => Closed = r;
+            session.BackInLobby += () => BackInLobby++;
+        }
+
+        public void Load()
+        {
+            Told.Clear();
+            Prints.Clear();
+            _fingers = new ScriptedPlayers(Session.Recipe.Humans, _seed);
+            var gate = new EventGate(e => Effects++, e => Told.Add($"{e.Kind} {e.Round} {e.PlayerId} {e.Ring} {e.CardIndex} {e.AugmentationId}"));
+            Session.MatchReady(MatchFactory.Create(Session.Recipe, RiggedMatch.Data<PlayerTuning>("PLAYER_TUNING_DEFAULT"), RiggedMatch.Data<RoundTuning>("ROUND_TUNING_DEFAULT"), RiggedMatch.Dt, gate, gate), gate);
+        }
+
+        public MatchSimulation Match => Session.Match?.Run.Match;
+
+        public void Frame(double now)
+        {
+            Session.Update(now);
+            if (Session.Phase != SessionPhase.Playing) { _nextStep = now; return; }
+            for (int guard = 0; now >= _nextStep && guard < 4 && Session.Phase == SessionPhase.Playing; guard++)
+            {
+                _fingers.Play(Match, _inputs);
+                for (int p = 0; p < Session.Players.Count; p++)
+                {
+                    if (Session.Players[p].Peer != Session.LocalPeer) continue;
+                    if (_inputs[p].Choice.Kind != ChoiceKind.None) Chosen.Add(_inputs[p].Choice.Kind);
+                    Session.Match.Press(p, _inputs[p]);
+                }
+                Session.FixedStep(now);
+                var run = Session.Match.Run;
+                if (BreakAt >= 0 && run.Tick >= BreakAt) { BreakAt = -1; run.Match.World.DamageSelf(0, 1f, default); }
+                int print = run.LastFingerprintTick;
+                if (print >= 0 && run.TryFingerprint(print, out ulong hash)) Prints[print] = hash;
+                _nextStep += RiggedMatch.Dt / Session.Match.Speed;
+            }
+        }
+    }
+
+    /// <summary>Several computers and a virtual clock: minutes of match in seconds, always the same.</summary>
+    public sealed class OnlineRig : IDisposable
+    {
+        public readonly MemoryNetwork Network = new MemoryNetwork();
+        public readonly List<TestComputer> Computers = new List<TestComputer>();
+        public double Now = 1;
+        readonly Weather _weather;
+
+        public OnlineRig(Weather weather) => _weather = weather;
+
+        public TestComputer Add(int localPlayers = 1, string build = "same", string name = null)
+        {
+            int i = Computers.Count;
+            var line = new BadWeather(Network.Join((ulong)(101 + i)), 40 + i) { Delay = _weather.Delay, Jitter = _weather.Jitter, Loss = _weather.Loss, Double = _weather.Loss };
+            name = name ?? "P" + (i + 1);
+            var session = i == 0 ? NetSession.Create(line, build, name, localPlayers) : NetSession.Join(line, new PeerId(101), build, name, localPlayers);
+            var c = new TestComputer(session, line, 900 + 50 * i);
+            Computers.Add(c);
+            return c;
+        }
+
+        public void Run(double seconds) { double end = Now + seconds; while (Now < end) Tick(); }
+
+        public bool Until(Func<bool> done, double seconds)
+        {
+            for (double end = Now + seconds; Now < end;) { if (done()) return true; Tick(); }
+            return done();
+        }
+
+        void Tick()
+        {
+            Now += 1 / 100.0;
+            for (int i = 0; i < Computers.Count; i++) Computers[i].Frame(Now + i * 0.003); // not in step with each other
+        }
+
+        public void Dispose() { foreach (var c in Computers) c.Session.Dispose(); }
+    }
+}
