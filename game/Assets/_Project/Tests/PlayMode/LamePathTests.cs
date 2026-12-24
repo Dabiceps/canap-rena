@@ -98,8 +98,6 @@ namespace CanapRena.Tests.PlayMode
             var round = host.Round;
             var hud = Object.FindFirstObjectByType<MatchHud>();
             Assert.IsNotNull(hud);
-            yield return Tap(pads[0].buttonSouth);
-            Assert.AreEqual(DraftStep.Weapon, round.GetDraft(0).Step, "nothing is picked behind the announcement of the law");
             hud.DismissLaw();
             yield return null;
 

@@ -76,7 +76,7 @@ namespace CanapRena.Tests.Gameplay
         }
 
         [Test]
-        public void Swap_WithThreeCardsPosed_LevelsOneUpInstead()
+        public void Swap_WithThreeCardsPosed_AddsTheBonusCard_NoPlaceLimit()
         {
             Setup(out _, out var hero, "WEAPON_LIGHT", null);
             hero.Kit.Place(Aug("AUG_MELEE_ARC"), Carrier.Strike);
@@ -85,10 +85,10 @@ namespace CanapRena.Tests.Gameplay
             var card = Aug("AUG_WEAPON_SWAP_BOW");
             hero.Kit.SwapWeapon(Weapon(card.grantsWeaponId), Aug(card.bonusCardId), Registry.All);
             var strike = hero.Kit.Loadout(Carrier.Strike);
-            Assert.AreEqual(3, strike.Instances.Count);
+            Assert.AreEqual(4, strike.Instances.Count, "no place limit on the weapon (BUILDS.md)");
             int levels = 0;
             foreach (var i in strike.Instances) levels += i.Level;
-            Assert.AreEqual(4, levels, "one of the cards gained a level");
+            Assert.AreEqual(4, levels, "four cards of level 1");
         }
 
         [Test]
