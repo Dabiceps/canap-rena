@@ -23,8 +23,9 @@ Le jeu local ne dépend d'aucun d'eux et marche sans Steam.
 |---|---|---|
 | `State` | copie, remise, empreinte, envoi de n'importe quel état, par réflexion | le jeu |
 | `Play` | `MatchSimulation` (un pas), `RollbackMatch` (retour en arrière), `EventGate` (chaque effet une seule fois à l'écran) | le réseau |
-| `Transport` | `ITransport` : porter des paquets. Mémoire (tests), boucle locale 127.0.0.1, Steam (à venir), `BadWeather` (mauvais réseau simulé) | le lobby, le jeu |
+| `Transport` | `ITransport` : porter des paquets. Mémoire (tests), boucle locale 127.0.0.1, `BadWeather` (mauvais réseau simulé) | le lobby, le jeu |
 | `Session` | `NetSession` (lobby, lancement, pause, départs), `NetMatch` (commandes, horloge, écarts) | Steam, les écrans |
+| `Steam` | trouver ses amis et porter les paquets par Steam | le jeu, les écrans |
 
 ## Ce que doit respecter une règle de jeu
 
@@ -56,7 +57,19 @@ Le jeu local ne dépend d'aucun d'eux et marche sans Steam.
 
 ## Steam
 
-`ITransport` sur `SteamNetworkingMessages` (relais Steam). Lobby Steam pour se trouver, marqué de notre clé et de notre version : sur l'AppID 480, partagé par tout le monde, on ne montre que les nôtres.
+Bibliothèque : Steamworks.NET 2025.165.0 (`Assets/ThirdParty/Steamworks.NET`, voir son `RESPELL.md`). Seul `Net/Steam` la connaît, et Steam ne démarre qu'à l'ouverture du jeu en ligne.
+
+| Classe (`Net/Steam`) | Rôle |
+|---|---|
+| `ISteamWorld` | tout ce qu'on demande à Steam ; les tests ont un faux Steam derrière |
+| `SteamWorld` | le vrai, seule classe qui appelle Steamworks.NET |
+| `SteamRelay` | `ITransport` sur `SteamNetworkingMessages`, par les relais seulement : aucun joueur ne voit l'adresse IP d'un autre |
+| `SteamOnline` | créer, inviter, rejoindre, quitter. C'est elle que les écrans utiliseront |
+
+- **Le lobby Steam n'est qu'un panneau sur la porte** : il porte notre marque, la version, l'hôte et un secret. `NetSession` décide qui entre. Sur le numéro d'essai 480, partagé par tout le monde, seuls les lobbies d'amis qui ont notre marque sont montrés.
+- **Amis seulement** (par défaut) ou **privé** (invitation ou code).
+- **Le code** (8 signes, `XXXX-XXXX`) désigne l'hôte et contient un secret. Rien n'est publié. Il change quand l'hôte change.
+- **`Net/SteamPanel`** : panneau d'essai sur F1, à supprimer quand les écrans « En ligne » existeront. Marche à suivre : `MULTI_ESSAI_STEAM.md`.
 
 ## Mesures
 

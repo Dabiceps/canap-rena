@@ -13,14 +13,15 @@ Branche `claude/multi-steam-6026b5`. Architecture : `docs/tech/MULTI.md`.
 - Branché au vrai jeu (`Net/Game/OnlineGame`), essayé entre 2, 3 et 4 vrais exemplaires (`Net/Dev/NetRehearsal`).
 - Jeu local contrôlé après branchement : 32 tests PlayMode, du titre au podium.
 - Écrans « En ligne » : proposition dans `docs/tech/MULTI_ECRANS.md`.
+- Steam (`Net/Steam`) : lobby amis ou privé, invitation, liste d'amis, code, pseudos, avatars, relais sans IP. Testé avec un faux Steam seulement (`Tests/Net/SteamTests`).
+- Panneau d'essai F1 (`Net/SteamPanel`), à supprimer quand les vrais écrans existeront.
 
 ## En cours
-- Rien.
+- Essai par le client : deux PC, deux comptes (`docs/tech/MULTI_ESSAI_STEAM.md`). Premier contact avec le vrai Steam, et seule preuve qui manque : deux processeurs différents.
 
 ## Suite
-- Valider la proposition d'écrans, puis les coder.
-- Steam : attend l'accord pour Steamworks.NET.
-- Essayer entre deux PC différents : seul point non prouvé.
+- Valider la proposition d'écrans (`docs/tech/MULTI_ECRANS.md`), puis les coder sur `SteamOnline`.
+- Notre propre numéro Steam : sans lui, une invitation acceptée jeu fermé ouvre Spacewar.
 - Revenir dans une partie après une coupure.
 
 ## Pour les autres équipes
