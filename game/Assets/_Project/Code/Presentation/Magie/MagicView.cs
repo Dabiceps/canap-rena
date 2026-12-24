@@ -103,7 +103,7 @@ namespace CanapRena.Presentation
         {
             _time += dt; _dt = dt;
             _crowd = Smooth(140f, 280f, _pool.Drawn);
-            _balls = _ballsNow; _ballsNow = 0;
+            _balls = _ballsNow; _ballsNow = 0; _sinceBuilt += dt; _glowCount = 0;
             _pool.Begin();
             if (_cam == null || !_cam.isActiveAndEnabled) _cam = Camera.main;
             if (world != _world) { Forget(); _world = world; }
@@ -112,6 +112,7 @@ namespace CanapRena.Presentation
             _ahead = Mathf.Clamp(Time.time - Time.fixedTime, 0f, Time.fixedDeltaTime); // the simulation moves by steps: fill in between
             if (_warm < 3) Warm();
             if (_serial++ % 120 == 0) ReadMap();
+            ReadBodies();
             for (int i = 0; i < MaxTracks; i++) _tracks[i].Seen = false;
             _strokes.Begin(_eye);
             _motes.Look(_cam.transform);
@@ -142,6 +143,7 @@ namespace CanapRena.Presentation
                     Gone(t);
                     t.Path = null;
                 }
+                DrawGlows();
                 _motes.End();
                 _strokes.End();
             }

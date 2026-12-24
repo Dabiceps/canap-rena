@@ -154,7 +154,10 @@ namespace CanapRena.Tests.PlayMode
         }
 
         static readonly Dictionary<string, string> CardNames = new Dictionary<string, string> { { "fourche", "AUG_PROJ_MULTI" }, { "division", "AUG_PROJ_SPLIT" }, { "charge", "AUG_PROJ_EXPLODE" },
-            { "ricochet", "AUG_PROJ_BOUNCE" }, { "echo", "AUG_PRISM_ECHO" }, { "tete", "AUG_PROJ_SEEK" }, { "boomerang", "AUG_PROJ_BOOMERANG" }, { "gros", "AUG_PROJ_BIG" } };
+            { "ricochet", "AUG_PROJ_BOUNCE" }, { "echo", "AUG_PRISM_ECHO" }, { "tete", "AUG_PROJ_SEEK" }, { "boomerang", "AUG_PROJ_BOOMERANG" }, { "gros", "AUG_PROJ_BIG" },
+            { "avalanche", "AUG_PROJ_AVALANCHE" }, { "semis", "AUG_PROJ_SOW" }, { "satellites", "AUG_PROJ_ORBIT" }, { "laisse", "AUG_PROJ_LEASH" }, { "pluie", "AUG_PROJ_RAIN" }, { "fusion", "AUG_PROJ_FUSE" } };
+        /// <summary>Cards whose mark is drawn, but that the game does not have yet.</summary>
+        static readonly string[] NotYet = { "avalanche", "semis", "satellites", "laisse", "pluie", "fusion" };
 
         IEnumerator Scene(string name)
         {
@@ -315,7 +318,8 @@ namespace CanapRena.Tests.PlayMode
 
         /// <summary>The nude ball, each card alone, then the mixes of the board (docs/art/vfx/builds).</summary>
         static readonly string[] Mixes = { "", "division", "charge", "ricochet", "fourche", "echo", "tete", "boomerang", "gros",
-            "division+ricochet+echo", "charge+gros+tete", "fourche+boomerang+charge", "division+gros+ricochet+tete", "fourche+echo+ricochet+charge", "boomerang+division+echo+gros+tete", "mur:ricochet", "mur:ricochet+charge+division", "pres:division", "pres:division+charge+boomerang", "pres:division+ricochet+tete", "pres:division+gros+echo+fourche" };
+            "division+ricochet+echo", "charge+gros+tete", "fourche+boomerang+charge", "division+gros+ricochet+tete", "fourche+echo+ricochet+charge", "boomerang+division+echo+gros+tete", "mur:ricochet", "mur:ricochet+charge+division", "pres:division", "pres:division+charge+boomerang", "pres:division+ricochet+tete", "pres:division+gros+echo+fourche",
+            "avalanche", "semis", "satellites", "laisse", "pluie", "fusion", "division+ricochet+semis", "satellites+fourche+avalanche", "pluie+division+tete", "laisse+fusion+echo", "fusion+fourche+charge", "pres:tete+division+charge" };
 
         /// <summary>The marks of the cards on the ball of fire: every mix is drawn, then gives everything back. VFX_FILM = images of each; VFX_MIX = these mixes only, separated by commas. "mur:" = thrown at the nearest wall, "pres:" = at someone close, to see what is born from it.</summary>
         [UnityTest, Timeout(600000)]
@@ -349,8 +353,9 @@ namespace CanapRena.Tests.PlayMode
                 Place(at); Aim(0, aim);
                 _film = null; yield return Film("", 0.7f);
                 Place(at); Aim(0, aim);
-                var cards = mix.Length == 0 ? new AugmentationDefinition[0] : mix.Split('+').Select(n => Card(CardNames[n])).ToArray();
+                var cards = mix.Length == 0 ? new AugmentationDefinition[0] : mix.Split('+').Where(n => !NotYet.Contains(n)).Select(n => Card(CardNames[n])).ToArray();
                 foreach (var c in cards) kit.Loadout(Carrier.Spell1).Acquire(c); // whatever the number of places
+                foreach (string n in mix.Split('+')) if (NotYet.Contains(n)) Assert.IsTrue(_magic.Try(CardNames[n]), n);
                 string film = Environment.GetEnvironmentVariable("VFX_FILM"); _film = string.IsNullOrEmpty(film) ? null : film; if (_film != null) Directory.CreateDirectory(_film);
                 _image = _frame = 0; _zoom = 0f; int most = 0;
                 Press(0);
@@ -359,6 +364,7 @@ namespace CanapRena.Tests.PlayMode
                 _film = null;
                 Assert.Greater(most, 2, mix + ": drawn");
                 foreach (var c in cards) kit.Loadout(Carrier.Spell1).Remove(c);
+                _magic.Try(null);
                 for (int i = 0; i < 400 && (i < 40 || _magic.Drawn > 0 || _magic.Motes > 0); i++) yield return null;
                 Assert.AreEqual(0, _magic.Drawn, mix + ": nothing left on screen"); Assert.AreEqual(0, _magic.Moments, mix + ": no moment left");
             }

@@ -25,6 +25,7 @@ namespace CanapRena.Presentation
         readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
         readonly Light[] _lamps = new Light[MaxLamps];
         readonly float[] _force = new float[MaxLamps];
+        readonly bool[] _shared = new bool[MaxLamps];
         readonly Mesh[] _meshes = new Mesh[(int)Look.Count];
         readonly Material[] _materials = new Material[(int)Look.Count];
 
@@ -105,6 +106,13 @@ namespace CanapRena.Presentation
                 for (int i = _used[k]; i < _shown[k]; i++) _renderers[k][i].enabled = false;
                 _shown[k] = _used[k];
             }
+            for (int i = 0; i < MaxLamps; i++)
+            {   // several fires at the same place: together, hardly more than one
+                if (_force[i] <= 0f || !_shared[i]) continue;
+                float all = 0f, range = _lamps[i].range;
+                for (int j = 0; j < MaxLamps; j++) if (_force[j] > 0f && _shared[j]) all += _force[j] * Mathf.Clamp01(1.4f - (_lamps[j].transform.position - _lamps[i].transform.position).magnitude / range);
+                _lamps[i].intensity = _force[i] * Mathf.Min(1f, Mathf.Max(8f, _force[i]) / Mathf.Max(all, 0.01f));
+            }
             for (int i = 0; i < MaxLamps; i++) if (_lamps[i].enabled != _force[i] > 0f) _lamps[i].enabled = _force[i] > 0f;
         }
 
@@ -126,15 +134,15 @@ namespace CanapRena.Presentation
             return true;
         }
 
-        /// <summary>A real light, for the bodies and the walls around.</summary>
-        public void Lamp(Vector3 position, Color color, float force, float range)
+        /// <summary>A real light, for the bodies and the walls around. <paramref name="shared"/>: with the others like it nearby, it gives no more than one.</summary>
+        public void Lamp(Vector3 position, Color color, float force, float range, bool shared = false)
         {
             if (FeelOptions.ReducedFlashes) force *= 0.35f;
             if (force <= 0.05f) return;
             int at = 0;
             for (int i = 1; i < MaxLamps; i++) if (_force[i] < _force[at]) at = i;
             if (_force[at] >= force) return;
-            _force[at] = force;
+            _force[at] = force; _shared[at] = shared;
             _lamps[at].transform.position = position;
             _lamps[at].color = color; _lamps[at].intensity = force; _lamps[at].range = range;
         }

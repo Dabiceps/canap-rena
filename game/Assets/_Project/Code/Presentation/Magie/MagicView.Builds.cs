@@ -15,8 +15,8 @@ namespace CanapRena.Presentation
         struct Ball
         {
             public Vector3 Feet, D, Aside;
-            /// <summary>Where its eye looks; w = 0: no eye.</summary>
-            public Vector4 Eye;
+            /// <summary>Where its white-hot point aims; w = 0: none.</summary>
+            public Vector4 Aim;
             public float Size, High, Age, Force;
             /// <summary>0-1: tail cut short, smooth and hard, heavy, burnt black, light in its cracks, made of five, pale, spinning crescent.</summary>
             public float Cut, Firm, Heavy, Hollow, Beat, Five, Pale, Crescent;
@@ -25,6 +25,8 @@ namespace CanapRena.Presentation
             /// <summary>Metres of ground lit, and how much.</summary>
             public float Reach, Light;
             public bool Small;
+            /// <summary>0-1: its tail lies over a character.</summary>
+            public float Over;
             public Vector3 Heart => new Vector3(Feet.x, Feet.y + High, Feet.z) + Aside;
         }
 
@@ -35,7 +37,7 @@ namespace CanapRena.Presentation
         {
             public int Marks, Bounces, Next, Count;
             public bool Child, Found, Tied;
-            public float Base, Flame, Turn, Walked, Dent, Carry, Last;
+            public float Base, Flame, Turn, Walked, Dent, Carry, Last, Known, Roll;
             public Vector3 Lag, Nose, Way;
             public Vector4[] Trace; // where it was, and when
         }
@@ -52,6 +54,7 @@ namespace CanapRena.Presentation
 
         static readonly Mark[] Marks =
         {
+            new Mark("AUG_PROJ_AVALANCHE", false, RollShape, RollAround), // first: it sits on the ground unless another card lifts it
             new Mark("AUG_PROJ_BIG", false, HeavyShape, HeavyAround),
             new Mark("AUG_PROJ_SPLIT", true, FiveShape, null),
             new Mark("AUG_PROJ_EXPLODE", false, HollowShape, HollowAround),
@@ -60,16 +63,33 @@ namespace CanapRena.Presentation
             new Mark("AUG_PROJ_SEEK", false, SeekShape, SeekAround),
             new Mark("AUG_PROJ_MULTI", false, ForkShape, ForkAround),
             new Mark("AUG_PRISM_ECHO", true, null, EchoAround),
+            new Mark("AUG_PROJ_SOW", true, null, SowAround),
+            new Mark("AUG_PROJ_ORBIT", true, null, OrbitAround),
+            new Mark("AUG_PROJ_LEASH", false, null, LeashAround),
+            new Mark("AUG_PROJ_RAIN", true, RainShape, RainAround),
+            new Mark("AUG_PROJ_FUSE", false, null, FuseAround),
         };
 
-        int _balls, _ballsNow;
+        /// <summary>Added to the kind of a drawing of fire: it is thinned over the characters (MagicFire, _MagicBodies).</summary>
+        const float Thin = 0.25f;
+
+        int _balls, _ballsNow, _tried;
+        float _sinceBuilt = 9f;
+
+        /// <summary>Tests: draws the mark of this card on every ball from now on, whether the game knows the card or not. Null = none.</summary>
+        public bool Try(string card)
+        {
+            if (card == null) { _tried = 0; return true; }
+            for (int m = 0; m < Marks.Length; m++) if (Marks[m].Card == card) { _tried |= 1 << m; return true; }
+            return false;
+        }
 
         // Read once, when the ball is first seen: what it left with.
         void ReadBuild(Track t, ProjectileState p)
         {
             ref var b = ref t.Build;
             var trace = b.Trace;
-            b = new Build { Trace = trace, Lag = t.D, Nose = t.D, Way = t.D, Bounces = p.BouncesLeft, Base = p.Radius, Walked = 0.5f, Turn = p.Id * 1.3f, Last = -1f };
+            b = new Build { Trace = trace, Marks = _tried, Known = p.Radius, Lag = t.D, Nose = t.D, Way = t.D, Bounces = p.BouncesLeft, Base = p.Radius, Walked = 0.5f, Turn = p.Id * 1.3f, Last = -1f };
             var kit = Carriers.IsSpell(p.Carrier) ? _world.GetPlayer(p.OwnerId)?.Kit : null;
             if (kit == null) return;
             var spell = kit.Spell(Carriers.SpellSlot(p.Carrier));
@@ -88,7 +108,7 @@ namespace CanapRena.Presentation
 
         void DrawBuilt(Track t, ProjectileState p)
         {
-            _ballsNow++;
+            _ballsNow++; _sinceBuilt = 0f;
             ref var s = ref t.Build;
             float step = (t.P - t.Drawn).magnitude;
             s.Lag = Vector3.Slerp(s.Lag, t.D, 1f - Mathf.Exp(-_dt * 14f)); // the tail turns after the head
@@ -108,9 +128,11 @@ namespace CanapRena.Presentation
                 s.Last = t.Age; s.Trace[s.Next] = new Vector4(b.Feet.x, b.Feet.y + b.High, b.Feet.z, t.Age); s.Next = (s.Next + 1) % TraceLength; s.Count = Mathf.Min(TraceLength, s.Count + 1);
             }
             for (int m = 0; m < Marks.Length; m++) if ((s.Marks & 1 << m) != 0) Marks[m].Around?.Invoke(this, t, p, in b);
+            b.Over = OverBodies(b.Heart, b.D, b.Size);
             FireGlow(b.Feet, 2.6f * b.Size * b.Reach, 1.2f * b.Force * b.Light * (b.Small ? 0.6f : 1f));
-            if (!b.Small) _pool.Lamp(b.Heart, FireLamp, 7f * b.Force * b.Light, Mathf.Min(4.6f, 4f * b.Size));
+            if (!b.Small) _pool.Lamp(b.Heart, FireLamp, 7f * b.Force * b.Light, Mathf.Min(4.6f, 4f * b.Size), true);
             DrawBody(t, in b, 5);
+            s.Known = p.Radius;
             float drops = (b.Small ? 7f : 26f) * (1f - 0.6f * b.Hollow) * (1f - 0.6f * b.Heavy);
             for (t.Carry += _dt * drops; t.Carry >= 1f; t.Carry--)
                 _motes.Emit(Mote.FireDrop, b.Heart - b.D * _motes.Rand(0.3f, 1.1f) * b.Size + _motes.Around(1f) * 0.16f, -b.D * _motes.Rand(-3f, 1.5f) + _motes.Around(1f) * 0.7f, 0.13f * Mathf.Min(1.3f, b.Size), _motes.Rand(0.16f, 0.34f), Ember, 2.1f, -1.5f, 2f);
@@ -124,17 +146,18 @@ namespace CanapRena.Presentation
             if (b.Crescent > 0f)
             {   // the ball sits in the belly of the crescent and goes round with it
                 float a = s.Turn * 3.6f;
-                _pool.Draw(Look.Fire, o, Quaternion.Euler(90f, 0f, 0f), Vector3.one * (2.3f * size * 1.12f), order - 1, new Vector4(9f, s.Flame, b.Age, 1f), new Vector4(size * 1.12f, a), new Vector4(b.Hollow, 0f, 0f, b.Pale));
+                _pool.Draw(Look.Fire, o, Quaternion.Euler(90f, 0f, 0f), Vector3.one * (2.3f * size * 1.12f), order - 1, new Vector4(9f + Thin, s.Flame, b.Age, 1f), new Vector4(size * 1.12f, a), new Vector4(b.Hollow, 0f, 0f, b.Pale));
                 o += new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (0.50f * size); head *= 0.80f;
             }
             var look = Facing(o, b.D);
             var scale = new Vector3(4.2f, b.Heavy > 0f ? 2.8f : 2.0f, 1f) * head;
             var d = new Vector4(b.D.x, Mathf.Clamp(b.Flat, -0.9f, 0.9f), b.D.z, s.Turn);
-            float cut = Mathf.Max(b.Cut, b.Crescent);
-            bool ribbons = !b.Small && b.Pale <= 0f && cut < 0.3f && b.Heavy <= 0f;
-            if (ribbons) _pool.Draw(Look.Fire, o, look, scale, order - 1, new Vector4(1f, s.Flame, b.Age, 1f), new Vector4(head, 0f), new Vector4(-1f, 0f), new Vector4(d.x, 0f, d.z));
-            _pool.Draw(Look.Fire, o, look, scale, order, new Vector4(0f, s.Flame, b.Age, 1f), new Vector4(head, b.Hollow, b.Five, b.Beat), new Vector4(cut, b.Firm, b.Heavy, b.Pale), d, b.Eye);
-            if (ribbons) _pool.Draw(Look.Fire, o, look, scale, order + 1, new Vector4(1f, s.Flame, b.Age, 1f), new Vector4(head, 0f), new Vector4(1f, 0f), new Vector4(d.x, 0f, d.z));
+            float cut = Mathf.Max(b.Cut, b.Crescent), shown = 1f - b.Over;
+            bool ribbons = !b.Small && b.Pale <= 0f && cut < 0.3f && b.Heavy <= 0f && shown > 0.05f;
+            cut = Mathf.Max(cut, 0.8f * b.Over); // the tail draws in over someone
+            if (ribbons) _pool.Draw(Look.Fire, o, look, scale, order - 1, new Vector4(1f + Thin, s.Flame, b.Age, shown), new Vector4(head, 0f), new Vector4(-1f, 0f), new Vector4(d.x, 0f, d.z));
+            _pool.Draw(Look.Fire, o, look, scale, order, new Vector4(Thin, s.Flame, b.Age, 1f), new Vector4(head, b.Hollow, b.Five, b.Beat), new Vector4(cut, b.Firm, b.Heavy, b.Pale), d, b.Aim);
+            if (ribbons) _pool.Draw(Look.Fire, o, look, scale, order + 1, new Vector4(1f + Thin, s.Flame, b.Age, shown), new Vector4(head, 0f), new Vector4(1f, 0f), new Vector4(d.x, 0f, d.z));
         }
 
         /// <summary>A tongue of fire between two points; <paramref name="tied"/> = it holds to a ball at its far end, else it ends in a point.</summary>
@@ -143,7 +166,7 @@ namespace CanapRena.Presentation
             var way = to - from; float length = way.magnitude;
             if (length < 0.05f || strength <= 0.01f) return;
             way /= length; var mid = (from + to) * 0.5f;
-            _pool.Draw(Look.Fire, mid, Facing(mid, way), new Vector3(length, half * 4f, 1f), order, new Vector4(10f, time, 1f, strength), new Vector4(half / 0.25f, length, half), new Vector4(tied ? 1f : 0f, seed, worn, 0f), new Vector4(1f, 0f, 0f, burnt));
+            _pool.Draw(Look.Fire, mid, Facing(mid, way), new Vector3(length, half * 4f, 1f), order, new Vector4(10f + Thin, time, 1f, strength), new Vector4(half / 0.25f, length, half), new Vector4(tied ? 1f : 0f, seed, worn, 0f), new Vector4(1f, 0f, 0f, burnt));
         }
 
         // ---- Gros calibre: a mass. Slow flames that climb, a wide light, a shadow under it, grit thrown aside ----
@@ -176,7 +199,7 @@ namespace CanapRena.Presentation
 
         static void HollowAround(MagicView v, Track t, ProjectileState p, in Ball b)
         {
-            if (v._motes.Rand() < v._dt * (b.Small ? 16f : 60f)) v._motes.Emit(Mote.Dust, b.Heart - b.D * 0.75f * b.Size + v._motes.Around(0.5f) * 0.1f, -b.D * 0.6f + Vector3.up * 0.8f, 0.80f * b.Size, v._motes.Rand(0.30f, 0.50f), new Color(0.065f, 0.022f, 0.022f, 1f), 0f, 0f, 2f, -1000f, 1.7f);
+            if (v._motes.Rand() < v._dt * (b.Small ? 16f : 60f) && v.Clear(b.Heart - b.D * 0.75f * b.Size)) v._motes.Emit(Mote.Dust, b.Heart - b.D * 0.75f * b.Size + v._motes.Around(0.5f) * 0.1f, -b.D * 0.6f + Vector3.up * 0.8f, 0.80f * b.Size, v._motes.Rand(0.30f, 0.50f), new Color(0.065f, 0.022f, 0.022f, 1f), 0f, 0f, 2f, -1000f, 1.7f);
         }
 
         // ---- Ricochet: hard, round, almost without a tail. It skips over the street, and leaves its print where it touches ----
@@ -241,7 +264,7 @@ namespace CanapRena.Presentation
 
         static void CrescentShape(MagicView v, Track t, ProjectileState p, ref Ball b) { b.Crescent = 1f; t.Build.Turn += v._dt * 1.2f; }
 
-        // ---- Tête chercheuse: an eye in the fire. It searches left and right, then holds on someone, and a tongue of flame leans that way ----
+        // ---- Tête chercheuse: its white heart is drawn out into a point. It searches left and right, then holds on someone, and a tongue of flame leans that way ----
 
         static void SeekShape(MagicView v, Track t, ProjectileState p, ref Ball b)
         {
@@ -258,7 +281,7 @@ namespace CanapRena.Presentation
                 best = far; want = to / Mathf.Sqrt(far); found = true;
             }
             s.Nose = Planar(Vector3.Slerp(s.Nose, want, 1f - Mathf.Exp(-v._dt * (found ? 26f : 16f))));
-            s.Found = found; b.Eye = new Vector4(s.Nose.x, s.Nose.y, s.Nose.z, 1f);
+            s.Found = found; b.Aim = new Vector4(s.Nose.x, s.Nose.y, s.Nose.z, 1f);
         }
 
         static void SeekAround(MagicView v, Track t, ProjectileState p, in Ball b)
@@ -292,10 +315,126 @@ namespace CanapRena.Presentation
                 Vector4 later = s.Trace[(s.Next - i + TraceLength) % TraceLength], before = s.Trace[(s.Next - i - 1 + TraceLength) % TraceLength];
                 if (before.w > when) continue;
                 var at = Vector4.Lerp(before, later, Mathf.InverseLerp(before.w, later.w, when));
-                var ghost = b; ghost.Feet = new Vector3(at.x, b.Feet.y, at.z); ghost.High = at.y - b.Feet.y; ghost.Pale = 1f; ghost.Age = when + 0.02f; ghost.Flat = 0f;
+                var ghost = b; ghost.Feet = new Vector3(at.x, b.Feet.y, at.z); ghost.High = at.y - b.Feet.y; ghost.Pale = 1f; ghost.Over = 0f; ghost.Age = when + 0.02f; ghost.Flat = 0f;
                 v.DrawBody(t, in ghost, 2);
                 return;
             }
+        }
+
+        // ---- Avalanche: it rolls on the street and takes the stones with it ----
+
+        static void RollShape(MagicView v, Track t, ProjectileState p, ref Ball b) { b.High = 0.43f * b.Size + 0.04f; b.Cut = Mathf.Max(b.Cut, 0.45f); }
+
+        static void RollAround(MagicView v, Track t, ProjectileState p, in Ball b)
+        {
+            ref var s = ref t.Build; float step = (t.P - t.Drawn).magnitude, round = 0.43f * b.Size;
+            s.Roll += step / Mathf.Max(0.1f, round) * Mathf.Rad2Deg;
+            float grown = Mathf.Clamp01((t.Radius / Mathf.Max(0.05f, s.Base) - 0.4f) / 1.4f); int stones = b.Small ? 6 : Mathf.RoundToInt(Mathf.Lerp(15f, 24f, grown));
+            var axis = Side(b.D);
+            for (int i = 0; i < stones; i++)
+            {   // held in the fire, they go round with it
+                float across = -0.72f + 1.44f * ((i * 0.7549f + 0.21f) % 1f), out_ = Mathf.Sqrt(1f - across * across); var turn = Quaternion.AngleAxis(s.Roll + i * 205.2f, axis);
+                var at = b.Heart + axis * (across * round) + turn * Vector3.up * (out_ * round * 0.98f); float big = (0.13f + 0.11f * ((i * 0.37f + p.Id * 0.13f) % 1f)) * Mathf.Min(1.5f, b.Size);
+                var toEye = (v._eye - b.Heart).normalized; if (Vector3.Dot(at - b.Heart, toEye) < 0.05f * round) continue; // behind the fire
+                bool cold = i % 3 != 2; v._motes.Put(Mote.Grit, at + toEye * 0.12f, turn * Quaternion.Euler(i * 71f, i * 133f, 0f) * Vector3.forward, big * 1.25f, 1f, cold ? new Color(0.075f, 0.030f, 0.032f, 1f) : new Color(0.30f, 0.065f, 0.020f, 1f), i * 0.21f, 0.1f);
+            }
+            const float every = 0.9f;
+            if (Mathf.FloorToInt(s.Walked / every) != Mathf.FloorToInt((s.Walked - step) / every)) v.Add(Fx.Skip, b.Feet, t.D, b.Small ? 0.5f : 1.1f, b.Size * 1.1f); // the furrow it burns
+            if (v._motes.Rand() < v._dt * (b.Small ? 6f : 22f)) v._motes.Emit(Mote.Dust, Up(b.Feet, 0.12f) - b.D * 0.4f * b.Size, -b.D * 0.8f + v._motes.Around(0.8f) * 0.8f, 0.6f * b.Size, 0.5f, v.Dust(0.5f), 0f, 0f, 2f, -1000f, 1.8f);
+        }
+
+        // ---- Semis: a bud swells on one side, comes off, and the next one swells on the other ----
+
+        const float SowEvery = 2f;
+
+        static void SowAround(MagicView v, Track t, ProjectileState p, in Ball b)
+        {
+            float at = t.Build.Walked / SowEvery, u = at - Mathf.Floor(at), side = (Mathf.FloorToInt(at) & 1) == 0 ? 1f : -1f;
+            for (int i = 0; i < 2; i++)
+            {   // the one about to leave, and the next already showing
+                float grown = i == 0 ? 0.55f + 0.45f * u : 0.55f * Smooth(0.3f, 1f, u); if (grown < 0.12f) continue;
+                var bud = b; bud.Size = 0.62f * b.Size * grown; bud.Five = bud.Crescent = bud.Heavy = bud.Flat = 0f; bud.Aim = default; bud.Cut = 0.55f; bud.Small = true; bud.Age = 1f;
+                bud.Aside += Side(b.D) * ((i == 0 ? side : -side) * (0.42f + 0.40f * grown) * b.Size) - b.D * (0.18f * b.Size);
+                v.DrawBody(t, in bud, i == 0 ? 6 : 4);
+            }
+        }
+
+        // ---- Satellites: two sparks turn around it, each on its own ring ----
+
+        static void OrbitAround(MagicView v, Track t, ProjectileState p, in Ball b)
+        {
+            var side = Side(b.D); float a = t.Build.Turn * 2.1f; int beads = b.Small ? 3 : 7;
+            for (int k = 0; k < 2; k++)
+            {
+                Vector3 x = side, y = (k == 0 ? b.D * 0.75f + Vector3.up * 0.65f : b.D * 0.75f - Vector3.up * 0.65f).normalized;
+                for (int i = 0; i < beads; i++)
+                {
+                    float c = (k == 0 ? a : -a + 1.6f) - (k == 0 ? 1f : -1f) * i * 0.26f, left = 1f - i / (float)beads; var way = y * Mathf.Cos(c) - x * Mathf.Sin(c); if (k == 1) way = -way;
+                    v._motes.Put(Mote.FireDrop, b.Heart + (x * Mathf.Cos(c) + y * Mathf.Sin(c)) * (1.0f * b.Size), way, (i == 0 ? 0.52f : 0.34f * left) * b.Size, i == 0 ? 1.05f : 1.7f, Ember, i * 0.1f + k, 0.1f);
+                }
+            }
+        }
+
+        // ---- Laisse: a thread of fire runs from the hand to the ball ----
+
+        static void LeashAround(MagicView v, Track t, ProjectileState p, in Ball b)
+        {
+            var owner = v._world.GetPlayer(p.OwnerId); if (owner == null || owner.State != PlayerLifeState.Alive) return;
+            Vector3 hand = Up(owner.Position, 1.0f), to = b.Heart - hand; float far = to.magnitude; if (far < 0.6f) return;
+            var way = to / far; float from = 0.35f / far, end = 1f - 0.40f * b.Size / far; if (b.Small) from = Mathf.Max(from, end - 0.9f / far); // a child only keeps its end of it
+            if (end <= from) return;
+            int n = Mathf.Clamp(Mathf.CeilToInt((end - from) * far / 0.42f), 2, 18); float sag = Mathf.Min(0.55f, 0.12f * far), swing = 0.10f * Mathf.Sin(v._time * 9f + p.Id); var across = Side(Planar(way));
+            for (int i = 0; i < n; i++)
+            {   // light runs along it, from the hand
+                float u = from + (end - from) * (i + 0.5f) / n, arch = 4f * u * (1f - u), pulse = 0.5f + 0.5f * Mathf.Sin(u * far * 3.2f - v._time * 22f);
+                var at = hand + to * u - Vector3.up * (sag * arch) + across * (swing * arch); var along = to - Vector3.up * (sag * 4f * (1f - 2f * u)) + across * (swing * 4f * (1f - 2f * u));
+                float thick = 0.13f + 0.10f * pulse; v._motes.Put(Mote.FireDrop, at, along, thick, (end - from) * far / n * 1.7f / thick, Ember, 0.3f, 0.15f);
+            }
+        }
+
+        // ---- Pluie: it hangs higher and drips, long drops that fall straight down ----
+
+        static void RainShape(MagicView v, Track t, ProjectileState p, ref Ball b) { b.High += 0.40f; b.Cut = Mathf.Max(b.Cut, 0.40f); }
+
+        static void RainAround(MagicView v, Track t, ProjectileState p, in Ball b)
+        {
+            var side = Side(b.D); int drops = b.Small ? 2 : 3;
+            for (int i = 0; i < drops; i++)
+            {   // one after the other: it gathers under the ball, stretches, falls, goes out on the stones
+                float u = (t.Age * 2.6f + i / (float)drops) % 1f, fall = u * u, low = b.High - 0.30f * b.Size; float y = Mathf.Lerp(low, 0.08f, fall);
+                var at = Up(b.Feet, y) + side * ((i - (drops - 1) * 0.5f) * 0.34f * b.Size) - b.D * (0.55f * fall);
+                v._motes.Put(Mote.FireDrop, at, Vector3.down, (0.27f + 0.10f * Mathf.Sin(u * 3.14f)) * b.Size * (1f - Smooth(0.9f, 1f, u)), 1.6f + 1.8f * fall, Ember, i * 0.3f, 0.1f);
+            }
+            if (v._motes.Rand() < v._dt * (b.Small ? 5f : 14f)) v._motes.Emit(Mote.FireDrop, Up(b.Feet, 0.08f) + v._motes.Around(0f) * (0.35f * b.Size), Vector3.up * v._motes.Rand(1f, 2f) + v._motes.Around(0f) * 1.2f, 0.10f, 0.22f, Ember, 1.8f, 9f, 0f);
+        }
+
+        // ---- Fusion: it draws fire in, reaches for the nearest of its own, and swells with a clap when it has eaten one ----
+
+        static void FuseAround(MagicView v, Track t, ProjectileState p, in Ball b)
+        {
+            ref var s = ref t.Build; var side = Side(b.D); int sparks = b.Small ? 2 : 4;
+            var twin = b; float w = s.Turn * 1.5f, deep = 0.40f + 0.10f * Mathf.Sin(t.Age * 11f); // two balls going round each other, half melted into one
+            twin.Size = 0.66f * b.Size; twin.Five = twin.Crescent = twin.Heavy = twin.Flat = 0f; twin.Aim = default; twin.Cut = 0.75f; twin.Small = true; twin.Age = 1f;
+            twin.Aside += (side * Mathf.Cos(w) + (b.D * 0.6f + Vector3.up * 0.8f) * Mathf.Sin(w)) * (deep * b.Size);
+            v.DrawBody(t, in twin, 6);
+            for (int i = 0; i < sparks; i++)
+            {   // sparks wound in a spiral, from the outside to its heart
+                float u = (t.Age * 1.9f + i / (float)sparks) % 1f, a = i * 6.283f / sparks + u * 3.6f, r = Mathf.Lerp(1.25f, 0.42f, u) * b.Size; Vector3 o = side * Mathf.Cos(a) + b.D * Mathf.Sin(a), way = b.D * Mathf.Cos(a) - side * Mathf.Sin(a) - o * 0.5f;
+                v._motes.Put(Mote.FireDrop, b.Heart + o * r, way, 0.36f * b.Size * Smooth(0f, 0.25f, u) * (1f - 0.4f * u), 1.6f, Ember, i * 0.17f, 0.1f);
+            }
+            ProjectileState other = null; float best = 2.8f * 2.8f; var all = v._world.Projectiles;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var o = all[i]; if (o == p || !o.Alive || o.OwnerId != p.OwnerId || o.Carrier != p.Carrier) continue;
+                float far = Planar2(o.Position - p.Position).sqrMagnitude; if (far < best && far > 0.02f) { best = far; other = o; }
+            }
+            if (other != null)
+            {   // each one makes its half of the way
+                float far = Mathf.Sqrt(best); var way = Planar2(other.Position - p.Position) / far;
+                v.Tongue(b.Heart, b.Heart + way * (far * 0.5f + 0.15f), 0.24f * b.Size * (1f - 0.5f * far / 2.8f), false, s.Flame, p.Id % 5, 0f, b.Hollow, b.Force, 4);
+            }
+            if (p.Radius > s.Known * 1.08f && t.Age > 0.05f)
+                for (int i = 0; i < 10; i++) { float a = i * 0.628f; var o = side * Mathf.Cos(a) + Vector3.up * Mathf.Sin(a); v._motes.Emit(Mote.FireDrop, b.Heart + o * 0.4f * b.Size, o * v._motes.Rand(3f, 5f), 0.17f * b.Size, 0.26f, Ember, 2.8f, 0f, 4f); }
         }
     }
 }

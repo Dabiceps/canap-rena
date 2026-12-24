@@ -4,7 +4,8 @@
 //     7 jet (_B.y length, _B.z half width), 8 ball of powder: it swells, then blackens from its crust in (_A.y = seed, size in _B.x)
 //     9 crescent spinning flat (_B.x size, _B.y angle, _C.x dark crust), 10 tongue (_B.y length, _B.z half width, _C.x 0 = pointed at its end, 1 = tied to a ball, _C.y seed, _C.z worn 0-1, _D.w burnt: red under the soot)
 // Marks of the cards on a ball (mode 0), all zero = the plain ball: _B.y dark crust, _B.z five embers, _B.w beat | _C.x tail cut short, _C.y firm, _C.z heavy, _C.w pale (also 9 and 10)
-//     | _E.xyz where its eye looks (world), w = eye 0-1
+//     | _E.xyz where it aims (world), w = white-hot point 0-1
+// _A.x + 0.25 = thinned over the characters (_MagicBodies: feet, w = what one layer may show over them)
 //     | _D.y flattened (> 0 against a wall, < 0 against the ground), _D.w turn of the embers
 // _B: curtain = foot radius, slope, height, number of flames | ground = radius | burst, star = size | ball = size
 // _C: curtain = seed, +1 back wall / -1 front wall, part of the height kept in front | ribbon = side
@@ -24,6 +25,20 @@ Shader "CanapRena/Magic/Fire"
             #pragma target 4.5
             #include "Magic.hlsl"
             static const float3 BRUN = float3(.35, .035, .02), ROUGE = float3(.80, .075, .012), ORANGE = float3(1, .235, .012), JAUNE = float3(1, .66, .055), PALE = float3(1, .90, .42), BLANC = float3(1.15, 1.1, .92);
+
+            float4 _MagicBodies[4];
+            // 1 = clear of everyone, down to the share left over a character. Distance on the screen, in metres, to the line from the feet to the head
+            float voile(float3 ws)
+            {
+                float3 rd = normalize(ws - _WorldSpaceCameraPos); float k = 1;
+                for (int i = 0; i < 4; i++)
+                {
+                    if (_MagicBodies[i].w > .999) continue;
+                    float3 a = _MagicBodies[i].xyz + float3(0, .2, 0) - _WorldSpaceCameraPos, b = float3(0, 1.3, 0); a -= rd * dot(a, rd); b -= rd * dot(b, rd);
+                    float d = length(a + b * saturate(-dot(a, b) / max(dot(b, b), 1e-4))); k = min(k, lerp(_MagicBodies[i].w, 1, smoothstep(.30, .72, d)));
+                }
+                return k;
+            }
 
             MagicOut vert(MagicIn v)
             {
@@ -76,10 +91,10 @@ Shader "CanapRena/Magic/Fire"
                 }
                 if (firm > 0) f = lerp(f, lerp(JAUNE, PALE, hollow), firm * (1 - ember) * .8 * smoothstep(.93, .985, jour)); // the hot side of a hard round thing
                 if (look.w > 0)
-                {   // an eye of fire: burnt lids, a bright almond, a slit. Always turned enough toward us to be seen, whoever it looks at
-                    float3 axe = normalize(look.xyz * .62 - rd), droite = normalize(cross(axe, float3(0, 1, .001))), haut = cross(droite, axe); float devant = dot(N, axe); float2 q = float2(dot(N, droite), dot(N, haut));
-                    float amande = .47 - .62 * abs(q.x) * abs(q.x) * 1.3 - abs(q.y) * .95, fente = .135 * saturate(1 - q.y * q.y * 5.5) - abs(q.x); if (devant < 0) amande = -1;
-                    f = lerp(f, float3(.10, .018, .010), look.w * pas(amande + .15, e2 * .7)); f = lerp(f, lerp(JAUNE, BLANC, smoothstep(.02, .22, amande)), look.w * pas(amande, e2 * .7)); f = lerp(f, float3(.05, .008, .01), look.w * pas(min(fente, amande), e2 * .6));
+                {   // the heart of the fire stretched into a white-hot point that aims: the skin reddens around it, so it reads on any ball
+                    float3 av = look.xyz - rd * dot(look.xyz, rd); av = av / max(length(av), .05); float u = dot(N, av), v = dot(N, cross(rd, av)) + .05 * sin(u * 7 - t * 19), k = saturate((u + .62) / 1.60);
+                    float F = .60 * sqrt(k) * pow(1 - k, .9) - abs(v) + .07 * g * (.4 + k); float pr = 1 - hollow;
+                    f = lerp(f, lerp(ROUGE, ORANGE, smoothstep(-.45, -.05, F + .12 * g)), look.w * .88 * pr); f = lerp(f, ORANGE, look.w * pas(F + .09, e2)); f = lerp(f, JAUNE, look.w * pas(F + .02, e2)); f = lerp(f, BLANC * 1.15, look.w * pas(F - .06, e2));
                 }
                 return float4(f, g);
             }
@@ -240,6 +255,7 @@ Shader "CanapRena/Magic/Fire"
                     }
                 }
                 if ((mode == 0 || mode > 8) && _C.w > 0) { c.rgb = lerp(c.rgb, dot(c.rgb, float3(.45, .45, .1)) * float3(1.15, .70, .50) + .12 * c.a, .72 * _C.w); c *= 1 - .36 * _C.w; } // the ghost of a fire: ash rose, seen through
+                if (frac(_A.x) > .1) c *= voile(i.ws);
                 return c * _A.w;
             }
             ENDHLSL
