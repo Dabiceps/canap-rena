@@ -39,16 +39,16 @@ Le jeu local ne dépend d'aucun d'eux et marche sans Steam.
 ## Une partie
 
 1. **Lobby.** L'hôte tient la liste (ordinateurs, places, couleurs, réglages) et l'envoie entière à chaque changement. Un ordinateur peut tenir plusieurs places : 2 sur un canapé et 2 ailleurs.
-2. **Lancement.** L'hôte envoie la recette (`MatchRecipe` : carte, graine, places, bots, événements, score). Chacun construit la partie et dit « chargé ». Quand tous le sont : départ.
+2. **Lancement.** L'hôte envoie la recette (`MatchRecipe` : carte, graine, places, bots, événements, score). Chacun construit la partie, attend que ses premières images soient fluides et dit « chargé ». Quand tous le sont : départ.
 3. **Jeu.** 50 pas par seconde. Chacun envoie ses commandes à l'hôte, qui fixe la commande définitive de chaque pas et la renvoie à tous. Les paquets répètent ce qui n'est pas confirmé : une perte ne se voit pas. Les bots sont dans la simulation, ils ne coûtent rien.
 4. **Podium**, puis tout le monde revient ensemble au lobby.
 
-- **Retard.** Une commande qui manque depuis 12 pas (0,24 s) est décidée par l'hôte : personne ne bloque les autres. Un ordinateur sans nouvelles s'arrête 14 pas devant ce qui est sûr.
+- **Retard.** Une commande qui manque depuis 12 pas (0,24 s) est décidée par l'hôte : personne ne bloque les autres. Un ordinateur sans nouvelles s'arrête 26 pas devant ce qui est sûr (il faut couvrir l'aller-retour vers l'hôte).
 - **Délai de frappe.** 1 à 4 pas selon la distance.
 - **À l'écran.** Les effets passent tout de suite. Mort, chute, manche et cartes attendent d'être sûres : jamais de mort annulée.
 - **Pause.** Tout le monde peut la mettre. Celui qui l'a mise, ou l'hôte, l'enlève. Elle tombe s'il part.
-- **Un joueur part** (ou 8 s sans nouvelles) : son perso est retiré au même pas partout, la partie continue. S'il ne reste qu'un joueur, la règle locale s'applique.
-- **L'hôte part** : le premier des autres reprend. Chacun lui donne les dernières commandes sûres, la partie continue. Au lobby, pareil.
+- **Un joueur part** (ou 5 s sans nouvelles) : son perso est retiré au même pas partout, la partie continue. S'il ne reste qu'un joueur, la règle locale s'applique.
+- **L'hôte part** : le premier des autres reprend. Chacun lui donne les dernières commandes sûres, la partie continue. Au lobby, pareil. Celui qui n'entend plus personne comprend que c'est sa ligne qui est coupée et s'arrête.
 - **Revenir après une coupure** : pas encore. L'envoi d'état complet existe déjà et le permettra.
 - **Versions différentes** : refusées à la porte, avec un message clair.
 - **Triche** : acceptée entre amis. Un tricheur peut lire toute la partie (elle est chez lui). Il ne peut pas donner de fausse vie ou de faux dégâts : seules ses commandes voyagent. L'hôte pourrait envoyer un faux état.
@@ -71,4 +71,30 @@ Prises le 24 décembre 2026, dans l'éditeur (Mono), sur le PC du client. Budget
 | Retour de 8 pas, copies comprises | 2,3 ms | 3,0 ms |
 | État complet envoyé | 13 Ko au plus | |
 
-**Preuve.** 8 parties complètes sur 6 cartes, 41 428 pas, avec les 13 sorts, les 7 armes, 67 cartes, les votes et les 6 événements de carte : empreinte identique à chaque pas entre deux mondes, puis entre deux processus. 5 062 retours en arrière de 8 pas n'ont rien changé à la partie.
+**Preuve.** 8 parties complètes sur 6 cartes, 41 428 pas, avec les 13 sorts, les 7 armes, 67 cartes, les votes, la mort subite et les 6 événements de carte : empreinte identique à chaque pas entre deux mondes, puis entre deux processus. 5 062 retours en arrière de 8 pas n'ont rien changé à la partie.
+
+**Parties en ligne simulées** (du lobby au podium et retour, temps virtuel, délai d'un aller) :
+
+| Partie | Délai de frappe | Retour moyen / au plus | Commandes décidées d'office | Débit de l'hôte |
+|---|---|---|---|---|
+| 2 ordinateurs, 50 ms, 2 % de pertes | 2 pas | 3,5 / 6 pas | 0 | 7 Ko/s |
+| 2 au canapé + 2, 50 ms, 3 % | 2 pas | 5 / 10 pas | 0 | 20 Ko/s |
+| 4 ordinateurs, 100 ms, 3 % | 3 pas | 10 / 16 pas | 0,1 % | 49 Ko/s |
+| 4 ordinateurs, 150 ms, 5 % | 4 pas | 15 / 21 pas | 0,5 % | 78 Ko/s |
+
+À 150 ms l'aller entre chacun et l'hôte, deux invités ont 0,3 s entre eux : on joue, mais les adversaires sautent parfois.
+
+**Vrais exemplaires du jeu** (un par processus, vraie scène, sur le même PC, joués par des bots, du lobby au podium et retour, pause comprise) :
+
+| Partie | Pas | Empreintes communes | Différences | États renvoyés |
+|---|---|---|---|---|
+| 2 ordinateurs, 50 ms, 2 % de pertes | 814 | 19 | 0 | 0 |
+| 2 au canapé + 1 + un bot, 150 ms, 5 % | 6 268 | 128 | 0 | 0 |
+| 2 au canapé + 2, 150 ms, 5 % | 2 107 | 44 | 0 | 0 |
+| 4 ordinateurs, 100 ms, 3 % | 8 378 | 170 | 0 | 0 |
+
+99 % des images sous 15 ms avec neuf exemplaires lancés en même temps. Les commandes décidées d'office se concentrent dans la première seconde et au podium, quand un exemplaire charge.
+
+## Essayer sans Steam
+
+Plusieurs exemplaires du jeu sur le même PC, joués par des bots à travers le réseau. Options dans `Code/Net/Dev/NetRehearsal.cs` : `-netHost 47001 -netComputers 2 -netBad 50,0.02 -netReport hote.txt` pour l'un, `-netJoin 47001` pour l'autre.
