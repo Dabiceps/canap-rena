@@ -19,6 +19,7 @@ namespace CanapRena.Match
 
         void UpdateMorphTry(Keyboard k)
         {
+            if (!MatchRules.RogueliteLayer) return;
             int step = k.shiftKey.isPressed ? -1 : 1;
             if (k.numpad7Key.wasPressedThisFrame || k.insertKey.wasPressedThisFrame) TryMorph(MorphSlot.Body, step);
             if (k.numpad8Key.wasPressedThisFrame || k.homeKey.wasPressedThisFrame) TryMorph(MorphSlot.Weapon, step);
@@ -52,6 +53,7 @@ namespace CanapRena.Match
 
         void AppendMorphTry(StringBuilder sb, PlayerKit kit)
         {
+            if (!MatchRules.RogueliteLayer) return;
             for (int s = 0; s < MorphTryLabels.Length; s++)
             {
                 sb.Append('\n').Append(MorphTryLabels[s]).Append(" : ");

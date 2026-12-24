@@ -265,7 +265,7 @@ namespace CanapRena.Tests.Gameplay
         [Test]
         public void Echo_Values()
         {
-            Val("AUG_PRISM_ECHO", "delay", 1, 0.35f);
+            Val("AUG_PRISM_ECHO", "delay", 1, 0.4f);
             Val("AUG_PRISM_ECHO", "damageFactor", 1, 0.6f);
         }
 
@@ -299,7 +299,7 @@ namespace CanapRena.Tests.Gameplay
             Assert.AreEqual(15f, spawned[0].damage, Tol);
             Assert.AreEqual(1, spawned[1].generation, "the echo is generation 1");
             Assert.AreEqual(9f, spawned[1].damage, Tol, "60 % of 15");
-            Assert.AreEqual(35, spawned[1].tick - spawned[0].tick, 1, "0.35 s later");
+            Assert.AreEqual(40, spawned[1].tick - spawned[0].tick, 1, "0.4 s later (BUILDS.md)");
         }
 
         [Test]

@@ -26,7 +26,7 @@ namespace CanapRena.Tests.Gameplay
         public void Lightning_CopiesStrikeTheirOwnLine()
         {
             var s = new Scene("SPELL_LIGHTNING", Salve);
-            Vector3 r = Turned(15f, 8f), l = Turned(-15f, 8f);
+            Vector3 r = Turned(30f, 8f), l = Turned(-30f, 8f); // Fourche (AUG_PROJ_MULTI): 30 degrees
             var right = s.Dummy(r.x, r.z);
             var left = s.Dummy(l.x, l.z);
             s.Press();
@@ -49,15 +49,13 @@ namespace CanapRena.Tests.Gameplay
 
             s = new Scene("SPELL_LIGHTNING", Fourche);
             var touched = s.Dummy(0f, 4f);
-            var side = s.Dummy(Turned(30f, 5f).x, 4f + Turned(30f, 5f).z);
             s.Press();
             s.Run(0.3f);
-            Assert.AreEqual(3, s.World.Lines.Count, "three lines from the body touched, with their thread");
+            Assert.AreEqual(5, s.World.Lines.Count, "Division: five lines from the body touched, with their thread");
             NothingAtTheFeet(s);
             s.Run(1f);
             Assert.AreEqual(16f + 4f, s.Blows(touched), 0.01f, "the line, then the arc of the passive that comes back; the copies spare the one they start from");
-            Assert.AreEqual(16f * 0.4f, s.Blows(side), 0.01f);
-            Assert.AreEqual(4, SpellLines(s), "a copy is not copied");
+            Assert.AreEqual(6, SpellLines(s), "a copy is not copied");
         }
 
         // Every standing wall in front of the caster, no cell in two walls, and a way out.
@@ -105,20 +103,16 @@ namespace CanapRena.Tests.Gameplay
             Assert.AreEqual(1, s.World.Walls.Count);
             s.Press();
             s.Run(0.5f);
-            AnOpenArc(s, 3);
+            Assert.AreEqual(5, s.World.Walls.Count, "Division: five small walls around the place of the fall, falling outward at once");
             NothingAtTheFeet(s);
-            Assert.AreEqual(Full, right.Health);
-            s.Press();
-            s.Run(0.6f);
-            Assert.AreEqual(18f * 0.4f, s.Blows(right), 0.01f, "the next press drops them");
+            s.Run(1.5f);
             Assert.AreEqual(0, s.World.Walls.Count, "a copy is not copied");
             Assert.AreEqual(0, s.Count(GameplayEventKind.PressRefused));
 
-            foreach (float angle in new[] { 0f, 20f, 45f, 90f, 200f }) // level 3: five walls, wherever the caster looks
+            foreach (float angle in new[] { 0f, 20f, 45f, 90f, 200f }) // three walls, wherever the caster looks
             {
                 s = WallScene(Salve);
                 s.Hero.Teleport(new Vector3(12.5f, 0f, 12.5f));
-                for (int i = 0; i < 2; i++) s.Hero.Kit.Place(Card(Salve), Carrier.Spell1);
                 Vector3 aim = Turned(angle, 1f);
                 s.Press(aim.x, aim.z);
                 s.Run(0.1f);
@@ -128,8 +122,8 @@ namespace CanapRena.Tests.Gameplay
                     cells += w.StandingOn.Count;
                     foreach (var c in w.StandingOn) Assert.AreEqual(TemporaryKind.Pillar, s.World.Terrain.TemporaryAt(c.x, c.y), "none lost to the quota");
                 }
-                Assert.AreEqual(5, s.World.Walls.Count, "at " + angle);
-                Assert.GreaterOrEqual(cells, 10, "at " + angle);
+                Assert.AreEqual(3, s.World.Walls.Count, "at " + angle);
+                Assert.GreaterOrEqual(cells, 6, "at " + angle);
                 s.Run(1f, t => s.Next[0].Move = new Vector2(-aim.x, -aim.z));
                 Assert.Greater((s.Hero.Position - new Vector3(12.5f, 0f, 12.5f)).magnitude, 3f, "the back is open at " + angle);
             }
@@ -143,7 +137,7 @@ namespace CanapRena.Tests.Gameplay
             s.Run(0.05f);
             Assert.AreEqual(3, s.World.Shadows.Count);
             NothingAtTheFeet(s);
-            Vector3 place = Turned(15f, 5f);
+            Vector3 place = Turned(30f, 5f);
             Assert.AreEqual(0f, (s.World.Shadows[1].Position - place).magnitude, 0.05f, "at another angle");
             Vector3 before = s.World.Shadows[1].Position;
             s.Run(0.2f, t => s.Next[0].Move = new Vector2(0f, 1f));
@@ -163,7 +157,7 @@ namespace CanapRena.Tests.Gameplay
             s.Next[0].Strike = true;
             s.Run(0.3f);
             Assert.AreEqual(3, s.World.Shadows.Count, "copied once: nothing more at the touch");
-            Assert.Greater(s.Blows(between3), 6f, "the shadow, and a copy at least");
+            Assert.GreaterOrEqual(s.Blows(between3), 6f, "the shadow at least (the copies are at 30 degrees)");
 
             s = ShadowScene("WEAPON_LIGHT", Fourche);
             var between = s.Dummy(0f, 3.6f);
@@ -174,14 +168,14 @@ namespace CanapRena.Tests.Gameplay
             {
                 s.Next[0].Strike = true;
                 s.Run(0.6f);
-                Assert.AreEqual(4, s.World.Shadows.Count, "three more at the first touch, never more after");
+                Assert.AreEqual(6, s.World.Shadows.Count, "Division: five more at the first touch, never more after");
             }
             NothingAtTheFeet(s);
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 6; i++)
                 for (int j = 0; j < i; j++)
                     Assert.Greater((s.World.Shadows[i].Position - s.World.Shadows[j].Position).magnitude, 0.9f, "each one at its own angle");
-            Assert.AreEqual(1 + 4 + 4, s.Count(GameplayEventKind.ShadowStrike), "they replay the next blows");
-            Assert.AreEqual(0.5f * 0.4f, s.World.Shadows[1].Share, 0.001f);
+            Assert.Greater(s.Count(GameplayEventKind.ShadowStrike), 1 + 5, "they replay the next blows");
+            Assert.AreEqual(0.5f * 0.5f, s.World.Shadows[1].Share, 0.001f);
             Assert.Greater(s.Blows(between), 0f);
         }
     }

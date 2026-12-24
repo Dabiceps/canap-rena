@@ -13,6 +13,12 @@ namespace CanapRena.Gameplay
         public float FarDamage, NearRange;
         public AugTag Tags;
         public int Generation;
+        /// <summary>BUILDS.md: the cards that acted on the ancestors of this shot (a card acts once per lineage), its size relative to the first shot of the cast,
+        /// the size of its mother (1 for the first shot), and the cast it belongs to (counted for the 40 objects and the 60 damage per person).</summary>
+        public ulong Lineage;
+        public float Scale = 1f;
+        public float ScaleToMother = 1f;
+        public int LaunchId;
         public Vector3 Position;
         public Vector3 Direction;
         public float Speed;

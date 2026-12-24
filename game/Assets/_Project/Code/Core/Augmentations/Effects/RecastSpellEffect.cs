@@ -16,8 +16,8 @@ namespace CanapRena.Core.Augmentations
         public void Execute(EffectContext context)
         {
             var world = context?.World as IPlayerControlWorld;
-            if (world == null || context.Args.Generation > maxSourceGeneration) return;
-            world.RecastSpell(context.OwnerId, context.Args.SubjectId, context.GetValue(delayKey), context.GetValue(damageFactorKey, 1f));
+            if (world == null || context.Blocked(maxSourceGeneration)) return;
+            world.RecastSpell(context.OwnerId, context.Args.SubjectId, context.GetValue(delayKey), context.GetValue(damageFactorKey, 1f), context.LineageAfter);
         }
     }
 }

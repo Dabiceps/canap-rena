@@ -18,7 +18,7 @@ MonoBehaviour:
   rarity: {fileID: 11400000, guid: b2000000000000000000000000000001, type: 2}
   family: {fileID: 11400000, guid: c3000000000000000000000000000001, type: 2}
   tags: 33
-  maxLevel: 3
+  maxLevel: 1
   transformation: 1
   accepts: 15
   spellForms: 191
@@ -26,19 +26,13 @@ MonoBehaviour:
   values:
   - entries:
     - key: bounces
-      value: 2
+      value: 3
     - key: bounceDamageFalloff
       value: 0.1
     - key: jumpRadius
       value: 3.5
     - key: jumpFactor
       value: 0.6
-  - entries:
-    - key: bounces
-      value: 3
-  - entries:
-    - key: bounces
-      value: 4
   vfxId: vfx_proj_bounce
   sfxId: sfx_proj_bounce
   iconId: icon_aug_proj_bounce

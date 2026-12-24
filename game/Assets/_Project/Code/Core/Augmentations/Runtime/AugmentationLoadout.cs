@@ -13,19 +13,31 @@ namespace CanapRena.Core.Augmentations
         readonly List<AugmentationInstance> _dispatchOrder = new List<AugmentationInstance>();
         readonly EffectContext _context = new EffectContext();
         readonly IAugmentationEventSink _events;
+        readonly bool _tracksLineage;
 
         public int OwnerId { get; }
         public StatSheet Stats { get; }
         public IReadOnlyList<AugmentationInstance> Instances => _instances;
 
-        public AugmentationLoadout(int ownerId, StatSheet stats, IEffectWorld world = null, IAugmentationEventSink events = null)
+        /// <param name="tracksLineage">True for the cards of a carrier: each one gets a bit of the lineage of what it makes (BUILDS.md).</param>
+        public AugmentationLoadout(int ownerId, StatSheet stats, IEffectWorld world = null, IAugmentationEventSink events = null, bool tracksLineage = false)
         {
+            _tracksLineage = tracksLineage;
             OwnerId = ownerId;
             Stats = stats ?? new StatSheet();
             _events = events;
             _context.OwnerId = ownerId;
             _context.OwnerStats = Stats;
             _context.World = world;
+        }
+
+        /// <summary>The lowest bit of the 64 that no card of this loadout uses (0 when all are taken: that card is then not tracked).</summary>
+        ulong FreeBit()
+        {
+            ulong used = 0;
+            for (int i = 0; i < _instances.Count; i++) used |= _instances[i].Bit;
+            for (int b = 0; b < 64; b++) if ((used & (1UL << b)) == 0) return 1UL << b;
+            return 0;
         }
 
         public AugmentationInstance Find(AugmentationDefinition definition)
@@ -52,6 +64,7 @@ namespace CanapRena.Core.Augmentations
             if (instance == null)
             {
                 instance = new AugmentationInstance(definition);
+                if (_tracksLineage) instance.Bit = FreeBit();
                 _instances.Add(instance);
                 RebuildDispatchOrder();
             }

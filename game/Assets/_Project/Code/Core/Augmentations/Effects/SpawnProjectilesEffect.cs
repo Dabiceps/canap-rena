@@ -30,15 +30,19 @@ namespace CanapRena.Core.Augmentations
         public string damageFactorKey = "damageFactor";
         [Tooltip("Flight distance in metres; empty key or 0 = the owner's spell range.")]
         public string rangeKey;
-        [Tooltip("The effect does nothing when the subject is of a higher generation.")]
+        [Tooltip("Size of what it makes relative to the subject (BUILDS.md: a child is 0.65 of its mother). Empty key = 1.")]
+        public string scaleKey = "scale";
+        [Tooltip("A card that is not tracked (global) does nothing when the subject is of a higher generation. A card of a carrier acts once per lineage instead.")]
         public int maxSourceGeneration;
         [Tooltip("Optional stat of the owner (read with the PROJ tag) used as base damage instead of the subject's Args.Amount: for triggers without a damage (Periodic, OnKill). Ex. SpellDamage = a base spell.")]
         public string baseDamageStat;
+        [Tooltip("Ring only: the copies of a spell that does not fly (a line, a wall, a shadow, a whirl) are made all the same, one per direction (Division).")]
+        public bool copyStandingSpells;
 
         public void Execute(EffectContext context)
         {
             if (context?.World == null) return;
-            if (context.Args.Generation > maxSourceGeneration) return;
+            if (context.Blocked(maxSourceGeneration)) return;
             int count = Mathf.RoundToInt(context.GetValue(countKey));
             if (count < 1) return;
             float angle = context.GetValue(angleKey);
@@ -47,6 +51,8 @@ namespace CanapRena.Core.Augmentations
             float range = string.IsNullOrEmpty(rangeKey) ? 0f : context.GetValue(rangeKey);
             string sourceId = context.Source?.Definition != null ? context.Source.Definition.id : null;
             Vector3 baseDirection = context.Args.Direction;
+            float scale = context.SubjectScale * (string.IsNullOrEmpty(scaleKey) ? 1f : context.GetValue(scaleKey, 1f));
+            ulong lineage = context.LineageAfter;
             for (int i = 0; i < count; i++)
             {
                 float offset = layout == FanLayout.AlternatingStep ? AlternatingOffset(i, angle) : layout == FanLayout.Ring ? RingOffset(i, count, angle) : EvenOffset(i, count, angle);
@@ -61,9 +67,10 @@ namespace CanapRena.Core.Augmentations
                     Direction = Quaternion.AngleAxis(offset, Vector3.up) * baseDirection,
                     Damage = damage,
                     Range = range,
-                    CopyFactor = layout == FanLayout.Ring ? 0f : context.GetValue(damageFactorKey, 1f),
+                    CopyFactor = layout == FanLayout.Ring && !copyStandingSpells ? 0f : context.GetValue(damageFactorKey, 1f), Ring = layout == FanLayout.Ring,
                     CopyTurn = offset,
                     CopyStep = layout == FanLayout.AlternatingStep ? angle : count > 1 ? angle / (count - 1) : 0f,
+                    Lineage = lineage, Scale = scale, ScaleToMother = scale / context.SubjectScale, LaunchId = context.Args.LaunchId,
                 };
                 context.World.Spawn(in request);
             }

@@ -41,6 +41,8 @@ namespace CanapRena.Gameplay
         public float Gauge;
         /// <summary>The attack it belongs to: one attack fills the gauge of a target once.</summary>
         public int AttackId;
+        /// <summary>The cast this hit belongs to: one cast takes at most PlayerTuning.maxDamagePerLaunch from one person (0 = not counted).</summary>
+        public int LaunchId;
     }
 
     /// <summary>

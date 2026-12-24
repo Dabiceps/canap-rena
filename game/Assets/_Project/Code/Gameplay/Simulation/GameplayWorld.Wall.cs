@@ -18,6 +18,10 @@ namespace CanapRena.Gameplay
         public bool Falling;
         /// <summary>1 = the copy of a card.</summary>
         public int Generation;
+        /// <summary>BUILDS.md: the cast it belongs to, the cards that acted on its ancestors, its size relative to the first wall.</summary>
+        public int Launch;
+        public ulong Lineage;
+        public float Scale = 1f;
         internal readonly List<Vector2Int> Cells = new List<Vector2Int>(5);
         /// <summary>The cells it still stands on.</summary>
         public IReadOnlyList<Vector2Int> StandingOn => Cells;
@@ -41,7 +45,10 @@ namespace CanapRena.Gameplay
         {
             BeginSpell(carrier, out _);
             float damage = caster.Kit.Stats(carrier).Get(StatIds.SpellDamage, tags);
-            StandWall(caster, MakeWall(caster, carrier, tags, caster.Position + aim * distance, aim, damage * _castFactor, fallSeconds), WallCellQuota);
+            var wall = MakeWall(caster, carrier, tags, caster.Position + aim * distance, aim, damage * _castFactor, fallSeconds);
+            wall.Launch = wall.Id; // the wall names the cast
+            _spellLaunch = wall.Id;
+            StandWall(caster, wall, WallCellQuota);
             EndSpell(caster, carrier, tags, aim, damage);
         }
 
@@ -152,7 +159,7 @@ namespace CanapRena.Gameplay
                 var hit = new HitInfo
                 {
                     AttackerId = owner.Id, SubjectId = w.Id, Carrier = w.Carrier, Tags = w.Tags, Generation = w.Generation,
-                    Damage = Mathf.Min(w.Damage, owner.Tuning.maxHitDamage), Knockback = w.Knockback, Direction = w.Direction,
+                    Damage = Mathf.Min(w.Damage, owner.Tuning.maxHitDamage), Knockback = w.Knockback, Direction = w.Direction, LaunchId = w.Launch,
                 };
                 if (ApplyHit(owner, target, hit) && along < firstAlong) { first = target; firstAlong = along; }
             }
@@ -160,7 +167,8 @@ namespace CanapRena.Gameplay
             // One fall, one strong moment: on the nearest one touched, else in the middle of the slab.
             Vector3 middle = w.Center + w.Direction * (w.Reach * 0.5f);
             StrongMoment(owner, w.Carrier, w.Tags, w.Id, first != null ? first.Id : -1, first != null ? first.Position : middle, w.Direction, w.Damage, w.HalfWidth, middle, w.Generation,
-                owner.Kit.Spell(Carriers.SpellSlot(w.Carrier))?.element ?? AugTag.None); // a copy has no family, its fall is drawn all the same
+                owner.Kit.Spell(Carriers.SpellSlot(w.Carrier))?.element ?? AugTag.None, // a copy has no family, its fall is drawn all the same
+                w.Launch, w.Lineage, w.Scale);
         }
     }
 }

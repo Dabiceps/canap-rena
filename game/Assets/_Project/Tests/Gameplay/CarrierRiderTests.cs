@@ -82,7 +82,7 @@ namespace CanapRena.Tests.Gameplay
         [Test]
         public void Multi_OnTheStrike_FanOfShotsLeavesTheImpact()
         {
-            var off = new Vector2(1.0f, 3.9f);
+            var off = new Vector2(1.5f, 3.8f); // Fourche: 30 degrees
             Assert.AreEqual(1000f, Strike(null, 0.8f, new Vector2(0f, 1.2f), off)[1], 1e-3f);
             Assert.Less(Strike("AUG_PROJ_MULTI", 0.8f, new Vector2(0f, 1.2f), off)[1], 1000f);
         }

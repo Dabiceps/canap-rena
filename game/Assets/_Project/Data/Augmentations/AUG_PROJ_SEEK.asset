@@ -18,7 +18,7 @@ MonoBehaviour:
   rarity: {fileID: 11400000, guid: b2000000000000000000000000000002, type: 2}
   family: {fileID: 11400000, guid: c3000000000000000000000000000001, type: 2}
   tags: 257
-  maxLevel: 3
+  maxLevel: 1
   transformation: 1
   accepts: 11
   spellForms: 63
@@ -26,17 +26,11 @@ MonoBehaviour:
   values:
   - entries:
     - key: seekCone
-      value: 60
-    - key: seekTurnRate
-      value: 120
-    - key: assistCone
-      value: 50
-  - entries:
-    - key: seekTurnRate
-      value: 180
-  - entries:
+      value: 90
     - key: seekTurnRate
       value: 240
+    - key: assistCone
+      value: 50
   vfxId: vfx_proj_seek
   sfxId: sfx_proj_seek
   iconId: icon_aug_proj_seek

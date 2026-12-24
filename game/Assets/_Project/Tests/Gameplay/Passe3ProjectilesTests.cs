@@ -75,14 +75,14 @@ namespace CanapRena.Tests.Gameplay
         [Test]
         public void Values_Seek()
         {
-            Val("AUG_PROJ_SEEK", "seekCone", 1, 60f);
-            Val("AUG_PROJ_SEEK", "seekTurnRate", 1, 120f);
-            Val("AUG_PROJ_SEEK", "seekTurnRate", 2, 180f);
+            // BUILDS.md: one level, a sharper turn (90 degrees of cone, 240 degrees per second).
+            Val("AUG_PROJ_SEEK", "seekCone", 1, 90f);
+            Val("AUG_PROJ_SEEK", "seekTurnRate", 1, 240f);
             var world = World();
             var a = world.AddPlayer(Tuning(), new Vector3(1.5f, 0f, 2.5f));
-            Give(a, "AUG_PROJ_SEEK", 2);
-            Assert.AreEqual(60f, a.Stats.Get(StatIds.SeekCone, AugTag.PROJ), Tol);
-            Assert.AreEqual(180f, a.Stats.Get(StatIds.SeekTurnRate, AugTag.PROJ), Tol, "level 2 replaces level 1, no stacking");
+            Give(a, "AUG_PROJ_SEEK");
+            Assert.AreEqual(90f, a.Stats.Get(StatIds.SeekCone, AugTag.PROJ), Tol);
+            Assert.AreEqual(240f, a.Stats.Get(StatIds.SeekTurnRate, AugTag.PROJ), Tol);
         }
 
         [Test]
@@ -164,7 +164,7 @@ namespace CanapRena.Tests.Gameplay
         [Test]
         public void Seek_IgnoresATargetAtNinetyDegrees()
         {
-            var at90 = new Vector3(1.5f, 0f, 2.5f + 4f);
+            var at90 = new Vector3(1.5f - 0.7f, 0f, 2.5f + 4f); // 100 degrees: outside the 90 degrees of the cone
             var dir = FlyDirection(at90, 10, out var target, out _);
             Assert.AreEqual(100f, target.Health, Tol);
             Assert.AreEqual(1f, dir.x, 1e-4f, "direction untouched");
@@ -174,12 +174,12 @@ namespace CanapRena.Tests.Gameplay
         [Test]
         public void Seek_TurnsAtTheConfiguredRate()
         {
-            // Level 1: 120 deg/s * 0.01 s = 1.2 degrees per tick, two ticks at most.
+            // 240 deg/s * 0.01 s = 2.4 degrees per tick, two ticks at most.
             var at40 = new Vector3(1.5f + 6f * Mathf.Cos(40f * Mathf.Deg2Rad), 0f, 2.5f + 6f * Mathf.Sin(40f * Mathf.Deg2Rad));
             var dir = FlyDirection(at40, 2, out _, out _);
             float angle = Mathf.Atan2(dir.z, dir.x) * Mathf.Rad2Deg;
             Assert.Greater(angle, 0.5f, "it did turn");
-            Assert.LessOrEqual(angle, 2.4f + 0.05f, "at most 1.2 degrees per tick at level 1");
+            Assert.LessOrEqual(angle, 4.8f + 0.05f, "at most 2.4 degrees per tick");
         }
 
         [Test]
@@ -305,11 +305,12 @@ namespace CanapRena.Tests.Gameplay
 
             Run(world, 250, (t, id) => ForPlayer(id, a.Id, Cast(t)));
 
-            Assert.AreEqual(3, sink.Count(GameplayEventKind.ProjectileImpact), "two rebounds then the stop");
-            Assert.AreEqual(2, listener.Calls.Count, "one OnBounce per rebound, none for the final stop");
+            Assert.AreEqual(4, sink.Count(GameplayEventKind.ProjectileImpact), "three rebounds then the stop");
+            Assert.AreEqual(3, listener.Calls.Count, "one OnBounce per rebound, none for the final stop");
             Assert.AreEqual(15f * 0.9f, listener.Calls[0].args.Amount, Tol, "damage after the falloff");
             Assert.Less(listener.Calls[0].args.Direction.x, 0f, "new direction after hitting the right wall");
             Assert.AreEqual(15f * 0.81f, listener.Calls[1].args.Amount, Tol);
+            Assert.AreEqual(15f * 0.729f, listener.Calls[2].args.Amount, Tol);
         }
 
         [Test]
