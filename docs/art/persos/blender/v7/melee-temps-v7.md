@@ -48,9 +48,11 @@ Puis retour à 1. `garde-legere` change (main libre près de la hanche), `course
 - Le retour du 3 remonte la lame devant le visage, pointe en l'air : pas de traînée après `Blow`, sinon on croit à un quatrième coup.
 
 ## Lance
-60 i/s. `Startup` 0,1333, `Blow` 0,2167, `Length` 0,5167. Le clip `lance` part de la garde et y revient seul : pas de `-fin`. `garde-lance` et `course-lance` ont la même prise que le coup.
+60 i/s. `Startup` 0,1333, `Blow` 0,2167, `Length` 0,5167. Le clip `lance` part de la garde et y revient seul : pas de `-fin`. `Hold` proposé : 0,40. `garde-lance` et `course-lance` ont la même prise que le coup.
 
-- **Avance** : L = 1,0 m, mais elle commence après l'armé, à 0,0667 s : `x(t) = 1 - (1-u)^2`, `u = (t - 0,0667) / (0,2167 - 0,0667)`, entre 0 et 1. Avant, il se ramasse sur place ; avancer pendant ce temps ferait glisser les deux pieds.
+**Courses** : anim-corps les ré-exporte toutes (cycle de 0,60 s). Pour la lance, partir de la ligne `course('lance', ...)` de `v7/lance7.py`.
+
+- **Avance** : L = 1,0 m, mais elle commence après l'armé, à 0,0667 s (50 % de `Startup`) : `x(t) = 1 - (1-u)^2`, `u = (t - 0,0667) / (0,2167 - 0,0667)`, entre 0 et 1. Avant, il se ramasse sur place ; avancer pendant ce temps ferait glisser les deux pieds.
 - **Prise au milieu** : dans `HeroWeapon.HeldAt`, remplacer `0.72f` par **`0.08f`**. Main droite 20 cm derrière le centre de l'arme, main gauche 20 cm devant. Pointe à 1,295 m du poing, embout à 0,885 m derrière. Relancer ensuite `ProjectSetupHero` : il en déduit la place de la main gauche.
 - **Main gauche** : à 0,40 m de la droite au repos, 0,145 m bras tendus. La hampe coulisse dedans.
 
