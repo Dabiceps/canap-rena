@@ -10,7 +10,7 @@ namespace CanapRena.Presentation
     /// </summary>
     public sealed partial class MagicView
     {
-        const int Folds = 7, Brooks = 9;
+        const int Folds = 12, Brooks = 12;
 
         /// <param name="down">Down the slope. <paramref name="reach"/> = half of what leans, around <paramref name="middle"/>.</param>
         void DrawRoll(int id, Vector3 feet, Vector3 middle, Vector3 down, float strength, float reach, bool small, int owner, int marks)
@@ -39,13 +39,13 @@ namespace CanapRena.Presentation
             float span = reach * 2f, half = Mathf.Min(1.9f, reach * 0.62f);
             for (int i = 0; i < (small ? 2 : Folds); i++)
             {   // the folds
-                float odd = Chance(i * 3.7f + id), along = Mathf.Repeat(run + span * (i * 0.618f % 1f), span) - reach, across = (small ? 0f : reach * 0.78f * (2f * Mathf.Repeat(i * 0.381f + 0.13f * id, 1f) - 1f)), seen = Mathf.Clamp01((reach - Mathf.Abs(along)) / (0.22f * span)) * s;
+                float odd = Chance(i * 3.7f + id), along = Mathf.Repeat(run + span * (i * 0.618f % 1f), span) - reach, across = (small ? 0f : reach * 0.72f * (2f * Mathf.Repeat(i * 0.381f + 0.5f, 1f) - 1f)), seen = Mathf.Clamp01((reach - Mathf.Abs(along)) / (0.22f * span)) * s;
                 if (seen < 0.04f) continue;
                 var p = middle + d * along + side * across; if (!Dry(ref p, y)) continue;
                 float own = half * (0.95f + 0.5f * odd), bow = own * 0.34f;
-                _pool.Draw(Look.Shade, Up(p - d * 0.5f, Floor), Along(d), new Vector3(own * 2.1f, 1f, 2.3f), 0, new Vector4(WetShade.x, WetShade.y, WetShade.z, 0.75f * seen), new Vector4(3f, 1f, (i * 5 + id) % 31, 0.4f));
-                _pool.Draw(Look.Light, Up(p, Floor), Along(d), new Vector3(own * 2.2f, 1f, 1.9f), 0, WaterLight * (0.30f * seen), new Vector4(2.2f, 0f));
-                Fold(p, d, side, own, bow, y, 0.34f, 0.95f * seen, i + id); Fold(p - d * 0.42f, d, side, own * 0.74f, bow * 0.8f, y, 0.15f, 0.62f * seen, i + id + 5); if (!small) Fold(p - d * 0.85f, d, side, own * 0.45f, bow * 0.6f, y, 0.10f, 0.40f * seen, i + id + 9);
+                _pool.Draw(Look.Shade, Up(p - d * 0.5f, Floor), Along(d), new Vector3(own * 2.1f, 1f, 2.3f), 0, new Vector4(WetShade.x, WetShade.y, WetShade.z, 0.95f * seen), new Vector4(3f, 1f, (i * 5 + id) % 31, 0.4f));
+                _pool.Draw(Look.Light, Up(p, Floor), Along(d), new Vector3(own * 2.2f, 1f, 1.9f), 0, WaterLight * (0.55f * seen), new Vector4(2.2f, 0f));
+                Fold(p, d, side, own, bow, y, 0.44f, 1f * seen, i + id); Fold(p - d * 0.42f, d, side, own * 0.74f, bow * 0.8f, y, 0.15f, 0.62f * seen, i + id + 5); if (!small) Fold(p - d * 0.85f, d, side, own * 0.45f, bow * 0.6f, y, 0.10f, 0.40f * seen, i + id + 9);
             }
             for (int i = 0; i < (small ? 3 : Brooks); i++)
             {   // threads of foam running straight down: one reads the slope in them
@@ -68,7 +68,7 @@ namespace CanapRena.Presentation
         // One crest lying on the street: a bow that leads in its middle, thin at both ends. It stops where the street stops.
         void Fold(Vector3 p, Vector3 d, Vector3 side, float own, float bow, float y, float wide, float strength, int seed)
         {
-            const int N = 18; int kept = 0; _strokes.Open();
+            const int N = 14; int kept = 0; _strokes.Open();
             for (int n = 0; n <= N; n++)
             {
                 float x = 2f * n / N - 1f; var q = p + side * (own * x) + d * (bow * (0.5f - x * x) + 0.09f * Mathf.Sin(x * 6f + seed + _time * 2.2f)); bool dry = Dry(ref q, y);
