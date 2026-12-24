@@ -42,10 +42,10 @@ namespace CanapRena.Presentation
                 float odd = Chance(i * 3.7f + id), along = Mathf.Repeat(run + span * (i * 0.618f % 1f), span) - reach, across = (small ? 0f : reach * 0.78f * (2f * Mathf.Repeat(i * 0.381f + 0.13f * id, 1f) - 1f)), seen = Mathf.Clamp01((reach - Mathf.Abs(along)) / (0.22f * span)) * s;
                 if (seen < 0.04f) continue;
                 var p = middle + d * along + side * across; if (!Dry(ref p, y)) continue;
-                float own = half * (0.75f + 0.45f * odd); var o = p + side * own * 0.7f; bool right = Dry(ref o, y); o = p - side * own * 0.7f; bool left = Dry(ref o, y);
-                float ends = 0.24f + 0.08f * odd; // thin at both ends: a fold in the sheet, not a slab laid on the street
-                _pool.Draw(Look.Wave, Up(p, 0.01f), Along(d), new Vector3(1f, 1f, 0.78f), 4, new Vector4(own * 1.2f, (0.10f + 0.19f * s) * Mathf.Lerp(0.6f, 1f, seen) * (small ? 0.8f : 1f), _time * 0.8f + i, 0.80f * seen), new Vector4(left ? ends : 0f, left ? 0.62f : 0.3f, 0.95f, right ? 0.62f : 0.3f), new Vector4(right ? ends : 0f, 0f, i * 5f % 37f));
-                WetTrail(p, d, own * 0.8f, 2.0f, run, 1f - 0.65f * seen, i + id);
+                float own = half * (0.95f + 0.5f * odd), bow = own * 0.34f;
+                _pool.Draw(Look.Shade, Up(p - d * 0.5f, Floor), Along(d), new Vector3(own * 2.1f, 1f, 2.3f), 0, new Vector4(WetShade.x, WetShade.y, WetShade.z, 0.75f * seen), new Vector4(3f, 1f, (i * 5 + id) % 31, 0.4f));
+                _pool.Draw(Look.Light, Up(p, Floor), Along(d), new Vector3(own * 2.2f, 1f, 1.9f), 0, WaterLight * (0.30f * seen), new Vector4(2.2f, 0f));
+                Fold(p, d, side, own, bow, y, 0.34f, 0.95f * seen, i + id); Fold(p - d * 0.42f, d, side, own * 0.74f, bow * 0.8f, y, 0.15f, 0.62f * seen, i + id + 5); if (!small) Fold(p - d * 0.85f, d, side, own * 0.45f, bow * 0.6f, y, 0.10f, 0.40f * seen, i + id + 9);
             }
             for (int i = 0; i < (small ? 3 : Brooks); i++)
             {   // threads of foam running straight down: one reads the slope in them
@@ -63,6 +63,20 @@ namespace CanapRena.Presentation
             if (s < 0.5f) t.Falling = false;
             if (!small) Pour(t, middle, d, side, reach, y, s);
             DrawMarks(t.Build.Marks, AugTag.WATER, id, owner, small ? middle : feet, 0.35f, d, small ? reach * 0.6f : 0.95f, t.Age);
+        }
+
+        // One crest lying on the street: a bow that leads in its middle, thin at both ends. It stops where the street stops.
+        void Fold(Vector3 p, Vector3 d, Vector3 side, float own, float bow, float y, float wide, float strength, int seed)
+        {
+            const int N = 18; int kept = 0; _strokes.Open();
+            for (int n = 0; n <= N; n++)
+            {
+                float x = 2f * n / N - 1f; var q = p + side * (own * x) + d * (bow * (0.5f - x * x) + 0.09f * Mathf.Sin(x * 6f + seed + _time * 2.2f)); bool dry = Dry(ref q, y);
+                if (dry) { _strokes.To(Up(q, Floor + 0.03f), wide * (1f - 0.55f * x * x)); kept++; }
+                if (dry && n < N) continue;
+                if (kept > 2) _strokes.Lay(0f, _strokes.Length, 1f, FoamLine + strength, _strokes.Length * 0.4f, _strokes.Length * 0.4f);
+                kept = 0; _strokes.Open();
+            }
         }
 
         // Where the street ends, the water falls into the night. One place is looked for each image.

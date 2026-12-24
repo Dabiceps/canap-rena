@@ -143,13 +143,15 @@ namespace CanapRena.Tests.PlayMode
                 if (!string.IsNullOrEmpty(only) && only.Contains("SPELL_") && !only.Contains(id)) continue;
                 var spell = KitCatalog.Spells().FirstOrDefault(x => x.id == id); Assert.IsNotNull(spell, id);
                 Place(new Vector2(0f, 0f), new Vector2(id == "SPELL_ICE_SNARE" ? 3f : 4.6f, id == "SPELL_ICE_SNARE" ? 0f : 0.6f)); _world.Players[0].Kit.SetSpell(0, spell); for (int i = 0; i < 40; i++) yield return null;
+                if (id == "SPELL_SHADOW_LATE") { _hands[0].Move = Flat(_along + _side * 0.5f); for (int i = 0; i < 40; i++) yield return null; }
                 _hands[0].Aim = Flat(_along); _hands[0].Slot = 0; _hands[0].Hold = true; int most = 0;
                 for (int n = 0; n < 210; n++)
                 {
                     if (n == 40) _hands[0].Hold = false;
                     if (id == "SPELL_SLIDER" && n == 45) { _hands[0].Move = Vector2.zero; _hands[0].Strike = true; }
+                    if (id == "SPELL_MOVE_OUT" && n == 75) _hands[0].Slot = 0; // thrown
                     if (id == "SPELL_SHADOW_DOUBLE" || id == "SPELL_SHADOW_LATE") { _hands[0].Move = n > 20 && n < 60 ? Flat(_along + _side * 0.5f) : Vector2.zero; if (n == 75) _hands[0].Strike = true; }
-                    if (id == "SPELL_ICE_SNARE" && n == 50) _hands[1].Move = Flat(-_along); else if (n == 110) _hands[1].Move = Vector2.zero;
+                    if (id == "SPELL_ICE_SNARE" && n == 50) _hands[1].Move = Flat(_along); else if (n == 110) _hands[1].Move = Vector2.zero;
                     yield return null; most = Mathf.Max(most, _magic.Drawn); if (!string.IsNullOrEmpty(_film) && n % 9 == 0) Shoot($"vrai-{id}-{n / 9:00}");
                 }
                 Debug.Log($"[Lot3] vrai {id}: {most} shapes at most"); if (most < 3) bad.Add(id + " not drawn");
