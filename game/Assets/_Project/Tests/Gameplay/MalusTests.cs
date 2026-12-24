@@ -223,7 +223,7 @@ namespace CanapRena.Tests.Gameplay
         public void J1Augmentations_HaveTheirGddRarity_AndTextKeysFromTheirId()
         {
             string[] silver = { "AUG_PROJ_BOUNCE", "AUG_PROJ_TRAIL", "AUG_MELEE_BAT", "AUG_DASH_TRAIL", "AUG_ELEM_FIRE", "AUG_ELEM_FROST" };
-            string[] gold = { "AUG_PROJ_EXPLODE", "AUG_PROJ_SPLIT", "AUG_PROJ_MULTI", "AUG_MELEE_WAVE" };
+            string[] gold = { "AUG_PROJ_EXPLODE", "AUG_PROJ_MULTI", "AUG_MELEE_WAVE" };
             foreach (var id in silver) Assert.AreEqual("RAR_SILVER", Def(id).rarity.id, id);
             foreach (var id in gold) Assert.AreEqual("RAR_GOLD", Def(id).rarity.id, id);
             foreach (var id in silver) { Assert.AreEqual(id + ".name", Def(id).nameKey); Assert.AreEqual(id + ".desc", Def(id).descKey); }

@@ -49,7 +49,7 @@ namespace CanapRena.Gameplay
         PrimeAwarded = 15,
         /// <summary>PlayerId rerolled their offer (RoundController.GetDraft has the new cards).</summary>
         Rerolled = 16,
-        /// <summary>The draft opened after the prismatic round: one prismatic card guaranteed per player.</summary>
+        /// <summary>The rarity of this draft is the top one (Interdite).</summary>
         PrismaticRound = 17,
         /// <summary>A temporary malus ended: PlayerId = bearer, AugmentationId = the malus.</summary>
         MalusExpired = 18,
@@ -58,6 +58,11 @@ namespace CanapRena.Gameplay
         DraftBonus = 19,
         /// <summary>PlayerId posed their card (or spell) on a carrier: CardIndex = (int)Carrier, AugmentationId.</summary>
         DraftCarrierChosen = 20,
+        /// <summary>The rarity of the draft about to open, the same for everybody: AugmentationId = rarity id. Just before DraftOpened.</summary>
+        RarityRolled = 21,
+        /// <summary>A meta card made PlayerId lose (Amount 0) or receive (Amount 1) the card AugmentationId on (Carrier)CardIndex; OtherId = the player
+        /// it was copied from, or -1. Right after the DraftCardChosen of the meta card.</summary>
+        CardChanged = 22,
     }
 
     /// <summary>Round event for presentation (UI, VFX, SFX, camera). The simulation only emits.</summary>

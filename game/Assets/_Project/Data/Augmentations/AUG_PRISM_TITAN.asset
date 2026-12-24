@@ -15,7 +15,7 @@ MonoBehaviour:
   id: AUG_PRISM_TITAN
   nameKey: AUG_PRISM_TITAN.name
   descKey: AUG_PRISM_TITAN.desc
-  rarity: {fileID: 11400000, guid: b2000000000000000000000000000003, type: 2}
+  rarity: {fileID: 11400000, guid: b2000000000000000000000000000002, type: 2}
   family: {fileID: 11400000, guid: c3b00000000000000000000000000001, type: 2}
   tags: 98304
   maxLevel: 1

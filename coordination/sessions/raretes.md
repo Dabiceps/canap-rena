@@ -34,3 +34,20 @@ Branche `claude/raretes`. Commande : `coordination/PASSE_BUILDS_TOUS.md`, sectio
 
 ## Partage avec `ui`
 Je change les noms des raretés et j'ajoute les textes des 7 cartes dans `Resources/Texts/fr.json`. `ui` garde les couleurs et les bords (`frameColor`, `frameStyleId` des `RAR_*.asset`) et dessine les icônes `icon_meta_draft`, `icon_meta_erase`, `icon_meta_market`, `icon_meta_plagiarism`, `icon_meta_rewrite`, `icon_meta_blank`, `icon_meta_quills`.
+
+## Changements de rang
+- Tête chercheuse, Semis : Gravée → Griffonnée (document).
+- Division, Satellites, Fusion : Gravée → Interdite (document).
+- `AUG_PRISM_TITAN` : Interdite → Gravée. Que des chiffres (+50 PV, moins de recul, plus lent) : rien ne casse le jeu.
+- `AUG_GLOBAL_TINY` : Gravée → Griffonnée. Deux petits chiffres, du niveau de Turbo.
+- Les autres gardent leur rang.
+
+## Règles précisées en codant
+- « Au plus tard au 4e choix » = après le round 4 (`RoundTuning.prismaticRound`), seulement si aucune Interdite n'est encore sortie.
+- L'évènement `PrismaticRound` part maintenant à chaque round Interdit. `MatchTexts.PrismaticRound` affiche encore « Round prismatique ! » : à renommer par `ui`.
+- Bonus du premier éliminé : 4e carte ou relance gratuite, jamais plus « un rang au-dessus » (poids 0 dans `ROUND_TUNING`).
+- Une carte qui n'a plus aucune place libre n'est plus proposée (elle était proposée et ne faisait rien).
+- Les cartes-méta sortent au 2e choix : le 1er est réservé aux cartes d'un sort déjà possédé.
+- Plagiat : le joueur en tête a le plus de rounds gagnés ; à égalité, au hasard parmi eux ; jamais proposé à celui qui est seul en tête. Il copie ce que le joueur avait à l'ouverture du choix, donc l'ordre des réponses ne change rien.
+- Page blanche : une Interdite effacée donne une autre Interdite ; s'il n'y en a plus assez, le rang du dessous complète, pour rendre toujours le même nombre de cartes.
+- Une carte-méta ne donne jamais un changement d'arme, un malus ou une fusion.
