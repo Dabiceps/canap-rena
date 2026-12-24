@@ -30,6 +30,8 @@
     { "key": "SPELL_ICE_BLOCK.desc", "value": "Tu deviens un bloc de glace : intouchable, mais on peut te pousser. Réappuie pour éclater." },
     { "key": "SPELL_ICE_MIRROR.name", "value": "Miroir" },
     { "key": "SPELL_ICE_MIRROR.desc", "value": "Une plaque de glace renvoie les tirs, les tiens aussi. La traverser la casse." },
+    { "key": "SPELL_RECALL.name", "value": "Retour" },
+    { "key": "SPELL_RECALL.desc", "value": "Laisse une étincelle au sol. Réappuie pour y revenir en éclair, à travers les gens." },
     { "key": "SPELL_WALL.name", "value": "Muraille" },
     { "key": "SPELL_WALL.desc", "value": "Un mur sort du sol. Réappuie : il tombe en avant." },
     { "key": "SPELL_SHADOW_OPPOSITE.name", "value": "Vis-à-vis" },

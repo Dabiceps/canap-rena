@@ -34,6 +34,7 @@ namespace CanapRena.Gameplay
             StepShadows(dt);
             StepIceBlocks(dt);
             StepMirrors(dt);
+            StepRecalls(dt);
             StepFrost(dt);
             StepPassives(dt);
             Settle();
@@ -48,6 +49,7 @@ namespace CanapRena.Gameplay
             _shadows.Clear();
             ClearIceBlocks();
             ClearMirrors();
+            ClearRecalls();
             ClearFrost();
             ClearPassives();
         }
