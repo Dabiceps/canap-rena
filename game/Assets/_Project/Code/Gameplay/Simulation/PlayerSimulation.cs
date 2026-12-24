@@ -206,6 +206,24 @@ namespace CanapRena.Gameplay
         public float DashSpeed => DashReach / Tuning.dashDuration;
         public bool IsStriking => Action == PlayerAction.StrikeStartup || Action == PlayerAction.StrikeActive || Action == PlayerAction.StrikeRecovery;
 
+        /// <summary>Seconds left of the daze after a parried blow: no action, no step. Not a freeze: no ice, no mark, blows and pushes as usual.</summary>
+        public float StunRemaining { get; private set; }
+        public bool IsStunned => StunRemaining > 0f;
+        float _stunImmune;
+
+        /// <summary>False while dazed or just after, dead or in a block of ice.</summary>
+        public bool Stun(float seconds, float immunity)
+        {
+            if (State != PlayerLifeState.Alive || seconds <= 0f || IsStunned || _stunImmune > 0f || IceBlock) return false;
+            StunRemaining = seconds;
+            _stunImmune = seconds + immunity;
+            CancelDashOnLock();
+            DropActions();
+            MoveVelocity = Vector3.zero;
+            _world.StopJet(Id);
+            return true;
+        }
+
         internal PlayerSimulation(int id, PlayerTuning tuning, Vector3 position, GameplayWorld world, ResolutionOrder order)
         {
             Id = id;
@@ -277,6 +295,7 @@ namespace CanapRena.Gameplay
             ClearPassives();
             _dashEnded = false;
             _forcedDashPending = false;
+            StunRemaining = _stunImmune = 0f;
             Teleport(position);
             _fallStartY = position.y;
             return true;
@@ -334,7 +353,9 @@ namespace CanapRena.Gameplay
             if (_world.HazardsEnabled) StepStatuses(dt);
             StepPassives(dt);
             if (State != PlayerLifeState.Alive) return;
-            PlayerCommand command = Statuses.IsLocked ? default : rawCommand;
+            StunRemaining = Mathf.Max(0f, StunRemaining - dt);
+            _stunImmune = Mathf.Max(0f, _stunImmune - dt);
+            PlayerCommand command = Statuses.IsLocked || IsStunned ? default : rawCommand;
             if (Statuses.IsLocked) CancelDashOnLock();
 
             // Timers first, then this step's presses (buffered for inputBuffer seconds).
@@ -579,13 +600,18 @@ namespace CanapRena.Gameplay
 
         void BreakActionOnLock(in StatusRequest request)
         {
+            DropActions();
+            _world.Emit(new GameplayEvent(GameplayEventKind.StatusLock, request.SourceId, Id, Id, request.Tags, Position, Vector3.zero, request.LockDuration));
+        }
+
+        void DropActions()
+        {
             if (IsStriking) { Action = PlayerAction.None; ActionTime = 0f; }
             _strikeBuffer = 0f;
             System.Array.Clear(_spellBuffers, 0, _spellBuffers.Length);
             _parryBuffer = 0f;
             if (Action == PlayerAction.Parry || Action == PlayerAction.ParryRecovery) { Action = PlayerAction.None; ActionTime = 0f; }
             _dashBuffer = 0f;
-            _world.Emit(new GameplayEvent(GameplayEventKind.StatusLock, request.SourceId, Id, Id, request.Tags, Position, Vector3.zero, request.LockDuration));
         }
 
         void StepStatuses(float dt)
@@ -615,7 +641,7 @@ namespace CanapRena.Gameplay
             if (!_forcedDashPending) return;
             _forcedDashDelay -= dt;
             // Waits for the end of the current action; the cooldown and the buffers are ignored (it is involuntary).
-            if (_forcedDashDelay > 0f || Action != PlayerAction.None) return;
+            if (_forcedDashDelay > 0f || Action != PlayerAction.None || IsStunned) return;
             _forcedDashPending = false;
             StartDash(move);
         }

@@ -52,6 +52,10 @@ namespace CanapRena.MapArt
         /// <summary>The run takes over the end of a blow in this time (s). A blow out of a dash: how much more the body leans (degrees) and sinks (m).</summary>
         const float HandOver = 0.1f, DashBlowLean = 17f, DashBlowSink = 0.09f;
         const float ThrownEnd = 0.21f;
+        /// <summary>Dazed by a parry: where the clip waits (s), how much the body and the head sway (degrees), turns per second.</summary>
+        const float Reels = 0.3f, SwayBody = 9f, SwayHead = 16f, SwayPace = 1.7f;
+        float _dazed, _sway;
+        HeroDaze _stars;
         float _cut, _low;
         int _cutId = -1;
         /// <summary>A running foot lands (player id). For the step sound: looks only, the simulation never knows it.</summary>
@@ -297,6 +301,9 @@ namespace CanapRena.MapArt
             StepSpell(sim, dt);
             StepLean(sim, dt);
             _hurtTime += dt; _parriedTime += dt; _counterTime += dt;
+            bool stunned = sim.IsStunned && sim.State == PlayerLifeState.Alive;
+            _dazed = Mathf.MoveTowards(_dazed, stunned ? 1f : 0f, dt / (stunned ? 0.06f : 0.18f));
+            _sway += dt * SwayPace * 360f;
             float up = 1f - Mathf.Max(FallWeight, DeathWeight);
             // at once in, eased out: the end of the clip is already the guard
             _animator.SetLayerWeight(4, (sim.Action == PlayerAction.Dash ? DashWeight : Mathf.SmoothStep(0f, 1f, DashWeight)) * up);
@@ -575,6 +582,13 @@ namespace CanapRena.MapArt
         bool StepClash(PlayerSimulation sim, float dt)
         {
             if (sim.State != PlayerLifeState.Alive || sim.Action == PlayerAction.Dash) return false;
+            if (sim.IsStunned)
+            {   // thrown open, he stays so and reels; the end of the clip brings him back
+                if (_parriedTime >= HeroGesture.Parried.Length) _parriedTime = 0f;
+                _parriedTime = Mathf.Min(_parriedTime, Reels);
+                Choose(HeroGesture.Parried); Show(_parriedTime, dt);
+                return true;
+            }
             if (_parriedTime < HeroGesture.Parried.Length && (!sim.IsStriking || sim.CurrentStrikeId == _parriedStrike)) { Choose(HeroGesture.Parried); Show(_parriedTime, dt); return true; }
             if (_counterTime < HeroGesture.Counter.Length && !sim.IsStriking) { Choose(HeroGesture.Counter); Show(_counterTime, dt); return true; }
             return false;
@@ -702,6 +716,12 @@ namespace CanapRena.MapArt
             }
             float steady = _runLean * run * (1f - StrikeWeight) * up;
             if (Mathf.Abs(steady) > 0.1f) _pose.Lean(Quaternion.AngleAxis(steady, facing * Vector3.right));
+            if (_dazed > 0f)
+            {
+                var way = facing * Quaternion.AngleAxis(_sway, Vector3.up) * Vector3.right;
+                _pose.Lean(Quaternion.AngleAxis(SwayBody * _dazed * up, way));
+                _pose.Head.rotation = Quaternion.AngleAxis(SwayHead * _dazed * up, way) * _pose.Head.rotation;
+            }
             React(facing, up);
             StayOutOfWalls(up);
             _pose.PlantFeet();
@@ -713,6 +733,11 @@ namespace CanapRena.MapArt
                 _armL.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(from, to), SpellWeight * up) * _armL.rotation;
             }
             _pose.End(dt, Mathf.Max(run, _feetOwn) * up);
+            if (_dazed > 0f || _stars != null)
+            {
+                if (_stars == null) _stars = HeroDaze.Create(transform);
+                _stars.Show(_pose.Head.position, _agent.transform.lossyScale.x, _dazed * up);
+            }
         }
 
         /// <summary>The player stops at a wall, his head goes on with the blow: the hips hold back so that it stays on this side.</summary>

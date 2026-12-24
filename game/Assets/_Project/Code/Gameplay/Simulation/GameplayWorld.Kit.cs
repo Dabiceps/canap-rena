@@ -138,7 +138,7 @@ namespace CanapRena.Gameplay
             parrier.ParrySucceeded(former, p.Tags, p.Id);
         }
 
-        /// <summary>A parried strike pushes its author away and slows them.</summary>
+        /// <summary>A parried strike pushes its author away, slows and dazes them; never twice in a row (parryStunImmunity).</summary>
         void ParryStrike(PlayerSimulation attacker, PlayerSimulation parrier)
         {
             Vector3 away = PlayerSimulation.Planar(attacker.Position - parrier.Position);
@@ -149,6 +149,7 @@ namespace CanapRena.Gameplay
                 SlowPerStack = parrier.Tuning.parrySlow, MaxStacks = 1,
             });
             parrier.ParrySucceeded(attacker, AugTag.MELEE, attacker.CurrentStrikeId);
+            attacker.Stun(parrier.Tuning.parryStun, parrier.Tuning.parryStunImmunity); // after: whoever hears of the parry still sees the blow it stopped
         }
     }
 }
