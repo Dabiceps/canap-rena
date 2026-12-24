@@ -33,7 +33,7 @@ namespace CanapRena.Presentation
             public List<Vector3> Path;
         }
 
-        enum Thing { Shot, Wave, Wall, Tornado, Shadow, Mirror, Powder }
+        enum Thing { Shot, Wave, Wall, Tornado, Shadow, Mirror, Powder, Recall }
 
         /// <summary>What is known of a thing of the world beyond its state: when it was first seen, where from. Matched by kind and number.</summary>
         sealed class Track
@@ -121,7 +121,7 @@ namespace CanapRena.Presentation
                 Play(ref e);
                 e.T += dt;
             }
-            DrawWaves(); DrawTornadoes(); DrawWalls(); DrawShadows(); DrawThreads(); DrawFrost(); DrawMirrors(); DrawBodies(); DrawJets();
+            DrawWaves(); DrawTornadoes(); DrawWalls(); DrawShadows(); DrawThreads(); DrawFrost(); DrawMirrors(); DrawRecalls(); DrawBodies(); DrawJets();
             Staged?.Invoke();
         }
 
@@ -367,6 +367,8 @@ namespace CanapRena.Presentation
                 case GameplayEventKind.Explosion when Find(Thing.Mirror, e.SubjectId) != null: return true; // a mirror breaks by itself, it hurts no one around
                 case GameplayEventKind.Explosion: return Blast(e, family);
                 case GameplayEventKind.FuseLit: { ref var f = ref Add(Fx.Fuse, e.Position, Vector3.zero, Mathf.Max(0.05f, e.Amount), 1.1f); f.Tags = family; return true; }
+                case GameplayEventKind.Blink when Find(Thing.Recall, e.SubjectId) != null:
+                    RecallStrikes(e.SubjectId, e.Position, e.Position + Planar(e.Direction) * e.Amount); return true;
                 case GameplayEventKind.LineStrike: return Line(e);
                 case GameplayEventKind.SpellMoment: return Moment(e, family);
                 case GameplayEventKind.StatusApplied: Laid(e, family); return true;

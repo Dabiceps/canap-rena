@@ -9,6 +9,12 @@ namespace CanapRena.Presentation
     /// <summary>Retour: a spark left on the ground, then one clean line that comes back to it, drawn as the Zigzag is.</summary>
     public sealed partial class MagicView
     {
+        void DrawRecalls()
+        {
+            var all = _world.Recalls;
+            for (int i = 0; i < all.Count; i++) { Follow(Thing.Recall, all[i].Id, all[i].Spark, Vector3.forward, out _); DrawRecallSpark(all[i].Id, all[i].Spark, all[i].Remaining); }
+        }
+
         void DrawRecallSpark(int id, Vector3 at, float left)
         {
             float beat = Beat(9f) + id * 3f, last = left < 0.9f && !FeelOptions.ReducedFlashes && Mathf.Repeat(left * 7f, 1f) < 0.4f ? 0.45f : 1f;
