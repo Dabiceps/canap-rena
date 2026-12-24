@@ -37,5 +37,26 @@ Pour savoir quel sort parle dans un évènement : `world.Players[PlayerId].Kit.S
 
 **Roulis.** `Direction` (vers le bas de la pente), `Strength` 0-1 (0,4 s pour monter), `Remaining` (2,5 s), `Radius` (0 = toute l'arène ; > 0 = une petite pente locale née d'une carte). `world.Tilt` = la pente de l'arène entière, longueur 0-1 : multiplier par `GameplayWorld.RollDegrees` (3° au départ) pour l'angle. **Mal au cœur : pencher le décor ou la caméra, jamais les deux, et pas de roulis si l'option « moins de mouvements » existe.** `world.RollOf(playerId)` : non nul tant qu'on tient. `SpellMoment` quand la pente est au plus fort. Geste : planté, jambes écartées, les bras penchent avec le stick.
 
-## Suivi
-Voir la fin de ce fichier : ce qui est codé et vérifié.
+## Suivi (25 décembre, 00:50)
+Les 8 sorts sont codés, au catalogue (`draftable: 1`), dans l'essai F6/F7, joués par les bots. Tests : `SpellLotTests.Lot3.cs` (simulation), `SpellLotCaptureTests.Lot3.cs` (vraie rue, manette).
+
+**Précisions depuis la première version du contrat**
+- Saute de vent : 6 `SpellMoment` au plus par souffle ; `Amount` = `Changed`. Au moins un, même si rien ne vole.
+- Sosie : à la copie, la personne la plus proche de l'ombre (1,5 m) est touchée sans dégât (passif Ombre, cartes). `SpellMoment.OtherId` = elle, ou -1. 3 ombres copient au plus par sort. Il ne copie pas : Réacteur, Traînée, Glaçon, Retour, Glisse, Roulis, Déménagement, ni un autre sort d'ombre ; il attend alors le suivant.
+- Roulis : au plus fort de la pente, la personne la plus proche (8 m) est touchée sans dégât (passif Vent, cartes).
+- Déménagement : trou de 2 à 4 cases ; pas de sol devant = rien, bouton rendu en 0,5 s. Il s'arrête aux murs. S'il retombe sur un de ses trous, il le rebouche. Le trou a un aplat sombre provisoire (`TemporaryBlockPool`, matière `Hole`) : à remplacer par l'image finale, ne pas dessiner les deux.
+- Retardataire : au plus une série de copies par ombre.
+
+**Cartes** : `SpellShape.Refuses(cardId)` (nouveau, lu par `PlayerKit.CanPlace`) retire une carte qui ne ferait rien. Sosie et Saute de vent refusent Relais, Vampire et Feu d'artifice (aucun dégât propre) ; Glisse refuse Averse (elle est déjà d'eau). Toutes les autres cartes acceptées changent quelque chose, sauf trois qui demandent autre chose qu'un lancer (Réaction en chaîne, Aimant à sorts, Œil du cyclone : les deux premières veulent une autre carte ou un autre tir, la troisième attend 4 s).
+
+**À voir** : un contact sans dégât (Saute de vent, Sosie, Roulis) fait quand même le flash blanc du coup reçu. À garder ou à adoucir côté image.
+
+**Tête chercheuse** : Collet et Sosie avancent vers le plus proche, Gros caillou et Glisse tournent, les tirs renvoyés par Saute de vent cherchent, Déménagement vise quelqu'un, Retardataire se tourne vers qui est là, Roulis fait glisser les gens les uns vers les autres.
+
+**Réglages rapides** : `GameplayWorld.RollDegrees` (3°, image seulement), `tiltSeconds`, vitesse et durée dans `SPELL_ROLL.asset`. Les autres chiffres sont dans les fiches `Resources/Kit/Spells/`.
+
+**Fusion avec `claude/builds-tous`** (conflits attendus, petits)
+- `SpellShape.cs` : `MakesChildren` et `SpawnChild` sont copiés mot pour mot, garder une seule fois ; garder `Refuses`.
+- `CopyStandingSpell` : garder leur version entière (la mienne n'ajoute qu'une ligne au-dessus de l'ancienne).
+- `LiveInLaunch` : garder la leur, avec `return n + LiveInLot3(launchId);` à la fin.
+- `RecastSpell` : garder les deux lignes, **`EchoLot3` avant `RecastStanding`**, sinon l'Écho d'un sort du lot 3 naît décalé.
