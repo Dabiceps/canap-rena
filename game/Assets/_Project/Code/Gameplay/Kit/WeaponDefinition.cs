@@ -16,7 +16,13 @@ namespace CanapRena.Gameplay
         [Min(0f)] public float startup = 0.06f;
         [Min(0f)] public float active = 0.10f;
         [Min(0f)] public float recovery = 0.20f;
+        [Tooltip("Share of the walking speed left to the stick during the blow. With a lunge, keep it small: the blow leads.")]
         [Range(0f, 1f)] public float moveSpeedFactor = 0.5f;
+        [Header("Lunge")]
+        [Tooltip("Metres the blow carries its wielder toward the aim, one value per blow of a chain (light sword: 0.4, 0.4, 0.9). Empty = none.")]
+        public float[] lunge;
+        [Tooltip("The lunge starts at this share of the startup (heavy sword: he winds up first) and ends with the blow.")]
+        [Range(0f, 1f)] public float lungeFrom;
         [Header("Kind")]
         public WeaponKind kind;
 

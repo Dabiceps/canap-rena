@@ -404,6 +404,7 @@ namespace CanapRena.Gameplay
                 {
                     Action = PlayerAction.None;
                     _dashEnded = true;
+                    _sinceDash = 0f;
                     ActionTime = 0f;
                     MoveVelocity = _blinking ? Vector3.zero : ActionDirection * (move.sqrMagnitude > 0f ? Tuning.dashExitSpeed : Mathf.Min(speed, Stats.Get(StatIds.MoveSpeed)));
                 }
@@ -412,7 +413,7 @@ namespace CanapRena.Gameplay
             {
                 AdvanceStrike(dt);
                 float maxSpeed = Stats.Get(StatIds.MoveSpeed) * (IceBlock ? GameplayWorld.IceBlockSlide : 1f);
-                if (IsStriking) maxSpeed *= Kit.Weapon != null ? Kit.Weapon.moveSpeedFactor : Tuning.strikeMoveSpeedFactor;
+                if (IsStriking) maxSpeed *= Kit.Weapon != null ? StrikeSpeedShare : Tuning.strikeMoveSpeedFactor;
                 maxSpeed *= Statuses.SpeedMultiplier * (1f - GroundSlow);
                 Vector3 target = move * maxSpeed;
                 float baseSpeed = Mathf.Max(Stats.Get(StatIds.MoveSpeed), Epsilon);
@@ -422,7 +423,7 @@ namespace CanapRena.Gameplay
                     : baseSpeed / Tuning.decelerationTime * accelScale;
                 MoveVelocity = Vector3.MoveTowards(MoveVelocity, target, rate * dt);
                 if (_world.TryFly(this, dt, out var flight)) MoveVelocity = flight;
-                displacement = MoveVelocity * dt;
+                displacement = WithLunge(MoveVelocity * dt, dt);
             }
 
             if (frozen) displacement = Vector3.zero; // the knockback keeps its speed: it starts after the stop, same distance
@@ -947,6 +948,7 @@ namespace CanapRena.Gameplay
             _strikeActiveFired = false;
             _strikeHits.Clear();
             _charge = 0f;
+            PlanLunge();
             _world.Emit(new GameplayEvent(GameplayEventKind.Strike, Id, -1, CurrentStrikeId, AugTag.MELEE, Position, ActionDirection));
         }
 

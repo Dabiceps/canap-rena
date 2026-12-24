@@ -46,6 +46,8 @@ namespace CanapRena.Gameplay
         public float[] dashProfile = { 0.15f, 0.15f, 0.15f, 0.15f, 0.15f, 0.12f, 0.08f, 0.05f };
         [Tooltip("Speed (m/s) pushed into the legs when a dash ends with the stick held; it decays to the walking speed.")]
         public float dashExitSpeed = 10f;
+        [Tooltip("Metres added to the lunge of a blow asked for during a dash (KIT: it slides on until the middle of the recovery).")]
+        [Min(0f)] public float dashBlowLunge = 0.9f;
         [Tooltip("A dash stops when this share of its move is blocked...")]
         [Range(0f, 1f)] public float dashWallBlocked = 0.8f;
         [Tooltip("...during this many steps in a row (FEEL §3).")]
