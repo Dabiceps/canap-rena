@@ -22,7 +22,7 @@ namespace CanapRena.MapArt
         /// <summary>Clips made by mouvement.py: the dash fills DashPart, then gets up until DashClip; the others in seconds.</summary>
         const float DashPart = 0.15f, DashClip = 0.36f, DashIn = 0.02f, DashOut = 0.16f, SpellClip = 0.4f, FallClip = 0.9f, DeathClip = 1.0f, DownIn = 0.06f;
         /// <summary>The lean of the body: degrees per m/s of change, at most, and how long the body takes to follow the legs (s).</summary>
-        const float LeanRate = 3.6f, LeanMost = 19f, LeanTime = 0.14f;
+        const float LeanRate = 4.3f, LeanMost = 25f, LeanTime = 0.14f;
         /// <summary>The lean is a spring: its pace (rad/s) and its damping (under 1 = goes past, then comes back). A spell pushes it forward (degrees/s).</summary>
         const float LeanPace = 21f, LeanDamping = 0.5f, SpellPush = 520f;
         /// <summary>Share of a turn of the torso given by the hips: looking elsewhere than where the legs go, and in a blow.</summary>

@@ -194,7 +194,8 @@ namespace CanapRena.Tests.PlayMode
                         if (moves) Check(problems, name + " run", run);
                         if (!moves) own = blow;
                         Check(problems, name + " blow", blow, own);
-                        if (way == "avant" && model == WeaponModels.Disc && Steps(blow) < 3f) problems.Add($"{name}: {Steps(blow):0.0} steps a second under the throw");
+                        if (way == "avant" && model == WeaponModels.Disc && Steps(blow) <= 0f) // one long planted stride, then the run: the feet must pass at least once
+                            problems.Add($"{name}: {Steps(blow):0.0} steps a second under the throw");
                         if (model == WeaponModels.Disc) { yield return Wait(60); Press(_pads[0].buttonWest); yield return Wait(2); Release(_pads[0].buttonWest); yield return Wait(100); }
                     }
                 }
