@@ -63,7 +63,7 @@ namespace CanapRena.Presentation
                     go.AddComponent<MeshFilter>().sharedMesh = _meshes[k];
                     var r = go.AddComponent<MeshRenderer>();
                     r.sharedMaterial = _materials[k];
-                    r.shadowCastingMode = solid ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                    r.shadowCastingMode = solid && look != Look.Pebble && look != Look.Flint && look != Look.TuskB && look != Look.TuskC ? /* small pieces: their shadow is not seen, and costs a draw per shadow map */ ShadowCastingMode.On : ShadowCastingMode.Off;
                     r.receiveShadows = solid;
                     r.lightProbeUsage = LightProbeUsage.Off;
                     r.reflectionProbeUsage = ReflectionProbeUsage.Off;

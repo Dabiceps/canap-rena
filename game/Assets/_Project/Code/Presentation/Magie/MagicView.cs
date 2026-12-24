@@ -101,6 +101,7 @@ namespace CanapRena.Presentation
         public void Begin(GameplayWorld world, float dt)
         {
             _time += dt; _dt = dt;
+            _crowd = Smooth(140f, 280f, _pool.Drawn);
             _pool.Begin();
             if (_cam == null || !_cam.isActiveAndEnabled) _cam = Camera.main;
             if (world != _world) { Forget(); _world = world; }

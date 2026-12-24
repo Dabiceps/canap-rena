@@ -183,7 +183,7 @@ namespace CanapRena.Presentation
                 float a = i < 4 ? -48f + 32f * i + 10f * Chance(e.Seed + i) : i == 4 ? 150f : -146f, l = (i == 1 || i == 2 ? 1.15f : i < 4 ? 0.70f : 0.52f) * s; var d = Quaternion.Euler(0f, a, 0f) * e.D;
                 Spike(Up(e.P, 0.10f) + d * (0.30f + 0.8f * gone * l), d, l * (1f - 0.7f * gone), 0.20f * s * (1f - gone), 1f);
             }
-            _pool.Lamp(Up(e.P + e.D * 0.6f, 0.7f), ShockLamp, 14f * (1f - gone), 4.5f);
+            _pool.Lamp(Up(e.P + e.D * 0.6f, 0.7f), ShockLamp, 9f * (1f - gone), 4.5f);
         }
 
         // A copy that does not move (made from a spell without speed): it crackles on its place, at its true size.
@@ -277,8 +277,8 @@ namespace CanapRena.Presentation
                 float s = e.Size, gone = Smooth(0.07f, 0.20f, t); 
                 if (gone < 1f)
                 {
-                    _pool.Draw(Look.Light, Up(e.P, Floor), Quaternion.identity, Flat(5.4f * s), 0, LineLight * (1.4f * (1f - gone) * (FeelOptions.ReducedFlashes ? 0.4f : 1f)), new Vector4(2.7f * s, 0f));
-                    _pool.Lamp(Up(e.P, 0.7f), ShockLamp, 14f * (1f - gone) * s, 6f);
+                    _pool.Draw(Look.Light, Up(e.P, Floor), Quaternion.identity, Flat(5.4f * s), 0, LineLight * (1.0f * (1f - gone) * (FeelOptions.ReducedFlashes ? 0.4f : 1f)), new Vector4(2.7f * s, 0f));
+                    _pool.Lamp(Up(e.P, 0.7f), ShockLamp, 10f * (1f - gone) * s, 6f);
                     for (int i = 0; i < 9; i++)
                     {
                         var d = Quaternion.Euler(0f, 40f * i + 20f * (Chance(e.Seed + i) - 0.5f), 0f) * e.D; float l = (i == 0 ? 1.7f : i % 2 == 0 ? 1.05f + 0.35f * Chance(e.Seed + i * 3f) : 0.55f) * s;

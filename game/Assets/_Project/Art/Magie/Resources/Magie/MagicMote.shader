@@ -16,7 +16,7 @@ Shader "CanapRena/Magic/Mote"
             #include "Magic.hlsl"
             struct In { float3 pos : POSITION; float4 col : COLOR; float2 uv : TEXCOORD0; float3 info : TEXCOORD1; };
             struct Out { float4 pos : SV_POSITION; float4 col : COLOR; float2 uv : TEXCOORD0; nointerpolation float3 info : TEXCOORD1; };
-            Out vert(In v) { Out o; o.pos = Closer(v.pos, .05); o.col = v.col; o.uv = v.uv; o.info = v.info; return o; }
+            Out vert(In v) { Out o; o.pos = Closer(v.pos, v.info.x > 8.5 ? .55 : .05) /* a billow is a ball: the ground does not cut it */; o.col = v.col; o.uv = v.uv; o.info = v.info; return o; }
             float4 frag(Out i) : SV_Target
             {
                 float2 p = i.uv; int k = (int)(i.info.x + .5); float a = 0, m = max(fwidth(p.y), .02); float3 c = i.col.rgb;

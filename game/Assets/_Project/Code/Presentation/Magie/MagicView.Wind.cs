@@ -87,8 +87,8 @@ namespace CanapRena.Presentation
             for (int i = 0; i < 6; i++)
             {
                 float x = (i - 2.5f) * 0.22f * e.Size, own = Mathf.Clamp01(k * 1.3f - 0.05f * (i % 3)); var p = Up(e.P + side * x + e.D * Mathf.Lerp(-0.4f, 1.5f * e.Size, 1f - (1f - own) * (1f - own)), 0.35f + 0.26f * (i % 3));
-                _motes.Put(Mote.Spark, p, e.D, 0.14f * Mathf.Sin(own * 3.14f), 8f, new Color(0.80f, 0.90f, 0.86f, 0.85f), i * 0.1f);
-                _motes.Put(Mote.Spark, Up(p, -0.05f), e.D, 0.14f * Mathf.Sin(own * 3.14f), 8f, new Color(_dust.x * 0.2f, _dust.y * 0.2f, _dust.z * 0.2f, 0.5f), i * 0.1f);
+                _motes.Put(Mote.Spark, p, e.D, 0.11f * Mathf.Sin(own * 3.14f), 5f, new Color(0.80f, 0.90f, 0.86f, 0.55f), i * 0.1f);
+                _motes.Put(Mote.Spark, Up(p, -0.05f), e.D, 0.11f * Mathf.Sin(own * 3.14f), 5f, new Color(_dust.x * 0.2f, _dust.y * 0.2f, _dust.z * 0.2f, 0.5f), i * 0.1f);
             }
         }
 

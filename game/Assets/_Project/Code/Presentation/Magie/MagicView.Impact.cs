@@ -29,6 +29,10 @@ namespace CanapRena.Presentation
         struct Chunk { public Look Look; public Vector3 P, V, Axis, Shape; public Quaternion Q; public float Spin, T, Life, Floor; public int Seed; public bool Rest; }
         readonly Chunk[] _chunks = new Chunk[MaxChunks];
         int _flying;
+        float _crowd; // 0 = one or two spells on the screen, 1 = four players casting together
+
+        /// <summary>Fewer small things when the screen is already full: four players must still read it, and the image keeps its budget. One spell alone keeps all of them.</summary>
+        int Few(int n) => Mathf.Max(1, Mathf.RoundToInt(n * (1f - 0.55f * _crowd)));
 
         void Throw(Look look, Vector3 p, Vector3 v, float size, float floor, float life)
         {
@@ -47,6 +51,7 @@ namespace CanapRena.Presentation
         /// <summary>A handful thrown around, more on the side of <paramref name="way"/>.</summary>
         void Rubble(bool ice, Vector3 p, Vector3 way, int n, float force, float size, float floor)
         {
+            n = Few(n);
             for (int i = 0; i < n; i++)
             {
                 float a = 6.2832f * (i + _motes.Rand()) / n, big = _motes.Rand(); big = 0.55f + 0.95f * big * big; // a few large ones, many small ones
@@ -93,6 +98,7 @@ namespace CanapRena.Presentation
         /// <summary>A ring of dust that rolls out low over the ground.</summary>
         void Roll(Vector3 p, float radius, int n, float speed, float size, Color color, float life = 0.62f)
         {
+            n = Few(n);
             float turn = _motes.Rand(0f, 6.28f);
             for (int i = 0; i < n; i++)
             {
@@ -104,6 +110,7 @@ namespace CanapRena.Presentation
         /// <summary>A few billows pushed one way.</summary>
         void Blow(Vector3 p, Vector3 way, int n, float size, Color color, float life = 0.55f)
         {
+            n = Few(n);
             for (int i = 0; i < n; i++) _motes.Emit(Mote.Billow, p + _motes.Around(0.3f) * 0.18f, way * _motes.Rand(0.35f, 1.1f) + _motes.Around(0.7f) * 0.7f, size * _motes.Rand(0.65f, 1.25f), life * _motes.Rand(0.75f, 1.2f), color, 0f, 0f, 3.6f, -1000f, 1.8f);
         }
 
@@ -142,7 +149,7 @@ namespace CanapRena.Presentation
         {
             float open = 1f - Mathf.Exp(-(e.T + 0.02f) / 0.03f), gone = Smooth(0.55f, 1f, e.T / e.Life), seed = e.Seed % 41 * 1.7f; var turn = Quaternion.Euler(0f, e.Seed * 53f % 360f, 0f); var at = Up(e.P, Floor + 0.002f);
             _pool.Draw(Look.Shade, at, turn, Flat(e.Size * 2f), 1, new Vector4(0.20f, 0.17f, 0.25f, 0.88f * (1f - gone)), new Vector4(5f, open, seed));
-            float heat = 1f - Smooth(0.25f, 1f, e.T / Mathf.Max(0.01f, e.Extra));
+            float heat = 1f - Smooth(0.60f, 1f, e.T / Mathf.Max(0.01f, e.Extra));
             if (e.Data.sqrMagnitude > 0.001f && heat > 0f) _pool.Draw(Look.Ground, Up(at, 0.002f), turn, Flat(e.Size * 2f), 2, new Vector4(9f, _time, open, heat), new Vector4(e.Size, 0f, seed), e.Data);
         }
 
