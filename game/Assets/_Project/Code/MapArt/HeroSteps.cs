@@ -58,6 +58,10 @@ namespace CanapRena.MapArt
         {
             Landed = false;
             if (dt <= 0f) return;
+            if (Follows) // a foot in the air goes on from where it is
+                for (int i = 0; i < 2; i++)
+                    if (_feet[i].Up) { var f = _feet[i]; f.From = f.Ball; f.FromYaw = f.Yaw; f.Air = 0f; f.Time = 0.12f; f.High = 0.04f; f.Heel = 0f; f.Flew = true; _feet[i] = f; }
+            Follows = false;
             bool lunging = lunge.sqrMagnitude > 1e-4f;
             var carried = _known && slide ? centre - _centre : Vector3.zero;
             carried.y = 0f;
@@ -139,6 +143,50 @@ namespace CanapRena.MapArt
             }
         }
 
+        /// <summary>The feet are those of a clip that steps by itself.</summary>
+        public bool Follows { get; private set; }
+
+        /// <summary>
+        /// One image of a clip that steps by itself: its feet leave the ground and land when it says, and one that stands does not move, whatever
+        /// the body really does. <paramref name="shift"/>: what the lunge of the game will cover more than that of the clip.
+        /// </summary>
+        public void Follow(float dt, Vector3 centre, float floor, Vector3[] balls, float[] yaws, Vector3 shift, bool slide)
+        {
+            Landed = AtRest = _lunged = false;
+            if (dt <= 0f) return;
+            bool enters = !Follows;
+            Follows = true;
+            _known = false; // Step starts afresh after it
+            _centre = centre;
+            _still = 0f;
+            for (int i = 0; i < 2; i++)
+            {
+                var f = _feet[i];
+                var want = balls[i] + shift;
+                var gap = f.Ball - want; gap.y = 0f;
+                bool up = balls[i].y - floor > ClipUp;
+                f.Since += dt;
+                if (slide && !f.Up) { f.Ball = want + gap * Mathf.Exp(-dt / 0.05f); f.Yaw = yaws[i]; _feet[i] = f; continue; }
+                if (!f.Up && (up || gap.magnitude > Short && !_feet[1 - i].Up))
+                {
+                    f.Up = true; f.Air = 0f; f.From = gap; f.FromYaw = f.Yaw; f.Time = up ? 0.07f : 0.13f; f.High = f.Heel = 0f; f.Flew = up; f.Far = gap.magnitude;
+                }
+                else if (f.Up && enters) { f.From = gap; f.FromYaw = f.Yaw; f.Air = 0f; f.Time = 0.08f; f.Flew = true; f.Far = gap.magnitude; } // it was in the air already
+                if (f.Up)
+                {
+                    f.Air = Mathf.Min(1f, f.Air + dt / f.Time);
+                    float way = Mathf.SmoothStep(0f, 1f, f.Air);
+                    f.Ball = want + f.From * (1f - way);
+                    f.Yaw = Mathf.LerpAngle(f.FromYaw, yaws[i], way);
+                    if (f.Air >= 1f && !up) { f.Up = false; _landed = i; Landed = true; }
+                }
+                _feet[i] = f;
+            }
+        }
+
+        /// <summary>The clip has the foot off the ground above this height of its ball (m); a foot that stands farther than this from its place steps to it.</summary>
+        const float ClipUp = 0.035f, Short = 0.34f;
+
         /// <summary>The foot leaves the ground, or changes its way when it is already in the air.</summary>
         void Raise(int i, float time, float far)
         {
@@ -155,6 +203,12 @@ namespace CanapRena.MapArt
             var f = _feet[i];
             float speed = velocity.magnitude;
             ball = f.Ball; yaw = f.Yaw;
+            if (Follows)
+            {
+                ball.y = f.Up && f.Air < 1f ? Mathf.Sin(Mathf.PI * f.Air) * 0.08f * Mathf.Clamp01(f.Far / 0.3f) : 0f; // the rest of the height is that of the clip
+                heel = 0f;
+                return;
+            }
             var toes = Quaternion.AngleAxis(yaw, Vector3.up) * Vector3.forward;
             float behind = Vector3.Dot(hips - ball, toes);
             heel = Mathf.Clamp((behind - 0.15f) * 110f, 0f, 45f);

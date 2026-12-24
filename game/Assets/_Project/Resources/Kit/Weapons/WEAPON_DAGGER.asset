@@ -41,6 +41,8 @@ MonoBehaviour:
   lunge:
   - 0.3
   - 0.3
+  - 0.3
+  - 0.3
   - 0.8
   lungeFrom: 0
   lineWidth: 0

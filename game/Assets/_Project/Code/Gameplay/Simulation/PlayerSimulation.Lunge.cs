@@ -22,8 +22,16 @@ namespace CanapRena.Gameplay
         /// <summary>This blow came out of a dash: the longer lunge, which slides on.</summary>
         public bool DashBlow { get; private set; }
 
-        /// <summary>What the lunge still covers, in metres, during the next <paramref name="seconds"/> (presentation: where a foot will land).</summary>
-        public Vector3 LungeAhead(float seconds = 9f) => IsStriking && _lunge > 0f ? ActionDirection * (_lunge * (LungeCurve(ActionTime + seconds) - LungeCurve(ActionTime))) : Vector3.zero;
+        /// <summary>The place of this blow in the chain of the weapon (0 = the first): its lunge, and its gesture for the presentation.</summary>
+        public int StrikeRank { get; private set; }
+
+        /// <summary>What the lunge still covers from this time of the blow, in metres, until the blow ends (out of a dash, the slide after it is not counted). Presentation: where a foot will land.</summary>
+        public Vector3 LungeLeft(float at)
+        {
+            if (!IsStriking || _lunge <= 0f) return Vector3.zero;
+            float end = DashBlow ? Kit.Weapon.startup + Kit.Weapon.active : _lungeEnd;
+            return ActionDirection * (_lunge * Mathf.Max(0f, LungeCurve(end) - LungeCurve(at)));
+        }
 
         /// <summary>The blow is over and its recovery well begun: the legs may run again (the next action still waits for the end of the recovery).</summary>
         public bool StrikeReleased
@@ -49,10 +57,12 @@ namespace CanapRena.Gameplay
             _lunge = 0f;
             _lungePlanned = 0f;
             DashBlow = false;
+            StrikeRank = 0;
             if (!Lunges) return;
             var w = Kit.Weapon;
             int rank = StrikeChain > 0 && _sinceLastStrike + w.startup < Mathf.Max(Tuning.strikeChainWindow, w.startup + w.active + w.recovery + 0.4f) ? StrikeChain : 0;
-            float far = w.lunge[rank % w.lunge.Length];
+            StrikeRank = rank % w.lunge.Length;
+            float far = w.lunge[StrikeRank];
             DashBlow = _sinceDash <= DashBlowWindow + Epsilon;
             _lungeFrom = DashBlow ? 0f : w.startup * w.lungeFrom;
             _lungeEnd = w.startup + w.active + (DashBlow ? w.recovery * 0.6f : 0f);

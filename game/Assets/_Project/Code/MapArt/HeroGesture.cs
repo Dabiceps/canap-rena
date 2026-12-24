@@ -11,22 +11,21 @@ namespace CanapRena.MapArt
         public readonly string Name;
         public readonly int State;
         public readonly float Startup, Blow, Length, Hold;
+        /// <summary>The clip steps by itself: how far it expects the body to go during the blow (m, the same curve as the lunge of the game). Below zero: it does not, HeroSteps does.</summary>
+        public readonly float Lunge;
+        /// <summary>The way back to the guard when no other blow follows.</summary>
+        public readonly HeroGesture End;
+        public bool OwnFeet => Lunge >= 0f;
 
-        HeroGesture(string name, float startup, float blow, float length, float hold)
+        HeroGesture(string name, float startup, float blow, float length, float hold, float lunge = -1f, HeroGesture end = null)
         {
+            Lunge = lunge; End = end;
             Name = name; State = Animator.StringToHash(name); Startup = startup; Blow = blow; Length = length; Hold = hold;
         }
 
         public static readonly HeroGesture
-            Swing = new HeroGesture("Frappe", 0.06f, 0.16f, 0.36f, 0.29f),
             Thrust = new HeroGesture("Lance", 0.15f, 0.25f, 0.55f, 0.42f),
             Heavy = new HeroGesture("Lourde", 0.30f, 0.45f, 0.90f, 0.76f),
-            /// <summary>The dagger, from one side to the other: the big gesture that opens, then A and B as long as it goes on, engaged to the end; then the way back.</summary>
-            Stab = new HeroGesture("Dague-ouvre", 0.05f, 0.1167f, 0.2167f, 0.2167f),
-            StabA = new HeroGesture("Dague-a", 0.05f, 0.1167f, 0.2167f, 0.2167f),
-            StabB = new HeroGesture("Dague-b", 0.05f, 0.1167f, 0.2167f, 0.2167f),
-            StabEndA = new HeroGesture("Dague-fin-a", 0f, 0f, 0.20f, 0.14f),
-            StabEndB = new HeroGesture("Dague-fin-b", 0f, 0f, 0.20f, 0.14f),
             Bow = new HeroGesture("Arc", 0.10f, 0.8667f, 1.15f, 1.0f),
             Crossbow = new HeroGesture("Arbalete", 0.0833f, 0.15f, 0.2667f, 0.22f),
             Reload = new HeroGesture("Recharge", 0f, 0f, 1.25f, 1.12f),
@@ -41,21 +40,37 @@ namespace CanapRena.MapArt
             /// <summary>Held until the winner moves.</summary>
             Victory = new HeroGesture("Victoire", 0f, 0f, 1.6f, 1.6f);
 
+        /// <summary>The chains, made by blender/v7 (melee-temps-v7.md): each blow ends where the next begins, and has its own way back.</summary>
+        static readonly HeroGesture[]
+            Cuts = { Cut("Frappe", "Frappe-fin", 0.4f), Cut("Frappe-b", "Frappe-b-fin", 0.4f), Cut("Frappe-c", "Frappe-c-fin", 0.9f) },
+            Stabs = { Stab("Dague-ouvre", "Dague-ouvre-fin", 0.3f), Stab("Dague-a", "Dague-fin-a", 0.3f), Stab("Dague-b", "Dague-fin-b", 0.3f), Stab("Dague-c", "Dague-c-fin", 0.3f), Stab("Dague-d", "Dague-d-fin", 0.8f) };
+
+        static HeroGesture Cut(string name, string end, float lunge) => new HeroGesture(name, 0.05f, 0.15f, 0.3667f, 0.3667f, lunge, new HeroGesture(end, 0f, 0f, 0.20f, 0.14f, 0f));
+        static HeroGesture Stab(string name, string end, float lunge) => new HeroGesture(name, 0.05f, 0.1167f, 0.2167f, 0.2167f, lunge, new HeroGesture(end, 0f, 0f, 0.20f, 0.14f, 0f));
+
+        /// <summary>What is left of the lunge the clip expects, at this time of it (m).</summary>
+        public float LungeLeft(float time)
+        {
+            if (Lunge <= 0f) return 0f;
+            float left = 1f - Mathf.Clamp01(time / Blow);
+            return Lunge * left * left;
+        }
+
         /// <summary>The bow: the clip is fully drawn at this time, from the end of the startup (the charge of the simulation drives it).</summary>
         public const float FullDraw = 0.80f;
 
         /// <summary>The gesture of a weapon model (see WeaponModels).</summary>
-        public static HeroGesture Of(string model)
+        public static HeroGesture Of(string model, int rank = 0)
         {
             switch (model)
             {
                 case WeaponModels.Spear: return Thrust;
                 case WeaponModels.Heavy: return Heavy;
-                case WeaponModels.Dagger: return Stab;
+                case WeaponModels.Dagger: return Stabs[rank % Stabs.Length];
                 case WeaponModels.Bow: return Bow;
                 case WeaponModels.Crossbow: return Crossbow;
                 case WeaponModels.Disc: return Throw;
-                default: return Swing;
+                default: return Cuts[rank % Cuts.Length];
             }
         }
     }
