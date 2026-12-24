@@ -267,10 +267,20 @@ namespace CanapRena.Tests.PlayMode
             RarityFeed.Report(new MetaChange(sims[0].Id, cards[0].id, 3, true, "SPELL_FIRE_BALL"));
             RarityFeed.Report(new MetaChange(sims[0].Id, cards[1].id, 2, true, null, Carrier.Strike));
             RarityFeed.Report(new MetaChange(sims[0].Id, cards[2].id, 1, false, "SPELL_FIRE_BALL"));
-            Press(kb.digit1Key); yield return null; yield return null; Release(kb.digit1Key);
-            for (int i = 0; i < 4; i++) yield return null;
-            Press(kb.jKey); yield return null; yield return null; Release(kb.jKey);
-            for (int i = 0; i < 8; i++) yield return null;
+            // two picks per round: take the first card of each, on the first place that takes it
+            for (int pick = 0; pick < 2; pick++)
+            {
+                var draft = host.Round.GetDraft(sims[0].Id);
+                Press(kb.digit1Key); yield return null; yield return null; Release(kb.digit1Key);
+                for (int i = 0; i < 4; i++) yield return null;
+                foreach (var key in new[] { kb.kKey, kb.qKey, kb.eKey, kb.jKey, kb.spaceKey, kb.fKey })
+                {
+                    if (draft.Step != DraftStep.Carrier && draft.Step != DraftStep.SpellSlot) break;
+                    Press(key); yield return null; yield return null; Release(key);
+                    for (int i = 0; i < 3; i++) yield return null;
+                }
+                for (int i = 0; i < 6; i++) yield return null;
+            }
             yield return UiPlaceholderCaptureTests.Shot("choix-4j-cartes-donnees-effacees");
 
             var game = SceneManager.GetActiveScene();
@@ -356,7 +366,7 @@ namespace CanapRena.Tests.PlayMode
             Assert.AreEqual(BootMenu.Page.Online, menu.Current);
 
             // Parties de mes amis
-            yield return Tap(pad.dpad.down);
+            yield return Tap(pad.dpad.down); yield return Tap(pad.dpad.down); // back from the lobby the first row is selected
             yield return TapUntil(pad.buttonSouth, () => menu.Current == BootMenu.Page.OnlineFriends);
             Assert.AreEqual(BootMenu.Page.OnlineFriends, menu.Current);
             yield return Frames(20);

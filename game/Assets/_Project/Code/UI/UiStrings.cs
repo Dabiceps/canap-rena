@@ -98,7 +98,8 @@ namespace CanapRena.UI
         public const string OnlineCodePaste = "Coller le code";
         public const string OnlineCodeTitle = "Rejoindre";
         public const string OnlineFriendsTitle = "Mes amis";
-        public const string OnlineCodeHelp = "Tape le code, ou colle-le avec Ctrl+V. À la manette : A pour écrire, haut et bas pour changer, gauche et droite pour avancer.";
+        public const string OnlineCodeHelp = "Tape le code ou colle-le (Ctrl+V). À la manette : A pour écrire.";
+        public const string OnlineCodeEditing = "Haut et bas : changer le signe.   Gauche et droite : avancer.   A : fini.";
         public const string OnlineCodeEmpty = "XXXX-XXXX";
         public const string OnlineNoFriendGames = "Aucune partie d’ami pour l’instant.";
         public const string OnlineFreeSeatsFormat = "{0} place{1} · {2}";

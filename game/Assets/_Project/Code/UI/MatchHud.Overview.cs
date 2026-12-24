@@ -15,7 +15,7 @@ namespace CanapRena.UI
     /// </summary>
     public sealed partial class MatchHud
     {
-        const float OvMargin = 40f, OvGap = 16f, OvTop = 150f, OvChipH = 32f, OvChipGap = 4f;
+        const float OvMargin = 40f, OvGap = 16f, OvTop = 150f, OvChipH = 42f, OvChipGap = 5f;
 
         sealed class OvColumn
         {
@@ -59,12 +59,12 @@ namespace CanapRena.UI
             float lx = OvMargin + 8f;
             for (int rank = 1; rank <= 3; rank++)
             {
-                var chip = MakeImage(_overview.transform, "Key" + rank, UiStyle.CardOff, TopLeft(lx, -104f, 150f, 30f));
+                var chip = MakeImage(_overview.transform, "Key" + rank, UiStyle.CardOff, TopLeft(lx, -100f, 170f, 38f));
                 var frame = MakeImage(chip.transform, "Frame", Color.white, Stretch(0f));
-                frame.sprite = RarityStyle.ChipFrame(150, 30, rank);
+                frame.sprite = RarityStyle.ChipFrame(170, 38, rank);
                 var t = MakeText(chip.transform, "Word", 20, TextAnchor.MiddleCenter, RarityStyle.TextOn(rank, false), Stretch(0f));
                 t.text = RarityStyle.Name(rank);
-                lx += 162f;
+                lx += 184f;
             }
 
             _ovColumns = new OvColumn[n];
@@ -206,17 +206,17 @@ namespace CanapRena.UI
                 var frame = MakeImage(chip.transform, "Frame", Color.white, Stretch(0f));
                 frame.sprite = RarityStyle.ChipFrame(Mathf.RoundToInt(w), Mathf.RoundToInt(OvChipH), rank);
             }
-            float pad = rank == RarityStyle.Forbidden ? 16f : rank == RarityStyle.Engraved ? 12f : 9f;
-            var t = MakeText(chip.transform, "Name", 22, TextAnchor.MiddleLeft, rank > 0 ? UiStyle.Bone : UiStyle.TextDim, TopLeft(pad, 0f, w - pad - (inst.Level > 1 ? 44f : 8f), OvChipH));
+            float pad = rank == RarityStyle.Forbidden ? 20f : rank == RarityStyle.Engraved ? 15f : 12f;
+            var t = MakeText(chip.transform, "Name", 25, TextAnchor.MiddleLeft, rank > 0 ? UiStyle.Bone : UiStyle.TextDim, TopLeft(pad, 0f, w - pad - (inst.Level > 1 ? 52f : 12f), OvChipH));
             _qsb.Clear();
             AugmentationTexts.AppendName(_qsb, inst.Definition.id);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Truncate;
-            t.resizeTextForBestFit = true; t.resizeTextMinSize = 14; t.resizeTextMaxSize = 22;
+            t.resizeTextForBestFit = true; t.resizeTextMinSize = 15; t.resizeTextMaxSize = 25;
             t.text = _qsb.ToString();
             if (inst.Level > 1)
             {
-                var lv = MakeText(chip.transform, "Level", 20, TextAnchor.MiddleRight, UiStyle.Bone, TopLeft(w - 46f, 0f, 38f, OvChipH));
+                var lv = MakeText(chip.transform, "Level", 20, TextAnchor.MiddleRight, UiStyle.Bone, TopLeft(w - 50f, 0f, 38f, OvChipH));
                 lv.text = "×" + inst.Level;
             }
         }

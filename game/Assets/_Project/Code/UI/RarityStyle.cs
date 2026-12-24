@@ -152,6 +152,31 @@ namespace CanapRena.UI
                     c.Poly(Diamond(inner[i], r), EngravedColor, UiStyle.Ink, Mathf.Max(1f, 1.5f * scale));
                 }
             }
+            else if (scale < 0.8f)
+            {
+                // a small chip: a thin black band all round, saw teeth only on the two short sides (so the text keeps its room)
+                var ring = Inset(edge, 3f, w, h);
+                c.Poly(ring, Color.clear, ForbiddenColor, 6f);
+                c.Poly(Inset(edge, 6.5f, w, h), Color.clear, ForbiddenEdge, 1.5f);
+                var inner = Inset(edge, 6.5f, w, h);
+                float sign = Orientation(inner);
+                for (int i = 0; i < inner.Count; i++)
+                {
+                    var p0 = inner[i];
+                    var p1 = inner[(i + 1) % inner.Count];
+                    var d = p1 - p0;
+                    if (Mathf.Abs(d.y) < Mathf.Abs(d.x)) continue;
+                    var inward = new Vector2(d.normalized.y, -d.normalized.x) * sign;
+                    int n = Mathf.Max(1, Mathf.FloorToInt(d.magnitude / 8f));
+                    for (int t = 0; t < n; t++)
+                    {
+                        var q0 = p0 + d * ((t + 0.1f) / n);
+                        var q1 = p0 + d * ((t + 0.9f) / n);
+                        var qm = p0 + d * ((t + 0.5f) / n) + inward * 7f;
+                        c.Poly(new[] { q0, q1, qm }, ForbiddenColor, ForbiddenEdge, 1f);
+                    }
+                }
+            }
             else
             {
                 // a thick band of ink, saw teeth pointing inwards

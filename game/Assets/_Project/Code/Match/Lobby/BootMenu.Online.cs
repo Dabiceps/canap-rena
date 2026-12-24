@@ -149,7 +149,7 @@ namespace CanapRena.Match.Lobby
         void RefreshCode()
         {
             _panel.SetValue(CodeRow, CodeValue());
-            _panel.SetNote(_codeEditing ? UiStrings.OnlineCodeHelp : Current == Page.OnlineCode && _codeProblem != "" ? _codeProblem : UiStrings.OnlineCodeHelp);
+            _panel.SetNote(_codeEditing ? UiStrings.OnlineCodeEditing : Current == Page.OnlineCode && _codeProblem != "" ? _codeProblem : UiStrings.OnlineCodeHelp);
         }
 
         string _codeProblem = "";

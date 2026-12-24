@@ -156,10 +156,11 @@ namespace CanapRena.UI
             q.Label = QText(q.Root, "Label", 30, TextAnchor.MiddleLeft, UiStyle.Bone, 92f + nameW + 24f, 26f, 520f, 44f);
             q.Timer = QText(q.Root, "Timer", 44, TextAnchor.MiddleRight, UiStyle.Bone, QW - 38f - 140f, 22f, 140f, 52f, true);
             // the rank of the round, announced once and briefly (never in the way of the choice: nothing here takes input)
-            q.AnnounceFrame = QImage(q.Root, "Announce", null, UiStyle.Night, 610f, 28f, 220f, 42f);
+            q.AnnounceFrame = QImage(q.Root, "Announce", null, UiStyle.Night, 520f, 26f, 262f, 44f);
             q.AnnounceGroup = q.AnnounceFrame.gameObject.AddComponent<CanvasGroup>();
             q.AnnounceEdge = MakeImage(q.AnnounceFrame.transform, "Edge", Color.white, Stretch(0f));
-            q.Announce = QText(q.AnnounceFrame.transform, "Word", 28, TextAnchor.MiddleCenter, UiStyle.Bone, 0f, 2f, 220f, 38f, true);
+            q.Announce = QText(q.AnnounceFrame.transform, "Word", 26, TextAnchor.MiddleCenter, UiStyle.Bone, 0f, 3f, 262f, 38f, true);
+            q.Announce.horizontalOverflow = HorizontalWrapMode.Overflow;
             q.AnnounceFrame.gameObject.SetActive(false);
             for (int i = 0; i < MaxChanges; i++)
             {
@@ -583,8 +584,13 @@ namespace CanapRena.UI
         {
             int rank = RarityFeed.RoundRank != null ? RarityFeed.RoundRank() : RarityStyle.None;
             if (rank > 0) return rank;
-            for (int c = 0; c < draft.Offers.Count; c++)
-                if (draft.Offers[c].Card != null) rank = Mathf.Max(rank, RarityStyle.RankOf(draft.Offers[c].Card.rarity));
+            // the same for everybody: the highest of what any player is offered
+            for (int v = 0; v < _views.Length; v++)
+            {
+                var d = _round.GetDraft(_views[v].Sim.Id) ?? draft;
+                for (int c = 0; c < d.Offers.Count; c++)
+                    if (d.Offers[c].Card != null) rank = Mathf.Max(rank, RarityStyle.RankOf(d.Offers[c].Card.rarity));
+            }
             return rank;
         }
 
@@ -598,7 +604,7 @@ namespace CanapRena.UI
             q.AnnouncedRound = round;
             q.AnnounceStart = Time.unscaledTime;
             q.AnnounceRank = rank;
-            q.AnnounceEdge.sprite = RarityStyle.FlagFrame(220, 42, rank);
+            q.AnnounceEdge.sprite = RarityStyle.FlagFrame(262, 44, rank);
             q.Announce.text = string.Format(UiStrings.RoundRankFormat, RarityStyle.Name(rank));
             q.Announce.color = RarityStyle.TextOn(rank, false);
             q.AnnounceFrame.gameObject.SetActive(true);
