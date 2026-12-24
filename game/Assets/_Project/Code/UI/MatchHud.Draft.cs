@@ -521,14 +521,15 @@ namespace CanapRena.UI
                 port.Name.color = ink;
                 int places = Carriers.Places(carrier), used = kit.PlacesUsed(carrier);
                 bool noSpell = spell && held == null;
-                bool full = !spellStep && !noSpell && used >= places;
+                bool counted = places < 10; // spells and weapon have no limit: no count shown
+                bool full = counted && !spellStep && !noSpell && used >= places;
                 port.Small.text = spellStep || noSpell ? "" : full ? UiStrings.PortFull : "";
                 port.Small.color = ink;
                 float pipX = PortRect[i][2] - 3 * 28f - 6f;
                 float pipY = 118f;
                 for (int p = 0; p < 3; p++)
                 {
-                    bool show = !spellStep && !noSpell && p < places;
+                    bool show = counted && !spellStep && !noSpell && p < places;
                     port.Pips[p].gameObject.SetActive(show);
                     if (!show) continue;
                     port.Pips[p].sprite = UiShapes.Pip(p < used);

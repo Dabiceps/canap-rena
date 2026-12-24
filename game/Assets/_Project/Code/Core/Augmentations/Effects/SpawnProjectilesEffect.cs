@@ -11,6 +11,8 @@ namespace CanapRena.Core.Augmentations
         EvenTotal = 1,
         /// <summary>count projectiles evenly around a full circle of angle degrees (Oeil du cyclone, Feu d'artifice: 8 over 360 = every 45 degrees, no duplicate at the seam).</summary>
         Ring = 2,
+        /// <summary>One projectile at a right angle to the subject, on the left then the right at each call (Semis: Args.Chain counts the calls).</summary>
+        Side = 3,
     }
 
     /// <summary>
@@ -55,7 +57,7 @@ namespace CanapRena.Core.Augmentations
             ulong lineage = context.LineageAfter;
             for (int i = 0; i < count; i++)
             {
-                float offset = layout == FanLayout.AlternatingStep ? AlternatingOffset(i, angle) : layout == FanLayout.Ring ? RingOffset(i, count, angle) : EvenOffset(i, count, angle);
+                float offset = layout == FanLayout.Side ? (context.Args.Chain % 2 == 1 ? 90f : -90f) : layout == FanLayout.AlternatingStep ? AlternatingOffset(i, angle) : layout == FanLayout.Ring ? RingOffset(i, count, angle) : EvenOffset(i, count, angle);
                 var request = new SpawnRequest
                 {
                     OwnerId = context.OwnerId,

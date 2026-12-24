@@ -47,6 +47,19 @@ namespace CanapRena.Gameplay
         /// <summary>Damage multiplier on the return leg (0.7 = 70 %). 0 or less = default 0.7.</summary>
         public const string BoomerangReturnDamage = "BoomerangReturnDamage";
 
+        /// <summary>BUILDS: base 0; per metre travelled, the share of its first radius a shot gains (Avalanche), up to three times that radius. It also carries the crates in its way.</summary>
+        public const string AvalancheGrowth = "AvalancheGrowth";
+        /// <summary>BUILDS: base 0; above 0 = the shot born at the cast turns around its caster instead of leaving (Satellites). Casting again sends them all.</summary>
+        public const string Satellites = "Satellites";
+        /// <summary>BUILDS: base 0; above 0 = turning the aim turns the shots of the cast in flight (Laisse).</summary>
+        public const string Leash = "Leash";
+        /// <summary>BUILDS: base 0; above 0 = the shot born at the cast rises, then falls in three drops where the caster aims (Pluie).</summary>
+        public const string Rain = "Rain";
+        /// <summary>BUILDS: base 0; above 0 = two of the owner's shots that touch make one bigger (Fusion).</summary>
+        public const string Fusion = "Fusion";
+        /// <summary>BUILDS: base 0; metres between two seeds (Semis): the OnTravel trigger fires that often.</summary>
+        public const string SowEvery = "SowEvery";
+
         /// <summary>Multiplier (base 1) on acceleration and braking (MAL_SOAP).</summary>
         public const string Acceleration = "Acceleration";
         /// <summary>Multiplier (base 1) on the radius at which this player is hit by strikes, spells and explosions (MAL_BIGHEAD).</summary>
