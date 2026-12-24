@@ -19,7 +19,7 @@ namespace CanapRena.Presentation
         const float Floor = 0.026f;
         const int MaxFx = 160, MaxTracks = 96;
 
-        enum Fx { FireHit, FireBlast, Fuse, IceTooth, Frost, IceBreak, Strike, Arc, ZigzagEnd, Turn, Spark, WaveEnd, Splash, WallLand, WindEnd, Gust, Stroke, InkTear, InkSink, InkRun, InkMark, HollowBlast, ShellBreak, MirrorBreak, Sweep, Crack, Crown, Blot, Charge }
+        enum Fx { FireHit, FireBlast, Fuse, IceTooth, Frost, IceBreak, Strike, Arc, ZigzagEnd, Turn, Spark, WaveEnd, Splash, WallLand, WindEnd, Gust, Stroke, InkTear, InkSink, InkRun, InkMark, HollowBlast, ShellBreak, MirrorBreak, Sweep, Crack, Crown, Blot, Charge, Rebound, Skip }
 
         struct Effect
         {
@@ -49,6 +49,7 @@ namespace CanapRena.Presentation
             public float Lane5;
             public bool Shard, Spike, Falling, Copy;
             public List<Vector3> Path;
+            public Build Build; // what the cards of its spell add to a ball of fire
         }
 
         readonly MagicPool _pool;
@@ -88,7 +89,7 @@ namespace CanapRena.Presentation
             _root.AddComponent<Owner>().View = this;
             _pool = new MagicPool(_root.transform);
             if (_pool.Ready) { _motes = new MagicMotes(_root.transform); _strokes = new MagicStrokes(_root.transform); }
-            for (int i = 0; i < MaxTracks; i++) _tracks[i] = new Track();
+            for (int i = 0; i < MaxTracks; i++) { _tracks[i] = new Track(); _tracks[i].Build.Trace = new Vector4[TraceLength]; }
         }
 
         sealed class Owner : MonoBehaviour { public MagicView View; void OnDestroy() => View?.Dispose(); }
@@ -102,6 +103,7 @@ namespace CanapRena.Presentation
         {
             _time += dt; _dt = dt;
             _crowd = Smooth(140f, 280f, _pool.Drawn);
+            _balls = _ballsNow; _ballsNow = 0;
             _pool.Begin();
             if (_cam == null || !_cam.isActiveAndEnabled) _cam = Camera.main;
             if (world != _world) { Forget(); _world = world; }
@@ -226,6 +228,8 @@ namespace CanapRena.Presentation
                 case Fx.Crown: PlayCrown(ref e); break;
                 case Fx.Blot: PlayBlot(ref e); break;
                 case Fx.Charge: PlayCharge(ref e); break;
+                case Fx.Rebound: PlayRebound(ref e); break;
+                case Fx.Skip: PlaySkip(ref e); break;
             }
         }
 
@@ -244,7 +248,7 @@ namespace CanapRena.Presentation
             if (free == null) return null;
             fresh = true;
             free.On = free.Seen = true; free.Touched = free.Shard = free.Spike = free.Falling = false; free.Kind = kind; free.Id = id; free.Owner = -1; free.Path = null;
-            free.Start = free.P = free.Drawn = p; free.D = d; free.Age = free.Carry = free.Lean = free.Arm = free.Extra = 0f; free.Side = 1f; free.Tags = AugTag.None; free.Lanes = Vector4.one; free.HitA = free.HitB = free.HitC = Vector4.zero; free.Lane5 = 1f;
+            free.Start = free.P = free.Drawn = p; free.D = d; free.Age = free.Carry = free.Lean = free.Arm = free.Extra = 0f; free.Side = 1f; free.Tags = AugTag.None; free.Lanes = Vector4.one; free.HitA = free.HitB = free.HitC = Vector4.zero; free.Lane5 = 1f; free.Build.Marks = 0;
             return free;
         }
 
@@ -277,9 +281,9 @@ namespace CanapRena.Presentation
             var at = p.Position + d * (p.Speed * _ahead);
             var t = Follow(Thing.Shot, p.Id, at, d, out bool fresh);
             if (t == null) return false;
-            if (fresh) { t.Owner = p.OwnerId; t.Tags = p.Tags | family; t.Path = p.Corners; t.Corners = p.Corners != null ? p.Corners.Count : 0; t.Copy = p.Generation > 0; t.Shard = p.Shard; t.Spike = p.SplitShards > 0; }
+            if (fresh) { t.Owner = p.OwnerId; t.Tags = p.Tags | family; t.Path = p.Corners; t.Corners = p.Corners != null ? p.Corners.Count : 0; t.Copy = p.Generation > 0; t.Shard = p.Shard; t.Spike = p.SplitShards > 0; if ((family & AugTag.FIRE) != 0) ReadBuild(t, p); }
             t.Radius = Mathf.Lerp(p.Radius, t.Radius <= 0f ? p.Radius : t.Radius, Mathf.Exp(-_dt * 18f)); // a shot that eats another swells, it does not jump
-            if ((family & AugTag.FIRE) != 0) DrawBall(t);
+            if ((family & AugTag.FIRE) != 0) { if (t.Build.Marks != 0 || t.Build.Child) DrawBuilt(t, p); else DrawBall(t); }
             else if ((family & AugTag.FROST) != 0) DrawSpike(t);
             else if ((family & AugTag.SHOCK) != 0) DrawZigzag(t);
             else if ((family & AugTag.SHADOW) != 0) DrawInkShot(t);
