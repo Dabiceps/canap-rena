@@ -54,4 +54,4 @@ Je change les noms des raretés et j'ajoute les textes des 7 cartes dans `Resour
 
 ## Tests (EditMode, filtrés)
 - `RarityTests` : 200 matchs à 4 joueurs × 5 rounds (même rareté, garantie), même graine rejouée 10 fois, complément, chaque carte-méta avec build vide, build plein et build mixte.
-- 410 tests verts sur 411 en deux lancements. Seul rouge : `CombosMatrixTests` (71 % de cases utiles pour 75 % demandés), déjà rouge sur `main` : la table produite est identique à celle de `main`. C'est le chantier de `gameplay`.
+- Deux lancements : 270 verts sur 271 (le rouge, un test à la pioche trop petite, est corrigé et repassé au vert), puis 140 sur 141. Seul rouge restant : `CombosMatrixTests` (71 % de cases utiles pour 75 % demandés), déjà rouge sur `main` : la table produite est identique à celle de `main`. C'est le chantier de `gameplay`.
