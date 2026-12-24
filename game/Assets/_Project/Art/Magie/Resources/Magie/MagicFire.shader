@@ -1,6 +1,7 @@
 // Fire in layered masses (style validated on docs/art/magie/sorts/boule-animee.png, same formulas): a ball with its tail, curtains of flames
 // standing on a real cone (the back wall passes behind the body, the front one is low), a sheet running on the ground, a burst.
 // _A: mode (0 ball, 1 ribbon round the tail, 2 curtain, 3 ground, 4 burst, 5 star), time of the drawing, age, strength
+//     7 jet (_B.y length, _B.z half width)
 // _B: curtain = foot radius, slope, height, number of flames | ground = radius | burst, star = size | ball = size
 // _C: curtain = seed, +1 back wall / -1 front wall, part of the height kept in front | ribbon = side
 Shader "CanapRena/Magic/Fire"
@@ -93,9 +94,9 @@ Shader "CanapRena/Magic/Fire"
                     float w = larg * .74 * pow(max(1 - k, 0), .85) * (1 - .30 * exp(-k * 9)) * smoothstep(.10, .22, h + _D.x); F = uni(F, (w - abs(du)) * .8 - step(1, k), .07);
                 }
                 float age = smoothstep(.16, .56, x), lev = -.06 + haut * 1.05 * pow(age, 1.5);
-                F += .10 * n1 * (1 - .5 * age) + .05 * n2 - .20 * age * age - .25 * age * max(n2, 0); F = min(F, (v - lev) * .7 + .10 * n1);
-                float bas = v / haut, trou = min((n1 * .8 + n2 * .5 + .55 * bas - .42 + .35 * age) * .42, F * 1.4 - .05), chaud = (F - .10 - .16 * bas - .30 * age) * .9;
-                F -= .5 * smoothstep(.44, .60, x) + .22 * (1 - smoothstep(.12, .42, abs(dot(n, normalize(ro)))));
+                F += .10 * n1 * (1 - .75 * age) + .05 * n2 * (1 - age) - .24 * age * age; F = min(F, (v - lev) * .7 + .10 * n1);
+                float bas = v / haut, trou = min((n1 * .8 + n2 * .5 * (1 - age) + .55 * bas - .42 + .15 * age) * .42, F * 1.4 - .05), chaud = (F - .10 - .16 * bas - .30 * age) * .9;
+                F -= .32 * pow(smoothstep(.30, .62, x), 1.6) + .22 * (1 - smoothstep(.12, .42, abs(dot(n, normalize(ro)))));
                 float4 c = masse(F, trou, chaud, px); if (fond > 0) c.rgb *= float3(1, .86, .8);
                 return float4(c.rgb * c.a, c.a);
             }
@@ -111,7 +112,7 @@ Shader "CanapRena/Magic/Fire"
                     F = uni(F, (.80 * pow(max(1 - k, 0), .7) - abs(u - c)) * 6.28318 * max(r, .12) / nb * .9 - step(1, k), .05);
                 }
                 F = uni(F, .42 * R - r, .12); float part = smoothstep(.03, .30, x);
-                F = min(F, (r - RD * 1.02 * part) * .8 + .22 * n + .10 * n2 + .06) - .16 * smoothstep(.16, .36, x);
+                F = min(F, (r - RD * 1.02 * part) * .8 + .16 * n + .04 * n2 + .05) - .15 * smoothstep(.12, .36, x);
                 float4 c = masse(F, (n * .7 + n2 * .5 - .12 + .3 * part) * .35, .12 - r * .22 - x * 1.2, px); return float4(c.rgb * c.a, c.a);
             }
             // embers of a burning patch (a trail, a carpet): low tongues that come and go, up to the exact radius
@@ -128,12 +129,21 @@ Shader "CanapRena/Magic/Fire"
                 float4 c = masse(F, (g + .5 * g2 - .1 - N.y * .35) * .5, (.55 - r + .4 * g - 1.6 * u) * .5, px); return float4(c.rgb * c.a, c.a);
             }
 
+            // the jet: narrow where it leaves the body, full at a third of its way, torn at its end. s = metres from its mouth
+            float4 jet(float2 p, float t, float T, float L, float W, float px)
+            {
+                float s = p.x + L * .5, k = saturate(s / (L * smoothstep(-.02, .10, T) + .01)); float2 q = float2(s * 1.5 - t * 15, p.y * 2.6); float n = bruit(q) * .72 + bruit(q * 2.2 + 9) * .28;
+                float w = W * lerp(.30, .92, smoothstep(0, .40, k)) * pow(max(1 - k, 0), .5), y = p.y + .07 * k * sin(s * 5 - t * 21), F = min(w - abs(y) + (.04 + .26 * k) * n, s * .8) - step(1, k);
+                float g = bruit(q * float2(1.3, 1.9) + 40); float4 c = masse(F, (g - .10 - .35 * (1 - k)) * .5, (F - .16) * .9 + .10 - .42 * k, px); return float4(c.rgb * c.a, c.a);
+            }
+
             float4 frag(MagicOut i) : SV_Target
             {
                 float t = floor(_A.y * 18 + .001) / 18, x = _A.z; int mode = (int)(_A.x + .5);
                 float3 O = UNITY_MATRIX_M._m03_m13_m23, X = normalize(_D.xyz + float3(1e-5, 0, 0)), Z = cross(X, float3(0, 1, 0)); float4 c = 0;
                 if (mode == 2) { float s = ObjectSize().x; float3 eye = TransformWorldToObject(_WorldSpaceCameraPos); c = rideau(i.os, eye, t, x, Pixel(float2(atan2(i.os.z, abs(i.os.x)) * _B.x, i.os.y))); }
                 else if (mode == 3) c = nappe(i.p, t, x, _B.x, Pixel(i.p));
+                else if (mode == 7) c = jet(i.p, t, x, _B.y, _B.z, Pixel(i.p));
                 else if (mode == 6) c = tapis(i.p, _A.y, _B.x, _C.x, Pixel(i.p));
                 else
                 {

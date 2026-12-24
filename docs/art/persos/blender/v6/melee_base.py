@@ -184,8 +184,9 @@ def pchip(T, V):
         x = min(max(x, T[0]), T[-1]); i = min(int(np.searchsorted(T, x, 'right')) - 1, len(T) - 2); H = h[i][0]; u = (x - T[i]) / H
         return (2 * u**3 - 3 * u * u + 1) * V[i] + (u**3 - 2 * u * u + u) * H * m[i] + (3 * u * u - 2 * u**3) * V[i + 1] + (u**3 - u * u) * H * m[i + 1]
     return f
-def pistes(base, cles, duree):
-    """Le coup part de la garde et y revient : chaque canal est ancre dans la garde a 0 et a la fin."""
+def pistes(base, cles, duree, fin=None):
+    """Le coup part de la garde et y revient : chaque canal est ancre dans la garde a 0 et a la fin. fin : une autre pose d'arrivee, pour enchainer."""
+    fin = fin or base
     T = {n: [(0, v)] for n, v in base.items()}
     for t, k in cles:
         for n, v in k.items():
@@ -193,7 +194,7 @@ def pistes(base, cles, duree):
             if t <= 0: T[n][0] = (0, v)
             else: T[n].append((t, v))
     for n in T:
-        if len(T[n]) > 1 and T[n][-1][0] < duree - 1e-6: T[n].append((duree, base[n]))
+        if (len(T[n]) > 1 or fin is not base) and T[n][-1][0] < duree - 1e-6: T[n].append((duree, fin[n]))
     return {n: pchip([t for t, _ in l], [v for _, v in l]) for n, l in T.items()}
 def lit(F, x): return {n: (lambda v: float(v[0]) if len(v) == 1 else tuple(map(float, v)))(f(x)) for n, f in F.items()}
 def plus(k, osc, u):
@@ -243,20 +244,20 @@ def suit_coude(K, tps, cles, arme):
         for i in range(i1 - 1, i0 - 1, -1): ar[i] = perp(D[i + 1].rotation_difference(D[i]) @ ar[i + 1], D[i])
         for i in range(i0, i1 + 1):
             u = (i - i0) / max(1, i1 - i0); g = math.atan2(D[i].dot(av[i].cross(ar[i])), av[i].dot(ar[i])); K[i]['cg'] = tuple(Quaternion(D[i], g * u * u * (3 - 2 * u)) @ av[i])
-def coup(arme, nom, base, cles, duree, instants, tol=0):
-    base = {n: v for n, v in base.items() if n != 'pose'}
-    F = pistes(base, [(t, {n: v for n, v in k.items() if n not in ('ar', 'mr')}) for t, k in cles], duree); cles = [(t, depuis_epaules(lit(F, t), k)) for t, k in cles]; F = pistes(base, cles, duree)
+def coup(arme, nom, base, cles, duree, instants, tol=0, fin=None):
+    base = {n: v for n, v in base.items() if n != 'pose'}; fin = fin or base
+    F = pistes(base, [(t, {n: v for n, v in k.items() if n not in ('ar', 'mr')}) for t, k in cles], duree, fin); cles = [(t, depuis_epaules(lit(F, t), k)) for t, k in cles]; F = pistes(base, cles, duree, fin)
     if 'ou' in ARGS: print('  bras depuis le milieu des epaules', [(t, tuple(round(x, 2) for x in Vector(k['a']) - milieu(lit(F, t)))) for t, k in cles if 'a' in k]); return
     if tol:                                                                     # poignets d'abord ; 'tol' dans une cle limite l'ecart du tranchant
         A_ = [(0, Vector(base['avant']), Vector(base['cd']).normalized())]; dit_ = []
         for t, k in cles:
             if 'a' in k or 'axe' in k: b = aise(lit(F, t), arme, k.get('tol', tol), A_[-1][1:3], k.get('vrille', .8)); A_.append((t, b[0], b[1])); dit_.append((t, b[3], b[4]))
-        A_.append((duree, *A_[0][1:])); F['avant'] = pchip([x[0] for x in A_], [x[1] for x in A_]); F['cd'] = pchip([x[0] for x in A_], [x[2] for x in A_]); print('  cles (temps, poignet, torsion)', dit_)
+        A_.append((duree, Vector(fin['avant']), Vector(fin['cd']).normalized())); F['avant'] = pchip([x[0] for x in A_], [x[1] for x in A_]); F['cd'] = pchip([x[0] for x in A_], [x[2] for x in A_]); print('  cles (temps, poignet, torsion)', dit_)
         if base['g']:
             G_ = [(0, Vector(base['cg']).normalized())]
             for t, k in cles:
                 if 'a' in k or 'axe' in k or 's' in k: G_.append((t, coude_gauche(lit(F, t), arme, G_[-1][1])))
-            G_.append((duree, G_[0][1]))
+            G_.append((duree, Vector(fin['cg']).normalized()))
     n = int(round(duree * 60)); tps = [min(duree, i / 60) for i in range(n + 1)]; tps[-1] = duree; K = [lit(F, x) for x in tps]
     if base['g']: suit_coude(K, tps, G_, arme)
     su = {}; R = [corps(k, arme, su) for k in K]; dit('coup', R, 60)
@@ -304,4 +305,4 @@ def course(arme, port, osc, buste=(0, 0, 0), garde_buste=.6, tete=(0, 0, 0), bra
 BASE = dict(b=(0, 0, -.1), bas=(0, 0, 0), bu=(0, 0, 0), te=(0, 0, 0), ep=(0, 0, 0, 0), pg=(.2, -.2, 0, 0, 0), pd=(-.2, .2, 0, 0, 0), a=(-.3, -.3, 1), axe=(0, -1, 0), avant=(0, 0, -1), cd=(-.6, .6, -.6), cg=(.6, .6, -.6), g=0, s=0, main=(.2, -.4, 1.2), dg=(0, -1, 0), dr=(62, 85, 22), dl=(30, 45, 8))
 SERRE = (62, 85, 22)
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-def veut(x): q = [a for a in ARGS if a in ('garde', 'course', 'coup')]; return not q or x in q
+def veut(x): q = [a for a in ARGS if a in ('garde', 'course', 'coup', 'suite')]; return not q or x in q

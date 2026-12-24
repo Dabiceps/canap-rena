@@ -113,6 +113,7 @@ namespace CanapRena.Tests.PlayMode
                         var asked = new List<Back>(); var shown = new List<Back>();
                         _eye.Look = () =>
                         {
+                            if (!_motion.GetComponent<Animator>().GetCurrentAnimatorStateInfo(2).IsName(gesture)) return; // the dagger has another clip to come back
                             if (_motion.StrikeWeight < 0.98f || running && _motion.RunWeight < 1f) return;
                             play.SetTime((float)time.GetValue(_motion)); graph.Evaluate(0f);
                             asked.Add(Read(pure, copy.transform.position, copy.transform.rotation));
@@ -144,7 +145,7 @@ namespace CanapRena.Tests.PlayMode
             Assert.IsEmpty(problems, string.Join("; ", problems));
         }
 
-        static string HeroGestureName(string model) => model == WeaponModels.Light ? "Frappe" : model == WeaponModels.Heavy ? "Lourde" : model == WeaponModels.Dagger ? "Dague" : model == WeaponModels.Spear ? "Lance" : model == WeaponModels.Bow ? "Arc" : model == WeaponModels.Crossbow ? "Arbalete" : "Disque";
+        static string HeroGestureName(string model) => model == WeaponModels.Light ? "Frappe" : model == WeaponModels.Heavy ? "Lourde" : model == WeaponModels.Dagger ? "Dague-ouvre" : model == WeaponModels.Spear ? "Lance" : model == WeaponModels.Bow ? "Arc" : model == WeaponModels.Crossbow ? "Arbalete" : "Disque";
 
         /// <summary>The whole body takes part in a start, a stop, a turn, a dash and a spell. HERO_BACK = file: the bend, image by image.</summary>
         [UnityTest, Timeout(200000)]

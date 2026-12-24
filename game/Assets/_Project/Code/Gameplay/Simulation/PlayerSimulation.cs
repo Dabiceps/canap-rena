@@ -106,7 +106,7 @@ namespace CanapRena.Gameplay
         /// <summary>True when the command's aim (right stick / mouse) was past the dead zone on the last Step.</summary>
         public bool AimActive { get; private set; }
         /// <summary>
-        /// Where the model should look. Rule: the locked strike direction during a strike, else the manual aim
+        /// Where the model should look. Rule: the strike direction during a strike (a bow being drawn follows the aim), else the manual aim
         /// while the aim is active, else Facing (movement direction).
         /// </summary>
         public Vector3 LookDirection
@@ -122,7 +122,9 @@ namespace CanapRena.Gameplay
 
         public PlayerAction Action { get; private set; }
         public float ActionTime { get; private set; }
-        /// <summary>Strike direction or dash direction, locked when the action starts.</summary>
+        /// <summary>Share of the walking speed lost to the ground under the feet (frost band), 0 = none. Set by the world at every step; never a mark, never added up.</summary>
+        public float GroundSlow { get; internal set; }
+        /// <summary>Strike direction or dash direction, locked when the action starts. A bow follows the aim while it is drawn: locked when the arrow leaves.</summary>
         public Vector3 ActionDirection { get; private set; }
         public int CurrentStrikeId { get; private set; }
 
@@ -249,6 +251,7 @@ namespace CanapRena.Gameplay
             _ammoWeapon = null;
             _charge = 0f;
             StrikeHeldTime = 0f;
+            GroundSlow = 0f;
             SpellsHeld = 0;
             DashCooldownRemaining = 0f;
             _dashSpent = 0;
@@ -408,9 +411,9 @@ namespace CanapRena.Gameplay
             else
             {
                 AdvanceStrike(dt);
-                float maxSpeed = Stats.Get(StatIds.MoveSpeed);
+                float maxSpeed = Stats.Get(StatIds.MoveSpeed) * (IceBlock ? GameplayWorld.IceBlockSlide : 1f);
                 if (IsStriking) maxSpeed *= Kit.Weapon != null ? Kit.Weapon.moveSpeedFactor : Tuning.strikeMoveSpeedFactor;
-                maxSpeed *= Statuses.SpeedMultiplier;
+                maxSpeed *= Statuses.SpeedMultiplier * (1f - GroundSlow);
                 Vector3 target = move * maxSpeed;
                 float baseSpeed = Mathf.Max(Stats.Get(StatIds.MoveSpeed), Epsilon);
                 float accelScale = Mathf.Max(Stats.Get(StatIds.Acceleration), 0.01f);
@@ -418,6 +421,7 @@ namespace CanapRena.Gameplay
                     ? baseSpeed / Tuning.accelerationTime * accelScale
                     : baseSpeed / Tuning.decelerationTime * accelScale;
                 MoveVelocity = Vector3.MoveTowards(MoveVelocity, target, rate * dt);
+                if (_world.TryFly(this, dt, out var flight)) MoveVelocity = flight;
                 displacement = MoveVelocity * dt;
             }
 
@@ -460,7 +464,7 @@ namespace CanapRena.Gameplay
             {
                 TimeOffGround += dt;
                 // A dash crosses the void to its end, then the fall is immediate (no forgiveness after it).
-                if (Action == PlayerAction.Dash) { }
+                if (Action == PlayerAction.Dash || _world.JetOf(Id) != null) { }
                 else if (justDashed || TimeOffGround > Tuning.coyoteTime + Epsilon) StartFalling();
             }
         }
@@ -510,7 +514,9 @@ namespace CanapRena.Gameplay
         /// <summary>Applies damage and growing knockback. False if dead, falling or invulnerable (dash i-frames).</summary>
         public bool ReceiveHit(in HitInfo hit)
         {
-            if (State != PlayerLifeState.Alive || IsInvulnerable) return false;
+            if (State != PlayerLifeState.Alive) return false;
+            if (IceBlock) { PushOnly(in hit); return false; } // Glaçon: untouchable, but a blow still pushes
+            if (IsInvulnerable) return false;
             Health = Mathf.Max(0f, Health - Absorb(hit.Damage));
             TryReprieve();
             if (hit.AttackerId != Id) LastAttackerId = hit.AttackerId;
@@ -525,6 +531,17 @@ namespace CanapRena.Gameplay
         }
 
         bool _reprieveUsed;
+
+        /// <summary>Glaçon: the player is a block of ice (no damage, no status, still pushed, walks x1.5).</summary>
+        public bool IceBlock { get; internal set; }
+        internal void ClearIceBlock() => IceBlock = false;
+
+        void PushOnly(in HitInfo hit)
+        {
+            Vector3 dir = Planar(hit.Direction);
+            if (hit.Knockback <= 0f || dir.sqrMagnitude < Epsilon) return;
+            KnockbackVelocity = dir.normalized * (hit.Knockback * KnockbackMultiplier * Stats.Get(StatIds.KnockbackTaken) * PushFactor);
+        }
 
         // Sursis: once per round, a killing blow leaves 1 HP and a short invulnerability.
         void TryReprieve()
@@ -972,8 +989,10 @@ namespace CanapRena.Gameplay
             if (!IsStriking) return;
             var weapon = Kit.Weapon;
             float startup = weapon != null ? weapon.startup : Tuning.strikeStartup;
+            bool bow = weapon != null && weapon.kind == WeaponKind.Bow;
+            if (bow && !_strikeActiveFired) ActionDirection = Aim; // free aim for the whole draw
             // A bow stays drawn while the button is held (the draw is its startup, stretched).
-            if (weapon != null && weapon.kind == WeaponKind.Bow && ActionTime + dt >= startup - Epsilon && Action != PlayerAction.StrikeRecovery && !_strikeActiveFired
+            if (bow && ActionTime + dt >= startup - Epsilon && Action != PlayerAction.StrikeRecovery && !_strikeActiveFired
                 && StrikeHeld && _charge < weapon.chargeSeconds + weapon.flashSeconds + 5f)
             {
                 _charge += dt;
@@ -993,6 +1012,7 @@ namespace CanapRena.Gameplay
             if (!_strikeActiveFired && (Action == PlayerAction.StrikeActive || Action == PlayerAction.StrikeRecovery))
             {
                 _strikeActiveFired = true;
+                if (bow) ActionDirection = _world.AssistedAim(this, Aim, Carrier.Strike); // where it aims when it lets go
                 // A slow weapon chains too: the window is stretched by the weapon's own cycle (the heavy blow takes 0.9 s, the disc must come back first).
                 float window = Tuning.strikeChainWindow;
                 if (weapon != null) window = Mathf.Max(window, weapon.startup + weapon.active + weapon.recovery + 0.4f + (weapon.kind == WeaponKind.Disc ? 1f : 0f));

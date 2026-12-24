@@ -77,6 +77,8 @@ namespace CanapRena.Gameplay
             public AugTag Tags;
             public Vector3 From, Direction;
             public float Length, HalfWidth, Damage, Left;
+            /// <summary>1 = the copy of a card. IgnoreId = the body it starts from, already struck.</summary>
+            public int Generation, IgnoreId = -1;
         }
 
         readonly List<PendingLine> _lines = new List<PendingLine>(4);
@@ -85,20 +87,25 @@ namespace CanapRena.Gameplay
         internal void CastLine(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim, float warning)
         {
             BeginSpell(carrier, out _);
-            var stats = caster.Kit.Stats(carrier);
-            float range = stats.Get(StatIds.SpellRange, tags), length = 0f;
-            while (length < range && !LineBlocked(caster.Position + aim * Mathf.Min(range, length + 0.1f))) length += 0.1f; // a block stops it
-            var line = new PendingLine
-            {
-                OwnerId = caster.Id, Carrier = carrier, Tags = tags, From = caster.Position, Direction = aim, Length = Mathf.Min(length, range),
-                HalfWidth = Mathf.Max(0.1f, stats.Get(StatIds.SpellRadius, tags)), Damage = stats.Get(StatIds.SpellDamage, tags) * _castFactor, Left = warning,
-            };
+            var line = MakeLine(caster, carrier, tags, caster.Position, aim, caster.Kit.Stats(carrier).Get(StatIds.SpellDamage, tags) * _castFactor, warning);
             EndSpell(caster, carrier, tags, aim, line.Damage);
             if (warning > 0f) { _lines.Add(line); return; }
             float factor = _castFactor;
             _castFactor = 1f; // already in the line
             FireLine(line);
             _castFactor = factor;
+        }
+
+        PendingLine MakeLine(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 from, Vector3 aim, float damage, float warning)
+        {
+            var stats = caster.Kit.Stats(carrier);
+            float range = stats.Get(StatIds.SpellRange, tags), length = 0f;
+            while (length < range && !LineBlocked(from + aim * Mathf.Min(range, length + 0.1f))) length += 0.1f; // a block stops it
+            return new PendingLine
+            {
+                OwnerId = caster.Id, Carrier = carrier, Tags = tags, From = from, Direction = aim, Length = Mathf.Min(length, range),
+                HalfWidth = Mathf.Max(0.1f, stats.Get(StatIds.SpellRadius, tags)), Damage = damage, Left = warning,
+            };
         }
 
         bool LineBlocked(Vector3 at) => Terrain != null && SolidAt(Terrain, at.x, at.z, at.y, 0.1f, 0.9f);
@@ -111,9 +118,9 @@ namespace CanapRena.Gameplay
             for (int i = 0; i < _players.Count; i++) before.Add(_players[i].Health);
             var previous = _carrier;
             _carrier = line.Carrier;
-            LineStrike(caster.Id, line.From, line.From + line.Direction * line.Length, line.HalfWidth, line.Damage, line.Tags, 0);
+            LineStrike(caster.Id, line.From, line.From + line.Direction * line.Length, line.HalfWidth, line.Damage, line.Tags, line.Generation, line.IgnoreId);
             for (int i = 0; i < before.Count; i++)
-                if (_players[i].Health < before[i]) DispatchCarrierImpact(caster, line.Carrier, line.Tags, -1, _players[i].Id, _players[i].Position, line.Direction, line.Damage);
+                if (_players[i].Health < before[i]) DispatchCarrierImpact(caster, line.Carrier, line.Tags, -1, _players[i].Id, _players[i].Position, line.Direction, line.Damage, line.Generation);
             _carrier = previous;
         }
 

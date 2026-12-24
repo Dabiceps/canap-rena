@@ -13,13 +13,18 @@ namespace CanapRena.MapArt
         readonly Transform[] _legs = new Transform[6], _upper = new Transform[HeroClips.Upper.Length], _joined;
         readonly Quaternion[] _shown, _gap;
         readonly Vector3[] _feet = new Vector3[2];
-        readonly float[] _reach = new float[2];
-        readonly Quaternion[] _feetTurn = new Quaternion[2];
+        readonly float[] _reach = new float[2], _carries = new float[2];
+        readonly Quaternion[] _feetTurn = new Quaternion[2], _sole = new Quaternion[2];
+        readonly Transform[] _toes = new Transform[2];
+        readonly Vector3[] _balls = new Vector3[2];
+        readonly float[] _yaws = new float[2];
         Vector3 _hipsShown, _hipsGap;
         float _join, _joinTime = -1f;
+        float _own; // how much the feet are elsewhere than in the clip
         bool _known, _asked, _moved;
 
         public Transform Chest => _chest;
+        public Transform Hips => _hips;
         public Transform Head => _head;
 
         HeroPose(Transform root, Dictionary<string, Transform> bones)
@@ -36,6 +41,11 @@ namespace CanapRena.MapArt
             joined.Add(bones["Hand.R"]);
             _joined = joined.ToArray();
             for (int i = 0; i < 2; i++) _reach[i] = (_legs[i * 3 + 1].position - _legs[i * 3].position).magnitude + (_legs[i * 3 + 2].position - _legs[i * 3 + 1].position).magnitude - 0.003f;
+            for (int i = 0; i < 2; i++)
+            {
+                _toes[i] = bones[i == 0 ? "Toes.L" : "Toes.R"];
+                _sole[i] = Quaternion.Inverse(_legs[i * 3 + 2].rotation) * root.rotation; // the model stands straight, toes forward
+            }
             _shown = new Quaternion[_joined.Length];
             _gap = new Quaternion[_joined.Length];
         }
@@ -45,7 +55,7 @@ namespace CanapRena.MapArt
         {
             var bones = new Dictionary<string, Transform>();
             foreach (var t in root.GetComponentsInChildren<Transform>()) bones[t.name] = t;
-            foreach (var n in new[] { "Hips", "UpperLeg.L", "LowerLeg.L", "Foot.L", "UpperLeg.R", "LowerLeg.R", "Foot.R", "Hand.L", "Hand.R" }) if (!bones.ContainsKey(n)) return null;
+            foreach (var n in new[] { "Hips", "UpperLeg.L", "LowerLeg.L", "Foot.L", "UpperLeg.R", "LowerLeg.R", "Foot.R", "Hand.L", "Hand.R", "Toes.L", "Toes.R" }) if (!bones.ContainsKey(n)) return null;
             foreach (var n in HeroClips.Upper) if (!bones.ContainsKey(n)) return null;
             return new HeroPose(root, bones);
         }
@@ -54,7 +64,51 @@ namespace CanapRena.MapArt
         public void Begin()
         {
             _moved = false;
-            for (int i = 0; i < 2; i++) { _feet[i] = _legs[i * 3 + 2].position; _feetTurn[i] = _legs[i * 3 + 2].rotation; }
+            _own = 0f;
+            for (int i = 0; i < 2; i++)
+            {
+                _feet[i] = _legs[i * 3 + 2].position; _feetTurn[i] = _legs[i * 3 + 2].rotation;
+                _balls[i] = _toes[i].position; _yaws[i] = YawOf(_feetTurn[i] * _sole[i] * Vector3.forward); // with the ankle, before the hips turn: else a standing foot is dragged
+            }
+        }
+
+        static float YawOf(Vector3 v) => Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
+
+        /// <summary>The balls of the feet and their ways in the clip.</summary>
+        public void Feet(out Vector3[] balls, out float[] yaws)
+        {
+            balls = _balls; yaws = _yaws;
+        }
+
+        /// <summary>Remembers the feet shown at the end of an image: the animator moves them before the next one is posed.</summary>
+        public readonly Vector3[] ShownBalls = new Vector3[2];
+        public readonly float[] ShownYaws = new float[2], ShownHeels = new float[2];
+
+        /// <summary>Puts a foot elsewhere than the clip, after <see cref="Feet"/>: its ball there (y = above that of the clip), turned that way, the heel raised. <paramref name="carries"/>: how much the body rests on it.</summary>
+        public void PlaceFoot(int i, Vector3 ball, float yaw, float heel, float weight, float carries)
+        {
+            _carries[i] = carries;
+            var to = Quaternion.AngleAxis(Mathf.DeltaAngle(_yaws[i], yaw), Vector3.up);
+            var toes = _feetTurn[i] * _sole[i] * Vector3.forward;
+            float already = Mathf.Asin(Mathf.Clamp(-toes.y, -1f, 1f)) * Mathf.Rad2Deg;
+            to = Quaternion.AngleAxis(Mathf.Max(0f, heel - Mathf.Max(0f, already)), Quaternion.AngleAxis(yaw, Vector3.up) * Vector3.right) * to;
+            var at = new Vector3(ball.x, _balls[i].y + ball.y, ball.z) + to * (_feet[i] - _balls[i]);
+            // on its way back to the clip, it is lifted over the floor
+            at.y += weight * (1f - weight) * 0.3f * Mathf.Clamp01((_feet[i] - at).magnitude / 0.2f) / Mathf.Max(weight, 0.05f);
+            _feet[i] = Vector3.Lerp(_feet[i], at, weight);
+            _feetTurn[i] = Quaternion.Slerp(_feetTurn[i], to * _feetTurn[i], weight);
+            _own = weight;
+            _moved = true;
+        }
+
+        /// <summary>Turns the hips around the vertical, under a chest that stays.</summary>
+        public void TwistHips(float degrees)
+        {
+            var chest = _chest.rotation;
+            _hips.rotation = Quaternion.AngleAxis(degrees, Vector3.up) * _hips.rotation;
+            _spine.rotation = Quaternion.AngleAxis(degrees * -0.5f, Vector3.up) * _spine.rotation;
+            _chest.rotation = chest;
+            _moved = true;
         }
 
         /// <summary>
@@ -108,17 +162,19 @@ namespace CanapRena.MapArt
         {
             if (!_moved) return;
             // the hips went too far for a foot that stands: they come back to it; a foot in the air just follows
-            for (int turn = 0; turn < 3; turn++)
+            for (int turn = 0; turn < 6; turn++)
                 for (int i = 0; i < 2; i++)
                 {
-                    float stands = 1f - Mathf.SmoothStep(0f, 1f, (_feet[i].y - _root.position.y - 0.16f) / 0.12f);
+                    float stands = Mathf.Lerp(1f - Mathf.SmoothStep(0f, 1f, (_feet[i].y - _root.position.y - 0.16f) / 0.12f), _carries[i], _own);
                     var leg = _feet[i] - _legs[i * 3].position;
                     float far = leg.magnitude - _reach[i];
                     if (far > 0f && stands > 0f) _hips.position += leg.normalized * (far * stands);
                 }
             for (int i = 0; i < 2; i++)
             {
-                Bend(_legs[i * 3], _legs[i * 3 + 1], _legs[i * 3 + 2], _feet[i]);
+                // a leg almost straight has no side for its knee: it goes where the foot looks
+                var toes = _feetTurn[i] * _sole[i] * Vector3.forward;
+                Bend(_legs[i * 3], _legs[i * 3 + 1], _legs[i * 3 + 2], _feet[i], new Vector3(toes.x, 0f, toes.z).normalized * (0.12f * _own));
                 _legs[i * 3 + 2].rotation = _feetTurn[i];
             }
         }
@@ -165,17 +221,22 @@ namespace CanapRena.MapArt
             }
             for (int i = 0; i < _joined.Length; i++) _shown[i] = _joined[i].localRotation;
             _hipsShown = _hips.localPosition;
+            for (int i = 0; i < 2; i++)
+            {
+                var toes = _legs[i * 3 + 2].rotation * _sole[i] * Vector3.forward;
+                ShownBalls[i] = _toes[i].position; ShownYaws[i] = YawOf(toes); ShownHeels[i] = Mathf.Max(0f, Mathf.Asin(Mathf.Clamp(-toes.y, -1f, 1f)) * Mathf.Rad2Deg);
+            }
             _known = true;
         }
 
         /// <summary>Brings the end of a limb of two bones to a point; the elbow or the knee stays on the side where the pose has it.</summary>
-        public static void Bend(Transform upper, Transform lower, Transform end, Vector3 point)
+        public static void Bend(Transform upper, Transform lower, Transform end, Vector3 point, Vector3 toward = default)
         {
             Vector3 a = upper.position, b = lower.position, c = end.position, to = point - a;
             float up = (b - a).magnitude, low = (c - b).magnitude, d = Mathf.Clamp(to.magnitude, Mathf.Abs(up - low) + 0.01f, up + low - 0.002f);
             if (to.sqrMagnitude < 1e-6f) return;
             to.Normalize();
-            var side = Vector3.ProjectOnPlane(b - a, to);
+            var side = Vector3.ProjectOnPlane(b - a + toward, to);
             side = side.sqrMagnitude > 1e-6f ? side.normalized : Vector3.ProjectOnPlane(Vector3.down, to).normalized;
             float x = (up * up - low * low + d * d) / (2f * d);
             var middle = a + to * x + side * Mathf.Sqrt(Mathf.Max(0f, up * up - x * x));

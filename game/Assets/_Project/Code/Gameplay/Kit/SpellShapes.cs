@@ -41,8 +41,18 @@ namespace CanapRena.Gameplay
     public sealed class SplitSpikeShape : SpellShape
     {
         public int shards = 3;
+        [Header("Frost band left on the ground by the spike and its shards")]
+        [Tooltip("Seconds each piece of the band lasts (0 = no band).")]
+        public float bandSeconds = 2.5f;
+        [Tooltip("Share of the walking speed lost on it (0.3 = -30 %). Never the caster, never added up between bands.")]
+        [Range(0f, 1f)] public float bandSlow = 0.3f;
+        [Tooltip("Width in metres. A body is slowed as soon as it touches it.")]
+        public float bandWidth = 0.8f;
+
+        internal FrostBandSpec Band => new FrostBandSpec { Seconds = bandSeconds, Slow = bandSlow, Width = bandWidth };
+
         internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
-            => world.LaunchSpell(caster, carrier, tags, aim, shards);
+            => world.LaunchSpell(caster, carrier, tags, aim, shards, frost: Band);
     }
 
     /// <summary>A low wall of water that rolls ahead and carries everyone (Vague).</summary>

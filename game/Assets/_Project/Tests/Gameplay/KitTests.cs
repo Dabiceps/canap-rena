@@ -69,13 +69,13 @@ namespace CanapRena.Tests.Gameplay
         }
 
         [Test]
-        public void ThreeSpells_AndTheDraftOffersTheEightOfTheLot()
+        public void ThreeSpells_AndTheDraftOffersTheOnesOfTheLot()
         {
             Assert.AreEqual(3, Carriers.SpellSlots);
             var kit = Add(GameplayTestFactory.World(), 0f, 0f).Kit;
             var ids = new List<string>();
             foreach (var s in KitCatalog.DraftSpells()) ids.Add(s.id);
-            CollectionAssert.AreEquivalent(new[] { "SPELL_FIREBALL", "SPELL_LIGHTNING", "SPELL_SPLIT_SPIKE", "SPELL_WAVE", "SPELL_TORNADO", "SPELL_ZIGZAG", "SPELL_WALL", "SPELL_SHADOW_OPPOSITE" }, ids);
+            CollectionAssert.AreEquivalent(new[] { "SPELL_FIREBALL", "SPELL_LIGHTNING", "SPELL_SPLIT_SPIKE", "SPELL_WAVE", "SPELL_TORNADO", "SPELL_ZIGZAG", "SPELL_WALL", "SPELL_SHADOW_OPPOSITE", "SPELL_JET", "SPELL_POWDER_TRAIL", "SPELL_ICE_BLOCK", "SPELL_ICE_MIRROR", "SPELL_RECALL" }, ids);
             Assert.Greater(KitCatalog.Spells().Length, ids.Count, "the former spells are kept");
             for (int i = 0; i < 3; i++) kit.SetSpell(i, KitCatalog.DraftSpells()[i]);
             Assert.AreEqual(-1, kit.FreeSpellSlot(), "a fourth one replaces another");

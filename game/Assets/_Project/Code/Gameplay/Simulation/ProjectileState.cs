@@ -25,6 +25,10 @@ namespace CanapRena.Gameplay
         public sbyte SpellMagnet;
         /// <summary>Pic fendu: it breaks on the first body it touches and this many shards (more on a chilled target) leave behind it. 0 = a plain shot.</summary>
         public int SplitShards;
+        /// <summary>Pic fendu: the band of frost it leaves on the ground it flies over (default = none).</summary>
+        public FrostBandSpec Frost;
+        internal FrostBand FrostLast;
+        internal int FrostLastId, FrostPieces;
         /// <summary>A shard of a broken spike: drawn as one, and its own landing wakes no card (the break already did).</summary>
         public bool Shard;
         /// <summary>Zigzag: turns its caster can still give it by pressing again, and what each one adds to the damage.</summary>
@@ -34,6 +38,7 @@ namespace CanapRena.Gameplay
         public System.Collections.Generic.List<Vector3> Corners;
         /// <summary>The mirrored shot of a shadow: its landing is the strong moment of the shadow spell.</summary>
         public bool ShadowShot;
+        internal int ShadowId = -1;
         /// <summary>A shot of the weapon: what it puts in the gauge of its target (base damage, cards not counted) and the attack it belongs to.</summary>
         public float Gauge, FarGauge;
         public int AttackId;

@@ -130,3 +130,44 @@ Angle de la ligne bassin-cou, + = vers l'avant ; avancée de la tête pendant le
 ## Tests
 - 14 sur 14 : HeroBody, HeroStance, RueMatch, FeelVisual, lame devant aux dégâts, planche du corps. Le test du buste a eu 6 lancements, un par correction ; ses seuils n'ont pas bougé.
 - **Suites complètes pas relancées** depuis b606872 : à faire après les nouveaux clips. `ensemble.mp4` montre l'état d'avant (anneau qui grossit, ancien penché).
+
+# Jambes et haut du corps (2026-12-24)
+Retour du client après sa partie : jambes qui ne vont plus avec le buste. Aucune règle, durée ni aucun dégât n'a changé.
+
+## Cause
+- **Coup en courant** : la course avançait à la vitesse du joueur. Un coup ralentit (lourde 1,8 m/s, lance 2,4, légère 3) : la foulée passait au ralenti, le héros glissait en grand écart, une jambe en l'air, sous un buste qui jouait un autre clip.
+- **De côté** : les jambes couraient à 90° de la visée et le dos rattrapait tout, jusqu'à 109° entre hanches et épaules.
+- **Dague en rafale** : chaque coup rejouait la charge et le retour en garde.
+- **Légère à l'envers** : le clip (`course-legere`, lame à 180°), pas l'attache.
+- **Arc** : pieds collés au corps, ils tournaient sur place en glissant.
+
+## Correction
+| Quoi | Où |
+|---|---|
+| De vrais pas : un pied posé ne bouge plus, il se lève quand le corps s'éloigne. Le clip du coup ou de la garde est montré entier au-dessus. | `Code/MapArt/HeroSteps.cs` (nouveau) |
+| Quand : tout coup en mouvement, déplacement à plus de 65° de la visée, demi-tour sur place. Sinon, course normale. | `HeroMotion.WantSteps` |
+| Dague : ouvre, A, B, A..., puis la fin du bon côté. En courant, la fin est remplacée par la course. | `HeroMotion.ChooseBlow`, `StepStabEnd` |
+| 5 clips de dague ajoutés à l'import, aucun clip perdu dans le controller ni dans `HerosHommeClips.asset`. | `Code/Editor/ProjectSetupHero.cs` |
+
+À l'arrêt, les pieds restent ceux du clip.
+
+## Mesures (`HeroLegsTests`, avant puis après)
+| | Avant | Après |
+|---|---|---|
+| Hanches-épaules, course de côté, pire arme | 92° (arc) | 21° (légère) |
+| Hanches-épaules, coup de côté, pire arme | 109° (disque) | 65° (disque, 60° dans le clip seul) |
+| Dague en rafale à l'arrêt : bassin | 504°/s | 41°/s |
+| Dague en rafale à l'arrêt : bascule du buste | 7 à 44° | 31 à 34° |
+| Arc qui tourne de 200° en chargeant : glissement des pieds | 236 cm | 22 cm |
+| Légère en course : lame | 180° (derrière) | 16 à 29° (devant) |
+
+Le glissement ne se compare pas en courant : avant, les pieds ne touchaient presque jamais le sol. Le parcours passe sur le pont, où le test compte mal les appuis.
+
+## Réunion : jambes (15101b5)
+- **Dague et disque en courant** : de vrais pas pendant tout le coup, quelle que soit la vitesse, et entre deux coups de la rafale. 4,6 pas/s sous la dague, 4,3 sous le disque ; avant, la foulée de la course restait figée. `HeroMotion.WantSteps`.
+- **Pied posé traîné de 10 cm au départ d'un coup** : la place des orteils était lue après la rotation des hanches, celle de la cheville avant. Glissement de la lance en courant : 1,37 puis 0,02 m/s ; arbalète de côté : 0,62 puis 0. `HeroPose.Begin`.
+- Un pied en l'air ne tire plus le bassin (`HeroSteps.Carries`).
+- **Arc** : le test ne force plus `ActionDirection`, il tourne le stick. Corps et jambes suivent la vraie visée libre.
+- Les quatre dépassements du passage précédent sont rentrés, sans toucher aux seuils : `HeroLegsTests` et `HeroBodyTests` 6 sur 6, avant la fusion des copies de sorts.
+- Planches `docs/art/persos/planches-v6/jambes/` refaites sur cet état.
+

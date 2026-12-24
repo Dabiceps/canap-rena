@@ -90,37 +90,140 @@ namespace CanapRena.Presentation
             _pool.Draw(Look.Light, Up(e.P + e.D * (e.Size * 0.5f), Floor), Along(e.D), new Vector3(3.2f, 1f, e.Size + 3.2f), 0, ShockLight * (0.9f * strong * (FeelOptions.ReducedFlashes ? 0.35f : 1f)), new Vector4(1.6f, 0f));
         }
 
-        /// <summary>Zigzag: the broken line it has run stays behind it, its head spits in every direction.</summary>
+        // ---- Zigzag: one line, joined at every corner, that strikes the ground where it turns and breaks into pieces when it is over ----
+
+        static readonly Vector4 LineLight = new Vector4(0.50f, 0.32f, 0.95f, 0f);
+        static float Chance(float n) => Mathf.Repeat(Mathf.Sin(n * 127.1f + 3.3f) * 43758.547f, 1f);
+
+        /// <summary>The whole line in the open chain. <paramref name="path"/> null = straight from <paramref name="from"/>. The same seed gives the same line: only its last leg moves a little.</summary>
+        void Chain(System.Collections.Generic.List<Vector3> path, Vector3 from, Vector3 head, Vector3 d, float size, float seed, bool alive)
+        {
+            _strokes.Open();
+            int legs = path != null ? path.Count : 1; float beat = alive ? Beat(13f) : 0f;
+            for (int i = 0; i < legs; i++)
+            {
+                bool last = i + 1 == legs; Vector3 a = path != null ? path[i] : from, b = last ? head : path[i + 1], way = b - a; float l = Planar2(way).magnitude;
+                var side = l > 0.01f ? Side(Planar2(way) / l) : Vector3.zero; float s = 0f, leg = seed + i * 17f;
+                _strokes.To(Up(a, i == 0 ? 0.12f : 0.035f), size * (i == 0 ? 0.12f : 0.25f)); // a corner touches the ground, and is the thickest place
+                for (int j = 1; j < 40; j++)
+                {
+                    s += 0.34f + 0.26f * Chance(leg + j * 3.1f);
+                    if (s > l - 0.16f) break;
+                    float hold = Mathf.Clamp01(Mathf.Min(s, l - s) / 0.45f), off = (j % 2 == 0 ? 1f : -1f) * (0.07f + 0.11f * Chance(leg + j * 5.7f));
+                    if (last && alive) off += 0.05f * (Chance(leg + j * 9.3f + beat) - 0.5f);
+                    float wide = 0.075f + 0.075f * Chance(leg + j * 7.9f) + (last && alive ? 0.045f * Mathf.Clamp01(1f - (l - s) / 1.6f) : 0f);
+                    _strokes.To(Up(Vector3.Lerp(a, b, s / l), 0.035f + 0.09f * hold) + side * (off * hold * Mathf.Sqrt(size)), size * wide);
+                }
+            }
+            _strokes.To(Up(head, 0.13f), size * 0.20f);
+            if (alive) _strokes.To(Up(head + d * (0.34f * size), 0.10f), size * 0.01f); // its point: where it goes
+        }
+
         void DrawZigzag(Track t)
         {
-            Trail(t.Path, t.P, 1f);
-            int turns = t.Path.Count - 1; float strong = 1f + 0.22f * turns; var head = Up(t.P, 0.16f); float beat = Beat(28f);
-            _pool.Draw(Look.Light, Up(t.P, Floor), Quaternion.identity, Flat(4.4f), 0, ShockLight * (0.9f * strong), new Vector4(2.2f, 0f));
-            _pool.Lamp(Up(t.P, 0.6f), ShockLamp, 6f * strong, 3.4f);
-            for (int i = 0; i < 4; i++)
-            {
-                float a = (beat + i * 97.3f) % 6.283f; var d = Quaternion.AngleAxis(-70f + 46f * i + Mathf.Sin(a) * 18f, Vector3.up) * t.D;
-                Bolt(head, head + d * (t.Radius * (1.6f + 0.5f * Mathf.Sin(a * 3f)) * strong) + Vector3.up * (0.16f * Mathf.Sin(a * 5f) + 0.12f), 0.055f, 0.08f, beat + i * 31f, 1f, 6, 0f, 1f, 0.16f);
+            int corners = t.Path != null ? t.Path.Count : 0; float size = (t.Copy ? 0.58f : 1f) * (1f + 0.10f * Mathf.Max(0, corners - 1)), run = Planar2(t.P - t.Start).magnitude;
+            if (corners > t.Corners && corners > 1)
+            {   // it has just turned
+                t.Corners = corners; var at = t.Path[corners - 1]; var came = Planar(at - t.Path[corners - 2]);
+                ref var turn = ref Add(Fx.Turn, at, came, 0.60f, size); turn.Data = new Vector4(t.D.x, 0f, t.D.z, 0f);
             }
-            _motes.Put(Mote.Glow, head, Vector3.zero, 1.05f * strong, 1f, new Color(0.62f, 0.36f, 1.2f, 0.8f), 0f);
-            _motes.Put(Mote.Spark, head + t.D * 0.08f, t.D, 0.30f * strong, 2f, new Color(1.2f, 1f, 1.4f, 1f), 0f); // the point: where it goes
-            if (_motes.Rand() < _dt * 40f) _motes.Emit(Mote.Spark, head, _motes.Around(1.5f) * 2.4f - t.D * 1.5f, 0.07f, 0.22f, SparkViolet, 3f, 7f, 0f, t.P.y);
+            if (t.Path == null && run < 0.05f && t.Age > 0.1f) { Still(t); return; }
+            Chain(t.Path, t.Start, t.P, t.D, size, t.Id % 89 * 1.31f, true);
+            float all = _strokes.Length, from = t.Path != null ? 0f : Mathf.Max(0f, all - 3f); // a splinter keeps only its last metres
+            _strokes.Lay(from, all, 1f, 1f, t.Path != null ? 0.12f : 0.9f, 0f);
+            Ground(t.Path, t.Path != null ? t.Start : t.P - t.D * Mathf.Min(run, 3f), t.P, 0.34f * size);
+            _pool.Draw(Look.Light, Up(t.P, Floor), Quaternion.identity, Flat(1.8f * size), 0, LineLight * 0.6f, new Vector4(0.9f * size, 0f));
+            if (!t.Copy) _pool.Lamp(Up(t.P, 0.5f), ShockLamp, 4f, 2.6f);
         }
 
-        void Trail(System.Collections.Generic.List<Vector3> path, Vector3 head, float strong)
+        // A copy that does not move (made from a spell without speed): it crackles on its place, at its true size.
+        void Still(Track t)
         {
-            for (int i = 0; i < path.Count; i++)
+            float beat = Beat(11f), r = Mathf.Max(0.25f, t.Radius);
+            for (int i = 0; i < 3; i++) Spike(Up(t.P, 0.12f), Quaternion.Euler(0f, 120f * i + 70f * Chance(beat + i), 0f) * Vector3.forward, r * (0.8f + 0.2f * Chance(beat + i * 3f)), 0.14f, 1f);
+            _pool.Draw(Look.Light, Up(t.P, Floor), Quaternion.identity, Flat(r * 4f), 0, LineLight * 0.6f, new Vector4(r * 2f, 0f));
+        }
+
+        // The stones along the line take its light: a narrow band, not a cloud.
+        void Ground(System.Collections.Generic.List<Vector3> path, Vector3 from, Vector3 head, float strong)
+        {
+            for (int i = 0, legs = path != null ? path.Count : 1; i < legs; i++)
             {
-                bool last = i + 1 == path.Count; Vector3 a = path[i], b = last ? head : path[i + 1]; var d = b - a; d.y = 0f; float l = d.magnitude;
-                if (l < 0.05f) continue;
-                var mid = (a + b) * 0.5f;
-                _pool.Draw(Look.Shade, Up(mid, Floor), Along(d / l), new Vector3(0.55f, 1f, l + 0.3f), 0, new Vector4(0.36f, 0.28f, 0.52f, 0.6f * strong), new Vector4(3f, 1f, i * 3f, 0.7f));
-                _pool.Draw(Look.Light, Up(mid, Floor), Along(d / l), new Vector3(1.8f, 1f, l + 1.8f), 0, ShockLight * (0.5f * strong), new Vector4(0.9f, 0f));
-                Bolt(Up(a, 0.12f), Up(b, 0.12f), last ? 0.085f : 0.055f, last ? 0.16f : 0.11f, i * 41f + (last ? Beat(20f) : Beat(9f)), strong * (last ? 1f : 0.85f), 5, last ? 0.8f : 0.35f, 0f, 0.42f);
+                Vector3 a = path != null ? path[i] : from, b = i + 1 == legs ? head : path[i + 1], d = Planar2(b - a); float l = d.magnitude;
+                if (l > 0.05f) _pool.Draw(Look.Light, Up((a + b) * 0.5f, Floor), Along(d / l), new Vector3(1.1f, 1f, l + 1.1f), 0, LineLight * strong, new Vector4(0.55f, 0f));
             }
         }
 
-        void PlayZigzagEnd(ref Effect e) { if (e.Path != null) Trail(e.Path, e.P, 1f - Smooth(0.1f, 1f, e.T / e.Life)); }
+        /// <summary>One cut splinter of light: straight, thick at its foot, a point at its end.</summary>
+        void Spike(Vector3 p, Vector3 d, float length, float wide, float strong)
+        {
+            _strokes.Open(); _strokes.To(p, wide * 0.35f); _strokes.To(p + d * (length * 0.22f), wide); _strokes.To(p + d * length, wide * 0.02f);
+            _strokes.Lay(0f, _strokes.Length, 1f, strong, 0f, 0f);
+        }
+
+        // The corner: it hits the ground, two splinters fly out on the far side of the turn, a small burn stays a moment.
+        void PlayTurn(ref Effect e)
+        {
+            float t = e.T, s = Mathf.Sqrt(e.Size), open = Smooth(-0.02f, 0.03f, t), gone = Smooth(0.04f, 0.14f, t), quiet = FeelOptions.ReducedFlashes ? 0.4f : 1f;
+            Burn(e.P, 0.50f * s, t, e.Life, e.Seed);
+            if (t == 0f) for (int i = 0; i < 5; i++) _motes.Emit(Mote.Spark, Up(e.P, 0.08f), Planar(e.D - (Vector3)e.Data + _motes.Around(0f) * 0.7f) * _motes.Rand(2f, 4f) + Vector3.up * _motes.Rand(0.8f, 2.2f), 0.07f, _motes.Rand(0.14f, 0.28f), SparkViolet, 3f, 9f, 0f, e.P.y);
+            if (gone >= 1f) return;
+            _pool.Draw(Look.Light, Up(e.P, Floor), Quaternion.identity, Flat(1.9f * s), 0, LineLight * (1.3f * (1f - gone) * quiet), new Vector4(0.95f * s, 0f));
+            var out_ = e.D - (Vector3)e.Data; out_ = out_.sqrMagnitude > 0.05f ? out_.normalized : e.D;
+            for (int i = -1; i <= 1; i += 2)
+            {   // two splinters, one on each side of the way out: the shape of a hammer blow, no branch
+                var d = Quaternion.Euler(0f, i * (32f + 8f * Chance(e.Seed + i)), 0f) * out_; float l = (0.46f + 0.10f * Chance(e.Seed + i * 3f)) * s * open;
+                Spike(Up(e.P, 0.05f) + d * ((0.10f + 0.55f * gone) * l), d, l * (1f - 0.6f * gone), 0.17f * s * (1f - gone), 1f);
+            }
+        }
+
+        void Burn(Vector3 p, float r, float t, float life, float seed)
+            => _pool.Draw(Look.Shade, Up(p, Floor), Quaternion.identity, Flat(r * 2f), 0, new Vector4(0.38f, 0.32f, 0.48f, 0.55f * Smooth(0f, 0.04f, t) * (1f - Smooth(0.45f, 1f, t / life))), new Vector4(3f, 1f, seed % 31f, 0.5f));
+
+        /// <summary>Where a bolt arrives: a last star on the ground.</summary>
+        void Discharge(Vector3 p, Vector3 d, float size) { ref var e = ref Add(Fx.ZigzagEnd, p, d, 0.55f, size); e.Extra = 1f; }
+
+        void ZigzagGone(Track t)
+        {
+            float size = (t.Copy ? 0.58f : 1f) * (1f + 0.10f * Mathf.Max(0, (t.Path != null ? t.Path.Count : 0) - 1));
+            ref var z = ref Add(Fx.ZigzagEnd, t.P, t.D, 0.55f, size); z.Path = t.Path; z.Data = new Vector4(t.Start.x, t.Start.y, t.Start.z, t.Id % 89 * 1.31f); z.Extra = t.Touched ? 2f : 0f; // 1 star only, 2 line only
+            Play(ref z); // at once: the line is never missing for an image
+            if (!t.Touched) for (int i = 0; i < 6; i++) _motes.Emit(Mote.Spark, Up(t.P, 0.1f), t.D * _motes.Rand(0.5f, 2.5f) + _motes.Around(1.2f) * 1.8f, 0.07f, _motes.Rand(0.16f, 0.32f), SparkViolet, 3f, 8f, 0f, t.P.y);
+        }
+
+        // The end: the whole line swells once and the star strikes; then the line snaps into pieces, from its start to its end, that shrink and go out.
+        void PlayZigzagEnd(ref Effect e)
+        {
+            float t = e.T;
+            if (e.Extra < 1.5f)
+            {
+                float s = e.Size, open = Smooth(-0.02f, 0.035f, t), gone = Smooth(0.10f, 0.22f, t);
+                Burn(e.P, 0.55f * s, t, e.Life, e.Seed);
+                if (gone < 1f)
+                {
+                    _pool.Draw(Look.Light, Up(e.P, Floor), Quaternion.identity, Flat(2.4f * s), 0, LineLight * (1.4f * (1f - gone) * (FeelOptions.ReducedFlashes ? 0.4f : 1f)), new Vector4(1.2f * s, 0f));
+                    _pool.Lamp(Up(e.P, 0.4f), ShockLamp, 6f * (1f - gone) * s, 2.8f);
+                    for (int i = 0; i < 5; i++)
+                    {
+                        var d = Quaternion.Euler(0f, 72f * i + 26f * (Chance(e.Seed + i) - 0.5f), 0f) * e.D; float l = (i == 0 ? 0.85f : 0.42f + 0.20f * Chance(e.Seed + i * 3f)) * s * open;
+                        Spike(Up(e.P, 0.05f) + d * (0.6f * gone * l), d, l * (1f - 0.6f * gone), 0.20f * s * (1f - gone), 1f);
+                    }
+                }
+            }
+            if (e.Extra > 0.5f && e.Extra < 1.5f) return;
+            Chain(e.Path, e.Data, e.P, e.D, e.Size, e.Data.w, false);
+            float all = _strokes.Length, first = e.Path != null || e.Extra > 2.5f ? 0f : Mathf.Max(0f, all - 3f), swell = 1f + 0.35f * (1f - Smooth(0.02f, 0.08f, t));
+            float light = 1f - Smooth(0.05f, 0.30f, t);
+            if (light > 0f) Ground(e.Path, e.Path != null ? e.P : e.Extra > 2.5f ? (Vector3)e.Data : e.P - e.D * Mathf.Min(all, 3f), e.P, 0.5f * light * e.Size);
+            int n = 0;
+            for (float s = first; s < all - 0.05f; n++)
+            {
+                float next = Mathf.Min(all, s + 0.45f + 0.55f * Chance(e.Seed + n * 2.3f)); if (all - next < 0.25f) next = all;
+                float k = Mathf.Clamp01((t - 0.07f - 0.20f * (s - first) / Mathf.Max(0.1f, all - first)) / 0.24f), mid = (s + next) * 0.5f, half = (next - s) * 0.5f * (1f - 0.85f * k * k), tip = 0.22f * Mathf.Clamp01(k * 6f);
+                if (k < 1f) _strokes.Lay(mid - half, mid + half, swell * (1f - 0.75f * k), 1f, tip, tip, 0.10f * k);
+                s = next;
+            }
+        }
 
         // A burst of short strokes: a turn, a landing, or (Extra > 0) an area of that radius.
         void PlaySpark(ref Effect e)
@@ -136,14 +239,6 @@ namespace CanapRena.Presentation
                 float a = 6.283f * (i + 0.35f * Mathf.Sin(e.Seed + i * 5f + beat)) / n; var d = new Vector3(Mathf.Cos(a), e.Extra > 0f ? 0.04f : 0.55f * Mathf.Sin(i * 2.4f + e.Seed) + 0.25f, Mathf.Sin(a));
                 Bolt(e.P + d * (0.10f * reach), e.P + d * reach * (0.8f + 0.2f * Mathf.Sin(i * 3f + e.Seed)), 0.07f * strong * Mathf.Min(1.4f, e.Size + 0.2f), 0.12f * reach, e.Seed + i * 23f + beat, strong, 6, 0.4f, 0.9f, 0.24f);
             }
-        }
-
-        void DrawSparkBall(Track t)
-        {
-            var o = Up(t.P, ShotHeight); float beat = Beat(24f), r = Mathf.Max(0.25f, t.Radius);
-            _motes.Put(Mote.Glow, o, Vector3.zero, r * 4f, 1f, new Color(0.6f, 0.34f, 1.2f, 1f), 0f);
-            for (int i = 0; i < 5; i++) { float a = i * 1.2566f + beat; var d = new Vector3(Mathf.Cos(a), Mathf.Sin(a * 1.7f), Mathf.Sin(a)); Bolt(o - d * r, o + d * r, 0.05f, r * 0.4f, beat + i * 17f, 1f, 6, 0f, 0f, 0.2f); }
-            _pool.Draw(Look.Light, Up(t.P, Floor), Quaternion.identity, Flat(r * 10f), 0, ShockLight * 0.9f, new Vector4(r * 5f, 0f));
         }
     }
 }
