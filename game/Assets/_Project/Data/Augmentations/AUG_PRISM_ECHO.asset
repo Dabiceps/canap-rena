@@ -25,7 +25,7 @@ MonoBehaviour:
   values:
   - entries:
     - key: delay
-      value: 0.35
+      value: 0.4
     - key: damageFactor
       value: 0.6
     - key: radius

@@ -57,7 +57,7 @@ namespace CanapRena.Gameplay
             if (_sheets[i] == null)
             {
                 _sheets[i] = new StatSheet(_player.Stats);
-                _loadouts[i] = new AugmentationLoadout(_player.Id, _sheets[i], _world, _events);
+                _loadouts[i] = new AugmentationLoadout(_player.Id, _sheets[i], _world, _events, tracksLineage: true);
             }
             return _sheets[i];
         }

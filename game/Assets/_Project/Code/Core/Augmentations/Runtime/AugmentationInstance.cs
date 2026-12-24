@@ -9,6 +9,11 @@ namespace CanapRena.Core.Augmentations
         public int RoundsLeft { get; internal set; } = -1;
         public bool IsTemporary => RoundsLeft >= 0;
         internal readonly float[] PeriodicTimers;
+        /// <summary>
+        /// The bit of this card in the lineage of a spell (docs/design/BUILDS.md): a card acts once per lineage, a child carries the bits of the cards that
+        /// already acted on its ancestors. 0 = not tracked (global cards: they keep the generation rule). Set by a loadout that tracks lineages.
+        /// </summary>
+        public ulong Bit { get; internal set; }
 
         internal AugmentationInstance(AugmentationDefinition definition)
         {

@@ -160,6 +160,7 @@ namespace CanapRena.Gameplay
         {
             for (int i = 0; i < _projectiles.Count; i++) _projectiles[i].Alive = false;
             for (int i = 0; i < _pendingProjectiles.Count; i++) _pendingProjectiles[i].Alive = false;
+            _launchDamage.Clear();
             _projectiles.Clear();
             _pendingProjectiles.Clear();
             _pendingExplosions.Clear();
@@ -240,17 +241,58 @@ namespace CanapRena.Gameplay
         {
             for (int guard = 0; guard < 8; guard++)
             {
+                FlushPendingWhirls();
                 FlushPendingProjectiles();
                 if (_pendingExplosions.Count > 0) ResolveExplosions();
-                if (_pendingProjectiles.Count == 0 && _pendingExplosions.Count == 0) return;
+                if (_pendingProjectiles.Count == 0 && _pendingExplosions.Count == 0 && _pendingWhirls.Count == 0) return;
             }
         }
 
         /// <summary>Applies a hit and its consequences: Hit event, OnHit trigger, death and OnKill/OnDeath at 0 HP.</summary>
         public bool ApplyHit(PlayerSimulation attacker, PlayerSimulation target, in HitInfo hit)
         {
+            if (hit.LaunchId > 0 && attacker != null && target != null && attacker != target) return ApplyCappedHit(attacker, target, in hit);
             if (_castFactor != 1f) { var scaled = hit; scaled.Damage *= _castFactor; return ApplyHitScaled(attacker, target, in scaled); }
             return ApplyHitScaled(attacker, target, in hit);
+        }
+
+        // ---- BUILDS.md: one cast takes at most maxDamagePerLaunch (60) from one person, whatever the number of its objects ----
+
+        struct LaunchDamage { public int Launch, Target; public float Dealt; }
+        readonly List<LaunchDamage> _launchDamage = new List<LaunchDamage>(32);
+        const int LaunchDamageMemory = 256;
+
+        /// <summary>Damage a cast has taken from a person so far (tests, the QA of the 200 builds).</summary>
+        public float LaunchDamageDealt(int launchId, int targetId)
+        {
+            for (int i = 0; i < _launchDamage.Count; i++) if (_launchDamage[i].Launch == launchId && _launchDamage[i].Target == targetId) return _launchDamage[i].Dealt;
+            return 0f;
+        }
+
+        bool ApplyCappedHit(PlayerSimulation attacker, PlayerSimulation target, in HitInfo hit)
+        {
+            int at = -1;
+            for (int i = 0; i < _launchDamage.Count; i++) if (_launchDamage[i].Launch == hit.LaunchId && _launchDamage[i].Target == target.Id) { at = i; break; }
+            if (at < 0)
+            {
+                if (_launchDamage.Count >= LaunchDamageMemory) _launchDamage.RemoveRange(0, LaunchDamageMemory / 4);
+                _launchDamage.Add(new LaunchDamage { Launch = hit.LaunchId, Target = target.Id });
+                at = _launchDamage.Count - 1;
+            }
+            float left = Mathf.Max(0f, attacker.Tuning.maxDamagePerLaunch - _launchDamage[at].Dealt);
+            var capped = hit;
+            capped.LaunchId = 0;
+            float factor = Mathf.Max(0.0001f, _castFactor);
+            if (capped.Damage * factor > left) capped.Damage = left / factor;
+            float before = target.Health;
+            bool applied = ApplyHit(attacker, target, in capped);
+            if (applied)
+            {
+                var entry = _launchDamage[at];
+                entry.Dealt += Mathf.Max(0f, before - Mathf.Max(0f, target.Health));
+                _launchDamage[at] = entry;
+            }
+            return applied;
         }
 
         bool ApplyHitScaled(PlayerSimulation attacker, PlayerSimulation target, in HitInfo hit)
@@ -322,17 +364,24 @@ namespace CanapRena.Gameplay
             public int SplitShards, Turns;
             public FrostBandSpec Frost;
             public float TurnDamage, Gauge;
+            public ulong Lineage;
+            public float Scale, ScaleToMother;
+            public int LaunchId;
+            /// <summary>An echo of a child leaves where the child was born; an echo of the first shot leaves the caster, wherever they stand then.</summary>
+            public Vector3 Start;
+            public bool FromOwner;
         }
 
         const int MaxRecasts = 16;
         readonly Recast[] _recasts = new Recast[MaxRecasts];
 
         /// <summary>IPlayerControlWorld: the base spell flies again after a delay, from the owner's position at that moment, generation 1 (queue full: dropped).</summary>
-        public void RecastSpell(int playerId, int sourceProjectileId, float delaySeconds, float damageFactor)
+        public void RecastSpell(int playerId, int sourceProjectileId, float delaySeconds, float damageFactor, ulong lineage = 0UL)
         {
             var owner = GetPlayer(playerId);
             var source = FindProjectile(sourceProjectileId);
             if (owner == null || owner.IsRemoved || source == null || delaySeconds <= 0f || damageFactor <= 0f) return;
+            if (source.LaunchId > 0 && (source.Scale < PlayerTuning.MinScale - 1e-4f || LiveInLaunch(source.LaunchId) >= owner.Tuning.maxObjectsPerLaunch)) return; // the echo counts among the 40 of its cast
             for (int i = 0; i < MaxRecasts; i++)
             {
                 if (_recasts[i].Active) continue;
@@ -341,6 +390,7 @@ namespace CanapRena.Gameplay
                     Active = true, OwnerId = playerId, TimeLeft = delaySeconds, Direction = source.Direction, Carrier = source.Carrier, Tags = source.Tags,
                     Damage = source.Damage * damageFactor, Speed = source.Speed, Radius = source.Radius, Knockback = source.Knockback, Range = source.InitialRange, SplitShards = source.SplitShards, Frost = source.Frost, Turns = source.TurnsLeft, TurnDamage = source.TurnDamage * damageFactor,
                     Gauge = source.Gauge * damageFactor,
+                    Lineage = lineage != 0UL ? lineage | source.Lineage : source.Lineage, Scale = source.Scale, ScaleToMother = 1f, LaunchId = source.LaunchId, Start = source.Position, FromOwner = source.Generation == 0,
                 };
                 return;
             }
@@ -365,9 +415,12 @@ namespace CanapRena.Gameplay
                 if (owner == null || owner.IsRemoved || owner.State != PlayerLifeState.Alive) continue;
                 var previous = _carrier;
                 _carrier = r.Carrier;
-                var echo = CreateProjectile(owner.Id, owner.Position, r.Direction, r.Tags, 1, r.Damage, r.Speed, r.Radius, r.Knockback, r.Range);
+                _launchBound = r.LaunchId > 0;
+                var echo = CreateProjectile(owner.Id, r.FromOwner ? owner.Position : r.Start, r.Direction, r.Tags, 1, r.Damage, r.Speed, r.Radius, r.Knockback, r.Range);
+                _launchBound = false;
                 _carrier = previous;
                 echo.CastPending = true;
+                echo.LaunchId = r.LaunchId; echo.Lineage = r.Lineage; echo.Scale = r.Scale > 0f ? r.Scale : 1f;
                 echo.SplitShards = r.SplitShards;
                 echo.Frost = r.Frost;
                 echo.Gauge = r.Gauge; // a new attack, with its reduced damage
@@ -550,7 +603,7 @@ namespace CanapRena.Gameplay
         {
             var owner = GetPlayer(request.OwnerId);
             if (owner == null || owner.IsRemoved) return;
-            if (request.Generation > owner.Tuning.maxOffensiveGeneration) return;
+            if (request.LaunchId == 0 && request.Generation > owner.Tuning.maxOffensiveGeneration) return; // a cast of BUILDS.md has its own bounds: lineage, size, 40 objects
             if (request.Carrier == Carrier.None && _carrier != Carrier.None)
             {
                 var carried = request;
@@ -565,21 +618,36 @@ namespace CanapRena.Gameplay
                 _unhandledSpawns.Add(request);
                 return;
             }
+            bool bound = request.LaunchId > 0;
+            if (bound)
+            {
+                if (request.Scale > 0f && request.Scale < PlayerTuning.MinScale - 1e-4f) return;       // too small: nothing is born
+                if (LiveInLaunch(request.LaunchId) >= owner.Tuning.maxObjectsPerLaunch) return;          // the 40 of the cast: the new one is not born, none in flight is removed
+            }
             if (CopyStandingSpell(owner, in request)) return;
             var tags = request.Tags | AugTag.PROJ;
             var stats = owner.Kit.Stats(request.Carrier);
             float speed = stats.Get(StatIds.SpellSpeed, tags);
             float range = request.Range > 0f ? request.Range
                 : request.Duration > 0f ? speed * request.Duration : stats.Get(StatIds.SpellRange, tags);
-            float radius = request.Radius > 0f ? request.Radius : stats.Get(StatIds.SpellRadius, tags);
+            float radius = request.Radius > 0f ? request.Radius : stats.Get(StatIds.SpellRadius, tags) * (bound && request.Scale > 0f ? request.Scale : 1f);
             float knockback = stats.Get(StatIds.SpellKnockback, tags) * stats.Get(StatIds.Knockback, tags);
             Vector3 dir = PlayerSimulation.Planar(request.Direction);
             dir = dir.sqrMagnitude > Epsilon ? dir.normalized : owner.Facing;
             var previous = _carrier;
             _carrier = request.Carrier;
+            _launchBound = bound;
             var spawned = CreateProjectile(owner.Id, request.Position, dir, tags, request.Generation, request.Damage, speed, radius, knockback, range);
+            _launchBound = false;
             _carrier = previous;
             spawned.CastPending = true;
+            if (bound)
+            {
+                spawned.LaunchId = request.LaunchId;
+                spawned.Lineage = request.Lineage;
+                spawned.Scale = request.Scale > 0f ? request.Scale : 1f;
+                spawned.ScaleToMother = request.ScaleToMother > 0f ? request.ScaleToMother : 1f;
+            }
             spawned.IgnoreTargetId = _impactTargetId;
             if (request.Carrier == Carrier.Strike) { spawned.Gauge = request.Damage / StrikeBoost(owner); spawned.AttackId = owner.CurrentStrikeId; } // the side shots of a blow fill the gauge of the others
             // A copy made at the cast (Fourche) is a spike too; what is born from an impact is a plain shot.
@@ -613,16 +681,30 @@ namespace CanapRena.Gameplay
                 p.BoomerangReturn = stats.Get(StatIds.BoomerangReturn, tags) > 0.5f;
                 float factor = stats.Get(StatIds.BoomerangReturnDamage, tags);
                 p.ReturnDamageFactor = factor > 0f ? factor : DefaultReturnDamageFactor;
-                if (p.PierceLeft > 0 || p.BoomerangReturn) p.HitIds = new List<int>(4);
+                if (p.PierceLeft > 0 || p.BoomerangReturn || p.BouncesLeft > 0) p.HitIds = new List<int>(4);
             }
             MakeRoom(ownerId);
             _pendingProjectiles.Add(p);
             return p;
         }
 
-        // GDD 4.3 rule 7: at most N offensive objects per player, the oldest one goes first.
+        /// <summary>True while a projectile of a cast (BUILDS.md) is created: its bound is the 40 objects of the cast, not the 60 of the player.</summary>
+        bool _launchBound;
+
+        /// <summary>Objects of a cast alive now: its shots in flight or about to fly, and its echoes waiting.</summary>
+        internal int LiveInLaunch(int launchId)
+        {
+            int n = 0;
+            for (int i = 0; i < _projectiles.Count; i++) if (_projectiles[i].Alive && _projectiles[i].LaunchId == launchId) n++;
+            for (int i = 0; i < _pendingProjectiles.Count; i++) if (_pendingProjectiles[i].Alive && _pendingProjectiles[i].LaunchId == launchId) n++;
+            for (int i = 0; i < MaxRecasts; i++) if (_recasts[i].Active && _recasts[i].LaunchId == launchId) n++;
+            return n;
+        }
+
+        // GDD 4.3 rule 7: at most N offensive objects per player, the oldest one goes first. A cast of BUILDS.md is bound by its own 40 instead.
         void MakeRoom(int ownerId)
         {
+            if (_launchBound) return;
             var owner = GetPlayer(ownerId);
             int max = owner != null ? Mathf.Max(1, owner.Tuning.maxObjectsPerPlayer) : 60;
             int alive = 0;
@@ -898,6 +980,7 @@ namespace CanapRena.Gameplay
                 Trigger(owner, TriggerKind.OnExplosion, r.Carrier, new TriggerArgs
                 {
                     SubjectTags = r.Tags, TargetId = -1, Generation = r.Generation, Position = r.Position, Radius = r.Radius, Amount = r.Damage,
+                    Lineage = r.Lineage, Scale = r.Scale, LaunchId = r.LaunchId,
                 });
                 for (int t = 0; t < _players.Count; t++)
                 {
@@ -910,7 +993,7 @@ namespace CanapRena.Gameplay
                     var hit = new HitInfo
                     {
                         AttackerId = owner.Id, Carrier = r.Carrier, SubjectId = 0, Tags = r.Tags, Generation = r.Generation, Damage = r.Damage,
-                        Knockback = owner.Tuning.explosionKnockback,
+                        Knockback = owner.Tuning.explosionKnockback, LaunchId = r.LaunchId,
                         Direction = distance > Epsilon ? offset / distance : Vector3.zero,
                     };
                     ApplyHit(owner, target, hit);
@@ -1312,7 +1395,7 @@ namespace CanapRena.Gameplay
                     {
                         AttackerId = p.OwnerId, SubjectId = p.Id, Tags = p.Tags, Generation = p.Generation,
                         Damage = p.FarDamage > 0f && p.InitialRange - p.RemainingDistance > p.NearRange ? p.FarDamage : p.Damage, Knockback = p.Knockback, Direction = p.Direction, Carrier = p.Carrier,
-                        Gauge = p.FarDamage > 0f && p.InitialRange - p.RemainingDistance > p.NearRange ? p.FarGauge : p.Gauge, AttackId = p.AttackId,
+                        Gauge = p.FarDamage > 0f && p.InitialRange - p.RemainingDistance > p.NearRange ? p.FarGauge : p.Gauge, AttackId = p.AttackId, LaunchId = p.LaunchId,
                     };
                     if (target.IsParrying && !target.IsInvulnerable)
                     {
@@ -1326,6 +1409,11 @@ namespace CanapRena.Gameplay
                         p.HitIds?.Add(target.Id);
                         if (p.SplitShards > 0) BreakSpike(p, target, chilled);
                         if (p.PierceLeft > 0) { p.PierceLeft--; continue; }
+                        if (p.BouncesLeft > 0 && !p.Returning && p.SplitShards == 0) // Ricochet: it also rebounds off a body, away from it, and may hit someone else
+                        {
+                            BounceOffBody(p, target);
+                            break;
+                        }
                         p.Alive = false;
                         hitTargetId = target.Id;
                         break;
@@ -1344,6 +1432,7 @@ namespace CanapRena.Gameplay
                         p.BouncesLeft--;
                         p.Damage *= 1f - p.BounceDamageFalloff;
                         p.Direction = impactDirection.normalized;
+                        p.HitIds?.Clear(); // off a wall it may hit again whoever it hit
                         DispatchBounce(p);
                     }
                     else p.Alive = false;
@@ -1365,6 +1454,20 @@ namespace CanapRena.Gameplay
                 if (!p.Alive && !p.Shard) DispatchImpact(p, impactDirection, hitTargetId);
             }
             _projectiles.RemoveAll(IsDead);
+        }
+
+        /// <summary>Ricochet off a body: the shot turns like a ball off a round surface, loses a bounce and some damage, and flies on for a good part of its range.</summary>
+        void BounceOffBody(ProjectileState p, PlayerSimulation target)
+        {
+            Vector3 normal = PlayerSimulation.Planar(p.Position - target.Position);
+            normal = normal.sqrMagnitude > Epsilon ? normal.normalized : -p.Direction;
+            Vector3 d = p.Direction - 2f * Vector3.Dot(p.Direction, normal) * normal;
+            if (Vector3.Dot(d, normal) < 0.2f) d = (normal + d).normalized; // never back into the body
+            p.Direction = PlayerSimulation.Planar(d).normalized;
+            p.BouncesLeft--;
+            p.Damage *= 1f - p.BounceDamageFalloff;
+            p.RemainingDistance = Mathf.Max(p.RemainingDistance, p.InitialRange * 0.6f);
+            DispatchBounce(p);
         }
 
         static readonly System.Predicate<ProjectileState> IsDead = p => !p.Alive;
@@ -1461,7 +1564,7 @@ namespace CanapRena.Gameplay
             Trigger(owner, TriggerKind.OnBounce, p.Carrier, new TriggerArgs
             {
                 SubjectTags = p.Tags, SubjectId = p.Id, TargetId = -1, Generation = p.Generation,
-                Position = p.Position, Direction = p.Direction, Amount = p.Damage,
+                Position = p.Position, Direction = p.Direction, Amount = p.Damage, Lineage = p.Lineage, Scale = p.Scale, LaunchId = p.LaunchId,
             });
         }
 
@@ -1476,7 +1579,7 @@ namespace CanapRena.Gameplay
             Trigger(owner, TriggerKind.OnImpact, p.Carrier, new TriggerArgs
             {
                 SubjectTags = p.ShadowShot ? p.Tags | AugTag.CARRIERHIT : p.Tags, SubjectId = p.Id, TargetId = hitTargetId, Generation = p.Generation,
-                Position = p.Position, Direction = direction, Amount = p.Damage,
+                Position = p.Position, Direction = direction, Amount = p.Damage, Lineage = p.Lineage, Scale = p.Scale, LaunchId = p.LaunchId,
             });
             EndShadowTouch(shadows);
             _impactTargetId = -1;
@@ -1502,7 +1605,7 @@ namespace CanapRena.Gameplay
                 Trigger(owner, TriggerKind.OnCast, p.Carrier, new TriggerArgs
                 {
                     SubjectTags = p.Tags, SubjectId = p.Id, TargetId = -1, Generation = p.Generation,
-                    Position = p.Position, Direction = p.Direction, Amount = p.Damage,
+                    Position = p.Position, Direction = p.Direction, Amount = p.Damage, Lineage = p.Lineage, Scale = p.Scale, LaunchId = p.LaunchId,
                 });
             }
         }

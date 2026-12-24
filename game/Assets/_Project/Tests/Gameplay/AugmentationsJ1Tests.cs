@@ -81,7 +81,7 @@ namespace CanapRena.Tests.Gameplay
         public void AUG_PROJ_BOUNCE_Values()
         {
             Assert.AreEqual(AugTag.PROJ | AugTag.BOUNCE, Aug("AUG_PROJ_BOUNCE").tags);
-            Val("AUG_PROJ_BOUNCE", "bounces", 1, 2f);
+            Val("AUG_PROJ_BOUNCE", "bounces", 1, 3f); // BUILDS.md: 3 rebounds, one level
             Val("AUG_PROJ_BOUNCE", "bounces", 2, 3f);
             Val("AUG_PROJ_BOUNCE", "bounceDamageFalloff", 1, 0.1f);
             Val("AUG_PROJ_BOUNCE", "bounceDamageFalloff", 2, 0.1f);
@@ -91,10 +91,10 @@ namespace CanapRena.Tests.Gameplay
         public void AUG_PROJ_EXPLODE_Values()
         {
             Assert.AreEqual(AugTag.PROJ | AugTag.EXPLO, Aug("AUG_PROJ_EXPLODE").tags);
-            Val("AUG_PROJ_EXPLODE", "radius", 1, 1.5f);
-            Val("AUG_PROJ_EXPLODE", "radius", 2, 1.8f);
-            Val("AUG_PROJ_EXPLODE", "damage", 1, 8f);
-            Val("AUG_PROJ_EXPLODE", "damage", 2, 11f);
+            Val("AUG_PROJ_EXPLODE", "radius", 1, 2.4f); // BUILDS.md: a big blast, one level
+            Val("AUG_PROJ_EXPLODE", "radius", 2, 2.4f);
+            Val("AUG_PROJ_EXPLODE", "damage", 1, 16f);
+            Val("AUG_PROJ_EXPLODE", "damage", 2, 16f);
         }
 
         [Test]
@@ -110,21 +110,20 @@ namespace CanapRena.Tests.Gameplay
         public void AUG_PROJ_SPLIT_Values()
         {
             Assert.AreEqual(AugTag.PROJ | AugTag.SPLIT, Aug("AUG_PROJ_SPLIT").tags);
-            Val("AUG_PROJ_SPLIT", "count", 1, 3f);
-            Val("AUG_PROJ_SPLIT", "count", 2, 4f);
-            Val("AUG_PROJ_SPLIT", "angle", 1, 60f);
-            Val("AUG_PROJ_SPLIT", "angle", 2, 60f);
-            Val("AUG_PROJ_SPLIT", "damageFactor", 1, 0.4f);
-            Val("AUG_PROJ_SPLIT", "damageFactor", 2, 0.4f);
+            Val("AUG_PROJ_SPLIT", "count", 1, 5f); // BUILDS.md: Division, five real shots in a ring, half the damage, 0.65 of the size
+            Val("AUG_PROJ_SPLIT", "count", 2, 5f);
+            Val("AUG_PROJ_SPLIT", "angle", 1, 360f);
+            Val("AUG_PROJ_SPLIT", "damageFactor", 1, 0.5f);
+            Val("AUG_PROJ_SPLIT", "scale", 1, 0.65f);
         }
 
         [Test]
         public void AUG_PROJ_MULTI_Values()
         {
             Val("AUG_PROJ_MULTI", "count", 1, 2f);
-            Val("AUG_PROJ_MULTI", "count", 2, 3f);
-            Val("AUG_PROJ_MULTI", "angle", 1, 15f);
-            Val("AUG_PROJ_MULTI", "angle", 2, 15f);
+            Val("AUG_PROJ_MULTI", "count", 2, 2f); // BUILDS.md: Fourche, one level
+            Val("AUG_PROJ_MULTI", "angle", 1, 30f);
+            Val("AUG_PROJ_MULTI", "angle", 2, 30f);
             Val("AUG_PROJ_MULTI", "damageFactor", 1, 0.7f);
             Val("AUG_PROJ_MULTI", "damageFactor", 2, 0.7f);
         }
@@ -191,7 +190,7 @@ namespace CanapRena.Tests.Gameplay
             var b = world.AddPlayer(Tuning(), new Vector3(1.5f, 0f, 2.5f));
             Give(a, "AUG_PROJ_BOUNCE");
 
-            Run(world, 120, (t, id) => ForPlayer(id, a.Id, Cast(t)));
+            for (int t = 0; t < 120 && b.Health >= 100f; t++) { world.SetCommand(a.Id, Cast(t)); world.Step(Dt); } // until the first hit: the shot also rebounds off the body (BUILDS.md)
 
             Assert.AreEqual(100f - 15f * 0.9f, b.Health, Tol, "hit on the way back, -10 % for one rebound");
             Assert.AreEqual(100f, a.Health, "the owner is never hit by its own shot");
@@ -242,11 +241,11 @@ namespace CanapRena.Tests.Gameplay
 
             Run(world, 60, (t, id) => ForPlayer(id, a.Id, Cast(t)));
 
-            Assert.AreEqual(100f - 15f - 8f, b.Health, Tol, "direct hit + explosion");
-            Assert.AreEqual(100f - 8f, c.Health, Tol, "explosion only (radius 1.5 m + body)");
+            Assert.AreEqual(100f - 15f - 16f, b.Health, Tol, "direct hit + explosion");
+            Assert.AreEqual(100f - 16f, c.Health, Tol, "explosion only (radius 2.4 m + body)");
             Assert.AreEqual(100f, a.Health, "no self damage");
             Assert.AreEqual(1, sink.Count(GameplayEventKind.Explosion));
-            Assert.AreEqual(1.5f, sink.Events.Find(e => e.Kind == GameplayEventKind.Explosion).Amount, 1e-4f);
+            Assert.AreEqual(2.4f, sink.Events.Find(e => e.Kind == GameplayEventKind.Explosion).Amount, 1e-4f);
         }
 
         [Test]
@@ -261,7 +260,7 @@ namespace CanapRena.Tests.Gameplay
             Run(world, 100, (t, id) => ForPlayer(id, a.Id, Cast(t)));
 
             Assert.AreEqual(1, sink.Count(GameplayEventKind.Explosion));
-            Assert.AreEqual(100f - 8f, c.Health, Tol);
+            Assert.AreEqual(100f - 16f, c.Health, Tol);
         }
 
         [Test]
@@ -352,19 +351,17 @@ namespace CanapRena.Tests.Gameplay
             }
 
             Assert.AreEqual(100f - 15f, b.Health, Tol);
-            Assert.AreEqual(3, world.Projectiles.Count);
+            Assert.AreEqual(5, world.Projectiles.Count, "BUILDS.md: five shots in a ring");
             var angles = new List<float>();
             foreach (var p in world.Projectiles)
             {
                 Assert.AreEqual(1, p.Generation);
-                Assert.AreEqual(15f * 0.4f, p.Damage, Tol);
+                Assert.AreEqual(15f * 0.5f, p.Damage, Tol);
                 Assert.AreEqual(b.Id, p.IgnoreTargetId);
                 angles.Add(Vector3.SignedAngle(Vector3.right, p.Direction, Vector3.up));
             }
             angles.Sort();
-            Assert.AreEqual(-30f, angles[0], 0.5f);
-            Assert.AreEqual(0f, angles[1], 0.5f);
-            Assert.AreEqual(30f, angles[2], 0.5f);
+            for (int i = 1; i < angles.Count; i++) Assert.AreEqual(72f, angles[i] - angles[i - 1], 0.5f, "evenly spread around the impact");
             Run(world, 10);
             Assert.AreEqual(100f - 15f, b.Health, Tol, "the shards leave from inside the target without hitting it again");
         }
@@ -385,7 +382,7 @@ namespace CanapRena.Tests.Gameplay
             {
                 float angle = Mathf.Abs(Vector3.SignedAngle(Vector3.right, p.Direction, Vector3.up));
                 if (angle < 0.5f) { centre++; Assert.AreEqual(15f, p.Damage, Tol); Assert.AreEqual(0, p.Generation); }
-                else { fan++; Assert.AreEqual(15f, angle, 0.5f); Assert.AreEqual(15f * 0.7f, p.Damage, Tol); Assert.AreEqual(1, p.Generation); }
+                else { fan++; Assert.AreEqual(30f, angle, 0.5f); Assert.AreEqual(15f * 0.7f, p.Damage, Tol); Assert.AreEqual(1, p.Generation); }
             }
             Assert.AreEqual(1, centre);
             Assert.AreEqual(2, fan);
@@ -401,7 +398,7 @@ namespace CanapRena.Tests.Gameplay
 
             Run(world, 1, (t, id) => ForPlayer(id, a.Id, Cast(t)));
 
-            Assert.AreEqual(4, world.Projectiles.Count, "1 shot + 3 extra");
+            Assert.AreEqual(3, world.Projectiles.Count, "one level only: 1 shot + 2 extra, a second card of the same name adds nothing");
         }
 
         [Test]
@@ -599,12 +596,9 @@ namespace CanapRena.Tests.Gameplay
             }
 
             Assert.AreEqual(100f - 13.5f, b.Health, Tol, "rebound first, then the hit");
-            Assert.AreEqual(3, world.Projectiles.Count, "the split only fires at the end, not on the rebound");
-            foreach (var p in world.Projectiles)
-            {
-                Assert.AreEqual(2, p.BouncesLeft, "PROJ modifiers are inherited by the shards");
-                Assert.AreEqual(13.5f * 0.4f, p.Damage, Tol, "40 % of the damage after the rebound falloff");
-            }
+            // BUILDS.md: the shot rebounds off the body too, so it does not end there: the split fires at its real end.
+            Assert.AreEqual(1, world.Projectiles.Count, "one shot flies on, off the body");
+            Assert.AreEqual(1, world.Projectiles[0].BouncesLeft, "three rebounds: the wall, the body, one left");
         }
 
         [Test]
@@ -634,7 +628,7 @@ namespace CanapRena.Tests.Gameplay
             Give(a, "AUG_MELEE_WAVE");
             Give(a, "AUG_PROJ_BOUNCE");
 
-            Run(world, 100, (t, id) => ForPlayer(id, a.Id, new PlayerCommand { Strike = t == 0, Aim = new Vector2(1f, 0f) }));
+            for (int t = 0; t < 100 && b.Health >= 100f; t++) { world.SetCommand(a.Id, new PlayerCommand { Strike = t == 0, Aim = new Vector2(1f, 0f) }); world.Step(Dt); }
 
             Assert.AreEqual(1, sink.Count(GameplayEventKind.ProjectileImpact), "the wave rebounded on the wall");
             Assert.AreEqual(100f - 6f * 0.9f, b.Health, Tol, "hit on the way back with the rebound falloff");
@@ -652,8 +646,8 @@ namespace CanapRena.Tests.Gameplay
 
             Run(world, 300, (t, id) => ForPlayer(id, a.Id, Cast(t)));
 
-            // The base shot ends at the end of its range and splits in 3 shards; each shard explodes (generation 1 -> 2), none splits.
-            Assert.AreEqual(4, sink.Count(GameplayEventKind.Explosion));
+            // The base shot ends at the end of its range and splits in 5 shards (outside the lineage engine: global cards keep the generation rule); each shard explodes, none splits.
+            Assert.AreEqual(6, sink.Count(GameplayEventKind.Explosion));
             Assert.AreEqual(0, world.Projectiles.Count);
         }
 

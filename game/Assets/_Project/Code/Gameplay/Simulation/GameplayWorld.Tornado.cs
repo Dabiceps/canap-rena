@@ -13,6 +13,10 @@ namespace CanapRena.Gameplay
         public Vector3 Position, Direction;
         public float CoreRadius, PullRadius, PullSpeed, Speed, Remaining, Damage, Knockback;
         public int BouncesLeft;
+        /// <summary>BUILDS.md: the cast it belongs to, the cards that acted on its ancestors, its size relative to the first whirl.</summary>
+        public int Launch;
+        public ulong Lineage;
+        public float Scale = 1f;
         internal float Range, Falloff;
         internal readonly List<int> Touched = new List<int>(4);
     }
@@ -39,8 +43,9 @@ namespace CanapRena.Gameplay
                 Id = hit.SubjectId, OwnerId = caster.Id, Carrier = carrier, Tags = tags, Position = caster.Position + aim * 0.6f, Direction = aim,
                 CoreRadius = core, PullRadius = pullRadius * scale, PullSpeed = pullSpeed, Speed = stats.Get(StatIds.SpellSpeed, tags),
                 Remaining = stats.Get(StatIds.SpellRange, tags), Damage = hit.Damage * _castFactor, Knockback = hit.Knockback,
-                Range = stats.Get(StatIds.SpellRange, tags), BouncesLeft = Mathf.Max(0, Mathf.RoundToInt(stats.Get(StatIds.Bounces, tags | shot))), Falloff = Mathf.Clamp01(stats.Get(StatIds.BounceDamageFalloff, tags | shot)),
+                Launch = hit.SubjectId, Range = stats.Get(StatIds.SpellRange, tags), BouncesLeft = Mathf.Max(0, Mathf.RoundToInt(stats.Get(StatIds.Bounces, tags | shot))), Falloff = Mathf.Clamp01(stats.Get(StatIds.BounceDamageFalloff, tags | shot)),
             });
+            _spellLaunch = hit.SubjectId; // the whirl names the cast
             EndSpell(caster, carrier, tags, aim, hit.Damage);
         }
 
@@ -64,6 +69,7 @@ namespace CanapRena.Gameplay
             Trigger(owner, TriggerKind.OnBounce, w.Carrier, new TriggerArgs
             {
                 SubjectTags = w.Tags | AugTag.PROJ, SubjectId = w.Id, TargetId = -1, Generation = 0, Position = w.Position, Direction = turned, Amount = w.Damage,
+                Lineage = w.Lineage, Scale = w.Scale, LaunchId = w.Launch,
             });
             return true;
         }
@@ -110,11 +116,11 @@ namespace CanapRena.Gameplay
                     var hit = new HitInfo
                     {
                         AttackerId = owner.Id, SubjectId = w.Id, Carrier = w.Carrier, Tags = w.Tags, Generation = 0,
-                        Damage = w.Damage, Knockback = w.Knockback, Direction = outward,
+                        Damage = w.Damage, Knockback = w.Knockback, Direction = outward, LaunchId = w.Launch,
                     };
                     if (!ApplyHit(owner, target, hit)) continue;
                     w.Touched.Add(target.Id);
-                    StrongMoment(owner, w.Carrier, w.Tags, w.Id, target.Id, target.Position, outward, w.Damage);
+                    StrongMoment(owner, w.Carrier, w.Tags, w.Id, target.Id, target.Position, outward, w.Damage, launch: w.Launch, lineage: w.Lineage, scale: w.Scale);
                 }
                 for (int j = 0; j < _projectiles.Count; j++)
                 {
