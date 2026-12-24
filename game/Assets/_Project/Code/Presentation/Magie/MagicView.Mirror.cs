@@ -29,6 +29,12 @@ namespace CanapRena.Presentation
             t.Carry = Mathf.Max(0f, t.Carry - _dt / 0.16f);
         }
 
+        void DrawMirrors()
+        {
+            var all = _world.Mirrors;
+            for (int i = 0; i < all.Count; i++) DrawMirror(all[i].Id, all[i].Position, all[i].Normal, all[i].HalfWidth * 2f, all[i].Remaining, all[i].ShotsLeft, GameplayWorld.MirrorShots);
+        }
+
         void MirrorGone(Track t)
         {
             ref var b = ref Add(Fx.MirrorBreak, t.P, t.D, 0.85f, t.Radius);

@@ -121,7 +121,7 @@ namespace CanapRena.Presentation
                 Play(ref e);
                 e.T += dt;
             }
-            DrawWaves(); DrawTornadoes(); DrawWalls(); DrawShadows(); DrawThreads(); DrawFrost(); DrawBodies(); DrawJets();
+            DrawWaves(); DrawTornadoes(); DrawWalls(); DrawShadows(); DrawThreads(); DrawFrost(); DrawMirrors(); DrawBodies(); DrawJets();
             Staged?.Invoke();
         }
 
@@ -364,6 +364,7 @@ namespace CanapRena.Presentation
                     Land(family, e.Position, Planar(e.Direction), 0.75f * (t != null ? Growth(t.Radius) : 1f), true, t != null && (t.Shard || t.Spike));
                     return true;
                 }
+                case GameplayEventKind.Explosion when Find(Thing.Mirror, e.SubjectId) != null: return true; // a mirror breaks by itself, it hurts no one around
                 case GameplayEventKind.Explosion: return Blast(e, family);
                 case GameplayEventKind.FuseLit: { ref var f = ref Add(Fx.Fuse, e.Position, Vector3.zero, Mathf.Max(0.05f, e.Amount), 1.1f); f.Tags = family; return true; }
                 case GameplayEventKind.LineStrike: return Line(e);
@@ -424,7 +425,7 @@ namespace CanapRena.Presentation
             var d = Planar(e.Direction);
             if ((family & AugTag.STONE) != 0) WallLands(e, d);
             else if ((family & AugTag.SHOCK) != 0) { if (Find(Thing.Shot, e.SubjectId) == null) Add(Fx.Spark, Up(e.Position, 0.15f), d, 0.26f, 1f); } // a turn of the zigzag draws itself
-            else if ((family & AugTag.FROST) != 0) { if (OwnsBlock(e.SubjectId)) Frozen(e.Position); else SpikeBreaks(e, d); }
+            else if ((family & AugTag.FROST) != 0) { if (Find(Thing.Mirror, e.SubjectId) != null) return true; if (OwnsBlock(e.SubjectId)) Frozen(e.Position); else SpikeBreaks(e, d); }
             else if ((family & AugTag.WATER) != 0) { Drops(Up(e.Position, 0.5f), d * 3.5f, 14, 3.2f, e.Position.y); Add(Fx.Splash, e.Position, d, 0.5f, 0.55f); }
             else if ((family & AugTag.WIND) != 0) { Add(Fx.Gust, e.Position, d, 0.45f, 1.2f); Leaves(Up(e.Position, 0.5f), d * 5f, 6); }
             else if ((family & AugTag.SHADOW) != 0) InkBurst(Up(e.Position, ShotHeight), d, 7, e.Position.y);
