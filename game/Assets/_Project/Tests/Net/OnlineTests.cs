@@ -39,6 +39,14 @@ namespace CanapRena.Tests.Net
             }
         }
 
+        // Each press really counts: next to nothing decided in the place of a player, no picture that stops.
+        static void Heeded(TestComputer c)
+        {
+            var m = c.Session.Match;
+            Assert.Less(m.FilledInputs, m.Run.Tick / 50, "inputs decided by the host");
+            Assert.Less(m.Stalls, m.Run.Tick / 50, "steps spent waiting");
+        }
+
         static void Say(OnlineRig rig)
         {
             foreach (var c in rig.Computers)
@@ -67,7 +75,7 @@ namespace CanapRena.Tests.Net
                 SameMatch(rig, rig.Computers.ToArray());
                 TestContext.WriteLine("choix : " + string.Join(", ", rig.Computers.SelectMany(c => c.Chosen).Distinct()) + " ; votes résolus : " + rig.Computers[0].Told.Count(t => t.StartsWith("VoteResolved")));
                 Assert.IsTrue(rig.Computers[0].Told.Any(t => t.StartsWith("DraftCardChosen")));
-                foreach (var c in rig.Computers) { Assert.LessOrEqual(c.Session.Match.Run.DeepestRollback, 14); Assert.AreEqual(0, c.Session.Match.StatesSent); }
+                foreach (var c in rig.Computers) { Assert.AreEqual(0, c.Session.Match.StatesSent); Heeded(c); }
 
                 rig.Computers[0].Session.ReturnToLobby();
                 Assert.IsTrue(rig.Until(() => rig.Computers.All(c => c.Session.Phase == SessionPhase.Lobby), 5), "back in the lobby together");

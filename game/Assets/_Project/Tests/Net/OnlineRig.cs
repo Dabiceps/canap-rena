@@ -64,7 +64,7 @@ namespace CanapRena.Tests.Net
                 }
                 Session.FixedStep(now);
                 var run = Session.Match.Run;
-                if (BreakAt >= 0 && run.Tick >= BreakAt) { BreakAt = -1; run.Match.World.DamageSelf(0, 1f, default); }
+                if (BreakAt >= 0 && run.Tick >= BreakAt) { BreakAt = -1; run.WriteCertain(out int tick); run.ReadCertain(tick, run.Match.Write()); } // the state of another step
                 int print = run.LastFingerprintTick;
                 if (print >= 0 && run.TryFingerprint(print, out ulong hash)) Prints[print] = hash;
                 _nextStep += RiggedMatch.Dt / Session.Match.Speed;

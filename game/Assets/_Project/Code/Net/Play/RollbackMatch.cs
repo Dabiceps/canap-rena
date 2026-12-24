@@ -15,6 +15,8 @@ namespace CanapRena.Net.Play
     {
         /// <summary>Inputs kept per player: at least the longest delay between two computers, twice.</summary>
         public const int History = 512;
+        /// <summary>A replay copies the state only this often: a copy costs ten steps.</summary>
+        const int CopyEvery = 4;
 
         readonly WireInput[][] _truth, _guess, _played;
         readonly int[] _known;       // by player: the true input is known for every tick before
@@ -42,7 +44,7 @@ namespace CanapRena.Net.Play
         public int ReplayedSteps { get; private set; }
         public int DeepestRollback { get; private set; }
 
-        public RollbackMatch(MatchSimulation match, int humans, int maxAhead = 14, EventGate events = null)
+        public RollbackMatch(MatchSimulation match, int humans, int maxAhead = 26, EventGate events = null)
         {
             Match = match;
             Humans = humans;
@@ -53,7 +55,7 @@ namespace CanapRena.Net.Play
             _guessed = new int[humans];
             _inputs = new MatchInput[match.PlayerCount];
             _jumps = new Vector3[match.PlayerCount];
-            _copies = new StateSnapshot[maxAhead + 2];
+            _copies = new StateSnapshot[maxAhead + 2 + CopyEvery];
             _copyTick = new int[_copies.Length];
             for (int i = 0; i < _copies.Length; i++) { _copies[i] = new StateSnapshot(match.Catalog); _copyTick[i] = -1; }
             for (int i = 0; i < _printTick.Length; i++) _printTick[i] = -1;
@@ -111,14 +113,14 @@ namespace CanapRena.Net.Play
                 for (int i = 0; i < _jumps.Length; i++) _jumps[i] += Match.World.GetPlayer(i).Position;
                 _wrongFrom = int.MaxValue;
                 int ground = Match.World.Terrain.Version;
-                RestoreAt(from);
+                from = RestoreBefore(from);
                 if (Match.World.Terrain.Version != ground) GridTerrain.Redraws++;
                 Rollbacks++;
                 ReplayedSteps += now - from;
                 DeepestRollback = Math.Max(DeepestRollback, now - from);
                 _events?.GoBack(from);
                 Tick = from;
-                while (Tick < now) Play();
+                while (Tick < now) Play(true);
                 for (int i = 0; i < _jumps.Length; i++) _jumps[i] -= Match.World.GetPlayer(i).Position;
             }
             _wrongFrom = int.MaxValue;
@@ -137,9 +139,10 @@ namespace CanapRena.Net.Play
             _events?.Confirm(Math.Min(Certain, Tick));
         }
 
-        void Play()
+        void Play(bool again = false)
         {
-            if (Certain <= Tick) // some input of this step is a guess: it may have to be undone
+            int certain = Certain;
+            if (certain <= Tick && (!again || Tick == certain || Tick % CopyEvery == 0)) // some input of this step is a guess: it may have to be undone
             {
                 int slot = Tick % _copies.Length;
                 Match.Save(_copies[slot]);
@@ -161,11 +164,21 @@ namespace CanapRena.Net.Play
             _printTick[at] = Tick;
         }
 
-        void RestoreAt(int tick)
+        // The last copy at this step or just before; the later ones came from wrong guesses.
+        int RestoreBefore(int tick)
         {
-            int slot = tick % _copies.Length;
-            if (_copyTick[slot] != tick) throw new InvalidOperationException($"no copy of step {tick} (now {Tick}, certain {Certain})");
+            int slot = CopyBefore(tick);
             _copies[slot].Restore();
+            tick = _copyTick[slot];
+            for (int i = 0; i < _copyTick.Length; i++) if (_copyTick[i] > tick) _copyTick[i] = -1;
+            return tick;
+        }
+
+        int CopyBefore(int tick)
+        {
+            int best = -1;
+            for (int i = 0; i < _copyTick.Length; i++) if (_copyTick[i] >= 0 && _copyTick[i] <= tick && (best < 0 || _copyTick[i] > _copyTick[best])) best = i;
+            return best >= 0 ? best : throw new InvalidOperationException($"no copy of step {tick} (now {Tick}, certain {Certain})");
         }
 
         /// <summary>Fingerprint of the state before a step, once it is certain. Multiple of PrintEvery.</summary>
@@ -187,14 +200,16 @@ namespace CanapRena.Net.Play
             }
         }
 
-        /// <summary>The whole state at the last certain step, to give to a computer that lost its way.</summary>
+        /// <summary>The whole state at the last certain step copied, to give to a computer that lost its way.</summary>
         public byte[] WriteCertain(out int tick)
         {
             Correct();
             tick = Math.Min(Certain, Tick);
             if (tick == Tick) return Match.Write();
             Match.Save(_present);
-            RestoreAt(tick);
+            int slot = CopyBefore(tick);
+            _copies[slot].Restore();
+            tick = _copyTick[slot];
             var packet = Match.Write();
             _present.Restore();
             return packet;
@@ -219,7 +234,7 @@ namespace CanapRena.Net.Play
             _events?.GoBack(tick);
             Tick = tick;
             now = Math.Min(now, Certain + MaxAhead);
-            while (Tick < now) Play();
+            while (Tick < now) Play(true);
             _events?.Confirm(Math.Min(Certain, Tick));
         }
     }

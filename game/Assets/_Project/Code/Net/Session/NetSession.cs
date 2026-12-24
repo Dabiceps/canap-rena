@@ -24,7 +24,7 @@ namespace CanapRena.Net.Session
         /// <summary>To change with any change of the messages.</summary>
         public const int Protocol = 1;
         const string Key = "RESPELL";
-        const double JoinTimeout = 12, SilentLobby = 12, SilentLoading = 45, SilentMatch = 8, ClaimTimeout = 2, HandoverTimeout = 6;
+        const double JoinTimeout = 12, SilentLobby = 12, SilentLoading = 45, SilentMatch = 5, ClaimTimeout = 2, AloneTimeout = 3, HandoverTimeout = 6;
 
         enum Message : byte { Hello = 33, Refuse = 34, Welcome = 35, Roster = 36, Ask = 37, Launch = 38, Go = 39, Pause = 40, Lobby = 41, Bye = 42, Ping = 43, NewHost = 44 }
         enum Ask : byte { Ready = 1, NotReady = 2, Color = 3, Seats = 4, Pause = 5, Resume = 6, Loaded = 7 }
@@ -139,7 +139,7 @@ namespace CanapRena.Net.Session
         public void MatchReady(MatchSimulation match, EventGate events = null)
         {
             if (Phase != SessionPhase.Loading) return;
-            var run = new RollbackMatch(match, Recipe.Humans, 14, events);
+            var run = new RollbackMatch(match, Recipe.Humans, events: events);
             Match = new NetMatch(run, _owners, SessionRoster.MaxPlayers, LocalPeer, Roster.Host, SendTo, _now);
             for (int i = 0; i < Roster.Computers.Length; i++) if (Roster.Computers[i] == null) Match.PeerLeft(i);
             Request(Ask.Loaded, 0, 0);
@@ -479,7 +479,7 @@ namespace CanapRena.Net.Session
             _handoverAt = _now;
             int next = Array.FindIndex(Roster.Computers, c => c != null);
             Roster.Host = next;
-            for (int i = 0; i < _heard.Length; i++) _heard[i] = Math.Max(_heard[i], _now - 1);
+            for (int i = 0; i < _heard.Length; i++) _heard[i] = _now; // a full delay again for each of the others
             if (next == LocalPeer) return;
             _out.Clear().Byte((int)MatchMessage.Claim);
             if (Match != null) { Match.WriteClaim(_out); SendTo(next, _out, Delivery.Reliable); }
@@ -494,6 +494,15 @@ namespace CanapRena.Net.Session
             }
             if (Match != null && _now - _handoverAt < ClaimTimeout)
                 for (int i = 0; i < Roster.Computers.Length; i++) if (Roster.Computers[i] != null && i != LocalPeer && !_claims.ContainsKey(i)) return;
+            // Nobody else speaks either: the line that is cut is ours.
+            bool others = false, heard = false;
+            for (int i = 0; i < Roster.Computers.Length; i++)
+                if (Roster.Computers[i] != null && i != LocalPeer) { others = true; heard |= _heard[i] > _handoverAt || _claims.ContainsKey(i); }
+            if (others && !heard)
+            {
+                if (_now - _handoverAt > AloneTimeout) Close(CloseReason.ConnectionLost);
+                return;
+            }
             foreach (var claim in _claims)
                 try { var r = new WireReader(claim.Value); r.Byte(); Match?.ReadClaim(claim.Key, r); } catch (WireException) { }
             _claims.Clear();

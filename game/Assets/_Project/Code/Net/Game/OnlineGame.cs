@@ -110,7 +110,7 @@ namespace CanapRena.Net.Game
             var bots = new BotBrain[world.World.Players.Count];
             for (int i = 0; i < bots.Length; i++)
             {
-                catalog.AddAsset(world.World.GetPlayer(i).Tuning);
+                catalog.AddShared(world.World.GetPlayer(i).Tuning, "player " + i); // the scene may give each its own, without a name
                 if (i >= humans) bots[i] = new BotBrain(Session.Recipe.Seed + 104729 * (i + 1));
             }
             _gate = new EventGate(world.Tell, host.TellRoundEvent, world.Tell, world.Tell);

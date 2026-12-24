@@ -169,6 +169,7 @@ namespace CanapRena.Net.Session
             else rtt = _links[HostPeer].Rtt;
             int wanted = Math.Max(1, Math.Min(MaxDelay, (int)Math.Round(rtt * 0.25 / StepSeconds)));
             if (wanted == _delay) { _delaySince = _now; return; }
+            if (_run.Tick < 50) { _delay = wanted; return; }
             if (_now - _delaySince < 1.0) return; // a lasting change only
             _delay += Math.Sign(wanted - _delay);
             _delaySince = _now;
