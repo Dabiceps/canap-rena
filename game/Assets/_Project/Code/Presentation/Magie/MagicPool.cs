@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 namespace CanapRena.Presentation
 {
     /// <summary>What a spell effect can be drawn with.</summary>
-    enum Look { Fire, FireWall, FireGround, Light, Shade, Ground, Bolt, IceA, IceB, IceC, Block, Piece0, Piece1, Piece2, Piece3, Piece4, Piece5, StoneA, StoneB, StoneC, Wave, Wind, Ink, Mirror, Shard0, Shard1, Shard2, Shard3, Shard4, Shard5, Pebble, Flint, TuskA, TuskB, TuskC, Crown, Count }
+    enum Look { Fire, FireWall, FireGround, Light, Shade, Ground, Bolt, IceA, IceB, IceC, Block, Piece0, Piece1, Piece2, Piece3, Piece4, Piece5, StoneA, StoneB, StoneC, Wave, Wind, Ink, Mirror, Shard0, Shard1, Shard2, Shard3, Shard4, Shard5, Pebble, Flint, TuskA, TuskB, TuskC, Crown, Funnel, Count }
 
     /// <summary>
     /// Fixed set of renderers, made once and asked again every image: nothing is created or thrown away while playing. A full set drops what comes next.
@@ -14,9 +14,9 @@ namespace CanapRena.Presentation
     sealed class MagicPool
     {
         public const int MaxLamps = 4;
-        static readonly int[] Room = { 40, 36, 40, 72, 96, 130, 72, 48, 48, 48, 4, 4, 4, 4, 4, 4, 4, 24, 24, 24, 8, 12, 8, 6, 6, 6, 6, 6, 6, 6, 90, 56, 52, 52, 52, 28 };
-        static readonly string[] Shaders = { "Fire", "Fire", "Fire", "Light", "Shade", "Ground", "Bolt", "Ice", "Ice", "Ice", "Glass", "Glass", "Glass", "Glass", "Glass", "Glass", "Glass", "Stone", "Stone", "Stone", "Wave", "Wind", "Ink", "Rime", "Rime", "Rime", "Rime", "Rime", "Rime", "Rime", "Stone", "Rime", "Rime", "Rime", "Rime", "Crown" };
-        static readonly int A = Shader.PropertyToID("_A"), B = Shader.PropertyToID("_B"), C = Shader.PropertyToID("_C"), D = Shader.PropertyToID("_D");
+        static readonly int[] Room = { 200, 36, 40, 72, 96, 130, 72, 48, 48, 48, 4, 4, 4, 4, 4, 4, 4, 36, 36, 36, 8, 12, 8, 6, 6, 6, 6, 6, 6, 6, 90, 56, 52, 52, 52, 28, 10 };
+        static readonly string[] Shaders = { "Fire", "Fire", "Fire", "Light", "Shade", "Ground", "Bolt", "Ice", "Ice", "Ice", "Glass", "Glass", "Glass", "Glass", "Glass", "Glass", "Glass", "Stone", "Stone", "Stone", "Wave", "Wind", "Ink", "Rime", "Rime", "Rime", "Rime", "Rime", "Rime", "Rime", "Stone", "Rime", "Rime", "Rime", "Rime", "Crown", "Wind" };
+        static readonly int A = Shader.PropertyToID("_A"), B = Shader.PropertyToID("_B"), C = Shader.PropertyToID("_C"), D = Shader.PropertyToID("_D"), E = Shader.PropertyToID("_E");
 
         readonly Transform _root;
         readonly Transform[][] _items = new Transform[(int)Look.Count][];
@@ -25,6 +25,7 @@ namespace CanapRena.Presentation
         readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
         readonly Light[] _lamps = new Light[MaxLamps];
         readonly float[] _force = new float[MaxLamps];
+        readonly bool[] _shared = new bool[MaxLamps];
         readonly Mesh[] _meshes = new Mesh[(int)Look.Count];
         readonly Material[] _materials = new Material[(int)Look.Count];
 
@@ -50,8 +51,8 @@ namespace CanapRena.Presentation
                     : look == Look.IceA ? MagicMeshes.Crystal(3, 6, 0.42f) : look == Look.IceB ? MagicMeshes.Crystal(11, 5, 0.55f) : look == Look.IceC ? MagicMeshes.Crystal(23, 5, 0.34f) : look == Look.Block ? MagicMeshes.IceBlock() : look >= Look.Piece0 && look <= Look.Piece5 ? MagicMeshes.IcePiece(look - Look.Piece0) : look == Look.Mirror ? MagicMeshes.MirrorSlab() : look >= Look.Shard0 && look <= Look.Shard5 ? MagicMeshes.MirrorPiece(look - Look.Shard0)
                     : look == Look.StoneA ? MagicMeshes.Block(2, 0.05f) : look == Look.StoneB ? MagicMeshes.Block(9, 0.07f) : look == Look.StoneC ? MagicMeshes.Block(31, 0.16f) : look == Look.Pebble ? MagicMeshes.Rock(47) : look == Look.Flint ? MagicMeshes.Rock(53)
                     : look == Look.TuskA ? MagicMeshes.Crystal(5, 6, 0.46f) : look == Look.TuskB ? MagicMeshes.Crystal(17, 5, 0.60f) : look == Look.TuskC ? MagicMeshes.Crystal(29, 5, 0.36f)
-                    : look == Look.Wave ? MagicMeshes.Grid(44, 26) : look == Look.Wind ? MagicMeshes.Ribbons(9, 30) : quad;
-                if (look == Look.FireGround) _materials[k].SetFloat("_Under", 6f); // CompareFunction.NotEqual
+                    : look == Look.Wave ? MagicMeshes.Grid(44, 26) : look == Look.Wind ? MagicMeshes.Ribbons(9, 30) : look == Look.Funnel ? MagicMeshes.Funnel(44, 14) : quad;
+                if (look == Look.FireGround || look == Look.Funnel) _materials[k].SetFloat("_Under", 6f); // CompareFunction.NotEqual
                 if (look == Look.Block) _materials[k].SetVectorArray("_Cuts", MagicMeshes.Cuts);
                 if (look == Look.Mirror) _materials[k].SetVectorArray("_Cuts", MagicMeshes.MirrorCuts);
                 _items[k] = new Transform[Room[k]];
@@ -105,11 +106,18 @@ namespace CanapRena.Presentation
                 for (int i = _used[k]; i < _shown[k]; i++) _renderers[k][i].enabled = false;
                 _shown[k] = _used[k];
             }
+            for (int i = 0; i < MaxLamps; i++)
+            {   // several fires at the same place: together, hardly more than one
+                if (_force[i] <= 0f || !_shared[i]) continue;
+                float all = 0f, range = _lamps[i].range;
+                for (int j = 0; j < MaxLamps; j++) if (_force[j] > 0f && _shared[j]) all += _force[j] * Mathf.Clamp01(1.4f - (_lamps[j].transform.position - _lamps[i].transform.position).magnitude / range);
+                _lamps[i].intensity = _force[i] * Mathf.Min(1f, Mathf.Max(8f, _force[i]) / Mathf.Max(all, 0.01f));
+            }
             for (int i = 0; i < MaxLamps; i++) if (_lamps[i].enabled != _force[i] > 0f) _lamps[i].enabled = _force[i] > 0f;
         }
 
         /// <summary>One shape for this image. <paramref name="order"/> decides what covers what between see-through things. False = no room left.</summary>
-        public bool Draw(Look look, Vector3 position, Quaternion rotation, Vector3 scale, int order, Vector4 a, Vector4 b = default, Vector4 c = default, Vector4 d = default)
+        public bool Draw(Look look, Vector3 position, Quaternion rotation, Vector3 scale, int order, Vector4 a, Vector4 b = default, Vector4 c = default, Vector4 d = default, Vector4 e = default)
         {
             if (look == Look.Light || look == Look.Shade || look == Look.Ground || look == Look.FireGround) order -= 5; // on the ground: before all that stands
             int k = (int)look, i = _used[k];
@@ -119,22 +127,22 @@ namespace CanapRena.Presentation
             t.SetPositionAndRotation(position, rotation);
             t.localScale = scale;
             var r = _renderers[k][i];
-            _block.SetVector(A, a); _block.SetVector(B, b); _block.SetVector(C, c); _block.SetVector(D, d);
+            _block.SetVector(A, a); _block.SetVector(B, b); _block.SetVector(C, c); _block.SetVector(D, d); _block.SetVector(E, e);
             r.SetPropertyBlock(_block);
             if (r.sortingOrder != order) r.sortingOrder = order;
             if (!r.enabled) r.enabled = true;
             return true;
         }
 
-        /// <summary>A real light, for the bodies and the walls around.</summary>
-        public void Lamp(Vector3 position, Color color, float force, float range)
+        /// <summary>A real light, for the bodies and the walls around. <paramref name="shared"/>: with the others like it nearby, it gives no more than one.</summary>
+        public void Lamp(Vector3 position, Color color, float force, float range, bool shared = false)
         {
             if (FeelOptions.ReducedFlashes) force *= 0.35f;
             if (force <= 0.05f) return;
             int at = 0;
             for (int i = 1; i < MaxLamps; i++) if (_force[i] < _force[at]) at = i;
             if (_force[at] >= force) return;
-            _force[at] = force;
+            _force[at] = force; _shared[at] = shared;
             _lamps[at].transform.position = position;
             _lamps[at].color = color; _lamps[at].intensity = force; _lamps[at].range = range;
         }

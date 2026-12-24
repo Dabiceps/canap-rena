@@ -30,27 +30,33 @@
 | MELEE_REFLECT | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | MELEE_THIRD | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | MELEE_WAVE | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
-| PRISM_CHAIN | ✔ E | ✔ HPE | ✖ | ✔ HPSE | ✔ E | ✔ E | ✔ E | ✔ EHP | ✔ HPE | ✔ EHPS | ✔ E | ✔ E | ✔ EHPS | ✔ E | ✔ EHP | ✔ HPE | ✔ E | ✔ E | ✔ EHP | ✔ E |
-| PRISM_ECHO | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPSE | ✔ HPE | ✔ HPEO | ✔ HPE | ✔ HPE | ✔ HEP | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
+| PRISM_CHAIN | ✔ HPE | ✔ HPE | ✖ | ✔ HPSE | ✔ E | ✔ EHP | ✔ E | ✔ EHP | ✔ HPE | ✔ EHPS | ✔ E | ✔ EHP | ✔ EHP | ✔ EHP | ✔ EHP | ✔ HPE | ✔ E | ✔ E | ✔ EHP | ✔ EP |
+| PRISM_ECHO | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ HPE | ✔ HPSE | ✔ HPE | ✔ HPEO | ✔ HPE | ✔ HPE | ✔ HE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
 | PRISM_NOVA | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ PE | ✔ HPSE | ✔ HPE | ✔ HPSE | ✔ HPE | ✔ HPE | ✔ PE | ✔ PE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
-| PROJ_BIG | ✔ HPE | ✔ HPE | ✔ E | ✔ HP | ✔ HP | ✔ HEP | ✔ H | ✔ E | ✔ HPES | ✔ H | ✔ HEP | ✔ HE | ✔ HPE | ✔ PHE | ✖ | ✔ HPE | ✔ HP | ✔ HE | ✔ HPE | ✔ HPE |
+| PROJ_AVALANCHE | ✖ | ✖ | ✖ | ⚠ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ |
+| PROJ_BIG | ✔ HPE | ✔ HPE | ✔ E | ✔ HPO | ✔ HP | ✔ HEP | ✔ HPE | ✔ E | ✔ HPSE | ✔ HSE | ✔ HPSE | ✔ HE | ✔ HPE | ✔ PHE | ✖ | ✔ HPE | ✔ HPE | ✔ HE | ✔ HPE | ✔ HPE |
 | PROJ_BOOMERANG | ✔ HPE | ✔ HPE | ✔ HPE | ✔ O | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✔ E | ✔ HPE | ✖ | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
-| PROJ_BOUNCE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPSE | ✔ HPE | ✔ HPSE | ✔ HPE | ✔ HPE |
-| PROJ_EXPLODE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPSE | ✔ HPES | ✔ HPE | ✔ EHP | ✔ HPE | ✔ HPES | ✔ HPE | ✔ E | ✔ HPE | ✔ HPES | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
-| PROJ_MULTI | ✔ HPE | ✔ E | ✔ E | ✔ HPE | ✔ O | ✔ HEO | ✔ HPE | ✔ EO | ✔ HPSE | ✔ HE | ✔ HPEO | ✔ HEO | ✔ HPES | ✔ PEH | ✔ HE | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ EHP | ✔ HPE |
+| PROJ_BOUNCE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPESO | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✔ HPE | ✔ HPE | ✖ | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPSE | ✔ HPE | ✔ HPSE | ✔ HPE | ✔ HPE |
+| PROJ_EXPLODE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPSE | ✔ HPES | ✔ HPE | ✔ EHP | ✔ HPE | ✔ HPSE | ✔ HPE | ✔ EHP | ✔ HPE | ✔ HPES | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
+| PROJ_FUSION | ✖ | ✖ | ✖ | ⚠ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ⚠ | ✖ | ✖ | ✖ | ✖ |
+| PROJ_LEASH | ✖ | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ |
+| PROJ_MULTI | ✔ HPE | ✔ E | ✔ HPE | ✔ HPE | ✔ O | ✔ HEO | ✔ HPE | ✔ EO | ✔ HPSE | ✔ HE | ✔ HPEO | ✔ HEO | ✔ HPSE | ✔ PEH | ✔ HE | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ EHP | ✔ HPE |
 | PROJ_PIERCE | ✔ HPE | ✔ E | ✔ HE | ✔ HPE | ✔ HPE | ✔ HEP | ✖ | ✔ HE | ✔ HPE | ✔ HE | ✖ | ✔ HE | ✔ HPE | ✔ HE | ✔ HE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HE | ✔ HPE |
+| PROJ_RAIN | ✖ | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ |
+| PROJ_SATELLITES | ✖ | ✖ | ✖ | ✔ HPSE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✔ HPSEO | ✖ | ✖ | ✖ | ✖ |
 | PROJ_SEEK | ✔ P | ✔ P | ✖ | ✔ HPE | ✔ HPSE | ✔ HE | ✖ | ✔ E | ✖ | ✔ HSE | ✖ | ✔ HE | ✔ PHSE | ✔ HPE | ✔ HE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
-| PROJ_SPLIT | ✔ HPE | ✔ E | ✔ PE | ✔ HPEO | ✔ O | ✔ HEO | ✔ HPEO | ✔ EO | ✔ HPSE | ✔ HE | ✔ EHP | ✔ HEO | ✔ HPES | ✔ PE | ✔ E | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ HPE | ✔ HPE |
+| PROJ_SOW | ✖ | ✖ | ✖ | ✔ EHP | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ⚠ | ✖ | ✖ | ✖ | ✖ |
+| PROJ_SPLIT | ✔ HPE | ✔ PE | ✔ PE | ✔ HPEO | ✔ O | ✔ HEO | ✔ EHP | ✔ EO | ✔ HPSE | ✔ HE | ✔ HPE | ✔ HEO | ✔ HPSEO | ✔ HPE | ✔ EO | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ HPE | ✔ E |
 | PROJ_TRAIL | ✔ HPE | ✔ HE | ✔ E | ✔ HEP | ✔ HPE | ✔ HEP | ✔ HE | ✔ EH | ✔ HPE | ✔ HE | ✔ HE | ✔ HE | ✔ HEP | ✔ HEP | ✔ HEP | ✔ HE | ✔ HE | ✔ HE | ✔ HE | ✔ HPE |
 | RELAY | ✔ HPE | ✖ | ✖ | ✔ HPE | ✔ HPE | ✔ HPESO | ✔ HPE | ✖ | ✔ HPES | ✔ HPE | ✔ HPSEO | ✔ HPSE | ✔ HPSEO | ✖ | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE | ✔ HPE |
-| SPELL_MAGNET | ✖ | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✔ HPEO | ✖ | ✔ HPSE | ✖ | ✖ | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ P | ✔ HPE |
+| SPELL_MAGNET | ✖ | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✔ HPEO | ✖ | ✔ HPES | ✖ | ✖ | ✔ HPE | ✔ HPE | ✔ HPEO | ✔ P | ✔ HPE |
 | SWAP | ✔ HPE | ✖ | ✖ | ✔ HPSE | ✔ HPSE | ✔ HPE | ✔ HPSE | ✖ | ✔ HPSE | ✔ HPSE | ✔ HPSE | ✔ HPE | ✔ HPSE | ✖ | ✔ HPE | ✔ HPE | ✔ P | ✔ HPE | ✔ P | ✔ HPE |
 | TERRAIN_ICEBRIDGE | ✖ | ✔ HPE | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | TERRAIN_PILLAR | ✖ | ✖ | ✖ | ✔ EP | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ | ✔ HPES | ✖ | ✖ | ✔ EP | ✔ HPE | ✔ EP | ✔ PE | ✔ HPE |
 
-39 transformations, 20 contextes : 459 combinaisons lisibles, 321 refusées par la carte, 0 sans effet.
+45 transformations, 20 contextes : 467 combinaisons lisibles, 429 refusées par la carte, 4 sans effet.
 
-Cartes générales (hors cartes d'arme et de dash, qui restent propres à leur porteur) : 446 lisibles sur 520 cases, soit 85 %.
+Cartes générales (hors cartes d'arme et de dash, qui restent propres à leur porteur) : 454 lisibles sur 636 cases, soit 71 %.
 
 ## Pourquoi un ✖
 
@@ -76,11 +82,17 @@ Cartes générales (hors cartes d'arme et de dash, qui restent propres à leur p
 - **MELEE_THIRD** : Carte d'arme : elle change la frappe, elle ne vaut que sur la frappe.
 - **MELEE_WAVE** : Carte d'arme : elle change la frappe, elle ne vaut que sur la frappe.
 - **PRISM_CHAIN** : Refuse la parade : une parade ne déclenche aucune explosion, et elle n'a qu'une place, alors que la carte en demande deux avec une explosion.
+- **PROJ_AVALANCHE** : Refuse les sorts qui ne sont pas une boule : il n'y a rien qui roule.
 - **PROJ_BIG** : Refuse la doublure : elle n'a ni taille ni dégâts à elle.
 - **PROJ_BOOMERANG** : Refuse la Pique et l'Orbe : ils perforent déjà, le rebond ou le retour d'un tir qui traverse ne se lit pas.
 - **PROJ_BOUNCE** : Refuse la Pique et l'Orbe : ils perforent déjà, le rebond ou le retour d'un tir qui traverse ne se lit pas.
+- **PROJ_FUSION** : Refuse les sorts qui ne sont pas une boule : il faut deux boules qui se touchent.
+- **PROJ_LEASH** : Refuse les sorts qui ne sont pas une boule : il n'y a pas de vol à diriger.
 - **PROJ_PIERCE** : Refuse la Pique et l'Orbe : ils perforent déjà.
+- **PROJ_RAIN** : Refuse les sorts qui ne sont pas une boule : il n'y a rien qui monte et retombe.
+- **PROJ_SATELLITES** : Refuse les sorts qui ne sont pas une boule : il n'y a rien à faire tourner.
 - **PROJ_SEEK** : Refuse la parade (elle renvoie déjà vers le tireur), le cercle (autour de toi, sans direction), la Pique et l'Orbe (perforants : le virage ne se lit pas).
+- **PROJ_SOW** : Refuse les sorts qui ne sont pas une boule : rien ne vole pour semer.
 - **RELAY** : Ne vaut que sur la frappe et les sorts qui touchent quelqu'un : le dash et la parade ne touchent personne, le mur et le puits non plus.
 - **SPELL_MAGNET** : Ne vaut que sur un sort qui lance un projectile ou une boule : la frappe, le dash et la parade n'en lancent pas, les zones, le mur et le puits non plus.
 - **SWAP** : Ne vaut que sur la frappe et les sorts qui touchent quelqu'un : le dash et la parade ne touchent personne, le mur et le puits non plus.
@@ -88,3 +100,9 @@ Cartes générales (hors cartes d'arme et de dash, qui restent propres à leur p
 - **TERRAIN_PILLAR** : Le pilier se pose là où un tir s'arrête, jamais sur un joueur : sur une frappe, un dash, une parade ou un sort sans projectile, l'impact est sur un joueur et rien ne pousserait. Ne vaut que sur les sorts à projectile simple.
 
 Les cartes globales (survie, stats, règles) ne sont pas dans la matrice : elles s'appliquent au joueur, sans porteur.
+
+## Sans effet (à corriger)
+- AUG_PROJ_AVALANCHE on Boule de feu
+- AUG_PROJ_FUSION on Boule de feu
+- AUG_PROJ_FUSION on Pic fendu
+- AUG_PROJ_SOW on Pic fendu

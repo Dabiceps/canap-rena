@@ -314,8 +314,12 @@ namespace CanapRena.Match
             if (useKit && MatchSettings.KitEnabled)
             {
                 _round.ConfigureKit(KitCatalog.Weapons(), KitCatalog.DraftSpells());
-                _round.ConfigureMorphs(MorphCatalog.Coded());
-                _round.ConfigureRules(MatchRules.Draw(matchSeed, LawCatalog.Coded())); // the law, 4 families and half of the cards
+                if (!MatchRules.RogueliteLayer) _round.ConfigurePicks(2); // BUILDS: two cards after each round, the first for a spell already owned
+                if (MatchRules.RogueliteLayer) // cut for now (BUILDS.md): no law, no morph, every family and every card in the draw
+                {
+                    _round.ConfigureMorphs(MorphCatalog.Coded());
+                    _round.ConfigureRules(MatchRules.Draw(matchSeed, LawCatalog.Coded())); // the law, 4 families and half of the cards
+                }
             }
             Debug.Log($"[MatchHost] draft: {registry.All.Count} augmentations, seed {matchSeed}{(_demo ? ", demo" : "")}.", this);
         }

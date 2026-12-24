@@ -21,7 +21,7 @@ namespace CanapRena.Match.Lobby
             public Map(string id, string name) { Id = id; Name = name; }
         }
 
-        [Serializable] sealed class MapHeader { public string name = ""; }
+        [Serializable] sealed class MapHeader { public string name = ""; public bool test; }
 
         readonly List<Map> _maps;
         readonly int _humans;
@@ -54,6 +54,7 @@ namespace CanapRena.Match.Lobby
                 var header = new MapHeader();
                 try { JsonUtility.FromJsonOverwrite(asset.text, header); }
                 catch (ArgumentException e) { Debug.LogWarning($"[MatchSetup] map {asset.name}: {e.Message}"); continue; }
+                if (header.test) continue; // a test ground: no look of its own, never offered nor drawn
                 list.Add(new Map(asset.name, string.IsNullOrEmpty(header.name) ? asset.name : header.name));
             }
             return list;

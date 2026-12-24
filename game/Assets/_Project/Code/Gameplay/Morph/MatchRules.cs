@@ -44,6 +44,12 @@ namespace CanapRena.Gameplay
         const AugTag AllFamilyMask = AugTag.FIRE | AugTag.FROST | AugTag.SHOCK | AugTag.WATER | AugTag.STONE | AugTag.WIND | AugTag.SHADOW;
         public const int FamilyCount = 4;
 
+        /// <summary>
+        /// The roguelite layer (law, 4 families out of 7, half of the cards, metamorphoses, try keys) is cut: refused by the client on 2026-12-24
+        /// (docs/design/BUILDS.md). The code stays; set this to true to bring it back.
+        /// </summary>
+        public static bool RogueliteLayer = false;
+
         public static readonly MatchRules Open = new MatchRules(LawKind.None, AllFamilyMask, 0, false);
 
         public LawKind Law { get; }

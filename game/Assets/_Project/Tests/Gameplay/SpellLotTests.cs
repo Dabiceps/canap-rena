@@ -284,6 +284,39 @@ namespace CanapRena.Tests.Gameplay
             Assert.Greater(s.Hero.Health, Full - 100f, "healed by the blow");
         }
 
+        /// <summary>Client, 2026-12-24: Ricochet on the Tornado showed nothing. It really bounces, off a wall and off a block, and takes again who it took.</summary>
+        [Test]
+        public void Tornado_WithRicochet_ComesBackFromAWall_AndAlongAnother([Values(false, true)] bool aslant)
+        {
+            var middle = new Vector3(12.5f, 0f, 12.5f);
+            foreach (bool card in new[] { false, true })
+            {
+                var s = card ? new Scene("SPELL_TORNADO", "AUG_PROJ_BOUNCE") : new Scene("SPELL_TORNADO");
+                s.World.Terrain = Floor((x, z) => z >= 17 ? TerrainCellKind.Block : TerrainCellKind.Floor);
+                s.Hero.Teleport(middle);
+                var hit = s.Dummy(0f, 0f); hit.Teleport(middle + new Vector3(aslant ? 6f : 0f, 0f, aslant ? 0f : 1.6f));
+                s.Press(aslant ? 1f : 0f, 1f);
+                float furthest = 0f, back = 99f, drift = 0f; int turns = 0; Vector3 way = Vector3.zero;
+                s.Run(5f, t =>
+                {
+                    if (!aslant && hit.Position.x != middle.x && t % 100 == 99) hit.Teleport(middle + new Vector3(0f, 0f, 1.6f));
+                    foreach (var w in s.World.Tornadoes)
+                    {
+                        if (way != Vector3.zero && Vector3.Angle(way, w.Direction) > 5f) { turns++; back = 99f; }
+                        way = w.Direction;
+                        furthest = Mathf.Max(furthest, w.Position.z); back = Mathf.Min(back, w.Position.z); drift = Mathf.Max(drift, w.Position.x);
+                    }
+                });
+                Assert.Less(furthest, 17f, "never in the wall");
+                Assert.AreEqual(card ? 1 : 0, Mathf.Min(turns, 1), "it turns only with the card");
+                if (!card) continue;
+                Assert.Less(back, furthest - 3f, "and comes well back");
+                Assert.AreEqual(turns, s.Count(GameplayEventKind.SpellMoment) - s.Count(GameplayEventKind.Hit, hit.Id), "each rebound is shown");
+                if (aslant) Assert.Greater(drift, middle.x + 4.5f, "along the wall it keeps its way");
+                else Assert.GreaterOrEqual(s.Count(GameplayEventKind.Hit, hit.Id), 2, "taken again on the way back");
+            }
+        }
+
         // ---- Zigzag ----
 
         [Test]
@@ -546,6 +579,7 @@ namespace CanapRena.Tests.Gameplay
                 foreach (var card in _registry.All)
                 {
                     if (!card.transformation || (card.accepts & CarrierMask.Spell) == 0) continue;
+                    if (card.momentRefused) continue; // BUILDS: the ball cards need a shot that flies
                     var s = new Scene(id);
                     Assert.IsTrue(s.Hero.Kit.CanPlace(card, Carrier.Spell1), card.id + " on " + id);
                 }

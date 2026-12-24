@@ -196,6 +196,7 @@ namespace CanapRena.Gameplay
                 float travel = speed * dt;
                 if (disc.Phase == DiscPhase.Out) travel = Mathf.Min(travel, Mathf.Max(0f, weapon.range - disc.Travelled));
                 Vector3 next = disc.Position + disc.Direction * travel;
+                if (ReflectDisc(disc, next, weapon)) continue; // Miroir
                 if (disc.Phase == DiscPhase.Out && Terrain != null)
                 {
                     if (!Terrain.TryGetGroundHeight(next.x, next.z, out _)) { StartReturn(disc); continue; } // into the void: it comes back

@@ -39,7 +39,7 @@ namespace CanapRena.Core.Augmentations
         public static Carrier Spell(int slot) => (Carrier)((int)Carrier.Spell1 + slot);
 
         /// <summary>Places a carrier offers to transformations (KIT §4).</summary>
-        public static int Places(Carrier c) => c == Carrier.None ? 0 : c == Carrier.Dash ? 2 : c == Carrier.Parry ? 1 : 3;
+        public static int Places(Carrier c) => c == Carrier.None ? 0 : c == Carrier.Dash ? 2 : c == Carrier.Parry ? 1 : 99; // BUILDS: spells and weapon have no limit
 
         public static CarrierMask MaskOf(Carrier c)
         {

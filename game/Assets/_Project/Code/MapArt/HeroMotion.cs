@@ -52,6 +52,10 @@ namespace CanapRena.MapArt
         /// <summary>The run takes over the end of a blow in this time (s). A blow out of a dash: how much more the body leans (degrees) and sinks (m).</summary>
         const float HandOver = 0.1f, DashBlowLean = 17f, DashBlowSink = 0.09f;
         const float ThrownEnd = 0.21f;
+        /// <summary>Dazed by a parry: where the clip waits (s), how much the body and the head sway (degrees), turns per second.</summary>
+        const float Reels = 0.3f, SwayBody = 9f, SwayHead = 16f, SwayPace = 1.7f;
+        float _dazed, _sway;
+        HeroDaze _stars;
         float _cut, _low;
         int _cutId = -1;
         /// <summary>A running foot lands (player id). For the step sound: looks only, the simulation never knows it.</summary>
@@ -70,6 +74,7 @@ namespace CanapRena.MapArt
         HeroClips _clips;
         string _model;
         int _guard, _run;
+        bool _bare; // the disc is out of his hand
         float _phase, _legYaw, _strikeTime, _dashTime = DashClip, _dashYaw, _spellTime = SpellClip, _fallTime, _deathTime, _deathYaw;
         int _spells = -1;
         readonly float[] _cooldowns = new float[Carriers.SpellSlots];
@@ -115,7 +120,7 @@ namespace CanapRena.MapArt
         /// <summary>The reaction to the last hit: how strongly it is shown (0-1), for the tests.</summary>
         public float HurtWeight => Shown(_hurtTime, _hurtHeavy ? _heavy[0] : _light[0]) * _hurtForce;
         /// <summary>The state played by the guard, for the tests.</summary>
-        public string GuardShown => _model == null ? HeroStance.Guard : HeroStance.GuardOf(_model);
+        public string GuardShown => _model == null || _bare ? HeroStance.Guard : HeroStance.GuardOf(_model);
         public float RunPhase => _phase;
         public float DashWeight { get; private set; }
         public float SpellWeight { get; private set; }
@@ -144,15 +149,34 @@ namespace CanapRena.MapArt
         {
             bool first = _model == null;
             _model = model;
-            _guard = Animator.StringToHash(HeroStance.GuardOf(model));
-            _run = Animator.StringToHash(HeroStance.RunOf(model));
-            _guardTrack = _clips.Find(HeroStance.GuardOf(model));
-            _runTrack = _clips.Find(HeroStance.RunOf(model));
+            _bare = false;
+            Stand(HeroStance.GuardOf(model), HeroStance.RunOf(model));
             _runLean = model == WeaponModels.Light || model == WeaponModels.Dagger ? RunLeanBlade : model == WeaponModels.Bow || model == WeaponModels.Crossbow || model == WeaponModels.Disc ? RunLeanShot : 0f;
-            _animator.Play(_guard, 0, Mathf.Repeat(_animator.GetCurrentAnimatorStateInfo(0).normalizedTime, 1f));
             if (first) return;
             _pose?.Join(0.14f);
             _throwing = _catching = false;
+        }
+
+        void Stand(string guard, string run)
+        {
+            _guard = Animator.StringToHash(guard); _run = Animator.StringToHash(run);
+            _guardTrack = _clips.Find(guard); _runTrack = _clips.Find(run);
+            _animator.Play(_guard, 0, Mathf.Repeat(_animator.GetCurrentAnimatorStateInfo(0).normalizedTime, 1f));
+        }
+
+        /// <summary>
+        /// The disc is out: once the arm has finished to throw, he stands and runs with free arms, and takes the hold of the disc again when it comes
+        /// into his hand or when he picks it up.
+        /// </summary>
+        void StepBare(PlayerSimulation sim)
+        {
+            var world = _host != null ? _host.World : null;
+            bool bare = _model == WeaponModels.Disc && world != null && world.DiscOf(sim.Id) != null && !_throwing && !_catching && !sim.IsStriking;
+            if (bare == _bare) return;
+            _bare = bare;
+            Stand(bare ? HeroStance.Guard : HeroStance.GuardOf(_model), bare ? HeroStance.Run : HeroStance.RunOf(_model));
+            _runLean = bare ? RunLeanBlade : RunLeanShot;
+            _pose?.Join(bare ? 0.18f : 0.12f);
         }
 
         /// <summary>
@@ -267,6 +291,7 @@ namespace CanapRena.MapArt
             if (_clips == null) return;
             string model = WeaponModels.NameOf(sim.Kit != null ? sim.Kit.Weapon : null);
             if (model != _model) Take(model);
+            StepBare(sim);
             StepDown(sim, dt);
             StepDash(sim, dt);
             _sinceBlow += dt;
@@ -276,6 +301,9 @@ namespace CanapRena.MapArt
             StepSpell(sim, dt);
             StepLean(sim, dt);
             _hurtTime += dt; _parriedTime += dt; _counterTime += dt;
+            bool stunned = sim.IsStunned && sim.State == PlayerLifeState.Alive;
+            _dazed = Mathf.MoveTowards(_dazed, stunned ? 1f : 0f, dt / (stunned ? 0.06f : 0.18f));
+            _sway += dt * SwayPace * 360f;
             float up = 1f - Mathf.Max(FallWeight, DeathWeight);
             // at once in, eased out: the end of the clip is already the guard
             _animator.SetLayerWeight(4, (sim.Action == PlayerAction.Dash ? DashWeight : Mathf.SmoothStep(0f, 1f, DashWeight)) * up);
@@ -554,6 +582,13 @@ namespace CanapRena.MapArt
         bool StepClash(PlayerSimulation sim, float dt)
         {
             if (sim.State != PlayerLifeState.Alive || sim.Action == PlayerAction.Dash) return false;
+            if (sim.IsStunned)
+            {   // thrown open, he stays so and reels; the end of the clip brings him back
+                if (_parriedTime >= HeroGesture.Parried.Length) _parriedTime = 0f;
+                _parriedTime = Mathf.Min(_parriedTime, Reels);
+                Choose(HeroGesture.Parried); Show(_parriedTime, dt);
+                return true;
+            }
             if (_parriedTime < HeroGesture.Parried.Length && (!sim.IsStriking || sim.CurrentStrikeId == _parriedStrike)) { Choose(HeroGesture.Parried); Show(_parriedTime, dt); return true; }
             if (_counterTime < HeroGesture.Counter.Length && !sim.IsStriking) { Choose(HeroGesture.Counter); Show(_counterTime, dt); return true; }
             return false;
@@ -681,6 +716,12 @@ namespace CanapRena.MapArt
             }
             float steady = _runLean * run * (1f - StrikeWeight) * up;
             if (Mathf.Abs(steady) > 0.1f) _pose.Lean(Quaternion.AngleAxis(steady, facing * Vector3.right));
+            if (_dazed > 0f)
+            {
+                var way = facing * Quaternion.AngleAxis(_sway, Vector3.up) * Vector3.right;
+                _pose.Lean(Quaternion.AngleAxis(SwayBody * _dazed * up, way));
+                _pose.Head.rotation = Quaternion.AngleAxis(SwayHead * _dazed * up, way) * _pose.Head.rotation;
+            }
             React(facing, up);
             StayOutOfWalls(up);
             _pose.PlantFeet();
@@ -692,6 +733,11 @@ namespace CanapRena.MapArt
                 _armL.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(from, to), SpellWeight * up) * _armL.rotation;
             }
             _pose.End(dt, Mathf.Max(run, _feetOwn) * up);
+            if (_dazed > 0f || _stars != null)
+            {
+                if (_stars == null) _stars = HeroDaze.Create(transform);
+                _stars.Show(_pose.Head.position, _agent.transform.lossyScale.x, _dazed * up);
+            }
         }
 
         /// <summary>The player stops at a wall, his head goes on with the blow: the hips hold back so that it stays on this side.</summary>
@@ -719,7 +765,7 @@ namespace CanapRena.MapArt
                 }
             }
             _heldBack = Mathf.MoveTowards(_heldBack, back, GiveWay * Time.deltaTime);
-            if (_heldBack > 0.001f && far > 0.1f) _pose.MoveHips(way * -_heldBack);
+            if (_heldBack > 0.001f && far > 0.1f) _pose.ShiftHips(way * -_heldBack);
         }
 
         /// <summary>The weight of a reaction that began this many seconds ago: whole, then eased out over its last third.</summary>

@@ -20,7 +20,7 @@ namespace CanapRena.Tests.PlayMode
     /// <summary>
     /// The real effects of the spells and of the passives (MagicView) in a real match with four players: drawn in place of the grey shapes, given back when over.
     /// VFX_FILM = folder: images of each scene, 30 a second, seen by the camera of the game. VFX_SCENES = names, separated by commas (all if empty). VFX_MAP = maps of Resources/Maps, separated by commas ("RUE" = the street).
-    /// VFX_ZOOM = also a close image of each one, that many times bigger ("proche-..."). A scene can carry a card: "zigzag+salve", "pic+fourche".
+    /// VFX_ZOOM = also a close image of each one, that many times bigger ("proche-..."). A scene can carry a card: "zigzag+fourche", "pic+division".
     /// VFX_PERF = file: cost of an image, effects on and grey shapes. VFX_STAGE = which of the second set (SecondSet), all if empty.
     /// </summary>
     public class SpellVfxTests : MatchTestBase
@@ -153,7 +153,9 @@ namespace CanapRena.Tests.PlayMode
             }
         }
 
-        static readonly Dictionary<string, string> CardNames = new Dictionary<string, string> { { "salve", "AUG_PROJ_MULTI" }, { "fourche", "AUG_PROJ_SPLIT" } };
+        static readonly Dictionary<string, string> CardNames = new Dictionary<string, string> { { "fourche", "AUG_PROJ_MULTI" }, { "division", "AUG_PROJ_SPLIT" }, { "charge", "AUG_PROJ_EXPLODE" },
+            { "ricochet", "AUG_PROJ_BOUNCE" }, { "echo", "AUG_PRISM_ECHO" }, { "tete", "AUG_PROJ_SEEK" }, { "boomerang", "AUG_PROJ_BOOMERANG" }, { "gros", "AUG_PROJ_BIG" },
+            { "avalanche", "AUG_PROJ_AVALANCHE" }, { "semis", "AUG_PROJ_SOW" }, { "satellites", "AUG_PROJ_SATELLITES" }, { "laisse", "AUG_PROJ_LEASH" }, { "pluie", "AUG_PROJ_RAIN" }, { "fusion", "AUG_PROJ_FUSION" } };
 
         IEnumerator Scene(string name)
         {
@@ -234,6 +236,10 @@ namespace CanapRena.Tests.PlayMode
                     _world.Spawn(new SpawnRequest { OwnerId = 0, Kind = OffensiveKind.Explosion, Position = At(4.5f, 0f), Radius = 2.2f, Tags = AugTag.FIRE });
                     yield return Film(full, 0.9f);
                     break;
+                case "poudre": // the hollow charge alone, at its three radii
+                    for (int i = 0; i < 3; i++) { _world.Spawn(new SpawnRequest { OwnerId = 0, Kind = OffensiveKind.Explosion, Position = At(1.2f + 2.6f * i, 0f), Radius = 1.5f + 0.3f * i, Tags = AugTag.EXPLO }); yield return Film(full, 0.6f); }
+                    yield return Film(full, 1.0f);
+                    break;
                 case "tornade":
                     Press(0); yield return Film(full, 1.4f);
                     foreach (var w in _world.Tornadoes) w.Remaining = Mathf.Min(w.Remaining, 0.05f); // its end, in view
@@ -306,6 +312,109 @@ namespace CanapRena.Tests.PlayMode
             _tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
             RenderTexture.active = null; RenderTexture.ReleaseTemporary(rt);
             return _tex;
+        }
+
+        /// <summary>The nude ball, each card alone, then the mixes of the board (docs/art/vfx/builds).</summary>
+        static readonly string[] Mixes = { "", "division", "charge", "ricochet", "fourche", "echo", "tete", "boomerang", "gros",
+            "division+ricochet+echo", "charge+gros+tete", "fourche+boomerang+charge", "division+gros+ricochet+tete", "fourche+echo+ricochet+charge", "boomerang+division+echo+gros+tete", "mur:ricochet", "mur:ricochet+charge+division", "pres:division", "pres:division+charge+boomerang", "pres:division+ricochet+tete", "pres:division+gros+echo+fourche",
+            "avalanche", "semis", "satellites", "laisse", "pluie", "fusion", "division+ricochet+semis", "satellites+fourche+avalanche", "pluie+division+tete", "laisse+fusion+echo", "boomerang+echo+fusion", "pres:avalanche+division+semis", "pres:tete+division+charge" };
+
+        /// <summary>The marks of the cards on the ball of fire: every mix is drawn, then gives everything back. VFX_FILM = images of each; VFX_MIX = these mixes only, separated by commas. "mur:" = thrown at the nearest wall, "pres:" = at someone close, to see what is born from it.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator Builds_AreSeenOnTheBall()
+        {
+            string only = Environment.GetEnvironmentVariable("VFX_MIX");
+            yield return Begin(null);
+            CanvasesToCamera(Camera.main);
+            Time.captureFramerate = 60;
+            var kit = _world.Players[0].Kit; kit.SetSpell(0, Spell("SPELL_FIREBALL"));
+            Vector2[] at = { new Vector2(0f, 0f), new Vector2(6.8f, 1.5f), new Vector2(7.6f, -1.6f), new Vector2(-0.8f, 2.2f) };
+            var aimWall = _along;
+            {   // the straight way to something solid, 3 to 5 m away
+                float best = 99f;
+                for (int a = 0; a < 72; a++)
+                {
+                    var d = Quaternion.Euler(0f, a * 5f, 0f) * Vector3.forward;
+                    for (float r = 1f; r < 7f; r += 0.25f)
+                    {
+                        var q = At(3f, 0f) + d * r; if (!_world.Terrain.IsBlockedAt(q.x, q.z, _spot.y + 0.1f, _spot.y + 0.9f, out bool springs)) continue;
+                        if (!springs) break;
+                        if (Mathf.Abs(r - 4f) < best) { best = Mathf.Abs(r - 4f); aimWall = d; }
+                        break;
+                    }
+                }
+            }
+            foreach (string asked in only == null ? Mixes : only.Split(','))
+            {
+                bool wall = asked.StartsWith("mur:"), near = asked.StartsWith("pres:"); string mix = asked.Substring(asked.IndexOf(':') + 1);
+                at[0] = new Vector2(wall ? 3f : 0f, 0f); at[1] = near ? new Vector2(2.6f, 0f) : new Vector2(6.8f, 1.5f); var aim = wall ? aimWall : _along;
+                Place(at); Aim(0, aim);
+                _film = null; yield return Film("", 0.7f);
+                Place(at); Aim(0, aim);
+                var cards = mix.Length == 0 ? new AugmentationDefinition[0] : mix.Split('+').Select(n => Card(CardNames[n])).ToArray();
+                foreach (var c in cards) kit.Loadout(Carrier.Spell1).Acquire(c); // whatever the number of places
+                string film = Environment.GetEnvironmentVariable("VFX_FILM"); _film = string.IsNullOrEmpty(film) ? null : film; if (_film != null) Directory.CreateDirectory(_film);
+                _image = _frame = 0; _zoom = 0f; int most = 0;
+                Press(0);
+                string called = (wall ? "mur-" : near ? "pres-" : "") + (mix.Length == 0 ? "nue" : mix); bool orbits = mix.Contains("satellites"), led = mix.Contains("laisse");
+                float whole = wall || near ? 1.2f : orbits || mix.Contains("fusion") || mix.Contains("pluie") ? 1.5f : 0.8f, first = orbits ? 0.8f : led ? 0.2f : whole;
+                for (int part = 0; part < 2 && (part == 0 || first < whole); part++)
+                {   // satellites are sent by a second press, a leash is felt when the aim turns
+                    if (part == 1 && orbits) Press(0);
+                    if (part == 1 && led) Aim(0, Quaternion.Euler(0f, 35f, 0f) * aim);
+                    var run = Film(called, part == 0 ? first : whole - first);
+                    while (run.MoveNext()) { yield return run.Current; most = Mathf.Max(most, _magic.Drawn); }
+                }
+                _film = null;
+                Assert.Greater(most, 2, mix + ": drawn");
+                foreach (var c in cards) kit.Loadout(Carrier.Spell1).Remove(c);
+                for (int i = 0; i < 400 && (i < 40 || _magic.Drawn > 0 || _magic.Motes > 0); i++) yield return null;
+                Assert.AreEqual(0, _magic.Drawn, mix + ": nothing left on screen"); Assert.AreEqual(0, _magic.Moments, mix + ": no moment left");
+            }
+            yield return Unload();
+        }
+
+        /// <summary>VFX_PERF = file: cost of an image with 40 balls in flight, nude (as before the cards were seen) then with the cards, in turn three times.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator Builds_FortyBalls()
+        {
+            yield return Begin(null);
+            string file = Environment.GetEnvironmentVariable("VFX_PERF");
+            var cam = Camera.main; var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32); var pixel = new Texture2D(1, 1, TextureFormat.RGB24, false); cam.targetTexture = rt;
+            var sw = new System.Diagnostics.Stopwatch();
+            double Wait() { RenderTexture.active = rt; pixel.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); RenderTexture.active = null; double ms = sw.Elapsed.TotalMilliseconds; sw.Restart(); return ms; }
+            var make = typeof(GameplayWorld).GetMethod("CreateProjectile", BindingFlags.NonPublic | BindingFlags.Instance); var carrier = typeof(GameplayWorld).GetField("_carrier", BindingFlags.NonPublic | BindingFlags.Instance);
+            string[][] builds = { new string[0], new[] { "division", "charge", "ricochet", "tete" }, new[] { "fourche", "echo", "boomerang", "ricochet" }, new[] { "gros", "charge", "echo", "tete" }, new[] { "division", "boomerang", "fourche", "gros" } };
+            for (int i = 0; i < 4; i++) _world.Players[i].Kit.SetSpell(0, Spell("SPELL_FIREBALL"));
+            int missed = 0, most = 0;
+            for (int pass = 0; pass < (string.IsNullOrEmpty(file) ? 2 : 6); pass++)
+            {
+                bool cards = pass % 2 == 1; var all = new List<double>(); int alive = 0, turn = 0;
+                for (int i = 0; i < 4; i++) foreach (string n in builds[i + 1]) { var l = _world.Players[i].Kit.Loadout(Carrier.Spell1); if (cards) l.Acquire(Card(CardNames[n])); else l.Remove(Card(CardNames[n])); }
+                foreach (var p in _world.Projectiles) p.Alive = false;
+                for (int f = 0; f < 390; f++)
+                {
+                    if (f % 30 == 0) Place(new Vector2(0f, -1.2f), new Vector2(7f, -1.2f), new Vector2(0f, 1.2f), new Vector2(7f, 1.2f));
+                    int live = _world.Projectiles.Count(p => p.Alive);
+                    for (; live < 40; live++, turn++)
+                    {   // one in four leaves a hand, the others are born from it; over the heads: nobody is hurt, the sky is empty
+                        int o = turn % 4; bool child = turn % 16 > 3; carrier.SetValue(_world, Carrier.Spell1);
+                        var born = (ProjectileState)make.Invoke(_world, new object[] { o, At(3.5f, 0f), Quaternion.Euler(0f, turn * 67f, 0f) * Vector3.forward, AugTag.FIRE | AugTag.PROJ, child ? 1 : 0, 0f, 6f + turn % 5, child ? 0.16f : 0.25f, 0f, 5f }); if (child) born.Scale = born.ScaleToMother = 0.65f;
+                        carrier.SetValue(_world, Carrier.None);
+                    }
+                    yield return null;
+                    double ms = Wait(); if (f < 90) continue;
+                    all.Add(ms); int n = 0; foreach (var p in _world.Projectiles) if (p.Alive) { n++; if (!_magic.Knows(p.Id)) missed++; }
+                    alive += n; most = Mathf.Max(most, _magic.Drawn);
+                }
+                var sorted = all.OrderBy(v => v).ToList();
+                string line = FormattableString.Invariant($"{(cards ? "avec cartes" : "nues")} | {alive / (float)all.Count:0} boules | moyenne {all.Average():0.00} ms | 95 % sous {sorted[(int)(all.Count * 0.95f)]:0.00} | pire {sorted[all.Count - 1]:0.0} | formes au plus {most}");
+                Debug.Log("[Vfx] " + line); if (!string.IsNullOrEmpty(file)) File.AppendAllText(file, line + "\n");
+                most = 0;
+            }
+            cam.targetTexture = null; rt.Release();
+            yield return Unload();
+            Assert.Less(missed, 200, "followed on the image after it is born, at the latest");
         }
 
         /// <summary>The effects of the second set, played without their rules (VFX_FILM to look at them): each one is drawn, then gives everything back.</summary>
@@ -414,6 +523,8 @@ namespace CanapRena.Tests.PlayMode
             yield return Begin(null);
             var at = new[] { new Vector2(0f, -1.2f), new Vector2(7f, -1.2f), new Vector2(0f, 1.2f), new Vector2(7f, 1.2f) };
             string[] spells = { "SPELL_FIREBALL", "SPELL_LIGHTNING", "SPELL_ZIGZAG", "SPELL_SPLIT_SPIKE", "SPELL_WAVE", "SPELL_WALL", "SPELL_TORNADO", "SPELL_SHADOW_OPPOSITE" };
+            for (int i = 0; i < 4; i++) for (int s = 0; s < 3; s++) // the marks of the cards too, on every slot
+                foreach (string n in i % 2 == 0 ? new[] { "charge", "ricochet", "tete" } : new[] { "boomerang", "echo", "gros" }) { _world.Players[i].Kit.SetSpell(s, Spell(spells[0])); _world.Players[i].Kit.Loadout(Carriers.Spell(s)).Acquire(Card(CardNames[n])); }
             var recorder = UnityEngine.Profiling.Recorder.Get("GC.Alloc"); recorder.FilterToCurrentThread();
             recorder.enabled = false; recorder.enabled = true; var witness = new byte[64]; recorder.enabled = false;
             Assert.Greater(recorder.sampleBlockCount, 0, "the counter sees nothing"); GC.KeepAlive(witness);

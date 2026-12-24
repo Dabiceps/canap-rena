@@ -35,6 +35,7 @@ namespace CanapRena.Core.Augmentations
         /// Queues a second launch of the base spell <paramref name="sourceProjectileId"/> after <paramref name="delaySeconds"/>, at
         /// <paramref name="damageFactor"/> of its damage, as generation 1. Fixed-size queue per world, emptied on death and round end.
         /// </summary>
-        void RecastSpell(int playerId, int sourceProjectileId, float delaySeconds, float damageFactor);
+        /// <param name="lineage">The lineage of the echo: the cards that acted on its ancestors plus the echo card (BUILDS.md).</param>
+        void RecastSpell(int playerId, int sourceProjectileId, float delaySeconds, float damageFactor, ulong lineage = 0UL);
     }
 }

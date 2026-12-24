@@ -6,7 +6,7 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "../../../Vfx/Combat/Resources/OnGround.hlsl"
 
-float4 _A, _B, _C, _D;
+float4 _A, _B, _C, _D, _E;
 
 struct MagicIn { float4 pos : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; };
 struct MagicOut { float4 pos : SV_POSITION; float2 p : TEXCOORD0; float3 ws : TEXCOORD1; float3 normal : TEXCOORD2; float2 uv : TEXCOORD3; float3 os : TEXCOORD4; };

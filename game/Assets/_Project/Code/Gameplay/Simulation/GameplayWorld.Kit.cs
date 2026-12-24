@@ -13,11 +13,17 @@ namespace CanapRena.Gameplay
         {
             args.Carrier = carrier;
             var previous = _carrier;
+            var previousLaunch = _ambientLaunch;
             _carrier = carrier;
+            _ambientLaunch = args.LaunchId;
             player.Loadout.Dispatch(kind, in args);
             if (carrier != Carrier.None) player.Kit.Loadout(carrier)?.Dispatch(kind, in args);
             _carrier = previous;
+            _ambientLaunch = previousLaunch;
         }
+
+        /// <summary>Launch of the trigger being resolved: the pulses and strikes it makes count in its 60 damage per person.</summary>
+        int _ambientLaunch;
 
         /// <summary>The projectile of a cast, with the numbers of its carrier.</summary>
         internal void LaunchSpell(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim, int splitShards = 0, int turns = 0, float turnShare = 0f, FrostBandSpec frost = default)
@@ -25,13 +31,19 @@ namespace CanapRena.Gameplay
             var stats = caster.Kit.Stats(carrier);
             var previous = _carrier;
             _carrier = carrier;
+            // BUILDS.md: the fireball (and the base shot) make a cast with its own 40 objects and 60 damage; the other shots keep their old rules.
+            bool engine = Carriers.IsSpell(carrier) && (caster.Kit.Spell(Carriers.SpellSlot(carrier)) == null || caster.Kit.Spell(Carriers.SpellSlot(carrier)).shape is ProjectileShape);
+            if (engine && ReleaseSatellites(caster, carrier, aim)) { _carrier = previous; return; } // Satellites: casting again sends them all
+            _launchBound = engine;
             var projectile = CreateProjectile(caster.Id, caster.Position, aim, tags, 0,
                 stats.Get(StatIds.SpellDamage, tags),
                 stats.Get(StatIds.SpellSpeed, tags),
                 stats.Get(StatIds.SpellRadius, tags),
                 stats.Get(StatIds.SpellKnockback, tags) * stats.Get(StatIds.Knockback, tags),
                 stats.Get(StatIds.SpellRange, tags));
+            _launchBound = false;
             _carrier = previous;
+            if (engine) projectile.LaunchId = projectile.Id; // the first shot names the cast
             projectile.SplitShards = splitShards;
             projectile.Frost = frost;
             if (turns > 0) MakeZigzag(projectile, turns, turnShare);
@@ -39,6 +51,7 @@ namespace CanapRena.Gameplay
             Trigger(caster, TriggerKind.OnCast, carrier, new TriggerArgs
             {
                 SubjectTags = tags, SubjectId = projectile.Id, TargetId = -1, Generation = 0, Position = caster.Position, Direction = aim, Amount = projectile.Damage,
+                Scale = 1f, LaunchId = projectile.LaunchId,
             });
         }
 
@@ -46,7 +59,7 @@ namespace CanapRena.Gameplay
         /// An "impact" of something that is not a projectile (the arc of a strike, the arrival of a dash, a parry): the carrier's
         /// OnImpact cards (Charge creuse, Fourche, Pilier...) fire there, which is what lets one card sit on any action (KIT §4).
         /// </summary>
-        internal void DispatchCarrierImpact(PlayerSimulation owner, Carrier carrier, AugTag tags, int subjectId, int hitTargetId, Vector3 position, Vector3 direction, float amount, int generation = 0)
+        internal void DispatchCarrierImpact(PlayerSimulation owner, Carrier carrier, AugTag tags, int subjectId, int hitTargetId, Vector3 position, Vector3 direction, float amount, int generation = 0, int launch = 0, ulong lineage = 0UL, float scale = 1f)
         {
             if (owner == null || owner.IsRemoved) return;
             _impactTargetId = hitTargetId;
@@ -55,7 +68,7 @@ namespace CanapRena.Gameplay
             Trigger(owner, TriggerKind.OnImpact, carrier, new TriggerArgs
             {
                 SubjectTags = tags | AugTag.PROJ | AugTag.CARRIERHIT, SubjectId = subjectId, TargetId = hitTargetId, Generation = generation,
-                Position = position, Direction = direction, Amount = amount,
+                Position = position, Direction = direction, Amount = amount, LaunchId = launch, Lineage = lineage, Scale = launch != 0 ? scale : 0f,
             });
             _impactTargetId = -1;
             _impacting--;
@@ -138,7 +151,7 @@ namespace CanapRena.Gameplay
             parrier.ParrySucceeded(former, p.Tags, p.Id);
         }
 
-        /// <summary>A parried strike pushes its author away and slows them.</summary>
+        /// <summary>A parried strike pushes its author away, slows and dazes them; never twice in a row (parryStunImmunity).</summary>
         void ParryStrike(PlayerSimulation attacker, PlayerSimulation parrier)
         {
             Vector3 away = PlayerSimulation.Planar(attacker.Position - parrier.Position);
@@ -149,6 +162,7 @@ namespace CanapRena.Gameplay
                 SlowPerStack = parrier.Tuning.parrySlow, MaxStacks = 1,
             });
             parrier.ParrySucceeded(attacker, AugTag.MELEE, attacker.CurrentStrikeId);
+            attacker.Stun(parrier.Tuning.parryStun, parrier.Tuning.parryStunImmunity); // after: whoever hears of the parry still sees the blow it stopped
         }
     }
 }

@@ -15,6 +15,7 @@ namespace CanapRena.Gameplay
             public AugTag Tags;
             public Vector3 Center;
             public float Radius, Damage, TimeLeft;
+            public int Launch;
         }
 
         const int MaxPulses = 16;
@@ -30,7 +31,7 @@ namespace CanapRena.Gameplay
                 _pulses[i] = new PulseState
                 {
                     Active = true, Follow = followOwner, OwnerId = ownerId, Generation = generation, Carrier = carrier, Tags = tags,
-                    Center = center, Radius = radius, Damage = damage, TimeLeft = Mathf.Max(0.01f, delay),
+                    Center = center, Radius = radius, Damage = damage, TimeLeft = Mathf.Max(0.01f, delay), Launch = _ambientLaunch,
                 };
                 return;
             }
@@ -67,7 +68,7 @@ namespace CanapRena.Gameplay
                     {
                         AttackerId = owner.Id, Carrier = pulse.Carrier, Tags = pulse.Tags, Generation = pulse.Generation,
                         Damage = pulse.Damage, Direction = direction, Knockback = 2f,
-                        Gauge = pulse.Carrier == Carrier.Strike ? pulse.Damage / StrikeBoost(owner) : 0f, AttackId = -1 - i,
+                        Gauge = pulse.Carrier == Carrier.Strike ? pulse.Damage / StrikeBoost(owner) : 0f, AttackId = -1 - i, LaunchId = pulse.Launch,
                     });
                 }
                 _carrier = previous;
@@ -437,7 +438,7 @@ namespace CanapRena.Gameplay
             _carrier = carrier;
             Emit(new GameplayEvent(GameplayEventKind.LineStrike, ownerId, -1, 10, tags, from, direction, Mathf.Sqrt(bestSqr)));
             ApplyHit(owner, best, new HitInfo { AttackerId = ownerId, Carrier = carrier, Tags = tags, Generation = generation, Damage = damage, Direction = direction, Knockback = 2f,
-                Gauge = carrier == Carrier.Strike ? damage / StrikeBoost(owner) : 0f, AttackId = NextObjectId() });
+                Gauge = carrier == Carrier.Strike ? damage / StrikeBoost(owner) : 0f, AttackId = NextObjectId(), LaunchId = _ambientLaunch });
             _carrier = previous;
             return best.Id;
         }

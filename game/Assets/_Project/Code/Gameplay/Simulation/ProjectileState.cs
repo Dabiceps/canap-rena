@@ -13,6 +13,12 @@ namespace CanapRena.Gameplay
         public float FarDamage, NearRange;
         public AugTag Tags;
         public int Generation;
+        /// <summary>BUILDS.md: the cards that acted on the ancestors of this shot (a card acts once per lineage), its size relative to the first shot of the cast,
+        /// the size of its mother (1 for the first shot), and the cast it belongs to (counted for the 40 objects and the 60 damage per person).</summary>
+        public ulong Lineage;
+        public float Scale = 1f;
+        public float ScaleToMother = 1f;
+        public int LaunchId;
         public Vector3 Position;
         public Vector3 Direction;
         public float Speed;
@@ -69,6 +75,16 @@ namespace CanapRena.Gameplay
         public bool Returning;
         /// <summary>Targets already hit during the current pass (only allocated for a piercing or returning projectile).</summary>
         internal System.Collections.Generic.List<int> HitIds;
+
+        // ---- BUILDS: what the new cards give a shot (read from the stats of its carrier when it is created) ----
+        public float StartRadius, GrowRate;
+        public float SowStep, SowCarry; public int SowCount;
+        public bool Fusion; public int Fused; public float Age;
+        public bool Leash; public Vector3 LeashAim;
+        /// <summary>Satellites: turns around its owner at OrbitAngle degrees until the owner casts again (or OrbitTime runs out).</summary>
+        public bool Orbiting; public float OrbitAngle, OrbitTime;
+        /// <summary>Pluie: seconds left before it falls (0 = not a rain), and the angle between its direction and its caster's aim at the cast.</summary>
+        public float RainTime, RainYaw;
 
         internal bool HasHit(int targetId) => HitIds != null && HitIds.Contains(targetId);
     }

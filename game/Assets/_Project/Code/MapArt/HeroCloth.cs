@@ -33,6 +33,7 @@ namespace CanapRena.MapArt
         Transform _hips;
         Vector3 _hipsBefore;
         bool _ready;
+        float _built = 1f, _size = 1f; // the lengths are those of the model: the Giant wears a bigger skirt
         float _step = Step; // length of the last step: a point keeps its speed, not its distance per step, when the frames change length
 
         void Awake()
@@ -43,6 +44,7 @@ namespace CanapRena.MapArt
             if (!all.TryGetValue("Hips", out _hips)) { enabled = false; return; }
             string[] names = { "UpperLeg.L", "LowerLeg.L", "Foot.L", "UpperLeg.R", "LowerLeg.R", "Foot.R" };
             for (int i = 0; i < 6; i++) if (!all.TryGetValue(names[i], out _legs[i])) { enabled = false; return; }
+            _built = Mathf.Max(0.01f, transform.lossyScale.y);
             ReadLegs();
             for (int i = 0; i < Columns; i++) Add(all, "Pan" + i, 2, 10f, 6f);
             for (int i = 0; i < 2; i++) Add(all, "Bout" + i, 3, 5f, 3f, true);
@@ -98,6 +100,7 @@ namespace CanapRena.MapArt
 
         void LateUpdate()
         {
+            _size = transform.lossyScale.y / _built;
             ReadLegs();
             var moved = _hips.position - _hipsBefore;
             _hipsBefore = _hips.position;
@@ -150,7 +153,7 @@ namespace CanapRena.MapArt
                     for (int k = 1; k < 3; k++)
                     {
                         var d = _chains[i + 1].Point[k] - _chains[i].Point[k];
-                        float now = d.magnitude, wanted = Mathf.Clamp(now, _gap[i, k] * 0.6f, _gap[i, k] * 1.25f);
+                        float now = d.magnitude, wanted = Mathf.Clamp(now, _gap[i, k] * 0.6f * _size, _gap[i, k] * 1.25f * _size);
                         if (now < 1e-4f || Mathf.Approximately(now, wanted)) continue;
                         d *= 0.5f * (now - wanted) / now;
                         _chains[i].Point[k] += d;
@@ -167,15 +170,16 @@ namespace CanapRena.MapArt
                         {
                             var away = p - Closest(p, _from[l], _to[l]);
                             float d = away.magnitude;
-                            if (d >= c.Keep[i, l] || d < 1e-4f) continue;
-                            if (!c.Strip) { p += away * (c.Keep[i, l] / d - 1f); continue; }
-                            p += outward * (c.Keep[i, l] - d);
+                            float kept = c.Keep[i, l] * _size;
+                            if (d >= kept || d < 1e-4f) continue;
+                            if (!c.Strip) { p += away * (kept / d - 1f); continue; }
+                            p += outward * (kept - d);
                         }
                         if (p.y < floor) p.y = floor;
                         var bone = p - c.Point[i - 1];
                         if (c.Strip) // folded back on itself it would stay caught above the thigh
                             bone = Vector3.RotateTowards(i == 1 ? _hips.rotation * c.RestDirection[0] : c.Point[i - 1] - c.Point[i - 2], bone, MaxFold, bone.magnitude);
-                        c.Point[i] = c.Point[i - 1] + bone * (c.Length[i - 1] / Mathf.Max(bone.magnitude, 1e-4f));
+                        c.Point[i] = c.Point[i - 1] + bone * (c.Length[i - 1] * _size / Mathf.Max(bone.magnitude, 1e-4f));
                     }
                 }
             }

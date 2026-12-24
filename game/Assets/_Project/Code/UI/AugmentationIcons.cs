@@ -125,7 +125,7 @@ namespace CanapRena.UI
             var tex = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { name = "Icon_" + id, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
             tex.SetPixels32(pixels);
             tex.Apply();
-            var sprite = Sprite.Create(tex, new Rect(0f, 0f, Size, Size), new Vector2(0.5f, 0.5f), 100f);
+            var sprite = Sprite.Create(tex, new Rect(0f, 0f, Size, Size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
             sprite.name = tex.name;
             sprite.hideFlags = HideFlags.DontSave;
             Cache[id] = sprite;
@@ -154,12 +154,14 @@ namespace CanapRena.UI
                 string[] parts = command.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
                 var v = new float[parts.Length - 1];
                 for (int i = 0; i < v.Length; i++) v[i] = float.Parse(parts[i + 1], CultureInfo.InvariantCulture);
-                for (int y = 0; y < Size; y++)
-                for (int x = 0; x < Size; x++)
+                char kind = parts[0][0];
+                Box(kind, v, offset, scale, out int x0, out int x1, out int y0, out int y1);
+                for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
                 {
                     // pixel centre in the drawing's own grid (the texture spans -11..11)
                     var p = (new Vector2((x + 0.5f) / Size * 22f - 11f, (y + 0.5f) / Size * 22f - 11f) - offset) / scale;
-                    float distance = Distance(parts[0][0], v, p) * scale * Size / 22f; // in pixels, negative inside
+                    float distance = Distance(kind, v, p) * scale * Size / 22f; // in pixels, negative inside
                     float coverage = Mathf.Clamp01(0.5f - distance);
                     if (coverage <= 0f) continue;
                     int index = y * Size + x;
@@ -168,6 +170,21 @@ namespace CanapRena.UI
                     else if (alpha > pixels[index].a) pixels[index].a = alpha;
                 }
             }
+        }
+
+        // The pixels a shape can reach: the others are never looked at.
+        static void Box(char kind, float[] v, Vector2 offset, float scale, out int x0, out int x1, out int y0, out int y1)
+        {
+            float left = float.MaxValue, right = float.MinValue, low = float.MaxValue, high = float.MinValue, around = kind == 'd' || kind == 'o' ? v[2] + HalfLine : kind == 'l' ? HalfLine : 0f;
+            int points = kind == 'd' || kind == 'o' ? 1 : v.Length / 2;
+            for (int i = 0; i < points; i++)
+            {
+                left = Mathf.Min(left, v[2 * i]); right = Mathf.Max(right, v[2 * i]);
+                low = Mathf.Min(low, v[2 * i + 1]); high = Mathf.Max(high, v[2 * i + 1]);
+            }
+            int First(float g, float o) => Mathf.Clamp(Mathf.FloorToInt(((g - around) * scale + o + 11f) * Size / 22f) - 2, 0, Size - 1);
+            int Last(float g, float o) => Mathf.Clamp(Mathf.CeilToInt(((g + around) * scale + o + 11f) * Size / 22f) + 2, 0, Size - 1);
+            x0 = First(left, offset.x); x1 = Last(right, offset.x); y0 = First(low, offset.y); y1 = Last(high, offset.y);
         }
 
         const float HalfLine = 1.15f;

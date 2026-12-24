@@ -55,6 +55,21 @@ namespace CanapRena.Presentation
         }
 
         /// <summary>Flat bands for the funnel: uv = along, across; normal.x = number of the band.</summary>
+        /// <summary>A tube of radius 1 and height 1 with rows, for a wall that swells on its way up. uv = way round, height.</summary>
+        public static Mesh Funnel(int round, int rows)
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+            for (int y = 0; y <= rows; y++)
+                for (int a = 0; a <= round; a++)
+                {
+                    if (y < rows && a < round) { int i = v.Count; t.AddRange(new[] { i, i + round + 1, i + 1, i + 1, i + round + 1, i + round + 2 }); }
+                    float w = 6.2831853f * a / round; var o = new Vector3(Mathf.Cos(w), 0f, Mathf.Sin(w)); v.Add(o + Vector3.up * ((float)y / rows)); n.Add(o); uv.Add(new Vector2((float)a / round, (float)y / rows));
+                }
+            var m = Done("Funnel", v, n, uv, t);
+            m.bounds = new Bounds(Vector3.up, new Vector3(6f, 5f, 6f));
+            return m;
+        }
+
         public static Mesh Ribbons(int count, int steps)
         {
             var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();

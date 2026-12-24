@@ -16,20 +16,23 @@ namespace CanapRena.Gameplay
         /// <summary>True when the request was a copy of a spell that does not fly (made here, or refused by its rule).</summary>
         bool CopyStandingSpell(PlayerSimulation owner, in SpawnRequest request)
         {
-            if (request.CopyFactor <= 0f || request.Generation != 1 || !Carriers.IsSpell(request.Carrier)) return false;
+            bool bound = request.LaunchId > 0; // BUILDS.md: a child of the whirl or of the wall is a whirl or a wall, whatever the card that makes it
+            if (!Carriers.IsSpell(request.Carrier) || (!bound && (request.CopyFactor <= 0f || request.Generation != 1))) return false;
             int slot = Carriers.SpellSlot(request.Carrier);
             var spell = owner.Kit.HasSpell(slot) ? owner.Kit.Spell(slot) : null;
             var line = spell?.shape as LineShape;
             var wall = spell?.shape as FallingWallShape;
-            if (line == null && wall == null && !(spell?.shape is OppositeShadowShape)) return false;
-            // Salve fires at the cast and at the impact: it has already copied this spell once.
-            if (_impacting > 0 && CopiesAtTheCast(owner.Kit.Loadout(request.Carrier), request.SourceAugmentationId)) return true;
+            var tornado = spell?.shape as TornadoShape;
+            if (line == null && wall == null && tornado == null && !(spell?.shape is OppositeShadowShape)) return false;
+            // Salve fires at the cast and at the impact: it has already copied this spell once (outside the lineage engine, which has its own rule).
+            if (_impacting > 0 && request.Generation == 1 && CopiesAtTheCast(owner.Kit.Loadout(request.Carrier), request.SourceAugmentationId)) return true;
 
             var tags = request.Tags | AugTag.PROJ;
             Vector3 dir = PlayerSimulation.Planar(request.Direction);
             dir = dir.sqrMagnitude > Epsilon ? dir.normalized : owner.Facing;
             if (line != null) CopyLine(owner, in request, tags, dir, line.warning);
             else if (wall != null) CopyWall(owner, in request, tags, dir, wall);
+            else if (tornado != null) CopyTornado(owner, in request, tags, dir, tornado);
             else CopyShadow(owner, in request, tags, dir, spell);
             return true;
         }
@@ -60,13 +63,74 @@ namespace CanapRena.Gameplay
         // Side by side on a wide arc whose centre is far behind the caster: the feet touch, the falls spread out, the back stays open.
         void CopyWall(PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 dir, FallingWallShape shape)
         {
+            float scale = request.LaunchId > 0 && request.Scale > 0f ? request.Scale : 1f;
             Vector3 forward = Quaternion.AngleAxis(-request.CopyTurn, Vector3.up) * dir;
-            float half = Mathf.Max(0.5f, owner.Kit.Stats(request.Carrier).Get(StatIds.SpellRadius, tags));
-            float arc = request.CopyStep > 0.5f ? half / Mathf.Tan(request.CopyStep * 0.5f * Mathf.Deg2Rad) : 0f;
-            var wall = MakeWall(owner, request.Carrier, tags, owner.Position + forward * (shape.distance - arc) + dir * arc, dir,
-                Mathf.Min(request.Damage * _castFactor, owner.Tuning.maxHitDamage), shape.fallSeconds);
+            float half = Mathf.Max(0.5f, owner.Kit.Stats(request.Carrier).Get(StatIds.SpellRadius, tags) * scale);
+            WallState wall;
+            if (request.LaunchId > 0 && request.Ring)
+            {
+                // A ring of small walls around the place of the fall: each one faces away from it and falls outward.
+                Vector3 outward = Quaternion.AngleAxis(request.CopyTurn, Vector3.up) * dir;
+                wall = MakeWall(owner, request.Carrier, tags, request.Position + outward * (shape.distance * 0.5f * scale + 0.4f), outward,
+                    Mathf.Min(request.Damage * _castFactor, owner.Tuning.maxHitDamage), shape.fallSeconds);
+            }
+            else
+            {
+                float arc = request.CopyStep > 0.5f ? half / Mathf.Tan(request.CopyStep * 0.5f * Mathf.Deg2Rad) : 0f;
+                wall = MakeWall(owner, request.Carrier, tags, owner.Position + forward * (shape.distance - arc) + dir * arc, dir,
+                    Mathf.Min(request.Damage * _castFactor, owner.Tuning.maxHitDamage), shape.fallSeconds);
+            }
             wall.Generation = request.Generation;
+            wall.HalfWidth = Mathf.Max(0.5f, wall.HalfWidth * scale);
+            wall.Launch = request.LaunchId; wall.Lineage = request.Lineage; wall.Scale = scale;
             StandWall(owner, wall, WallCellQuota + StandingCells(owner.Id));
+            if (_impacting > 0 && request.LaunchId > 0 && _walls.Contains(wall)) Lean(wall); // born at the fall of another: it falls at once
+        }
+
+        // A smaller whirl where the strong moment happened (or at the cast, beside the first one), the same spell with its calibre and its draught scaled.
+        void CopyTornado(PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 dir, TornadoShape shape)
+        {
+            var stats = owner.Kit.Stats(request.Carrier);
+            float scale = request.Scale > 0f ? request.Scale : 1f;
+            float baseCore = Mathf.Max(0.2f, stats.Get(StatIds.SpellRadius, tags));
+            float core = Mathf.Max(0.2f, baseCore * scale);
+            float drawScale = baseCore / Mathf.Max(0.01f, stats.GetBase(StatIds.SpellRadius)) * scale;
+            AugTag shot = AugTag.PROJ;
+            var whirl = new TornadoState
+            {
+                Id = NextObjectId(), OwnerId = owner.Id, Carrier = request.Carrier, Tags = tags & ~AugTag.PROJ, Position = request.Position, Direction = dir,
+                CoreRadius = core, PullRadius = shape.pullRadius * drawScale, PullSpeed = shape.pullSpeed, Speed = stats.Get(StatIds.SpellSpeed, tags),
+                Remaining = request.Range > 0f ? request.Range : stats.Get(StatIds.SpellRange, tags), Damage = request.Damage, Knockback = stats.Get(StatIds.SpellKnockback, tags) * stats.Get(StatIds.Knockback, tags),
+                Range = stats.Get(StatIds.SpellRange, tags), BouncesLeft = Mathf.Max(0, Mathf.RoundToInt(stats.Get(StatIds.Bounces, tags | shot))),
+                Falloff = Mathf.Clamp01(stats.Get(StatIds.BounceDamageFalloff, tags | shot)),
+                Launch = request.LaunchId, Lineage = request.Lineage, Scale = scale,
+            };
+            if (_impactTargetId >= 0) whirl.Touched.Add(_impactTargetId); // spat out: it is left alone
+            _tornadoes.Add(whirl);
+            Emit(new GameplayEvent(GameplayEventKind.Cast, owner.Id, -1, whirl.Id, tags, request.Position, dir, Carriers.SpellSlot(request.Carrier)));
+            _pendingWhirls.Add(whirl); // its OnCast runs at the next flush, never inside the trigger that made it
+        }
+
+        readonly System.Collections.Generic.List<TornadoState> _pendingWhirls = new System.Collections.Generic.List<TornadoState>(4);
+
+        /// <summary>The first whirl of a cast is born with its cards' OnCast: a child asks the same of the cards it has not met.</summary>
+        void FlushPendingWhirls()
+        {
+            int n = _pendingWhirls.Count;
+            if (n == 0) return;
+            var batch = _pendingWhirls.GetRange(0, n);
+            _pendingWhirls.RemoveRange(0, n);
+            for (int i = 0; i < batch.Count; i++)
+            {
+                var whirl = batch[i];
+                var owner = GetPlayer(whirl.OwnerId);
+                if (owner == null || owner.IsRemoved || !_tornadoes.Contains(whirl)) continue;
+                Trigger(owner, TriggerKind.OnCast, whirl.Carrier, new TriggerArgs
+                {
+                    SubjectTags = whirl.Tags | AugTag.PROJ, SubjectId = whirl.Id, TargetId = -1, Generation = 1, Position = whirl.Position, Direction = whirl.Direction, Amount = whirl.Damage,
+                    Lineage = whirl.Lineage, Scale = whirl.Scale, LaunchId = whirl.Launch,
+                });
+            }
         }
 
         // One more shadow around the caster, at the first free angle on the way out.

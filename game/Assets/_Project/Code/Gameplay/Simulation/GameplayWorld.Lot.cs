@@ -47,6 +47,7 @@ namespace CanapRena.Gameplay
             _lines.Clear();
             _waves.Clear();
             _tornadoes.Clear();
+            _pendingWhirls.Clear();
             _walls.Clear();
             _shadows.Clear();
             ClearIceBlocks();
@@ -62,12 +63,12 @@ namespace CanapRena.Gameplay
         /// The strong moment of a spell (a contact, a turn, a fall): every card of its carrier acts here, whatever the shape (SORTS_V3 §3).
         /// <paramref name="targetId"/> = the player touched, -1 = the place only.
         /// </summary>
-        void StrongMoment(PlayerSimulation caster, Carrier carrier, AugTag tags, int subjectId, int targetId, Vector3 position, Vector3 direction, float damage, float shown = 1f, Vector3? drawnAt = null, int generation = 0, AugTag drawnAs = AugTag.None)
+        void StrongMoment(PlayerSimulation caster, Carrier carrier, AugTag tags, int subjectId, int targetId, Vector3 position, Vector3 direction, float damage, float shown = 1f, Vector3? drawnAt = null, int generation = 0, AugTag drawnAs = AugTag.None, int launch = 0, ulong lineage = 0UL, float scale = 1f)
         {
             if (caster == null || caster.IsRemoved) return;
             Emit(new GameplayEvent(GameplayEventKind.SpellMoment, caster.Id, targetId, subjectId, tags | drawnAs, drawnAt ?? position, direction, shown));
             _inMoment = true;
-            DispatchCarrierImpact(caster, carrier, tags, subjectId, targetId, position, direction, damage, generation);
+            DispatchCarrierImpact(caster, carrier, tags, subjectId, targetId, position, direction, damage, generation, launch, lineage, scale);
             _inMoment = false;
             if (Carriers.IsSpell(carrier) && CardOn(caster.Kit.Loadout(carrier), SpellMagnetId)) MagnetMoment(caster, targetId, position);
         }

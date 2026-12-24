@@ -96,13 +96,13 @@ namespace CanapRena.Tests.Gameplay
         {
             var stats = Sheet();
             var loadout = Own(stats, null, "AUG_PROJ_BIG");
-            Assert.AreEqual(0.25f * 1.5f, stats.Get(StatIds.SpellRadius, AugTag.PROJ), Tol);
+            Assert.AreEqual(0.25f * 2f, stats.Get(StatIds.SpellRadius, AugTag.PROJ), Tol, "twice as big (BUILDS.md)");
             Assert.AreEqual(15f * 1.25f, stats.Get(StatIds.SpellDamage, AugTag.PROJ), Tol);
-            Assert.AreEqual(14f * 0.8f, stats.Get(StatIds.SpellSpeed, AugTag.PROJ), Tol);
+            Assert.AreEqual(14f * 0.7f, stats.Get(StatIds.SpellSpeed, AugTag.PROJ), Tol, "and slower");
             Assert.AreEqual(15f, stats.Get(StatIds.SpellDamage, AugTag.MELEE), Tol);
             loadout.Acquire(Aug("AUG_PROJ_BIG"));
-            Assert.AreEqual(15f * 1.40f, stats.Get(StatIds.SpellDamage, AugTag.PROJ), Tol);
-            Assert.AreEqual(0.25f * 1.5f, stats.Get(StatIds.SpellRadius, AugTag.PROJ), Tol, "size does not grow with levels");
+            Assert.AreEqual(15f * 1.25f, stats.Get(StatIds.SpellDamage, AugTag.PROJ), Tol, "one level");
+            Assert.AreEqual(0.25f * 2f, stats.Get(StatIds.SpellRadius, AugTag.PROJ), Tol, "size does not grow with levels");
         }
 
         [Test]
@@ -193,9 +193,9 @@ namespace CanapRena.Tests.Gameplay
             var world = new FakeWorld();
             var stats = Sheet();
             var loadout = Own(stats, world, "AUG_PROJ_BOUNCE", "AUG_PROJ_EXPLODE");
-            Assert.AreEqual(2f, stats.Get(StatIds.Bounces, AugTag.PROJ), Tol);
+            Assert.AreEqual(3f, stats.Get(StatIds.Bounces, AugTag.PROJ), Tol);
             loadout.Acquire(Aug("FUS_PINBALL"));
-            Assert.AreEqual(3f, stats.Get(StatIds.Bounces, AugTag.PROJ), Tol, "Ricochet 2 + 1");
+            Assert.AreEqual(4f, stats.Get(StatIds.Bounces, AugTag.PROJ), Tol, "Ricochet 3 + 1");
             Assert.IsTrue(loadout.Owns(Aug("AUG_PROJ_BOUNCE")) && loadout.Owns(Aug("AUG_PROJ_EXPLODE")), "parents stay");
 
             var args = new TriggerArgs { SubjectTags = AugTag.PROJ, SubjectId = 5, Generation = 0, Amount = 20f, Position = new Vector3(1f, 0f, 1f), Direction = Vector3.right };

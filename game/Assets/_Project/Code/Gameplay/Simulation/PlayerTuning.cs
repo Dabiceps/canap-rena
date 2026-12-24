@@ -94,6 +94,10 @@ namespace CanapRena.Gameplay
         public float parryKnockback = 7f;
         [Range(0f, 1f)] public float parrySlow = 0.4f;
         [Min(0f)] public float parrySlowDuration = 0.5f;
+        [Tooltip("Seconds without any action nor step for who struck a parried blow (not for a parried shot).")]
+        [Min(0f)] public float parryStun = 0.6f;
+        [Tooltip("Seconds after a stun during which no parry can stun again: no chain.")]
+        [Min(0f)] public float parryStunImmunity = 1.2f;
 
         [Header("Character")]
         public float maxHealth = 100f;
@@ -160,6 +164,14 @@ namespace CanapRena.Gameplay
         [Min(0)] public int maxOffensiveGeneration = 2;
         [Tooltip("Offensive objects a player can have flying at once; the oldest disappears first (GDD 4.3).")]
         [Min(1)] public int maxObjectsPerPlayer = 60;
+        [Tooltip("BUILDS.md: objects alive at once for one cast (the shots, their children, the echoes). Beyond it the new ones are not born; nothing in flight is ever removed.")]
+        [Min(1)] public int maxObjectsPerLaunch = 40;
+        [Tooltip("BUILDS.md: the most one cast takes from one person, all its objects together.")]
+        [Min(1f)] public float maxDamagePerLaunch = 60f;
+        /// <summary>A child is this share of the size of its mother (BUILDS.md).</summary>
+        public const float ChildScale = 0.65f;
+        /// <summary>Under this share of the size of the first shot nothing is born any more (BUILDS.md).</summary>
+        public const float MinScale = 0.25f;
         [Min(0f)] public float reprieveSeconds = 1.2f;
         [Tooltip("Zones alive at the same time in the world (fixed pool, read when the first player is added).")]
         [Min(1)] public int zonePoolSize = 128;

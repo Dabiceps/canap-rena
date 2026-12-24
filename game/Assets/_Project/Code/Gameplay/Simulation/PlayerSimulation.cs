@@ -41,6 +41,8 @@ namespace CanapRena.Gameplay
         public float Gauge;
         /// <summary>The attack it belongs to: one attack fills the gauge of a target once.</summary>
         public int AttackId;
+        /// <summary>The cast this hit belongs to: one cast takes at most PlayerTuning.maxDamagePerLaunch from one person (0 = not counted).</summary>
+        public int LaunchId;
     }
 
     /// <summary>
@@ -206,6 +208,24 @@ namespace CanapRena.Gameplay
         public float DashSpeed => DashReach / Tuning.dashDuration;
         public bool IsStriking => Action == PlayerAction.StrikeStartup || Action == PlayerAction.StrikeActive || Action == PlayerAction.StrikeRecovery;
 
+        /// <summary>Seconds left of the daze after a parried blow: no action, no step. Not a freeze: no ice, no mark, blows and pushes as usual.</summary>
+        public float StunRemaining { get; private set; }
+        public bool IsStunned => StunRemaining > 0f;
+        float _stunImmune;
+
+        /// <summary>False while dazed or just after, dead or in a block of ice.</summary>
+        public bool Stun(float seconds, float immunity)
+        {
+            if (State != PlayerLifeState.Alive || seconds <= 0f || IsStunned || _stunImmune > 0f || IceBlock) return false;
+            StunRemaining = seconds;
+            _stunImmune = seconds + immunity;
+            CancelDashOnLock();
+            DropActions();
+            MoveVelocity = Vector3.zero;
+            _world.StopJet(Id);
+            return true;
+        }
+
         internal PlayerSimulation(int id, PlayerTuning tuning, Vector3 position, GameplayWorld world, ResolutionOrder order)
         {
             Id = id;
@@ -277,6 +297,7 @@ namespace CanapRena.Gameplay
             ClearPassives();
             _dashEnded = false;
             _forcedDashPending = false;
+            StunRemaining = _stunImmune = 0f;
             Teleport(position);
             _fallStartY = position.y;
             return true;
@@ -305,8 +326,9 @@ namespace CanapRena.Gameplay
         internal void Nudge(float dx, float dz)
         {
             var terrain = _world.Terrain;
-            if (terrain != null) MoveOnTerrain(terrain, new Vector3(dx, 0f, dz), 0f);
-            else Position += new Vector3(dx, 0f, dz);
+            Vector3 move = HoldAtMirrors(new Vector3(dx, 0f, dz), 0f);
+            if (terrain != null) MoveOnTerrain(terrain, move, 0f);
+            else Position += move;
         }
 
         /// <summary>Called by the world: out of the game for good, without a death event.</summary>
@@ -333,7 +355,9 @@ namespace CanapRena.Gameplay
             if (_world.HazardsEnabled) StepStatuses(dt);
             StepPassives(dt);
             if (State != PlayerLifeState.Alive) return;
-            PlayerCommand command = Statuses.IsLocked ? default : rawCommand;
+            StunRemaining = Mathf.Max(0f, StunRemaining - dt);
+            _stunImmune = Mathf.Max(0f, _stunImmune - dt);
+            PlayerCommand command = Statuses.IsLocked || IsStunned ? default : rawCommand;
             if (Statuses.IsLocked) CancelDashOnLock();
 
             // Timers first, then this step's presses (buffered for inputBuffer seconds).
@@ -437,6 +461,7 @@ namespace CanapRena.Gameplay
             bool hasGround;
             Vector3 before = Position;
             var terrain = _world.Terrain;
+            displacement = HoldAtMirrors(displacement, dt);
             if (terrain != null) hasGround = MoveOnTerrain(terrain, displacement, dt);
             else
             {
@@ -472,6 +497,15 @@ namespace CanapRena.Gameplay
             }
         }
 
+        /// <summary>A plate of ice (Miroir) is a wall for everybody: what a knockback pushes into it is absorbed, like a wall.</summary>
+        Vector3 HoldAtMirrors(Vector3 displacement, float dt)
+        {
+            if (_world.Mirrors.Count == 0) return displacement;
+            Vector3 held = _world.HoldAtMirrors(Position, displacement, Tuning.bodyRadius, dt, out var normal);
+            if (normal.sqrMagnitude > 0f && Vector3.Dot(KnockbackVelocity, normal) < 0f && !TryBounce(normal.x, normal.z)) KnockbackVelocity = RemoveInto(KnockbackVelocity, normal.x, normal.z);
+            return held;
+        }
+
         /// <summary>
         /// Moves against the terrain (walls, covers, mound edges block and slide), follows the ground height (steps
         /// up at once, drops with gravity), and removes the velocity that pushed into an obstacle. True if there is
@@ -504,6 +538,8 @@ namespace CanapRena.Gameplay
                     y = Mathf.Max(ground, y - _dropSpeed * dt);
                 }
             }
+            // sliding off a block never takes the body to the other side of a plate
+            if (_world.Mirrors.Count > 0 && _world.CrossesMirror(Position, new Vector3(x, Position.y, z), Tuning.bodyRadius)) return true;
             Position = new Vector3(x, y, z);
             return hasGround;
         }
@@ -566,13 +602,18 @@ namespace CanapRena.Gameplay
 
         void BreakActionOnLock(in StatusRequest request)
         {
+            DropActions();
+            _world.Emit(new GameplayEvent(GameplayEventKind.StatusLock, request.SourceId, Id, Id, request.Tags, Position, Vector3.zero, request.LockDuration));
+        }
+
+        void DropActions()
+        {
             if (IsStriking) { Action = PlayerAction.None; ActionTime = 0f; }
             _strikeBuffer = 0f;
             System.Array.Clear(_spellBuffers, 0, _spellBuffers.Length);
             _parryBuffer = 0f;
             if (Action == PlayerAction.Parry || Action == PlayerAction.ParryRecovery) { Action = PlayerAction.None; ActionTime = 0f; }
             _dashBuffer = 0f;
-            _world.Emit(new GameplayEvent(GameplayEventKind.StatusLock, request.SourceId, Id, Id, request.Tags, Position, Vector3.zero, request.LockDuration));
         }
 
         void StepStatuses(float dt)
@@ -602,7 +643,7 @@ namespace CanapRena.Gameplay
             if (!_forcedDashPending) return;
             _forcedDashDelay -= dt;
             // Waits for the end of the current action; the cooldown and the buffers are ignored (it is involuntary).
-            if (_forcedDashDelay > 0f || Action != PlayerAction.None) return;
+            if (_forcedDashDelay > 0f || Action != PlayerAction.None || IsStunned) return;
             _forcedDashPending = false;
             StartDash(move);
         }
@@ -848,6 +889,7 @@ namespace CanapRena.Gameplay
         internal void Pull(Vector3 displacement)
         {
             var terrain = _world.Terrain;
+            displacement = HoldAtMirrors(displacement, 0f);
             if (terrain != null) MoveOnTerrain(terrain, displacement, 0f);
             else Position += new Vector3(displacement.x, 0f, displacement.z);
         }
@@ -912,6 +954,7 @@ namespace CanapRena.Gameplay
             {
                 float d = Mathf.Min(reach, i * spacing);
                 Vector3 p = from + ActionDirection * d;
+                if (_world.CrossesMirror(from, p, Tuning.bodyRadius)) break; // a plate of ice stops it, unlike a block
                 if (terrain == null)
                 {
                     if (_world.Ground != null && !_world.Ground.HasGround(p)) break;
