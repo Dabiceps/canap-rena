@@ -51,7 +51,7 @@ namespace CanapRena.Presentation
                     : look == Look.StoneA ? MagicMeshes.Block(2, 0.05f) : look == Look.StoneB ? MagicMeshes.Block(9, 0.07f) : look == Look.StoneC ? MagicMeshes.Block(31, 0.16f) : look == Look.Pebble ? MagicMeshes.Rock(47) : look == Look.Flint ? MagicMeshes.Rock(53)
                     : look == Look.TuskA ? MagicMeshes.Crystal(5, 6, 0.46f) : look == Look.TuskB ? MagicMeshes.Crystal(17, 5, 0.60f) : look == Look.TuskC ? MagicMeshes.Crystal(29, 5, 0.36f)
                     : look == Look.Wave ? MagicMeshes.Grid(44, 26) : look == Look.Wind ? MagicMeshes.Ribbons(9, 30) : look == Look.Funnel ? MagicMeshes.Funnel(44, 14) : quad;
-                if (look == Look.FireGround) _materials[k].SetFloat("_Under", 6f); // CompareFunction.NotEqual
+                if (look == Look.FireGround || look == Look.Funnel) _materials[k].SetFloat("_Under", 6f); // CompareFunction.NotEqual
                 if (look == Look.Block) _materials[k].SetVectorArray("_Cuts", MagicMeshes.Cuts);
                 if (look == Look.Mirror) _materials[k].SetVectorArray("_Cuts", MagicMeshes.MirrorCuts);
                 _items[k] = new Transform[Room[k]];

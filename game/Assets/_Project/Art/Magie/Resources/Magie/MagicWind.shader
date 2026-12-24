@@ -3,13 +3,14 @@
 // _B.z = 1: the wall of the funnel itself (mesh Funnel, normal = way out), _B.x = -1 its back half, +1 its front half
 Shader "CanapRena/Magic/Wind"
 {
+    Properties { _Under ("Under the characters: 6, no matter: 8", Float) = 8 }
     SubShader
     {
         Tags { "RenderType" = "Transparent" "Queue" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
         Pass
         {
             Tags { "LightMode" = "UniversalForward" }
-            Cull Off ZWrite Off Blend One OneMinusSrcAlpha
+            Cull Off ZWrite Off Blend One OneMinusSrcAlpha Stencil { Ref 64 ReadMask 64 Comp [_Under] } // the wall of the funnel never covers a body
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag

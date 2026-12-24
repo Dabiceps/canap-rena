@@ -101,5 +101,5 @@ Présentation et interface seulement, aucune règle changée.
 - Vis-à-vis : l'ombre du lanceur se décolle du sol. Traînée sombre jusqu'à ses pieds, lumière violette autour.
 
 Coût, 4 sorts lancés ensemble toutes les 0,5 s : formes grises 3,57 à 3,64 ms, vrais effets 4,77 à 4,85 ms.
-Images : `docs/art/vfx/lisible/` (avant en haut, après en bas ; distance de jeu, recadré sans réduction). 5 lancements d'images au lieu de 3 : deux de plus pour la Tornade.
+Images : `docs/art/vfx/lisible/` (avant en haut, après en bas ; distance de jeu, recadré sans réduction). 6 lancements d'images au lieu de 3 : trois de plus pour la Tornade.
 Pas vérifié : manette en main, autres maps que la rue, build, petite carte graphique, suites complètes.
