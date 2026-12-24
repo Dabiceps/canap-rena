@@ -20,7 +20,7 @@ namespace CanapRena.Net.Transport
             public byte[] In = new byte[1 << 16];
             public int InCount;
             public readonly Queue<ArraySegment<byte>> Out = new Queue<ArraySegment<byte>>();
-            public bool Connecting, Closing;
+            public bool Connecting, Closing, Said; // Said: our last word left, the rest of theirs is read and thrown away
         }
 
         readonly Socket _listener;
@@ -114,9 +114,14 @@ namespace CanapRena.Net.Transport
                 }
             }
             catch (Exception e) when (e is SocketException || e is ObjectDisposedException) { Drop(link); return false; }
-            if (!link.Closing) return true;
-            Drop(link);
-            return false;
+            // Closing at once with something unread would make the system throw away what the other side has not read yet.
+            if (link.Closing && !link.Said)
+            {
+                link.Said = true;
+                try { link.Socket.Shutdown(SocketShutdown.Send); }
+                catch (SocketException) { Drop(link); return false; }
+            }
+            return true;
         }
 
         void Read(Link link)
@@ -129,6 +134,7 @@ namespace CanapRena.Net.Transport
                     int n = link.Socket.Receive(link.In, link.InCount, link.In.Length - link.InCount, SocketFlags.None, out var error);
                     if (error == SocketError.WouldBlock) return;
                     if (error != SocketError.Success || n == 0) { Drop(link); return; }
+                    if (link.Closing) continue;
                     link.InCount += n;
                     if (!Cut(link)) { Drop(link); return; }
                 }
@@ -180,7 +186,13 @@ namespace CanapRena.Net.Transport
 
         public void Dispose()
         {
-            foreach (var link in new List<Link>(_links)) { Flush(link); link.Closing = true; Drop(link); }
+            foreach (var link in new List<Link>(_links)) if (link.Connecting) Drop(link); else { link.Closing = true; Flush(link); }
+            for (int i = 0; i < 100 && _links.Count > 0; i++) // the others hang up in turn, half a second at most
+            {
+                foreach (var link in new List<Link>(_links)) if (Flush(link)) Read(link);
+                if (_links.Count > 0) System.Threading.Thread.Sleep(5);
+            }
+            foreach (var link in new List<Link>(_links)) Drop(link);
             _listener.Close();
         }
     }

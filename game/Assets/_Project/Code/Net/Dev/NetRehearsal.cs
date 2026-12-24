@@ -31,7 +31,7 @@ namespace CanapRena.Net.Dev
         MatchSimulation _played;
         readonly List<string> _report = new List<string>();
         readonly List<float> _frames = new List<float>();
-        int _computers, _lastPrint;
+        int _computers, _lastPrint, _filled, _stalls, _overTick = int.MaxValue;
         float _over = -1f, _longest;
         bool _host, _paused, _done;
 
@@ -121,7 +121,11 @@ namespace CanapRena.Net.Dev
             if (print > _lastPrint && run.TryFingerprint(print, out ulong hash)) { _lastPrint = print; _report.Add($"print {print} {hash:X16}"); }
             if (_host && !_paused && run.Tick > 600) { _paused = true; _session.SetPause(true); StartCoroutine(ResumeSoon()); }
             // the podium stays a moment, then the host takes everybody back
-            bool over = run.Match.Round.Phase == RoundPhase.MatchEnd;
+            int filled = _session.Match.FilledInputs, stalls = _session.Match.Stalls;
+            if (filled != _filled || stalls != _stalls) { Say($"step {run.Tick}: filled {filled} stalls {stalls} last frame {Time.unscaledDeltaTime * 1000:0}ms speed {_session.Match.Speed:0.00}"); _filled = filled; _stalls = stalls; }
+            if (run.Match.Round.Phase != RoundPhase.MatchEnd) _overTick = int.MaxValue;
+            else if (_overTick == int.MaxValue) _overTick = run.Tick;
+            bool over = run.Certain >= _overTick; // a guess may see the end too early
             if (over && _over < 0f) { _over = Time.realtimeSinceStartup; Stats(); }
             if (over && _host && Time.realtimeSinceStartup > _over + 3f) _session.ReturnToLobby();
         }

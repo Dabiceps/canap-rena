@@ -37,6 +37,9 @@ namespace CanapRena.Net.Game
         int[] _devices = { LobbyRoster.KeyboardDevice };
         GameplayWorldHost _world;
         EventGate _gate;
+        MatchSimulation _built; // waits for the first pictures before it is announced
+        int _calmFrames;
+        float _builtAt;
         bool _changingScene;
 
         public NetSession Session { get; private set; }
@@ -65,6 +68,7 @@ namespace CanapRena.Net.Game
 
         void Update()
         {
+            SayWhenReady();
             Session.Update(Time.realtimeSinceStartupAsDouble);
             if (Session.Phase == SessionPhase.Playing && !Session.Paused && Time.timeScale > 0f) Time.timeScale = Session.Match.Speed;
         }
@@ -85,6 +89,7 @@ namespace CanapRena.Net.Game
             MatchSettings.KitEnabled = true;
             _world = null;
             _gate = null;
+            _built = null;
             Array.Clear(_choices, 0, _choices.Length);
             _changingScene = true;
             MatchDriver.Current = new Driver(this);
@@ -116,7 +121,20 @@ namespace CanapRena.Net.Game
             _gate = new EventGate(world.Tell, host.TellRoundEvent, world.Tell, world.Tell);
             world.EventRelay = _gate;
             world.AugmentationRelay = _gate;
-            Session.MatchReady(new MatchSimulation(world.World, round, bots, Session.Recipe.Seed, Time.fixedDeltaTime, catalog), _gate);
+            _built = new MatchSimulation(world.World, round, bots, Session.Recipe.Seed, Time.fixedDeltaTime, catalog);
+            _calmFrames = 0;
+            _builtAt = Time.realtimeSinceStartup;
+        }
+
+        // The first pictures of an arena can take a second or two: the others wait for them, or the first presses would be lost.
+        void SayWhenReady()
+        {
+            if (_built == null) return;
+            _calmFrames = Time.unscaledDeltaTime < 0.1f ? _calmFrames + 1 : 0;
+            if (_calmFrames < 5 && Time.realtimeSinceStartup - _builtAt < 5f) return;
+            var match = _built;
+            _built = null;
+            Session.MatchReady(match, _gate);
         }
 
         void Step()
@@ -153,6 +171,7 @@ namespace CanapRena.Net.Game
             _gate = null;
             if (_world != null) _world.Stepper = _ => { }; // the picture stays still until the scene changes
             _world = null;
+            _built = null;
             if (MatchDriver.Current is Driver) MatchDriver.Current = null;
         }
 
