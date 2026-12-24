@@ -16,7 +16,11 @@ namespace CanapRena.Gameplay
         /// <summary>Seconds before it hits the ground, once dropped.</summary>
         public float FallLeft;
         public bool Falling;
+        /// <summary>1 = the copy of a card.</summary>
+        public int Generation;
         internal readonly List<Vector2Int> Cells = new List<Vector2Int>(5);
+        /// <summary>The cells it still stands on.</summary>
+        public IReadOnlyList<Vector2Int> StandingOn => Cells;
     }
 
     public sealed partial class GameplayWorld
@@ -36,15 +40,27 @@ namespace CanapRena.Gameplay
         internal void RaiseWall(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim, float distance, float fallSeconds)
         {
             BeginSpell(carrier, out _);
+            float damage = caster.Kit.Stats(carrier).Get(StatIds.SpellDamage, tags);
+            StandWall(caster, MakeWall(caster, carrier, tags, caster.Position + aim * distance, aim, damage * _castFactor, fallSeconds), WallCellQuota);
+            EndSpell(caster, carrier, tags, aim, damage);
+        }
+
+        WallState MakeWall(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 center, Vector3 aim, float damage, float fallSeconds)
+        {
             var stats = caster.Kit.Stats(carrier);
             var spell = caster.Kit.Spell(Carriers.SpellSlot(carrier));
             var hit = SpellHit(caster, carrier, tags, stats, aim);
-            var wall = new WallState
+            return new WallState
             {
-                Id = hit.SubjectId, OwnerId = caster.Id, Carrier = carrier, Tags = tags, Center = caster.Position + aim * distance, Direction = aim,
+                Id = hit.SubjectId, OwnerId = caster.Id, Carrier = carrier, Tags = tags, Center = center, Direction = aim,
                 HalfWidth = Mathf.Max(0.5f, stats.Get(StatIds.SpellRadius, tags)), Reach = stats.Get(StatIds.SpellRange, tags),
-                Remaining = spell != null ? spell.duration : 5f, Damage = hit.Damage * _castFactor, Knockback = hit.Knockback, FallSeconds = fallSeconds,
+                Remaining = spell != null ? spell.duration : 5f, Damage = damage, Knockback = hit.Knockback, FallSeconds = fallSeconds,
             };
+        }
+
+        void StandWall(PlayerSimulation caster, WallState wall, int quota)
+        {
+            Vector3 aim = wall.Direction;
             var terrain = Terrain;
             if (terrain != null)
             {
@@ -54,20 +70,40 @@ namespace CanapRena.Gameplay
                 {
                     Vector3 at = wall.Center + side * (i - (count - 1) * 0.5f);
                     var cell = new Vector2Int(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.z));
-                    if (!wall.Cells.Contains(cell) && TryPlaceCell(terrain, caster.Id, cell.x, cell.y, TemporaryKind.Pillar, wall.Remaining, WallCellQuota)) wall.Cells.Add(cell);
+                    if (wall.Generation > 0 && InAWall(cell)) continue; // the copies never share a cell
+                    if (!wall.Cells.Contains(cell) && TryPlaceCell(terrain, caster.Id, cell.x, cell.y, TemporaryKind.Pillar, wall.Remaining, quota)) wall.Cells.Add(cell);
                 }
             }
             if (terrain == null || wall.Cells.Count > 0) _walls.Add(wall); // nowhere to stand (void, bodies): nothing rises
-            EndSpell(caster, carrier, tags, aim, hit.Damage);
+        }
+
+        bool InAWall(Vector2Int cell)
+        {
+            for (int i = 0; i < _walls.Count; i++) if (_walls[i].Cells.Contains(cell)) return true;
+            return false;
+        }
+
+        int StandingCells(int ownerId)
+        {
+            int n = 0;
+            for (int i = 0; i < _walls.Count; i++) if (_walls[i].OwnerId == ownerId) n += _walls[i].Cells.Count;
+            return n;
         }
 
         internal void DropWall(PlayerSimulation caster, Carrier carrier)
         {
             var wall = StandingWall(caster.Id, carrier);
             if (wall == null) return;
+            Lean(wall);
+            for (int i = 0; i < _walls.Count; i++) // the copies fall with it, each one forward
+                if (_walls[i].Generation > 0 && _walls[i].OwnerId == caster.Id && _walls[i].Carrier == carrier && !_walls[i].Falling) Lean(_walls[i]);
+        }
+
+        void Lean(WallState wall)
+        {
             wall.Falling = true;
             wall.FallLeft = wall.FallSeconds;
-            RemoveCells(wall); // it leans: no longer a cover
+            RemoveCells(wall); // no longer a cover
         }
 
         void RemoveCells(WallState wall)
@@ -115,7 +151,7 @@ namespace CanapRena.Gameplay
                 if (target.IsParrying && !target.IsInvulnerable) { target.ParrySucceeded(owner, w.Tags, w.Id); continue; }
                 var hit = new HitInfo
                 {
-                    AttackerId = owner.Id, SubjectId = w.Id, Carrier = w.Carrier, Tags = w.Tags, Generation = 0,
+                    AttackerId = owner.Id, SubjectId = w.Id, Carrier = w.Carrier, Tags = w.Tags, Generation = w.Generation,
                     Damage = Mathf.Min(w.Damage, owner.Tuning.maxHitDamage), Knockback = w.Knockback, Direction = w.Direction,
                 };
                 if (ApplyHit(owner, target, hit) && along < firstAlong) { first = target; firstAlong = along; }
@@ -123,7 +159,8 @@ namespace CanapRena.Gameplay
             BreakShadowsAlong(owner.Id, w.Center, w.Center + w.Direction * w.Reach, w.HalfWidth * 0.8f);
             // One fall, one strong moment: on the nearest one touched, else in the middle of the slab.
             Vector3 middle = w.Center + w.Direction * (w.Reach * 0.5f);
-            StrongMoment(owner, w.Carrier, w.Tags, w.Id, first != null ? first.Id : -1, first != null ? first.Position : middle, w.Direction, w.Damage, w.HalfWidth, middle);
+            StrongMoment(owner, w.Carrier, w.Tags, w.Id, first != null ? first.Id : -1, first != null ? first.Position : middle, w.Direction, w.Damage, w.HalfWidth, middle, w.Generation,
+                owner.Kit.Spell(Carriers.SpellSlot(w.Carrier))?.element ?? AugTag.None); // a copy has no family, its fall is drawn all the same
         }
     }
 }

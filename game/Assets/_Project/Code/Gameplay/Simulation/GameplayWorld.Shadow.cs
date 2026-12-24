@@ -14,6 +14,10 @@ namespace CanapRena.Gameplay
         /// <summary>Direction of the cast: the mirror stands across it.</summary>
         public Vector3 Axis;
         public float Radius, Remaining, Share, KnockbackShare, ReachScale;
+        /// <summary>1 = the copy of a card.</summary>
+        public int Generation;
+        /// <summary>A card has already copied it at a touch.</summary>
+        internal bool Copied;
         internal Vector3 OwnerLast;
 
         /// <summary>The same move or direction seen in the mirror.</summary>
@@ -31,24 +35,44 @@ namespace CanapRena.Gameplay
         internal void CastOppositeShadow(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
         {
             BeginSpell(carrier, out _);
+            var shadow = MakeShadow(caster, carrier, tags, PlayerSimulation.Planar(aim).normalized, caster.Kit.Spell(Carriers.SpellSlot(carrier)), false);
+            if (shadow != null)
+            {
+                _shadows.RemoveAll(s => s.OwnerId == caster.Id); // one at a time, with its copies
+                _shadows.Add(shadow);
+            }
+            EndSpell(caster, carrier, tags, aim, 0f);
+        }
+
+        /// <summary>Null when it has nowhere to stand on this axis; <paramref name="apart"/> = it also keeps clear of the other shadows of the caster.</summary>
+        ShadowState MakeShadow(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 axis, SpellDefinition spell, bool apart)
+        {
             var stats = caster.Kit.Stats(carrier);
-            var spell = caster.Kit.Spell(Carriers.SpellSlot(carrier));
-            Vector3 axis = PlayerSimulation.Planar(aim).normalized;
             float reach = stats.Get(StatIds.SpellRange, tags), radius = stats.Get(StatIds.SpellRadius, tags);
             for (float d = reach; d >= 1.5f; d -= 0.25f) // a wall or the void in front: it stands closer
             {
                 Vector3 at = caster.Position + axis * d;
                 if (!CanStand(ref at)) continue;
-                _shadows.RemoveAll(s => s.OwnerId == caster.Id); // one at a time
-                _shadows.Add(new ShadowState
+                if (apart && ShadowNear(caster.Id, at, radius)) return null; // another angle, not behind it
+                return new ShadowState
                 {
                     Id = NextObjectId(), OwnerId = caster.Id, Carrier = carrier, Tags = tags, Position = at, Axis = axis, Facing = -axis, Radius = radius,
                     Remaining = spell != null ? spell.duration : 4f, Share = stats.Get(StatIds.SpellDamage, tags) * 0.01f * _castFactor,
                     KnockbackShare = ShadowKnockbackShare, ReachScale = radius / Mathf.Max(0.01f, stats.GetBase(StatIds.SpellRadius)), OwnerLast = caster.Position,
-                });
-                break;
+                };
             }
-            EndSpell(caster, carrier, tags, aim, 0f);
+            return null;
+        }
+
+        bool ShadowNear(int ownerId, Vector3 at, float radius)
+        {
+            for (int i = 0; i < _shadows.Count; i++)
+            {
+                if (_shadows[i].OwnerId != ownerId) continue;
+                float clear = radius + _shadows[i].Radius + 0.2f;
+                if (PlayerSimulation.Planar(_shadows[i].Position - at).sqrMagnitude < clear * clear) return true;
+            }
+            return false;
         }
 
         /// <summary>Free ground for a body there; the height follows the ground.</summary>
@@ -87,7 +111,8 @@ namespace CanapRena.Gameplay
         /// </summary>
         internal void ShadowsStrike(PlayerSimulation owner, WeaponDefinition weapon, float charge)
         {
-            for (int i = 0; i < _shadows.Count; i++)
+            int count = _shadows.Count; // a copy born from this blow waits for the next one
+            for (int i = 0; i < count && i < _shadows.Count; i++)
             {
                 var s = _shadows[i];
                 if (s.OwnerId != owner.Id) continue;
@@ -117,11 +142,14 @@ namespace CanapRena.Gameplay
                 if (target.IsParrying && !target.IsInvulnerable) { target.ParrySucceeded(owner, s.Tags, s.Id); continue; }
                 var hit = new HitInfo
                 {
-                    AttackerId = owner.Id, SubjectId = id, Carrier = s.Carrier, Tags = s.Tags, Generation = 0, Direction = push,
+                    AttackerId = owner.Id, SubjectId = id, Carrier = s.Carrier, Tags = s.Tags, Generation = s.Generation, Direction = push,
                     Damage = Mathf.Min(stats.Get(StatIds.StrikeDamage, AugTag.MELEE) * multiplier * s.Share, owner.Tuning.maxHitDamage),
                     Knockback = stats.Get(StatIds.StrikeKnockback, AugTag.MELEE) * stats.Get(StatIds.Knockback, AugTag.MELEE) * s.KnockbackShare,
                 };
-                if (ApplyHit(owner, target, hit)) StrongMoment(owner, s.Carrier, s.Tags, s.Id, target.Id, target.Position, push, hit.Damage);
+                if (!ApplyHit(owner, target, hit)) continue;
+                BeginShadowTouch(s, out int before);
+                StrongMoment(owner, s.Carrier, s.Tags, s.Id, target.Id, target.Position, push, hit.Damage, generation: s.Generation);
+                EndShadowTouch(before);
             }
         }
 
@@ -137,11 +165,12 @@ namespace CanapRena.Gameplay
             Emit(new GameplayEvent(GameplayEventKind.ShadowStrike, owner.Id, -1, s.Id, s.Tags, s.Position, dir, 0.8f));
             var previous = _carrier;
             _carrier = s.Carrier;
-            var shot = CreateProjectile(owner.Id, s.Position + dir * 0.4f, dir, s.Tags, 0, Mathf.Min(damage, owner.Tuning.maxHitDamage), speed,
+            var shot = CreateProjectile(owner.Id, s.Position + dir * 0.4f, dir, s.Tags, s.Generation, Mathf.Min(damage, owner.Tuning.maxHitDamage), speed,
                 (weapon.kind == WeaponKind.Disc ? 0.5f : 0.18f) * s.ReachScale, knockback * s.KnockbackShare, range);
             _carrier = previous;
             if (weapon.kind == WeaponKind.Crossbow) { shot.FarDamage = weapon.farDamage * s.Share; shot.NearRange = weapon.nearRange; }
             shot.ShadowShot = true;
+            shot.ShadowId = s.Id;
         }
 
         // ---- One blow breaks it ----

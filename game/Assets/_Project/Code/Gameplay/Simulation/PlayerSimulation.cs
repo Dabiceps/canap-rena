@@ -421,6 +421,7 @@ namespace CanapRena.Gameplay
                     ? baseSpeed / Tuning.accelerationTime * accelScale
                     : baseSpeed / Tuning.decelerationTime * accelScale;
                 MoveVelocity = Vector3.MoveTowards(MoveVelocity, target, rate * dt);
+                if (_world.TryFly(this, dt, out var flight)) MoveVelocity = flight;
                 displacement = MoveVelocity * dt;
             }
 
@@ -463,7 +464,7 @@ namespace CanapRena.Gameplay
             {
                 TimeOffGround += dt;
                 // A dash crosses the void to its end, then the fall is immediate (no forgiveness after it).
-                if (Action == PlayerAction.Dash) { }
+                if (Action == PlayerAction.Dash || _world.JetOf(Id) != null) { }
                 else if (justDashed || TimeOffGround > Tuning.coyoteTime + Epsilon) StartFalling();
             }
         }
