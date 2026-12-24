@@ -50,11 +50,12 @@ Elles n'acceptent que les sorts-boule (boule de feu et tir de base). Chacune est
 ## Ce que les effets (et les marques de `Presentation`) peuvent lire
 - Sur tout état de sort : `Launch` (ou `LaunchId`), `Lineage`, `Scale`, `Generation` ; les cartes : `world.Players[id].Kit.Loadout(state.Carrier).Instances`.
 - Déjà en place : `ProjectileState`, `TornadoState`, `WallState`.
-- Ajoutés par cette passe, même trois champs (`Launch`, `Lineage`, `Scale`) sur : `PendingLine` (Éclair), `WaveState`, `PowderTrail`, `JetState`, `IceBlockState`, `MirrorState`, `RecallState`, `ShadowState` (Vis-à-vis). Pic fendu et Zigzag sont des `ProjectileState` : ils entrent par `LaunchSpell`, rien de neuf à lire.
+- Ajoutés par cette passe : `WaveState` (Vague) et `PendingLine` (Éclair, et les éclats-lignes) portent `Launch`, `Lineage`, `Scale`, `Generation`. Pic fendu et Zigzag sont des `ProjectileState` (`SpellShape.FliesAsShot`) : ils entrent par `LaunchSpell`, rien de neuf à lire ; leurs éclats de pic portent le `LaunchId` du pic. Traînée, Réacteur, Retour, Glaçon, Miroir n'ont pas d'état copiable : leur lancer porte l'`Id` de leur objet comme `Launch`, leur moment fort passe `launch = Id` (voir `StrongMoment`), et leur enfant est un éclat de leur élément (`CopySpark`, une ligne courte).
+- `TornadoState` lit aussi `SeekTurnRate`, `SeekCone`, `BoomerangReturn`, `Returning` (Tête chercheuse et Boomerang agissent sur la tornade).
 - Événement `SpellMoment` : inchangé (émis par `StrongMoment`).
 
 ## Ordre de travail
 Pic fendu, Zigzag (tirs) ; Vague, Éclair ; Tornade, Muraille (reprise, cartes qui ne font rien) ; Retour, Traînée, Réacteur, Glaçon, Miroir, Vis-à-vis. Boule de feu : inchangée.
 
 ## Pour `sorts-lot1`
-Un nouveau sort branche ces 3 appels (lancer, `StrongMoment`, `SpawnChild`) et c'est tout ; il n'ajoute aucune ligne au moteur. S'il fait un tir, il passe par `LaunchSpell` / `Spawn`.
+Un nouveau sort branche ces 3 appels (lancer, `StrongMoment`, `SpawnChild`) et c'est tout ; il n'ajoute aucune ligne au moteur. S'il fait un tir, il passe par `LaunchSpell` / `Spawn` et déclare `FliesAsShot => true`. S'il fait un objet qui reste, il déclare `MakesChildren => true` et `SpawnChild(...)`, et appelle `StrongMoment(...)` ; `EndSpell(..., subjectId)` donne l'`Id` de l'objet : c'est ce qui lui vaut le lancer, l'écho (`GameplayWorld.Standing.cs`) et les 40 objets (`LiveInLaunch` doit compter sa liste).

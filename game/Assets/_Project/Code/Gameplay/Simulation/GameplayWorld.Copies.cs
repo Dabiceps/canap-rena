@@ -73,7 +73,7 @@ namespace CanapRena.Gameplay
         }
 
         // Side by side on a wide arc whose centre is far behind the caster: the feet touch, the falls spread out, the back stays open.
-        internal void CopyWall(PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 dir, FallingWallShape shape)
+        internal WallState CopyWall(PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 dir, FallingWallShape shape)
         {
             float scale = request.LaunchId > 0 && request.Scale > 0f ? request.Scale : 1f;
             Vector3 forward = Quaternion.AngleAxis(-request.CopyTurn, Vector3.up) * dir;
@@ -97,6 +97,7 @@ namespace CanapRena.Gameplay
             wall.Launch = request.LaunchId; wall.Lineage = request.Lineage; wall.Scale = scale;
             StandWall(owner, wall, WallCellQuota + StandingCells(owner.Id));
             if (_impacting > 0 && request.LaunchId > 0 && _walls.Contains(wall)) Lean(wall); // born at the fall of another: it falls at once
+            return wall;
         }
 
         // A smaller whirl where the strong moment happened (or at the cast, beside the first one), the same spell with its calibre and its draught scaled.
@@ -116,6 +117,8 @@ namespace CanapRena.Gameplay
                 Range = stats.Get(StatIds.SpellRange, tags), BouncesLeft = Mathf.Max(0, Mathf.RoundToInt(stats.Get(StatIds.Bounces, tags | shot))),
                 Falloff = Mathf.Clamp01(stats.Get(StatIds.BounceDamageFalloff, tags | shot)),
                 Launch = request.LaunchId, Lineage = request.Lineage, Scale = scale,
+                SeekTurnRate = Mathf.Max(0f, stats.Get(StatIds.SeekTurnRate, tags | shot)), SeekCone = Mathf.Clamp(stats.Get(StatIds.SeekCone, tags | shot), 0f, 180f),
+                BoomerangReturn = stats.Get(StatIds.BoomerangReturn, tags | shot) > 0.5f, ReturnFactor = ReturnFactorOf(stats, tags | shot),
             };
             if (_impactTargetId >= 0) whirl.Touched.Add(_impactTargetId); // spat out: it is left alone
             _tornadoes.Add(whirl);

@@ -13,12 +13,14 @@ namespace CanapRena.Gameplay
         void BreakSpike(ProjectileState spike, PlayerSimulation target, bool chilled)
         {
             int count = spike.SplitShards + (chilled ? ShardsOnChilled : 0);
+            if (spike.LaunchId > 0) count = Mathf.Min(count, Mathf.Max(0, (GetPlayer(spike.OwnerId)?.Tuning.maxObjectsPerLaunch ?? 40) - LiveInLaunch(spike.LaunchId))); // the 40 of the cast
             Vector3 dir = PlayerSimulation.Planar(spike.Direction).normalized;
             Vector3 back = target.Position + dir * (target.HitRadius + 0.1f);
             back.y = spike.Position.y;
             var touched = new List<int>(4) { target.Id };
             var previous = _carrier;
             _carrier = spike.Carrier;
+            _childBirth = true; // a shard is born like a child: it never orbits, rains or follows the leash
             for (int i = 0; i < count; i++)
             {
                 Vector3 d = Quaternion.AngleAxis((i - (count - 1) * 0.5f) * ShardAngle, Vector3.up) * dir;
@@ -30,6 +32,7 @@ namespace CanapRena.Gameplay
                 shard.IgnoreTargetId = target.Id;
                 shard.HitIds = touched;
             }
+            _childBirth = false;
             _carrier = previous;
             spike.SplitShards = 0; // it breaks once, even with a card that lets it go on
             Emit(new GameplayEvent(GameplayEventKind.SpellMoment, spike.OwnerId, target.Id, spike.Id, spike.Tags, back, dir, count));

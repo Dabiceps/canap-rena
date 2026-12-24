@@ -69,6 +69,22 @@ namespace CanapRena.Gameplay
             QueueChildCast(owner, request.Carrier, wave.Tags | AugTag.PROJ, wave.Id, wave.Position, dir, wave.Damage, wave.Lineage, wave.Scale, wave.Launch);
         }
 
+        /// <summary>Boomerang on a wave: at the end of its way it draws back toward the caster, a little smaller, and takes along whoever it meets (once).</summary>
+        void WaveReturn(PlayerSimulation owner, WaveState w)
+        {
+            if (w.Generation > 0 || w.Launch == 0 || w.Remaining > 0.05f) return; // only at the end of its way
+            if (owner.Kit.Stats(w.Carrier).Get(StatIds.BoomerangReturn, w.Tags | AugTag.PROJ) <= 0.5f) return;
+            if (w.Scale * 0.9f < PlayerTuning.MinScale - 1e-4f || LiveInLaunch(w.Launch) >= owner.Tuning.maxObjectsPerLaunch) return;
+            Vector3 home = PlayerSimulation.Planar(owner.Position - w.Position);
+            Vector3 dir = home.sqrMagnitude > Epsilon ? home.normalized : -w.Direction;
+            var request = new SpawnRequest
+            {
+                OwnerId = owner.Id, Carrier = w.Carrier, Kind = OffensiveKind.Projectile, Tags = w.Tags | AugTag.PROJ, Generation = 1, Position = w.Position, Direction = dir,
+                Damage = w.Damage * 0.8f, Range = Mathf.Min(home.magnitude + 1f, 12f), Lineage = w.Lineage, Scale = w.Scale * 0.9f, ScaleToMother = 0.9f, LaunchId = w.Launch,
+            };
+            CopyWave(owner, in request, w.Tags | AugTag.PROJ, dir);
+        }
+
         void StepWaves(float dt)
         {
             for (int i = 0; i < _waves.Count; i++)
@@ -76,7 +92,12 @@ namespace CanapRena.Gameplay
                 var w = _waves[i];
                 var owner = GetPlayer(w.OwnerId);
                 float travel = Mathf.Min(w.Speed * dt, w.Remaining);
-                if (owner == null || owner.IsRemoved || travel <= Epsilon) { _waves.RemoveAt(i--); continue; }
+                if (owner == null || owner.IsRemoved || travel <= Epsilon)
+                {
+                    _waves.RemoveAt(i--);
+                    if (owner != null && !owner.IsRemoved) WaveReturn(owner, w);
+                    continue;
+                }
                 w.Position += w.Direction * travel;
                 w.Remaining -= travel;
                 for (int n = 0; n < WaveState.Lanes; n++)

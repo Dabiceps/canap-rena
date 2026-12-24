@@ -169,6 +169,25 @@ namespace CanapRena.Gameplay
             StrongMoment(owner, w.Carrier, w.Tags, w.Id, first != null ? first.Id : -1, first != null ? first.Position : middle, w.Direction, w.Damage, w.HalfWidth, middle, w.Generation,
                 owner.Kit.Spell(Carriers.SpellSlot(w.Carrier))?.element ?? AugTag.None, // a copy has no family, its fall is drawn all the same
                 w.Launch, w.Lineage, w.Scale);
+            WallReturn(owner, w, middle);
+        }
+
+        /// <summary>Boomerang on a wall: once it has fallen, a smaller one stands beyond it and falls back toward the caster.</summary>
+        void WallReturn(PlayerSimulation owner, WallState w, Vector3 middle)
+        {
+            if (w.Generation > 0 || w.Launch == 0 || owner.Kit.Stats(w.Carrier).Get(StatIds.BoomerangReturn, w.Tags | AugTag.PROJ) <= 0.5f) return;
+            if (w.Scale * 0.85f < PlayerTuning.MinScale - 1e-4f || LiveInLaunch(w.Launch) >= owner.Tuning.maxObjectsPerLaunch) return;
+            var shape = owner.Kit.Spell(Carriers.SpellSlot(w.Carrier))?.shape as FallingWallShape;
+            if (shape == null) return;
+            Vector3 home = PlayerSimulation.Planar(owner.Position - middle);
+            Vector3 dir = home.sqrMagnitude > Epsilon ? home.normalized : -w.Direction;
+            var request = new SpawnRequest
+            {
+                OwnerId = owner.Id, Carrier = w.Carrier, Kind = OffensiveKind.Projectile, Tags = w.Tags | AugTag.PROJ, Generation = 1, Position = middle - dir * 0.2f, Direction = dir,
+                Damage = w.Damage * 0.7f, Ring = true, CopyTurn = 0f, Lineage = w.Lineage, Scale = w.Scale * 0.85f, ScaleToMother = 0.85f, LaunchId = w.Launch,
+            };
+            var back = CopyWall(owner, in request, w.Tags | AugTag.PROJ, dir, shape);
+            if (back != null && _walls.Contains(back)) Lean(back);
         }
     }
 }
