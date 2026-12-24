@@ -8,14 +8,14 @@ namespace CanapRena.Presentation
     public sealed partial class MagicView
     {
         const float WaveHeight = 0.92f, TrailLength = 4.2f;
-        static readonly Color Spray = new Color(0.60f, 0.88f, 0.82f, 0.72f);
+        static readonly Color Spray = new Color(0.62f, 0.90f, 0.84f, 0.55f);
         static readonly Vector4 WaterLight = new Vector4(0.16f, 0.62f, 0.52f, 0f);
         static readonly Color DropColor = new Color(0.10f, 0.46f, 0.40f, 0.95f);
         static readonly Vector4 WetShade = new Vector4(0.44f, 0.55f, 0.56f, 0.8f);
 
         void Drops(Vector3 p, Vector3 v, int n, float force, float floor)
         {
-            for (int i = 0; i < n; i++) _motes.Emit(Mote.WaterDrop, p + _motes.Around(0.5f) * 0.2f, v * _motes.Rand(0.4f, 1.1f) + new Vector3(_motes.Rand(-1f, 1f), _motes.Rand(0.5f, 1.4f), _motes.Rand(-1f, 1f)) * force * 0.7f, _motes.Rand(0.09f, 0.19f), _motes.Rand(0.4f, 0.8f), DropColor, 1.6f, 13f, 0f, floor);
+            for (int i = 0; i < n; i++) _motes.Emit(Mote.WaterDrop, p + _motes.Around(0.5f) * 0.2f, v * _motes.Rand(0.4f, 1.1f) + new Vector3(_motes.Rand(-1f, 1f), _motes.Rand(0.5f, 1.4f), _motes.Rand(-1f, 1f)) * force * 0.7f, _motes.Rand(0.11f, 0.24f), _motes.Rand(0.4f, 0.8f), DropColor, 1.5f, 13f, 0f, floor);
         }
 
         void DrawWaves()
@@ -89,8 +89,8 @@ namespace CanapRena.Presentation
             for (int n = 0; n < 5; n++) if ((n < 4 ? t.Lanes[n] : t.Lane5) > 0.5f) 
             {   // it crashes: a crown for each lane, one after the other would be a wave again; all at once is a blow
                 var p = t.P + s * ((n - 2) * t.Radius * 0.4f) + t.D * (0.30f - 0.10f * Mathf.Abs(n - 2)); any = true;
-                Drops(Up(p, 0.5f), t.D * 2.8f, 13, 4.4f, t.P.y); Splashes(p, 0.52f + 0.10f * _motes.Rand(), 1.05f - 0.14f * Mathf.Abs(n - 2) + 0.25f * _motes.Rand(), 0.60f);
-                Blow(Up(p, 0.3f), t.D * 3f + Vector3.up * 0.8f, 4, 0.75f, Spray, 0.6f);
+                Drops(Up(p, 0.5f), t.D * 2.8f, 13, 4.4f, t.P.y); Splashes(p, 0.62f + 0.12f * _motes.Rand(), 1.35f - 0.16f * Mathf.Abs(n - 2) + 0.30f * _motes.Rand(), 0.72f);
+                Blow(Up(p, 0.2f), t.D * 4.4f + Vector3.up * 0.5f, 3, 0.70f, Spray, 0.55f);
             }
             if (!any) return;
             Sweep(t.P, s, WaterLight * 1.6f, 2.8f, 0.30f, t.Radius); Rubble(false, Up(t.P, 0.1f), t.D * 0.9f, 6, 3.2f, 0.13f, t.P.y); Kick(t.D, 0.6f);

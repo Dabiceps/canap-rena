@@ -117,7 +117,7 @@ namespace CanapRena.Presentation
             }
         }
 
-        Color Billow(float alpha = 0.80f) => new Color(_dust.x * 1.55f, _dust.y * 1.36f, _dust.z * 1.55f, alpha); // paler than the street it comes from: it reads on it
+        Color Billow(float alpha = 0.80f) => new Color(_dust.x * 1.10f + 0.24f, _dust.y * 1.02f + 0.23f, _dust.z * 1.04f + 0.23f, alpha); // paler than the street it comes from: it reads on it
         static readonly Color Rimy = new Color(0.60f, 0.80f, 0.90f, 0.78f), Soot = new Color(0.085f, 0.060f, 0.080f, 0.78f);
 
         // ---- light that runs over the ground ----
@@ -129,6 +129,7 @@ namespace CanapRena.Presentation
             float k = (e.T + 0.012f) / e.Life, at = e.Size * (1f - Mathf.Pow(1f - Mathf.Clamp01(k), 2.2f)), quiet = FeelOptions.ReducedFlashes ? 0.35f : 1f; var way = e.D.sqrMagnitude > 0.01f ? Along(e.D) : Quaternion.identity;
             float most = Mathf.Max(0.01f, Mathf.Max(e.Data.x, Mathf.Max(e.Data.y, e.Data.z))); // the walls around take it too
             _pool.Lamp(Up(e.P, 1.1f), new Color(e.Data.x / most, e.Data.y / most, e.Data.z / most), 5f * most * (1f - k) * quiet, e.Size + 1.5f);
+            if (e.Data.x > e.Data.z * 2f) _pool.Draw(Look.Shade, Up(e.P, Floor), way, new Vector3(e.Size * 1.8f, 1f, e.Size * 1.8f + e.Extra), 0, new Vector4(1f, 0.84f, 0.50f, 0.75f * (1f - k)), new Vector4(0f, 0f, 0f, 1f)); // fire: less blue under it, else a lilac street turns pink
             _pool.Draw(Look.Light, Up(e.P, Floor), way, new Vector3(e.Size * 2f, 1f, e.Size * 2f + e.Extra), 0, e.Data * ((1f - k) * quiet), new Vector4(e.Size, Mathf.Max(0.05f, at), 0.35f + 0.45f * e.Size * (0.4f + 0.6f * k)));
         }
 

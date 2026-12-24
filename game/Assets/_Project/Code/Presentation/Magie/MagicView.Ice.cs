@@ -95,7 +95,7 @@ namespace CanapRena.Presentation
         // The spike splits on the body: a fan of points stands up on the far side, where the shards leave from.
         void SpikeBreaks(in GameplayEvent e, Vector3 d)
         {
-            ref var b = ref Add(Fx.IceBreak, e.Position, d, 0.85f, 1.12f); b.Extra = 7f;
+            ref var b = ref Add(Fx.IceBreak, e.Position, d, 0.85f, 1.34f); b.Extra = 5f;
             Add(Fx.Frost, e.Position, d, 1.7f, 1.25f); Crack(e.Position + d * 0.3f, 1.5f, 1.7f, IceLight * 1.4f, 0.30f);
             Chips(Up(e.Position, 0.6f), d * 2.6f, 14, 0.17f); Rubble(true, Up(e.Position, 0.5f), d * 0.8f, 12, 4.2f, 0.17f, e.Position.y); Rubble(false, Up(e.Position, 0.05f), d * 0.4f, 5, 3.4f, 0.14f, e.Position.y);
             Streaks(Up(e.Position, 0.6f), d * 0.9f, 11, 1.5f, 0.15f, new Color(0.55f, 0.86f, 1f, 0.95f), 0.5f); Roll(e.Position, 0.35f, 9, 4.4f, 0.80f, Rimy, 0.6f);

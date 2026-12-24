@@ -90,7 +90,7 @@ namespace CanapRena.Presentation
             else r = 0f;
             float w = Mathf.Max(0.7f, r); // the matter around the fire: the fire itself is the one of the ball
             Crack(middle, w * 1.25f, 2.2f, FireLight * 1.6f, 0.7f); Rubble(false, Up(middle, 0.05f), Vector3.zero, 15, 5.4f, 0.20f, middle.y); Roll(middle, w * 0.85f, 14, 4.2f, 0.95f, Soot, 1.0f); Roll(middle, w * 0.6f, 9, 6.0f, 0.90f, Billow(), 0.65f);
-            Streaks(Up(middle, 0.4f), Vector3.zero, 14, w * 1.5f, 0.19f, new Color(1f, 0.70f, 0.28f, 1f), 0.6f); Sweep(middle, Vector3.zero, FireLight * 2.2f, w + 3.2f, 0.34f); Kick(Vector3.zero, 0.85f);
+            Streaks(Up(middle, 0.4f), Vector3.zero, 14, w * 1.5f, 0.19f, new Color(1f, 0.70f, 0.28f, 1f), 0.6f); Sweep(middle, Vector3.zero, FireLight * 1.6f, w + 3f, 0.34f); Kick(Vector3.zero, 0.85f);
             float step = Mathf.Max(1.1f, Mathf.Sqrt((max.x - min.x) * (max.z - min.z) / 9f)); int n = 0;
             for (float x = min.x + step * 0.4f; x < max.x; x += step)
                 for (float z = min.z + step * 0.4f; z < max.z && n < 7; z += step)

@@ -263,5 +263,21 @@ namespace CanapRena.Presentation
             c.Face(top); c.Face(low);
             return c.Mesh("Block" + seed);
         }
+
+        /// <summary>A splinter of paving or of ice, broken and not cut: five uneven sides, a slanted top, no right angle.</summary>
+        public static Mesh Rock(int seed)
+        {
+            var c = new Cut { Random = new System.Random(seed), Inside = new Vector3(0f, 0.45f, 0f) }; const int N = 5;
+            Vector3[] low = new Vector3[N], mid = new Vector3[N], top = new Vector3[N]; float lean = c.R(-0.22f, 0.22f), slant = c.R(0.10f, 0.26f);
+            for (int i = 0; i < N; i++)
+            {
+                float a = 6.2832f * (i + c.R(-0.28f, 0.28f)) / N, r = c.R(0.38f, 0.60f), x = Mathf.Cos(a), z = Mathf.Sin(a);
+                low[i] = new Vector3(x * r * 0.62f, 0.05f, z * r * 0.62f); mid[i] = new Vector3(x * r, c.R(0.26f, 0.50f), z * r);
+                top[i] = new Vector3(x * r * 0.55f + lean, 0.80f + slant * x, z * r * 0.55f);
+            }
+            for (int i = 0; i < N; i++) { int j = (i + 1) % N; c.Face(low[i], mid[i], mid[j], low[j]); c.Face(mid[i], top[i], top[j], mid[j]); }
+            c.Face(top); c.Face(low);
+            return c.Mesh("Rock" + seed);
+        }
     }
 }

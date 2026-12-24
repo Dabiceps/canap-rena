@@ -65,7 +65,7 @@ float Spokes(float2 p, float R, float grow, float seed, float N, float from, flo
 }
 float Radial(float2 p, float R, float grow, float seed, float m)
 {
-    float c = max(Spokes(p, R, grow, seed, 9, 0, .085, m), Spokes(p, R * .9, grow, seed + 31, 17, .30, .045, m)), r = length(p);
+    float c = max(Spokes(p, R, grow, seed, 7, 0, .080, m), Spokes(p, R * .85, grow, seed + 31, 10, .34, .040, m)), r = length(p);
     float net = Cells(p * 4.2 / max(sqrt(R), .5) + seed).x; return max(c, (1 - smoothstep(.02, .05 + m, net)) * smoothstep(.34 * R * grow, .20 * R * grow, r)); // crushed in the middle
 }
 #endif

@@ -42,14 +42,14 @@ Shader "CanapRena/Magic/Rime"
                 float inner = max((1 - smoothstep(.0, .035, abs(f1))) * smoothstep(-.1, .35, bruit3(a * 1.3 + 20)), .6 * (1 - smoothstep(.0, .05, abs(f2))) * smoothstep(0, .4, bruit3(b * 1.1 + 30)));
                 float sheet = smoothstep(.02, .22, f1) * smoothstep(.34, .22, f1); // a broken plane catches the light on one side
                 float3 deep = float3(.010, .095, .230), mid = float3(.045, .290, .510), pale = float3(.250, .610, .800);
-                float t = saturate(light * .80 + (tone - .5) * .40 + .10); float3 c = lerp(deep, mid, smoothstep(.12, .62, t)); c = lerp(c, pale, smoothstep(.60, 1.0, t + .25 * up));
+                float t = saturate(light * .78 + (tone - .5) * .62 + .02); float3 c = lerp(deep, mid, smoothstep(.12, .62, t)); c = lerp(c, pale, smoothstep(.60, 1.0, t + .25 * up));
                 c = lerp(c, mid * 1.30, .55 * smoothstep(.0, .55, cloud)); c = lerp(c, deep * 1.2, .45 * smoothstep(-.05, -.5, cloud) * (1 - up));
                 c = lerp(c, pale, .30 * sheet * big); c = lerp(c, float3(.80, .95, 1), .55 * inner * big);
                 // rime: along the edges, on what looks up, at the foot
                 float n = bruit3(q * 8) + .5 * bruit3(q * 19), e = clamp(i.p.x * .10, .010, .060);
                 float rime = smoothstep(e * 1.5, 0, i.uv.x + e * .9 * n), foot = smoothstep(.42, .0, i.os.y + .16 * n) * .62 * big, snow = smoothstep(.45, .9, up) * smoothstep(-.15, .55, n + .5 * bruit3(q * 3)) * .34 * big;
-                c = lerp(c, float3(.60, .82, .93) * (.66 + .30 * light), saturate(max(rime * .85, max(foot, snow))));
-                c = lerp(c, float3(.90, .99, 1.04), (1 - smoothstep(.004, .004 + max(m * 1.2, e * .16), i.uv.x)) * .85);
+                c = lerp(c, float3(.60, .82, .93) * (.66 + .30 * light), saturate(max(rime * .85 * lerp(.45, 1, big), max(foot, snow))));
+                c = lerp(c, float3(.90, .99, 1.04), (1 - smoothstep(.004, .004 + max(m * 1.2, e * .16), i.uv.x)) * .85 * lerp(.35, 1, big));
                 // reflections: straight bands across the large faces, one that travels, the glint of the moon
                 float u = q.x * .75 + q.y * 1.05 + tone * 3, band = frac(u * .62), w = smoothstep(.40, .43, band) * smoothstep(.55, .52, band) + .6 * smoothstep(.60, .62, band) * smoothstep(.66, .64, band);
                 c += float3(.55, .80, .90) * w * .32 * big * (1 - up) * smoothstep(.02, .10, i.uv.x) * (1 - rime);

@@ -26,7 +26,7 @@ namespace CanapRena.Presentation
         void Ignites(Vector3 feet, Vector3 back)
         {
             Crack(feet, 1.05f, 1.6f, FireLight * 1.4f, 0.45f); Roll(feet, 0.25f, 9, 3.6f, 0.75f, Billow(), 0.6f); Blow(Up(feet, 0.2f), back * 5f, 7, 0.75f, Billow(), 0.6f); Rubble(false, Up(feet, 0.05f), back * 1.1f, 8, 3.8f, 0.15f, feet.y);
-            Streaks(Up(feet, 0.6f), back * 1.4f, 10, 1.7f, 0.17f, new Color(1f, 0.70f, 0.28f, 1f), 0.4f); Sweep(feet, Vector3.zero, FireLight * 1.7f, 2.8f, 0.24f); Kick(-back, 0.45f);
+            Streaks(Up(feet, 0.6f), back * 1.4f, 10, 1.7f, 0.17f, new Color(1f, 0.70f, 0.28f, 1f), 0.4f); Sweep(feet, Vector3.zero, FireLight * 1.2f, 2.6f, 0.24f); Kick(-back, 0.45f);
         }
 
         // Back on the ground, both feet: stones and dust, no area of fire (it does not hurt around).
@@ -34,7 +34,7 @@ namespace CanapRena.Presentation
         {
             Crack(feet, 1.15f, 1.7f, FireLight * 1.1f, 0.35f); Roll(feet, 0.30f, 12, 4.4f, 0.80f, Billow(), 0.62f); Rubble(false, Up(feet, 0.05f), Vector3.zero, 9, 3.8f, 0.15f, feet.y);
             for (int i = 0; i < 12; i++) _motes.Emit(Mote.FireDrop, Up(feet, 0.15f), _motes.Around(1f) * _motes.Rand(1.5f, 4f), _motes.Rand(0.10f, 0.16f), _motes.Rand(0.25f, 0.5f), Ember, 2.2f, 7f, 1.5f, feet.y);
-            Sweep(feet, Vector3.zero, FireLight * 1.1f, 2.4f, 0.22f); Kick(Vector3.zero, 0.45f);
+            Sweep(feet, Vector3.zero, FireLight * 0.8f, 2.2f, 0.22f); Kick(Vector3.zero, 0.45f);
         }
 
         /// <summary><paramref name="back"/> = the way the fire goes, away from the flight.</summary>

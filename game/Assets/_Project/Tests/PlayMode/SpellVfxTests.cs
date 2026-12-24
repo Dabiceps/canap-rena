@@ -234,10 +234,15 @@ namespace CanapRena.Tests.PlayMode
                     _world.Spawn(new SpawnRequest { OwnerId = 0, Kind = OffensiveKind.Explosion, Position = At(4.5f, 0f), Radius = 2.2f, Tags = AugTag.FIRE });
                     yield return Film(full, 0.9f);
                     break;
+                case "tornade":
+                    Press(0); yield return Film(full, 1.4f);
+                    foreach (var w in _world.Tornadoes) w.Remaining = Mathf.Min(w.Remaining, 0.05f); // its end, in view
+                    yield return Film(full, 1.6f);
+                    break;
                 default:
                     GameOptions.ReducedFlashes = name == "boule-calme";
                     Press(0);
-                    yield return Film(full, name == "tornade" ? 3.4f : name == "pic" ? 3.2f : name == "vague" ? 2.0f : 1.6f);
+                    yield return Film(full, name == "pic" ? 3.2f : name == "vague" ? 2.0f : 1.6f);
                     GameOptions.ReducedFlashes = false;
                     break;
             }

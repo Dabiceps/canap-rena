@@ -48,7 +48,7 @@ namespace CanapRena.Presentation
             Sweep((from + to) * 0.5f, d, LineLight * 1.9f, 2.4f, 0.26f, long_); // the whole lane lights the walls
             for (float s = 1.3f; s < long_ - 0.9f; s += 1.5f)
             {   // the street splits under it
-                var p = from + d * s; Crack(p, 0.75f, 1.3f, HotCrack, 0.35f); Rubble(false, Up(p, 0.05f), d * 0.5f, 3, 3f, 0.12f, p.y); Blow(Up(p, 0.1f), Vector3.up * 0.5f, 2, 0.45f, Billow(0.5f), 0.4f);
+                var p = from + d * s; Rubble(false, Up(p, 0.05f), d * 0.5f, 4, 3.2f, 0.12f, p.y); Blow(Up(p, 0.1f), Vector3.up * 0.5f, 2, 0.45f, Billow(0.5f), 0.4f);
             }
             ref var z = ref Add(Fx.ZigzagEnd, to, d, 0.70f, 1.45f); z.Data = new Vector4(from.x, from.y, from.z, id * 1.31f + 0.7f); z.Extra = 3f; // the whole line, without a star
             Play(ref z);

@@ -34,14 +34,19 @@ Shader "CanapRena/Magic/Mote"
                         if (e > best) { best = e; nn = (p - q) / R; }
                     }
                     float age = i.info.z, d = best + .09 * n - .62 * age * age * (.65 + .8 * smoothstep(-.5, .5, bruit(p * 3.1 + s + 9)));
-                    a = smoothstep(-.04, .34, d) * (1 - smoothstep(.70, 1, age)); float lit = smoothstep(-.55, .75, nn.y * .85 - nn.x * .35 + .35 * n);
+                    a = smoothstep(-.04, .34, d) * (1 - smoothstep(.50, 1, age)); float lit = smoothstep(-.55, .75, nn.y * .85 - nn.x * .35 + .35 * n);
                     c *= lerp(float3(.50, .48, .60), 1.12, lit); a *= lerp(.80, 1, lit);
+                }
+                else if (k == 3)
+                {   // water: a round head, a tail that thins out behind it, dark under, one glint on top
+                    float x = (p.x + 1) / 1.45, w = x < 1 ? .46 * x * x * (3 - 2 * x) : .46 * sqrt(saturate(1 - pow((x - 1) * 1.45 / .55, 2))), d = w - abs(p.y); a = smoothstep(0, max(m * 1.5, .06), d);
+                    c *= lerp(.55, 1.5, smoothstep(-.4, .35, p.y)); c = lerp(c, float3(.80, 1, .95), max(smoothstep(.16, .06, length(p - float2(.42, .14))), .55 * smoothstep(.12, .02, d)));
                 }
                 else if (k == 8) { float g = saturate(1 - length(p)); return float4(c * g * g * i.col.a, 0); }
                 else
                 {   // a drop, its point behind
                     float w = (1 - .55 * p.x * -1) * .55 * sqrt(max(1 - p.x * p.x, 0)); w *= p.x > 0 ? 1 : 1 + p.x * .75; float d = w - abs(p.y); a = smoothstep(0, max(m * 1.5, .12), d);
-                    if (k == 0) c = lerp(c, float3(1, .72, .12), smoothstep(.18, .42, d) * (1 - i.info.z)); else if (k == 3) c = lerp(c, float3(.85, 1, .97), smoothstep(.1, .3, p.y + .1) * .7);
+                    if (k == 0) c = lerp(c, float3(1, .72, .12), smoothstep(.18, .42, d) * (1 - i.info.z));
                 }
                 a *= i.col.a; return float4(c * a, a);
             }

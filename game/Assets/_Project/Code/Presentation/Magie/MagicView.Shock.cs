@@ -8,7 +8,7 @@ namespace CanapRena.Presentation
     /// <summary>Lightning: a broken stroke, sharp and brief, that lights the ground. No solid mass.</summary>
     public sealed partial class MagicView
     {
-        const float StrikeLife = 0.62f, StrikeShown = 0.30f, Warning = 0.25f; // Warning: the thread of SPELL_LIGHTNING
+        const float StrikeLife = 1.05f, StrikeShown = 0.30f, Warning = 0.25f; // Warning: the thread of SPELL_LIGHTNING
         static readonly Vector4 ShockLight = new Vector4(0.62f, 0.34f, 1.30f, 0f);
         static readonly Color ShockLamp = new Color(0.74f, 0.58f, 1f), SparkViolet = new Color(0.62f, 0.30f, 1.2f, 1f);
 
@@ -65,10 +65,11 @@ namespace CanapRena.Presentation
                 Vector3 d = f.D, side = Side(d); float w = f.Extra;
                 for (float s = 0.7f; s < e.Amount; s += 1.35f)
                 {   // the whole lane jumps
-                    var p = e.Position + d * s; Crack(p + side * _motes.Rand(-0.3f, 0.3f) * w, Mathf.Min(1.25f, w + 0.35f), 1.7f, HotCrack, 0.5f);
+                    var p = e.Position + d * s;
                     Rubble(false, Up(p, 0.05f), side * _motes.Rand(-0.6f, 0.6f), 4, 4.2f, 0.16f, e.Position.y); Blow(Up(p, 0.12f) + side * (w * 0.6f), side * 2.2f + Vector3.up * 0.5f, 2, 0.65f, Billow(0.65f), 0.55f); Blow(Up(p, 0.12f) - side * (w * 0.6f), side * -2.2f + Vector3.up * 0.5f, 2, 0.65f, Billow(0.65f), 0.55f);
                 }
-                Sweep(e.Position + d * (e.Amount * 0.5f), d, LineLight * 2.3f, w + 2.8f, 0.28f, e.Amount); Kick(d, 0.8f);
+                Crack(e.Position + d * (e.Amount * 0.36f) + side * (0.25f * w), 1.15f, 1.8f, HotCrack, 0.5f); Crack(e.Position + d * e.Amount, 1.5f, 2f, HotCrack, 0.6f);
+                Sweep(e.Position + d * (e.Amount * 0.5f), d, LineLight * 2.0f, w + 2.8f, 0.28f, e.Amount); Kick(d, 0.8f);
                 for (int i = 0; i < 14; i++) _motes.Emit(Mote.Spark, Up(e.Position + d * _motes.Rand(0.3f, e.Amount), 0.1f), _motes.Around(1.6f) * _motes.Rand(1.5f, 4f), 0.08f, _motes.Rand(0.14f, 0.36f), SparkViolet, 3.2f, 8f, 1f, e.Position.y);
             }
             return true;
@@ -80,6 +81,7 @@ namespace CanapRena.Presentation
             Vector3 mid = Up(e.P + e.D * (L * 0.5f), Floor);
             var burn = new Vector3(w * 1.7f, 1f, L + w);
             _pool.Draw(Look.Shade, mid, Along(e.D), burn, 0, new Vector4(0.30f, 0.24f, 0.42f, 0.65f * (1f - Smooth(0.25f, 1f, t / e.Life))), new Vector4(3f, 1f, e.Seed, 0.5f));
+            Chain(null, e.P, e.P + e.D * L, e.D, 1f, e.Seed * 1.7f, false); _strokes.Lay(0f, _strokes.Length, 0.9f, 2f + 0.62f * (1f - Smooth(0.45f, 1f, t / e.Life)), 0.4f, 0.6f, -0.02f); // the street stays split where it ran
             if (t >= StrikeShown) return;
             _pool.Draw(Look.Light, mid, Along(e.D), new Vector3((w + 2.6f) * 2f, 1f, L + (w + 2.6f) * 2f), 0, ShockLight * (1.7f * glow * quiet), new Vector4(w + 2.6f, 0f));
             _pool.Lamp(Up(e.P + e.D * (L * 0.25f), 1.2f), ShockLamp, 12f * glow, 5.5f);

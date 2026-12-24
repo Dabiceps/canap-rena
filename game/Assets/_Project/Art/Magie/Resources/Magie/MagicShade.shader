@@ -29,7 +29,7 @@ Shader "CanapRena/Magic/Shade"
                     a = (1 - smoothstep(0, .055 * reach + m * .8, c.x)) * reach + .22 * reach * step(.55, c.y);
                 }
                 else if (mode == 3) a = smoothstep(1, 1 - e, r + .22 * bruit(p * 2.6 / max(h.x, .5) + _B.z) + .10 * bruit(p * 6 + _B.z)) * (.75 + .25 * bruit(p * 5));
-                else if (mode == 5) { float k = Radial(p, h.x, _B.y, _B.z, m); a = saturate(k + .38 * smoothstep(.55 * _B.y, 0, r)); }
+                else if (mode == 5) { float k = Radial(p, h.x, _B.y, _B.z, m); a = saturate(k + .22 * smoothstep(.55 * _B.y, 0, r)); }
                 else
                 {   // wet: soft at the tail (-x), round at the front
                     float2 q = float2(max(p.x - (h.x - h.y * .6), 0) / .6, p.y); float edge = 1 - length(q) / h.y + .10 * bruit(p * 2.2 + _B.z); a = smoothstep(0, .16, edge) * smoothstep(-h.x, -h.x + min(1.2, h.x), p.x);
