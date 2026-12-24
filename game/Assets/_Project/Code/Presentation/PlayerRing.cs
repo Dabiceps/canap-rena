@@ -8,11 +8,11 @@ namespace CanapRena.Presentation
     [DefaultExecutionOrder(100)]
     sealed class PlayerRing : MonoBehaviour
     {
-        const int Segments = 48;
+        const int Segments = GroundRing.Ways;
         const float Inner = 0.55f, Outer = 0.78f, Whole = 0.92f, Lift = 0.04f; // Whole = the outer edge of the white ring: both leave the wall together
 
         readonly Vector3[] _at = new Vector3[(Segments + 1) * 2];
-        PlayerAgent _agent;
+        readonly float[] _reach = new float[GroundRing.Ways];
         Mesh _mesh;
         Material _material;
 
@@ -21,7 +21,6 @@ namespace CanapRena.Presentation
             var go = new GameObject("PlayerRing");
             go.transform.SetParent(agent.transform, false);
             var ring = go.AddComponent<PlayerRing>();
-            ring._agent = agent;
             ring._mesh = new Mesh { name = "PlayerRing", hideFlags = HideFlags.DontSave };
             ring._mesh.MarkDynamic();
             var tri = new int[Segments * 6];
@@ -49,9 +48,10 @@ namespace CanapRena.Presentation
             var terrain = host != null && host.World != null ? host.World.Terrain : null;
             var feet = transform.parent.position;
             transform.SetPositionAndRotation(feet, Quaternion.identity);
+            GroundRing.Fill(terrain, feet, Whole, _reach);
             for (int s = 0; s <= Segments; s++)
             {
-                float a = Mathf.PI * 2f * s / Segments, x = Mathf.Sin(a), z = Mathf.Cos(a), k = GroundRing.Reach(terrain, feet, x, z, Whole) / Whole;
+                float a = Mathf.PI * 2f * s / Segments, x = Mathf.Cos(a), z = Mathf.Sin(a), k = GroundRing.At(_reach, a) / Whole;
                 for (int e = 0; e < 2; e++)
                 {
                     float r = (e == 0 ? Inner : Outer) * k;

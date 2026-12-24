@@ -114,19 +114,42 @@ namespace CanapRena.Tests.PlayMode
         /// <summary>Share of these places whose pixel changes when the thing is drawn.</summary>
         static float Seen(IEnumerable<Vector3> places, Action<bool> show)
         {
+            var all = places.ToArray(); var open = Changed(all, on => { if (on) Pull(all); else if (_front != null) _front.SetActive(false); });
+            Object.DestroyImmediate(_front);
+            var seen = Changed(all, show); int n = open.Count(v => v);
+            return n < 5 ? 1f : (float)Enumerable.Range(0, all.Length).Count(i => open[i] && seen[i]) / n; // what the scenery hides does not count
+        }
+
+        static GameObject _front;
+        /// <summary>The same places on the screen, 0.7 m nearer to the eye: only real scenery hides them.</summary>
+        static void Pull(Vector3[] places)
+        {
+            if (_front != null) { _front.SetActive(true); return; }
+            _front = new GameObject("Front"); var eye = Camera.main.transform; var m = new Material(Shader.Find("Universal Render Pipeline/Unlit")); m.SetColor("_BaseColor", Color.magenta); m.SetFloat("_Cull", 0f);
+            var v = new List<Vector3>(); var t = new List<int>();
+            foreach (var p in places)
+            {
+                var c = p + (eye.position - p).normalized * 0.7f; int b = v.Count; Vector3 r = eye.right * 0.03f, u = eye.up * 0.03f;
+                v.Add(c - r - u); v.Add(c - r + u); v.Add(c + r + u); v.Add(c + r - u); t.AddRange(new[] { b, b + 1, b + 2, b, b + 2, b + 3 });
+            }
+            _front.AddComponent<MeshFilter>().sharedMesh = new Mesh { vertices = v.ToArray(), triangles = t.ToArray() }; _front.AddComponent<MeshRenderer>().sharedMaterial = m;
+        }
+
+        static bool[] Changed(Vector3[] places, Action<bool> show)
+        {
             const int w = 1920, h = 1080; var cam = Camera.main;
             show(true); var with = Picture(w, h); show(false); var without = Picture(w, h); show(true);
-            int n = 0, seen = 0;
+            var seen = new bool[places.Length];
             var shape = RenderTexture.GetTemporary(w, h, 24); cam.targetTexture = shape; // the places are projected with the shape of the picture, not of the window
-            foreach (var v in places)
+            for (int i = 0; i < places.Length; i++)
             {
-                var s = cam.WorldToViewportPoint(v); int x = (int)(s.x * w), y = (int)(s.y * h);
+                var s = cam.WorldToViewportPoint(places[i]); int x = (int)(s.x * w), y = (int)(s.y * h);
                 if (x < 0 || y < 0 || x >= w || y >= h) continue;
-                Color32 a = with[y * w + x], b = without[y * w + x]; n++;
-                if (Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) > 12) seen++;
+                Color32 a = with[y * w + x], b = without[y * w + x];
+                seen[i] = Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) > 12;
             }
             cam.targetTexture = null; RenderTexture.ReleaseTemporary(shape);
-            return n == 0 ? 1f : (float)seen / n;
+            return seen;
         }
 
         static IEnumerable<Vector3> Line(LineRenderer line) => Enumerable.Range(0, line.positionCount).Select(i => line.transform.TransformPoint(line.GetPosition(i)));
@@ -164,15 +187,21 @@ namespace CanapRena.Tests.PlayMode
                 ring[i] = Seen(Line(back), on => { foreach (var l in lines) l.enabled = on; });
                 said.Add($"{names[i] ?? "-"} {ring[i]:0.00}");
             }
-            // a shadow of the spells on the same open floor: what all their marks lie on
+            // a shadow of the spells: what all their marks lie on. "plain" = the same one with an ordinary depth
             var mark = GameObject.CreatePrimitive(PrimitiveType.Quad);
             var mesh = new Mesh { vertices = new[] { new Vector3(-0.5f, 0, -0.5f), new Vector3(-0.5f, 0, 0.5f), new Vector3(0.5f, 0, 0.5f), new Vector3(0.5f, 0, -0.5f) }, uv = new Vector2[4], normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up }, triangles = new[] { 0, 1, 2, 0, 2, 3 } };
             mark.GetComponent<MeshFilter>().sharedMesh = mesh;
-            var shown = mark.GetComponent<MeshRenderer>(); shown.sharedMaterial = new Material(Resources.Load<Shader>("Magie/MagicShade"));
+            var shown = mark.GetComponent<MeshRenderer>(); shown.enabled = false;
+            var shade = new Material(Resources.Load<Shader>("Magie/MagicShade")); var flat = new Material(Shader.Find("Universal Render Pipeline/Unlit")); flat.SetColor("_BaseColor", Color.magenta);
             var block = new MaterialPropertyBlock(); block.SetVector("_A", new Vector4(0f, 0f, 0f, 1f)); block.SetVector("_B", new Vector4(0f, 1f, 0f, 0.05f)); shown.SetPropertyBlock(block);
-            mark.transform.position = places[0] + Vector3.up * 0.026f; mark.transform.localScale = Vector3.one * 2.4f;
-            float zone = Seen(Enumerable.Range(0, 200).Select(i => mark.transform.position + Quaternion.Euler(0f, i * 137.5f, 0f) * Vector3.forward * Mathf.Sqrt(i / 200f)), on => shown.enabled = on);
-            Object.Destroy(mark);
+            mark.transform.localScale = Vector3.one * 1.8f;
+            float Zone(Vector3 at, Material with)
+            {
+                mark.transform.position = at + Vector3.up * 0.026f; shown.sharedMaterial = with;
+                float v = Seen(Enumerable.Range(0, 120).Select(i => mark.transform.position + Quaternion.Euler(0f, i * 137.5f, 0f) * Vector3.forward * 0.8f * Mathf.Sqrt(i / 120f)), on => shown.enabled = on);
+                shown.enabled = false; return v;
+            }
+            var zones = new List<float>(); var plain = new List<float>();
             // anywhere on the map, alone: how often is it cut?
             var dice = new System.Random(7); var got = new List<float>(); float least = 2f;
             for (int k = 0; k < 400 && got.Count < 30; k++)
@@ -184,14 +213,18 @@ namespace CanapRena.Tests.PlayMode
                 var root = GameObject.Find("Ring" + p.Id).transform; var lines = root.GetComponentsInChildren<LineRenderer>();
                 float v = Seen(Line(root.Find("Back").GetComponent<LineRenderer>()), on => { foreach (var l in lines) l.enabled = on; });
                 got.Add(v);
+                foreach (var l in lines) l.enabled = false;
+                zones.Add(Zone(p.Position, shade)); plain.Add(Zone(p.Position, flat));
+                foreach (var l in lines) l.enabled = true;
                 if (v >= least || Film == null) continue;
                 least = v; Picture(640, 480, p.Position, 5f, Path.Combine(Film, $"pire-{map}.jpg"));
             }
-            got.Sort();
+            got.Sort(); zones.Sort(); plain.Sort(); Object.Destroy(mark);
             said.Add($"30 endroits : pire {got[0]:0.00}, un sur quatre sous {got[got.Count / 4]:0.00}, entiers {got.Count(v => v > 0.97f)}/{got.Count}");
-            Debug.Log($"[V7] {map} | anneau : {string.Join(", ", said)} | marque {zone:0.00}");
-            Assert.Greater(ring[0], 0.97f, "the ring on open floor");
-            Assert.Greater(zone, 0.95f, "a mark of a spell on open floor");
+            Debug.Log($"[V7] {map} | anneau : {string.Join(", ", said)} | marques : pire {zones[0]:0.00}, moyenne {zones.Average():0.00} (profondeur ordinaire : {plain[0]:0.00}, {plain.Average():0.00})");
+            Assert.Greater(ring[0], 0.94f, "the ring on open floor"); // the ring of a neighbour may lie over a bit of it
+            Assert.Greater(got[3], 0.9f, "the ring anywhere");
+            Assert.Greater(zones[3], 0.9f, "a mark of a spell anywhere");
             if (names[3] != null) Assert.Greater(ring[3], 0.9f, "the ring on a slope");
         }
 

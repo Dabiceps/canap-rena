@@ -181,18 +181,18 @@ namespace CanapRena.UI
             return lr;
         }
 
+        static readonly float[] Reach = new float[GroundRing.Ways];
         static readonly Vector3[] Points = new Vector3[UiStyle.RingSegments + 1];
 
         // The arc starts at the top of the screen-facing side and shrinks with the health fraction (1 = full circle).
         static void SetArc(LineRenderer lr, float fraction, ITerrain terrain, Vector3 feet)
         {
-            const float edge = UiStyle.RingWidth * 0.5f;
             int count = lr.positionCount;
             float span = Mathf.Clamp01(fraction) * Mathf.PI * 2f;
             for (int i = 0; i < count; i++)
             {
                 float a = Mathf.PI * 0.5f + span * i / (count - 1);
-                float x = Mathf.Cos(a), z = Mathf.Sin(a), r = GroundRing.Reach(terrain, feet, x, z, UiStyle.RingRadius + edge) - edge;
+                float x = Mathf.Cos(a), z = Mathf.Sin(a), r = GroundRing.At(Reach, a) - UiStyle.RingWidth * 0.5f;
                 Points[i] = new Vector3(x * r, z * r, -GroundRing.Height(terrain, feet, x * r, z * r)); // the line lies on its back: -z is up
             }
             lr.SetPositions(Points);
@@ -223,6 +223,7 @@ namespace CanapRena.UI
                     m.Shown = fraction;
                     m.Fill.fillAmount = fraction;
                 }
+                GroundRing.Fill(terrain, feet, UiStyle.RingRadius + UiStyle.RingWidth * 0.5f, Reach);
                 SetArc(m.Back, 1f, terrain, feet);
                 SetArc(m.Arc, fraction, terrain, feet);
                 UpdateNotches(m);
