@@ -186,11 +186,12 @@ namespace CanapRena.Tests.Gameplay
                 }
             }
             Assert.AreEqual(9, seen.Count, "9 forms for 4 players x 3 places: all are on offer");
-            var first = s.Round.GetDraft(0);
-            int at = FirstMorph(first);
-            var taken = first.Offers[at].Morph;
+            int who = 0;
+            while (FirstMorph(s.Round.GetDraft(who)) < 0) who++;
+            var first = s.Round.GetDraft(who);
+            var taken = first.Offers[FirstMorph(first)].Morph;
             s.EveryoneTakes(FirstMorph);
-            Assert.AreEqual(taken.Kind, s.World.GetPlayer(0).Kit.Morph(taken.Slot));
+            Assert.AreEqual(taken.Kind, s.World.GetPlayer(who).Kit.Morph(taken.Slot));
             // round 2: cards only
             s.TickUntil(() => s.Round.Phase == RoundPhase.Countdown);
             s.PlayRoundUntilDraft();
