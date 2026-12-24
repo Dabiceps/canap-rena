@@ -22,6 +22,7 @@ MonoBehaviour:
   transformation: 1
   accepts: 8
   spellForms: 1
+  momentRefused: 1
   refusalNote: 'Refuse les sorts qui ne sont pas une boule : il faut deux boules qui se touchent.'
   values:
   - entries:
