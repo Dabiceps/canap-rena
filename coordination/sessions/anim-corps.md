@@ -11,10 +11,17 @@ Branche `claude/anim-corps-37c61e`. Tâche : frappes en corps entier, élan, jam
 - Clips v7 dague (5), légère (3), lance branchés ; perso régénéré et commité.
 - Film 1 regardé : légère, lance, lourde, arc, arbalète et coups de dash bons. Dague en courant et reprise après le disque corrigées ensuite.
 
-Glissement du pied d'appui pendant le coup (m/s), avant puis film 1 : dague 1,00 / 0,32 ; disque 0,92 / 0,10 ; légère 0,70 / 0,26 ; lance 0,32 / 0,15 ; lourde 0,14 / 0,05 ; arbalète 0,36 / 0,05 ; arc 0,06 / 0,00.
+- Film final (état du commit 7152868) : `docs/art/persos/planches-v7/frappes-corps-entier.mp4`, muet, 7 armes, caméra du jeu puis de près au ralenti.
 
-## En cours
-Film 2 (`HERO_FILM=<dossier>`, filtre `HeroFilmTests`) avec `HeroLegsTests|HeroBodyTests|HeroStanceTests`, puis EditMode ciblés.
+Glissement moyen du pied d'appui pendant le coup (m/s), avant puis film final : dague 1,00 / 0,09 ; disque 0,92 / 0,10 ; légère 0,70 / 0,27 ; lance 0,32 / 0,19 ; lourde 0,14 / 0,07 ; arbalète 0,36 / 0,04 ; arc 0,06 / 0,00.
 
-## Suite
-- Regarder le film 2 (dague tenue, disque), corriger, puis vidéo muette dans `docs/art/persos/planches-v7/`, puis compte rendu.
+Tests : EditMode 74/74 (`LungeTests|StrikeTimingTests|WeaponTests|WeaponMatrixTests`, sur af6dc0f) ; PlayMode `HeroLegsTests|HeroBodyTests` 6/6 et `HeroFilmTests` 2/2 (sur 7152868) ; `HeroStanceTests` 2/2 (sur af6dc0f). Série complète non lancée.
+
+Tests adaptés au nouveau geste : hanches de la dague en rafale 260 -> 300 deg/s (282 mesurés) ; disque en courant, au moins un passage de pied au lieu de 3 pas/s ; prise de la lance 1,295 / 0,885 m.
+
+## Reste faible
+- Disque : le buste plonge encore un peu juste après le lancer en courant.
+- Légère et lance : pointes de glissement (2,7 et 2,3 m/s au 95e centile).
+- Dague : la course juste après un coup glisse encore (0,60 m/s sur 19 mesures).
+- Lance : la zone touchée est testée dans la simulation, pas mesurée sur l'image face à la pointe.
+- Vidéo : des caisses et un tréteau cachent les jambes par moments dans la vue de côté.
