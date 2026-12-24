@@ -499,9 +499,10 @@ namespace CanapRena.Match
 #if UNITY_EDITOR
             UpdateSpellTry();
 #endif
-            if (_hud != null && _hud.LawCanBePassed && LawPassPressed()) _hud.DismissLaw();
+            bool announcing = _hud != null && _hud.LawPanelVisible;
+            if (announcing && _hud.LawCanBePassed && LawPassPressed()) _hud.DismissLaw();
             GameplayWorldHost.Instance.Hold = _hud != null && _hud.LawPanelVisible;
-            ReadDraftInput();
+            if (!announcing) ReadDraftInput(); // the press that passes the announcement never picks the card behind it
             ReadRestart();
         }
 
@@ -831,6 +832,7 @@ namespace CanapRena.Match
         {
             var k = Keyboard.current;
             if (k != null && (k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame)) return true;
+            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) return true;
             foreach (var pad in Gamepad.all) if (pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame) return true;
             return false;
         }

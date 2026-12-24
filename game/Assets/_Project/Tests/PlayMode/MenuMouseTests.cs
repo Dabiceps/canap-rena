@@ -181,6 +181,7 @@ namespace CanapRena.Tests.PlayMode
             var host = Object.FindFirstObjectByType<MatchHost>();
             yield return WaitFor(() => host.Round != null && host.Round.Phase == RoundPhase.Draft, 90f, "the draft opens");
             var hud = Object.FindFirstObjectByType<MatchHud>();
+            hud.DismissLaw(); // the cards answer only once the announcement is gone
             var source = Object.FindFirstObjectByType<PlayerInputSource>();
             Assert.IsNotNull(source, "the keyboard player has a source");
             yield return new WaitForSecondsRealtime(0.5f);
@@ -332,6 +333,7 @@ namespace CanapRena.Tests.PlayMode
             var host = Object.FindFirstObjectByType<MatchHost>();
             yield return WaitFor(() => host.Round != null && host.Round.Phase == RoundPhase.Draft, 90f, "the draft opens");
             var hud = Object.FindFirstObjectByType<MatchHud>();
+            hud.DismissLaw(); // the cards answer only once the announcement is gone
             yield return new WaitForSecondsRealtime(0.6f);
             var padDraft = host.Round.GetDraft(0);
             var mouseDraft = host.Round.GetDraft(1);
