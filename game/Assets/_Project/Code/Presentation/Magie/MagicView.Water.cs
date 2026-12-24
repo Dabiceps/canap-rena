@@ -26,7 +26,7 @@ namespace CanapRena.Presentation
                 var w = waves[i]; var at = w.Position + w.Direction * (w.Speed * _ahead);
                 var t = Follow(Thing.Wave, w.Id, at, w.Direction, out bool fresh);
                 if (t == null) continue;
-                if (fresh) { t.Radius = w.HalfWidth; WaveRises(at, w.Direction, w.HalfWidth); }
+                if (fresh) { t.Radius = w.HalfWidth; ReadCards(t, w.OwnerId, w.Carrier, 0, w.HalfWidth / Bare(w.OwnerId, w.Carrier, w.HalfWidth), false); WaveRises(at, w.Direction, w.HalfWidth); }
                 float step = _dt * 9f; var lanes = t.Lanes;
                 for (int n = 0; n < WaveState.Lanes; n++)
                 {
@@ -41,10 +41,12 @@ namespace CanapRena.Presentation
                     if (n < 4) lanes[n] = now; else t.Lane5 = now;
                 }
                 t.Lanes = lanes; t.Drawn = at;
-                float rise = Back((t.Age + 0.02f) / 0.22f), run = Vector3.Distance(t.Start, at), tail = Mathf.Min(run + 0.9f, TrailLength); var look = Along(w.Direction);
+                float WaveHeight = Tall(w.HalfWidth), rise = Back((t.Age + 0.02f) / 0.22f), run = Vector3.Distance(t.Start, at), tail = Mathf.Min(run + 0.9f, TrailLength); var look = Along(w.Direction);
                 WetTrail(at, w.Direction, w.HalfWidth, tail, run, 0f, t.Id);
                 _pool.Draw(Look.Wave, Up(at, 0.02f), look, Vector3.one, 5, new Vector4(w.HalfWidth, WaveHeight * rise, _time, 1f), lanes, new Vector4(t.Lane5, 0f, t.Id % 37));
-                for (t.Carry += _dt * 70f; t.Carry >= 1f; t.Carry--)
+                if ((t.Build.Marks & Echoes) != 0 && run > 0.9f) _pool.Draw(Look.Wave, Up(at - w.Direction * 1.15f, 0.02f), look, Vector3.one, 4, new Vector4(w.HalfWidth * 0.92f, WaveHeight * 0.72f * rise, _time + 1.7f, 1f), lanes, new Vector4(t.Lane5, 0.38f, (t.Id + 9) % 37)); // its echo rolls behind, thinner
+                var f = new Form { T = t, Family = AugTag.WATER, P = at, D = w.Direction, X = w.Side, Half = w.HalfWidth, High = WaveHeight * rise, K = w.HalfWidth / Bare(w.OwnerId, w.Carrier, w.HalfWidth), Bounces = -1 }; Wear(ref f);
+                for (t.Carry += _dt * (t.Build.Child || Crowded ? 16f : 70f); t.Carry >= 1f; t.Carry--)
                 {   // foam thrown off the lip
                     float x = _motes.Rand(-1f, 1f); int lane = Mathf.Clamp((int)((x + 1f) * 2.5f), 0, 4);
                     if (!w.Open[lane]) continue;
@@ -54,6 +56,8 @@ namespace CanapRena.Presentation
                 }
             }
         }
+
+        static float Tall(float half) => WaveHeight * Mathf.Clamp(half / 1.5f, 0.55f, 1.35f);
 
         // The street opens, the water comes up in one go.
         void WaveRises(Vector3 p, Vector3 d, float half)
@@ -100,7 +104,7 @@ namespace CanapRena.Presentation
         {
             float k = e.T / e.Life, fall = Smooth(0f, 0.30f, e.T), slide = 0.5f * (1f - Mathf.Exp(-e.T * 6f)); var at = e.P + e.D * slide;
             WetTrail(at, e.D, e.Size, Mathf.Lerp(TrailLength, 2.4f, k), 0f, k, e.Subject);
-            if (fall < 1f) _pool.Draw(Look.Wave, Up(at, 0.02f), Along(e.D), Vector3.one, 5, new Vector4(e.Size, WaveHeight, _time, 1f), e.Data, new Vector4(e.Extra, fall, e.Subject % 37));
+            if (fall < 1f) _pool.Draw(Look.Wave, Up(at, 0.02f), Along(e.D), Vector3.one, 5, new Vector4(e.Size, Tall(e.Size), _time, 1f), e.Data, new Vector4(e.Extra, fall, e.Subject % 37));
         }
 
         // A crown of drops and a round puddle.

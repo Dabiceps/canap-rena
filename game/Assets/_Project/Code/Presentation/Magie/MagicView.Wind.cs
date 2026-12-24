@@ -1,3 +1,4 @@
+using CanapRena.Core.Augmentations;
 using CanapRena.Gameplay;
 using UnityEngine;
 
@@ -16,13 +17,16 @@ namespace CanapRena.Presentation
                 var w = list[i]; var at = w.Position + w.Direction * (w.Speed * _ahead);
                 var t = Follow(Thing.Tornado, w.Id, at, w.Direction, out bool fresh);
                 if (t == null) continue;
+                if (fresh) ReadCards(t, w.OwnerId, w.Carrier, w.Lineage, w.CoreRadius / Bare(w.OwnerId, w.Carrier, w.CoreRadius), w.Scale < 0.7f);
                 if (fresh)
                 {   // the air falls on the street, then takes hold
                     Crack(at, w.CoreRadius * 1.5f, 1.4f); Roll(at, 0.35f, 14, 5.2f, 0.95f, Billow(), 0.65f); Rubble(false, Up(at, 0.05f), Vector3.zero, 9, 4f, 0.15f, at.y);
                     Leaves(Up(at, 0.3f), Vector3.up * 2.5f, 10); Kick(Vector3.zero, 0.4f);
                 }
                 t.Radius = w.CoreRadius; t.Extra = w.PullRadius;
-                Funnel(at, w.CoreRadius, w.PullRadius, Smooth(0f, 0.30f, t.Age + 0.03f), 1f, t.Id);
+                if ((t.Build.Marks & Echoes) != 0) { var late = at - w.Direction * 1.5f; _pool.Draw(Look.Wind, late, Quaternion.identity, Vector3.one, 4, new Vector4(_time * 0.9f + t.Id + 3f, w.CoreRadius * 0.9f, FunnelHeight * 0.85f * TallOf(w.CoreRadius), 0.45f), new Vector4(0.60f, 0.20f), _dust); Threads(late, w.CoreRadius * 0.9f, FunnelHeight * 0.8f * TallOf(w.CoreRadius), 0.4f, t.Id + 5, 2); } // its echo follows
+                Funnel(at, w.CoreRadius, w.PullRadius, Smooth(0f, 0.30f, t.Age + 0.03f), 1f, t.Id, t.Build.Child || Crowded);
+                var f = new Form { T = t, Family = AugTag.WIND, P = at, D = w.Direction, Half = w.CoreRadius, High = 1.5f, K = w.CoreRadius / Bare(w.OwnerId, w.Carrier, w.CoreRadius), Bounces = w.BouncesLeft }; Wear(ref f);
                 if (_motes.Rand() < _dt * 16f)
                 {   // dust and stones left behind
                     if (_motes.Rand() < 0.35f) { var o = _motes.Around(0f).normalized; Throw(Look.Pebble, Up(at, 0.1f) + o * (w.CoreRadius * 0.8f), new Vector3(-o.z, 0f, o.x) * 3.6f + o * 1.2f + Vector3.up * _motes.Rand(1.5f, 3.5f), _motes.Rand(0.09f, 0.17f), at.y, 0.9f); }
@@ -31,9 +35,38 @@ namespace CanapRena.Presentation
             }
         }
 
-        void Funnel(Vector3 at, float core, float pull, float grown, float strength, int seed)
+        /// <summary>A small whirl is lower too.</summary>
+        static float TallOf(float core) => Mathf.Clamp(0.35f + 0.65f * core / 0.8f, 0.45f, 1.35f);
+
+        /// <summary>Fine pale threads wound round the column: the sign of the wind, what one reads from far.</summary>
+        void Threads(Vector3 at, float core, float high, float strength, int seed, int count)
+        {
+            const int Parts = 11;
+            for (int k = 0; k < count; k++)
+            {
+                float run = Mathf.Repeat(_time * 0.62f + k / (float)count + seed * 0.13f, 1f), a0 = _time * 8.5f + k * 6.283f / count + seed;
+                for (int i = 0; i < Parts; i++)
+                {
+                    float u = i / (Parts - 1f), h = run * 0.80f + 0.20f * u, a = a0 - (1f - u) * 2.7f, r = core * (0.62f + 0.95f * h * h + 0.25f * h), seen = Mathf.Sin(u * Mathf.PI) * Mathf.Sin(run * Mathf.PI) * strength; if (seen < 0.06f) continue;
+                    var p = at + new Vector3(Mathf.Cos(a) * r, 0.10f + high * h, Mathf.Sin(a) * r); var v = new Vector3(-Mathf.Sin(a), 0.10f, Mathf.Cos(a));
+                    _motes.Put(Mote.Spark, p, v, 0.105f * (0.5f + 0.5f * seen), Mathf.Max(3f, 2.7f * r / 0.105f / Parts * 2.3f), new Color(0.88f, 1f, 0.96f, 0.85f * seen), u);
+                }
+            }
+        }
+
+        void Funnel(Vector3 at, float core, float pull, float grown, float strength, int seed, bool small = false)
         {
             var foot = Up(at, Floor);
+            float FunnelHeight = MagicView.FunnelHeight * TallOf(core);
+            Threads(at, core, FunnelHeight * grown, grown * strength, seed, small ? 2 : 4);
+            if (small)
+            {   // forty of them must hold: the column, its threads, a little dust
+                _pool.Draw(Look.Shade, foot, Quaternion.identity, Flat(core * 3.2f), 0, new Vector4(0.30f, 0.27f, 0.36f, 0.88f * grown * strength), new Vector4(0f, 0f, 0f, 0.75f));
+                _pool.Draw(Look.Wind, at, Quaternion.identity, Vector3.one, 5, new Vector4(_time + seed, core * (0.7f + 0.3f * grown), FunnelHeight * grown, 0.9f * strength), new Vector4(0.60f, 0.24f * TallOf(core)), _dust);
+                _pool.Draw(Look.Funnel, at, Quaternion.identity, Vector3.one, 3, new Vector4(_time + seed, core * (0.7f + 0.3f * grown), FunnelHeight * grown, strength), new Vector4(-1f, 0f, 1f), _dust);
+                for (int n = 0; n < 6; n++) { float a = _time * 6f + n * 1.047f, r = core * (1f + 0.25f * (n % 2)); var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); if (n % 2 == 0) _motes.Put(Mote.Billow, Up(at + o * r, 0.12f), Vector3.zero, 0.42f * grown, 1f, Dust(0.7f, 1.1f), n * 0.17f, 0.3f); else _motes.Put(Mote.Leaf, Up(at + o * r, 0.3f + 0.25f * n * TallOf(core)), new Vector3(-o.z, 0.2f, o.x), 0.20f * grown, 1f, LeafColor(n / 2), n * 0.2f); }
+                return;
+            }
             _pool.Draw(Look.Shade, foot, Quaternion.identity, Flat(core * 3.2f), 0, new Vector4(0.30f, 0.27f, 0.36f, 0.88f * grown * strength), new Vector4(0f, 0f, 0f, 0.75f));
             _pool.Draw(Look.Ground, foot, Quaternion.identity, Flat(pull * 2f), 1, new Vector4(3f, _time, 1f, grown * strength), new Vector4(pull, core), _dust);
             _pool.Draw(Look.Wind, at, Quaternion.identity, Vector3.one, 5, new Vector4(_time + seed, core * (0.7f + 0.3f * grown), FunnelHeight * grown, 0.8f * strength), new Vector4(0.60f, 0.24f), _dust);
@@ -84,7 +117,7 @@ namespace CanapRena.Presentation
             _pool.Draw(Look.Wind, e.P, Quaternion.identity, Vector3.one, 5, new Vector4(_time * 1.25f + e.Subject, e.Size * (1f - 0.50f * shut + 1.9f * open), FunnelHeight * (1f + 0.30f * shut - 0.95f * open), 1f - k), new Vector4(0.62f, 0.25f * (1f - 0.4f * k)), _dust);
             if (e.T >= Pinch || e.T + _dt < Pinch) return;
             Roll(e.P, 0.30f, 16, 6.4f, 1.0f, Billow(), 0.7f); Rubble(false, Up(e.P, 0.7f), Vector3.zero, 13, 5.2f, 0.17f, e.P.y); Leaves(Up(e.P, 0.9f), Vector3.up * 2f, 14); Grit(Up(e.P, 0.6f), Vector3.zero, 14, 5f, e.P.y);
-            Streaks(Up(e.P, 0.5f), Vector3.zero, 12, 1.9f, 0.13f, new Color(0.80f, 0.92f, 0.88f, 0.9f), 0.15f); Crack(e.P, e.Size * 1.3f, 1.3f); Kick(Vector3.zero, 0.5f);
+            Streaks(Up(e.P, 0.5f), Vector3.zero, 16, 2.6f, 0.16f, new Color(0.86f, 0.98f, 0.94f, 1f), 0.12f); Crack(e.P, e.Size * 1.3f, 1.3f); Kick(Vector3.zero, 0.5f);
         }
 
         // A blow of wind: strokes going the way of the push.
