@@ -44,6 +44,11 @@ namespace CanapRena.Presentation
                 var mid = Up(l.From + l.Direction * (l.Length * 0.5f), Floor + 0.01f);
                 _pool.Draw(Look.Light, mid, Along(l.Direction), new Vector3((w + 0.9f) * 2f, 1f, l.Length + (w + 0.9f) * 2f), 0, ShockLight * (0.20f + 0.45f * k), new Vector4(w + 0.9f, 0f));
                 _pool.Draw(Look.Ground, mid, Along(l.Direction), new Vector3(w * 2f + 0.1f, 1f, l.Length + w * 2f), 2, new Vector4(1f, _time, k, 1f), new Vector4(w, 0f));
+                for (int n = 0; n < 18; n++)
+                {   // the loose stones feel it coming: they tremble, then lift
+                    float u = (n + 0.5f) / 18f, x = Chance(n * 3.7f + l.Length) * 2f - 1f, own = Chance(n * 9.1f);
+                    _motes.Put(Mote.Grit, Up(l.From + l.Direction * (u * l.Length) + Side(l.Direction) * (x * w), 0.05f + k * k * (0.12f + 0.40f * own) + 0.05f * k * Mathf.Abs(Mathf.Sin(_time * 50f + n * 2f))), _cam.transform.right, 0.10f + 0.10f * own, 1f, Dust(0.9f, 0.8f), own);
+                }
                 if (_motes.Rand() < _dt * 30f) _motes.Emit(Mote.Spark, Up(l.From + l.Direction * _motes.Rand(0f, l.Length), 0.1f), Vector3.up * _motes.Rand(1f, 2.5f), 0.07f, 0.16f, SparkViolet, 3f);
             }
         }
@@ -56,7 +61,16 @@ namespace CanapRena.Presentation
             ref var f = ref Add(jump ? Fx.Arc : Fx.Strike, e.Position, Planar(e.Direction), jump ? 0.24f : StrikeLife, e.Amount);
             f.Extra = e.SubjectId * 0.01f;
             if (!jump)
-                for (int i = 0; i < 14; i++) _motes.Emit(Mote.Spark, Up(e.Position + f.D * _motes.Rand(0.3f, e.Amount), 0.1f), _motes.Around(1.6f) * _motes.Rand(1.5f, 4f), 0.08f, _motes.Rand(0.14f, 0.36f), SparkViolet, 3.2f, 8f, 1f, e.Position.y);
+            {
+                Vector3 d = f.D, side = Side(d); float w = f.Extra;
+                for (float s = 0.7f; s < e.Amount; s += 1.35f)
+                {   // the whole lane jumps
+                    var p = e.Position + d * s; Crack(p + side * _motes.Rand(-0.3f, 0.3f) * w, Mathf.Min(1.25f, w + 0.35f), 1.7f, HotCrack, 0.5f);
+                    Rubble(false, Up(p, 0.05f), side * _motes.Rand(-0.6f, 0.6f), 4, 4.2f, 0.16f, e.Position.y); Blow(Up(p, 0.12f) + side * (w * 0.6f), side * 2.2f + Vector3.up * 0.5f, 2, 0.65f, Billow(0.65f), 0.55f); Blow(Up(p, 0.12f) - side * (w * 0.6f), side * -2.2f + Vector3.up * 0.5f, 2, 0.65f, Billow(0.65f), 0.55f);
+                }
+                Sweep(e.Position + d * (e.Amount * 0.5f), d, LineLight * 2.3f, w + 2.8f, 0.28f, e.Amount); Kick(d, 0.8f);
+                for (int i = 0; i < 14; i++) _motes.Emit(Mote.Spark, Up(e.Position + d * _motes.Rand(0.3f, e.Amount), 0.1f), _motes.Around(1.6f) * _motes.Rand(1.5f, 4f), 0.08f, _motes.Rand(0.14f, 0.36f), SparkViolet, 3.2f, 8f, 1f, e.Position.y);
+            }
             return true;
         }
 

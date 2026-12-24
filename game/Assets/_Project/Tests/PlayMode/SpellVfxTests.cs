@@ -163,11 +163,11 @@ namespace CanapRena.Tests.PlayMode
             _look = At(name == "gel" ? 3f : name.StartsWith("zigzag") ? 2.4f : name == "boule" ? 3.2f : 3.6f, 0f) + Vector3.up * 0.6f;
             float.TryParse(Environment.GetEnvironmentVariable("VFX_ZOOM"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out _zoom);
             string spell = name == "boule" || name == "boule-calme" ? "SPELL_FIREBALL" : name == "eclair" ? "SPELL_LIGHTNING" : name.StartsWith("zigzag") ? "SPELL_ZIGZAG" : name == "pic" ? "SPELL_SPLIT_SPIKE" : name == "vague" ? "SPELL_WAVE"
-                : name == "muraille" ? "SPELL_WALL" : name == "tornade" ? "SPELL_TORNADO" : name == "visavis" ? "SPELL_SHADOW_OPPOSITE" : null;
+                : name == "muraille" ? "SPELL_WALL" : name == "tornade" ? "SPELL_TORNADO" : name == "visavis" ? "SPELL_SHADOW_OPPOSITE" : name == "glacon" ? "SPELL_ICE_BLOCK" : name == "jet" ? "SPELL_JET" : null;
             if (spell != null) for (int i = 0; i < 4; i++) for (int s = 0; s < 3; s++) _world.Players[i].Kit.SetSpell(s, Spell(spell));
             if (card != null) Assert.IsTrue(_world.Players[0].Kit.Place(Card(card), Carrier.Spell1), full + ": the card is placed");
             Vector2[] at = name == "pic" ? new[] { new Vector2(0f, 0f), new Vector2(3.2f, 0f), new Vector2(6.0f, 1.1f), new Vector2(6.2f, -1.1f) } : name == "muraille" ? new[] { new Vector2(0f, 0f), new Vector2(3.9f, 0.2f), new Vector2(6.4f, 1.5f), new Vector2(7f, -1f) }
-                : name == "visavis" ? new[] { new Vector2(0f, 0f), new Vector2(3.6f, 0.9f), new Vector2(6.6f, 1.4f), new Vector2(7.4f, -1.2f) } : name == "gel" ? new[] { new Vector2(0f, 0f), new Vector2(3f, 0f), new Vector2(5.6f, 1.2f), new Vector2(6f, -1.4f) } : name == "passifs" || name == "passifs2" ? new[] { new Vector2(0.5f, 0f), new Vector2(3f, 0f), new Vector2(5.5f, 0f), new Vector2(8f, 0f) } : new Vector2[0];
+                : name == "visavis" ? new[] { new Vector2(0f, 0f), new Vector2(3.6f, 0.9f), new Vector2(6.6f, 1.4f), new Vector2(7.4f, -1.2f) } : name == "glacon" ? new[] { new Vector2(2.6f, 0f), new Vector2(4.4f, 0.5f), new Vector2(6.6f, 1.4f), new Vector2(7.2f, -1.4f) } : name == "jet" ? new[] { new Vector2(5.2f, 0f), new Vector2(7f, 0f), new Vector2(7.4f, 1.5f), new Vector2(7.6f, -1.4f) } : name == "gel" ? new[] { new Vector2(0f, 0f), new Vector2(3f, 0f), new Vector2(5.6f, 1.2f), new Vector2(6f, -1.4f) } : name == "passifs" || name == "passifs2" ? new[] { new Vector2(0.5f, 0f), new Vector2(3f, 0f), new Vector2(5.5f, 0f), new Vector2(8f, 0f) } : new Vector2[0];
             Place(at);
             _film = null;
             yield return Film(full, 1.3f); // the camera settles
@@ -187,6 +187,10 @@ namespace CanapRena.Tests.PlayMode
                     Aim(0, _along + _side * 0.8f); Press(0); yield return Film(full, 0.34f);
                     Aim(0, _along - _side * 1.1f); Press(0); yield return Film(full, 0.24f);
                     Aim(0, _along + _side * 0.5f); Press(0); yield return Film(full, 0.9f);
+                    break;
+                case "glacon":
+                    Press(0); yield return Film(full, 0.6f);
+                    Press(0); yield return Film(full, 1.9f);
                     break;
                 case "muraille":
                     Press(0); yield return Film(full, 0.9f);
@@ -242,7 +246,7 @@ namespace CanapRena.Tests.PlayMode
             yield return Film(full, name == "visavis" || name == "muraille" ? 3.5f : 1.6f); // everything ends
         }
 
-        static readonly string[] All = { "boule", "eclair", "zigzag", "pic", "vague", "muraille", "tornade", "visavis", "passifs", "passifs2", "zones" };
+        static readonly string[] All = { "boule", "eclair", "zigzag", "pic", "vague", "muraille", "tornade", "visavis", "glacon", "jet", "passifs", "passifs2", "zones" };
 
         [UnityTest, Timeout(900000)]
         public IEnumerator EverySpell_IsDrawn_AndGivesEverythingBack()

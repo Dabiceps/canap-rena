@@ -16,11 +16,16 @@ namespace CanapRena.Presentation
                 var w = list[i]; var at = w.Position + w.Direction * (w.Speed * _ahead);
                 var t = Follow(Thing.Tornado, w.Id, at, w.Direction, out bool fresh);
                 if (t == null) continue;
-                if (fresh) { Puffs(Up(at, 0.15f), Vector3.zero, 8, 0.8f, 1.2f); Leaves(Up(at, 0.3f), Vector3.up * 1.5f, 6); }
+                if (fresh)
+                {   // the air falls on the street, then takes hold
+                    Crack(at, w.CoreRadius * 1.5f, 1.4f); Roll(at, 0.35f, 14, 5.2f, 0.95f, Billow(), 0.65f); Rubble(false, Up(at, 0.05f), Vector3.zero, 9, 4f, 0.15f, at.y);
+                    Leaves(Up(at, 0.3f), Vector3.up * 2.5f, 10); Kick(Vector3.zero, 0.4f);
+                }
                 t.Radius = w.CoreRadius; t.Extra = w.PullRadius;
                 Funnel(at, w.CoreRadius, w.PullRadius, Smooth(0f, 0.30f, t.Age + 0.03f), 1f, t.Id);
                 if (_motes.Rand() < _dt * 16f)
-                {   // dust left behind
+                {   // dust and stones left behind
+                    if (_motes.Rand() < 0.35f) { var o = _motes.Around(0f).normalized; Throw(Look.Pebble, Up(at, 0.1f) + o * (w.CoreRadius * 0.8f), new Vector3(-o.z, 0f, o.x) * 3.6f + o * 1.2f + Vector3.up * _motes.Rand(1.5f, 3.5f), _motes.Rand(0.09f, 0.17f), at.y, 0.9f); }
                     var a = _motes.Around(0f); Puffs(Up(at, 0.12f) + a * (w.CoreRadius * 0.7f), new Vector3(-a.z, 0.3f, a.x) * 2.4f, 1, 0.75f, 0.4f);
                 }
             }
@@ -31,7 +36,18 @@ namespace CanapRena.Presentation
             var foot = Up(at, Floor);
             _pool.Draw(Look.Shade, foot, Quaternion.identity, Flat(core * 2.5f), 0, new Vector4(0.42f, 0.40f, 0.46f, 0.75f * grown * strength), new Vector4(0f, 0f, 0f, 0.55f));
             _pool.Draw(Look.Ground, foot, Quaternion.identity, Flat(pull * 2f), 1, new Vector4(3f, _time, 1f, grown * strength), new Vector4(pull, core), _dust);
-            _pool.Draw(Look.Wind, at, Quaternion.identity, Vector3.one, 5, new Vector4(_time + seed, core * (0.7f + 0.3f * grown), FunnelHeight * grown, strength), new Vector4(0.62f, 0.215f), _dust);
+            _pool.Draw(Look.Wind, at, Quaternion.identity, Vector3.one, 5, new Vector4(_time + seed, core * (0.7f + 0.3f * grown), FunnelHeight * grown, strength), new Vector4(0.62f, 0.25f), _dust);
+            _pool.Draw(Look.Wind, at, Quaternion.Euler(0f, 137f, 0f), new Vector3(1.22f, 0.90f, 1.22f), 4, new Vector4(_time * 0.86f + seed + 5f, core * (0.7f + 0.3f * grown), FunnelHeight * grown, 0.55f * strength), new Vector4(0.50f, 0.15f), _dust * 0.72f); // a second skin, slower and darker
+            for (int n = 0; n < 9; n++)
+            {   // stones it carries: real ones, with their shadow
+                float id = n * 0.618f % 1f, climb = 0.10f + 0.62f * id + 0.07f * Mathf.Sin(_time * 3f + n * 2f), a = _time * (7.5f - 2.5f * climb) + n * 2.4f, r = core * (0.72f + 0.62f * climb);
+                _pool.Draw(Look.Pebble, at + new Vector3(Mathf.Cos(a) * r, 0.05f + FunnelHeight * climb * grown, Mathf.Sin(a) * r), Quaternion.Euler(_time * 310f + n * 50f, _time * 190f, n * 77f), Vector3.one * ((0.11f + 0.13f * (n * 0.755f % 1f)) * grown * strength), 0, new Vector4(n, 1f, 0f, 0f));
+            }
+            for (int n = 0; n < 16; n++)
+            {   // a skirt of dust turning at its foot, low: one sees who is inside
+                float id = n * 0.618f % 1f, a = _time * 5.2f + n * 0.785f, r = core * (0.80f + 0.42f * id), life = Mathf.Repeat(_time * 1.5f + id * 7f, 1f); var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                _motes.Put(Mote.Billow, Up(at + o * r, 0.10f + 0.30f * life), Vector3.zero, (0.42f + 0.40f * life) * Mathf.Min(1f, life * 8f) * grown * strength, 1f, Billow(0.62f * strength), id + Mathf.Floor(_time * 1.5f + id * 7f) * 0.31f % 1f, life);
+            }
             for (int n = 0; n < 34; n++)
             {   // what it holds, turning with it
                 float id = n * 0.618f % 1f, climb = Mathf.Repeat(_time * (0.35f + 0.25f * id) + id * 5f, 1f), a = _time * 7f - 2.5f * climb + n * 2.4f, r = core * (0.45f + 0.22f * id + 0.80f * climb);
@@ -51,14 +67,16 @@ namespace CanapRena.Presentation
 
         void TornadoGone(Track t)
         {
-            ref var e = ref Add(Fx.WindEnd, t.P, t.D, 0.45f, t.Radius); e.Extra = t.Extra; e.Subject = t.Id;
-            Leaves(Up(t.P, 0.9f), Vector3.up, 10); Puffs(Up(t.P, 0.2f), Vector3.zero, 8, 0.8f, 1.4f);
+            ref var e = ref Add(Fx.WindEnd, t.P, t.D, 0.55f, t.Radius); e.Extra = t.Extra; e.Subject = t.Id;
         }
 
         void PlayWindEnd(ref Effect e)
         {
-            float k = e.T / e.Life;
-            _pool.Draw(Look.Wind, e.P, Quaternion.identity, Vector3.one, 5, new Vector4(_time + e.Subject, e.Size * (1f + 0.9f * k), FunnelHeight * (1f - 0.35f * k), 1f - k), new Vector4(0.58f, 0.215f * (1f - 0.5f * k)), _dust);
+            const float Pinch = 0.12f; float shut = Smooth(0f, Pinch, e.T), k = Mathf.Clamp01((e.T - Pinch) / (e.Life - Pinch)), open = 1f - (1f - k) * (1f - k); // it closes on itself, then lets go of everything
+            _pool.Draw(Look.Wind, e.P, Quaternion.identity, Vector3.one, 5, new Vector4(_time * 1.25f + e.Subject, e.Size * (1f - 0.50f * shut + 1.9f * open), FunnelHeight * (1f + 0.30f * shut - 0.95f * open), 1f - k), new Vector4(0.62f, 0.25f * (1f - 0.4f * k)), _dust);
+            if (e.T >= Pinch || e.T + _dt < Pinch) return;
+            Roll(e.P, 0.30f, 16, 6.4f, 1.0f, Billow(), 0.7f); Rubble(false, Up(e.P, 0.7f), Vector3.zero, 13, 5.2f, 0.17f, e.P.y); Leaves(Up(e.P, 0.9f), Vector3.up * 2f, 14); Grit(Up(e.P, 0.6f), Vector3.zero, 14, 5f, e.P.y);
+            Streaks(Up(e.P, 0.5f), Vector3.zero, 12, 1.9f, 0.13f, new Color(0.80f, 0.92f, 0.88f, 0.9f), 0.15f); Crack(e.P, e.Size * 1.3f, 1.3f); Kick(Vector3.zero, 0.5f);
         }
 
         // A blow of wind: strokes going the way of the push.

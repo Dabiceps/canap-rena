@@ -127,6 +127,8 @@ namespace CanapRena.Presentation
         void PlaySweep(ref Effect e)
         {
             float k = (e.T + 0.012f) / e.Life, at = e.Size * (1f - Mathf.Pow(1f - Mathf.Clamp01(k), 2.2f)), quiet = FeelOptions.ReducedFlashes ? 0.35f : 1f; var way = e.D.sqrMagnitude > 0.01f ? Along(e.D) : Quaternion.identity;
+            float most = Mathf.Max(0.01f, Mathf.Max(e.Data.x, Mathf.Max(e.Data.y, e.Data.z))); // the walls around take it too
+            _pool.Lamp(Up(e.P, 1.1f), new Color(e.Data.x / most, e.Data.y / most, e.Data.z / most), 5f * most * (1f - k) * quiet, e.Size + 1.5f);
             _pool.Draw(Look.Light, Up(e.P, Floor), way, new Vector3(e.Size * 2f, 1f, e.Size * 2f + e.Extra), 0, e.Data * ((1f - k) * quiet), new Vector4(e.Size, Mathf.Max(0.05f, at), 0.35f + 0.45f * e.Size * (0.4f + 0.6f * k)));
         }
 
@@ -152,6 +154,8 @@ namespace CanapRena.Presentation
             float t = e.T + 0.012f, k = t / e.Life, out_ = 1f - Mathf.Exp(-t / 0.08f), high = e.Extra * Mathf.Min(1f, 1.15f * (1f - Mathf.Exp(-t / 0.045f))) * (1f - 0.75f * Smooth(0.35f, 1f, k)); // up at once, held, then it falls
             _pool.Draw(Look.Crown, e.P, Quaternion.Euler(0f, e.Seed * 47f % 360f, 0f), Vector3.one, 4, new Vector4(e.Subject, _time, Mathf.Clamp01(k), 1f), new Vector4(e.Size * (0.35f + 0.40f * out_), e.Size * (0.45f + 0.62f * out_), high, e.Seed % 29));
         }
+
+        void Blot(Vector3 p, float radius, float life) => Add(Fx.Blot, p, Vector3.zero, life, radius);
 
         /// <summary>What is left on the stones: a pool of ink with its drops, that dries.</summary>
         void PlayBlot(ref Effect e)

@@ -422,7 +422,7 @@ namespace CanapRena.Presentation
                 { _fx[i].On = false; if (_fx[i].Kind == Fx.FireHit) family |= AugTag.FIRE; }
             float r = Mathf.Max(0.3f, e.Amount);
             if ((family & AugTag.FIRE) != 0) Add(Fx.FireBlast, e.Position, Vector3.zero, BlastLife, r);
-            else if ((family & AugTag.FROST) != 0) { ref var b = ref Add(Fx.IceBreak, e.Position, Vector3.zero, 0.75f, r); b.Extra = r > 2.5f ? 18f : 9f; Add(Fx.Frost, e.Position, Vector3.zero, 1.2f, r); }
+            else if ((family & AugTag.FROST) != 0) IceBlast(e.Position, r);
             else if ((family & AugTag.SHOCK) != 0) { ref var s = ref Add(Fx.Spark, Up(e.Position, 0.3f), Vector3.zero, 0.3f, r); s.Extra = r; }
             else if ((family & AugTag.WATER) != 0) Add(Fx.Splash, e.Position, Vector3.zero, 0.9f, r);
             else if ((family & AugTag.SHADOW) != 0) { ref var k = ref Add(Fx.InkMark, e.Position, Vector3.zero, 0.5f, r); k.Extra = 1f; InkBurst(Up(e.Position, 0.3f), Vector3.zero, 12, e.Position.y); }
@@ -435,11 +435,12 @@ namespace CanapRena.Presentation
             var d = Planar(e.Direction);
             if ((family & AugTag.STONE) != 0) WallLands(e, d);
             else if ((family & AugTag.SHOCK) != 0) { if (Find(Thing.Shot, e.SubjectId) == null) Add(Fx.Spark, Up(e.Position, 0.15f), d, 0.26f, 1f); } // a turn of the zigzag draws itself
-            else if ((family & AugTag.FROST) != 0) { if (Find(Thing.Mirror, e.SubjectId) != null) { Struck(e.SubjectId, e.Position, d); return true; } if (OwnsBlock(e.SubjectId)) Frozen(e.Position); else SpikeBreaks(e, d); }
-            else if ((family & AugTag.WATER) != 0) { Drops(Up(e.Position, 0.5f), d * 3.5f, 14, 3.2f, e.Position.y); Add(Fx.Splash, e.Position, d, 0.5f, 0.55f); }
-            else if ((family & AugTag.WIND) != 0) { Add(Fx.Gust, e.Position, d, 0.45f, 1.2f); Leaves(Up(e.Position, 0.5f), d * 5f, 6); }
-            else if ((family & AugTag.SHADOW) != 0) InkBurst(Up(e.Position, ShotHeight), d, 7, e.Position.y);
-            else if ((family & AugTag.FIRE) == 0) return false;
+            else if ((family & AugTag.FROST) != 0) { if (Find(Thing.Mirror, e.SubjectId) != null) { Struck(e.SubjectId, e.Position, d); return true; } if (OwnsBlock(e.SubjectId)) BlockRises(e.Position); else SpikeBreaks(e, d); }
+            else if ((family & AugTag.WATER) != 0) WaveHits(e.Position, d);
+            else if ((family & AugTag.WIND) != 0) { Add(Fx.Gust, e.Position, d, 0.45f, 1.3f); Leaves(Up(e.Position, 0.5f), d * 5f, 6); Roll(e.Position, 0.3f, 8, 3.6f, 0.75f, Billow(0.6f), 0.5f); Rubble(false, Up(e.Position, 0.2f), d, 5, 3.6f, 0.12f, e.Position.y); Kick(d, 0.45f); } // it lets go of someone
+            else if ((family & AugTag.SHADOW) != 0) InkHits(e.Position, d);
+            else if ((family & AugTag.FIRE) != 0) { if (Find(Thing.Powder, e.SubjectId) == null) JetLands(e.Position); }
+            else return false;
             return true;
         }
 
