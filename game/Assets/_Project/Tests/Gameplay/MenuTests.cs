@@ -64,6 +64,17 @@ namespace CanapRena.Tests.Gameplay
             Assert.AreEqual(UiStrings.MapDefault, empty.MapLabel);
         }
 
+        /// <summary>The test island was drawn one game in eight (client, 2026-12-24): only the maps with their own look are offered.</summary>
+        [Test]
+        public void Maps_TheTestIslandIsNeverOffered_ButStaysThereForTheTests()
+        {
+            var ids = MatchSetup.LoadMaps().ConvertAll(m => m.Id);
+            CollectionAssert.DoesNotContain(ids, "ILOT");
+            Assert.IsNotNull(UnityEngine.Resources.Load<UnityEngine.TextAsset>("Maps/ILOT"));
+            Assert.GreaterOrEqual(ids.Count, 7);
+            foreach (var id in ids) StringAssert.Contains("\"view\"", UnityEngine.Resources.Load<UnityEngine.TextAsset>("Maps/" + id).text, id + " has no look");
+        }
+
         [Test]
         public void Session_CopiesJoinedDevicesInOrder()
         {
