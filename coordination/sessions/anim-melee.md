@@ -91,3 +91,8 @@ Dague (5 gestes), épée légère (3 gestes), lance (prise au milieu). Le joueur
 - Lance, armé : l'avant-bras gauche serre le ventre (images 2 à 5), rien de choquant de près.
 - Dague, 5e coup : tour complet en 10 images. La tête reste à 26-52 cm devant le joueur.
 - Mélange, élan et course en jeu : pas vus, c'est à anim-corps.
+
+**État (nuit du 24, pour reprendre)**
+- Fait et commité : dague, épée légère, lance (clips, `.meta`, contrat, planches, films). anim-corps prévenue.
+- En cours : import Unity en batch de ce worktree, pour vérifier les `.meta` des 10 nouveaux clips. S'il a été coupé : le relancer, et enlever le verrou `respell-unity.lock` s'il est resté sans Unity actif.
+- Suite : décider de la portée de la lance ; regarder les gestes en jeu une fois branchés par anim-corps.
