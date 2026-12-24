@@ -148,6 +148,17 @@ namespace CanapRena.AI
                 return command;
             }
 
+            // ---- held spells: the slope until its end, the ride while there is ground ahead ----
+            var surf = world.SurfOf(self.Id);
+            var roll = world.RollOf(self.Id);
+            if (surf != null || roll != null)
+            {
+                command.Aim = target != null ? aim : command.Aim;
+                if (surf != null) command.Move = new Vector2(surf.Direction.x, surf.Direction.z);
+                if (roll != null || SurfSafe(world, round, self, command.Move)) command.SpellsHeld |= 1 << Carriers.SpellSlot(surf != null ? surf.Carrier : roll.Carrier);
+                return command;
+            }
+
             // ---- attacks ----
             if (target != null && !command.Strike)
             {
@@ -170,7 +181,7 @@ namespace CanapRena.AI
                 }
                 else if (distance <= SpellDistance && _time >= _nextSpell)
                 {
-                    int slot = ReadySpell(self);
+                    int slot = ReadySpell(world, round, self, aim);
                     if (slot >= 0)
                     {
                         if (slot == 0) command.Spell = true; else if (slot == 1) command.Spell2 = true; else command.Spell3 = true;
@@ -240,12 +251,13 @@ namespace CanapRena.AI
         }
 
         // The next spell slot that is equipped and recharged, round robin so every spell gets used. -1 = none ready.
-        int ReadySpell(PlayerSimulation self)
+        int ReadySpell(GameplayWorld world, RoundController round, PlayerSimulation self, Vector2 aim)
         {
             for (int i = 0; i < Carriers.SpellSlots; i++)
             {
                 int slot = (_spellTurn + i) % Carriers.SpellSlots;
-                if (!self.Kit.HasSpell(slot) || self.SpellCooldown(slot) > 0f || self.Kit.Spell(slot)?.shape is JetShape or PowderTrailShape) continue; // bots do not hold a button
+                if (!self.Kit.HasSpell(slot) || self.SpellCooldown(slot) > 0f || self.Kit.Spell(slot)?.shape is JetShape or PowderTrailShape) continue; // bots do not hold these buttons
+                if (self.Kit.Spell(slot)?.shape is SurfShape && !SurfSafe(world, round, self, aim)) continue;
                 _spellTurn = slot + 1;
                 return slot;
             }
@@ -408,6 +420,15 @@ namespace CanapRena.AI
                 if (!inDanger && Dangerous(terrain, round, Cell(x), Cell(z))) return false;
                 if (at >= length) return true;
             }
+        }
+
+        /// <summary>Ground under the shortest ride, and a step more.</summary>
+        static bool SurfSafe(GameplayWorld world, RoundController round, PlayerSimulation self, Vector2 direction)
+        {
+            const float length = 3.2f;
+            if (direction == Vector2.zero) return false;
+            if (world.Terrain != null) return Clear(world.Terrain, round, self, direction.normalized, length, false);
+            return world.Ground == null || world.Ground.HasGround(self.Position + new Vector3(direction.x, 0f, direction.y).normalized * length);
         }
 
         static bool DashSafe(GameplayWorld world, RoundController round, PlayerSimulation self, Vector2 direction)

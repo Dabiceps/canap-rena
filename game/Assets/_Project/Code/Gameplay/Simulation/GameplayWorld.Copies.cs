@@ -20,6 +20,7 @@ namespace CanapRena.Gameplay
             if (!Carriers.IsSpell(request.Carrier) || (!bound && (request.CopyFactor <= 0f || request.Generation != 1))) return false;
             int slot = Carriers.SpellSlot(request.Carrier);
             var spell = owner.Kit.HasSpell(slot) ? owner.Kit.Spell(slot) : null;
+            if (bound && spell?.shape != null && spell.shape.MakesChildren) return spell.shape.SpawnChild(this, owner, in request, request.Tags | AugTag.PROJ, request.Direction);
             var line = spell?.shape as LineShape;
             var wall = spell?.shape as FallingWallShape;
             var tornado = spell?.shape as TornadoShape;

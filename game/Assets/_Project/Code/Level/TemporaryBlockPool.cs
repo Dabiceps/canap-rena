@@ -15,6 +15,10 @@ namespace CanapRena.Level
 
         readonly ArenaBlock[] _pillars;
         readonly ArenaBlock[] _slabs;
+        // Déménagement: a plain dark patch until the real hole is drawn. Made at the first hole.
+        const int Holes = 32;
+        ArenaBlock[] _holes;
+        Transform _parent;
 
         public int PillarCapacity => _pillars.Length;
         public int SlabCapacity => _slabs.Length;
@@ -35,7 +39,7 @@ namespace CanapRena.Level
             var s = new ArenaBlock[slabs];
             for (int i = 0; i < p.Length; i++) p[i] = Make("Pillar", CellKind.Cover, true, "CoverDestructible", parent);
             for (int i = 0; i < s.Length; i++) s[i] = Make("Slab", CellKind.Floor, false, "IceSlab", parent);
-            return new TemporaryBlockPool(p, s);
+            return new TemporaryBlockPool(p, s) { _parent = parent };
         }
 
         static ArenaBlock Make(string name, CellKind kind, bool destructible, string material, Transform parent)
@@ -57,7 +61,7 @@ namespace CanapRena.Level
         public void Sync(ITerrain terrain)
         {
             if (terrain == null) return;
-            int np = 0, ns = 0;
+            int np = 0, ns = 0, nh = 0;
             for (int z = 0; z < terrain.Depth; z++)
             for (int x = 0; x < terrain.Width; x++)
             {
@@ -73,9 +77,32 @@ namespace CanapRena.Level
                     terrain.TryGetGroundHeight(x + 0.5f, z + 0.5f, out float top);
                     Place(_slabs[ns++], x, z, new Vector3(x + 0.5f, top - 0.5f, z + 0.5f));
                 }
+                else if (kind == TemporaryKind.Hole && nh < Holes)
+                {
+                    if (_holes == null)
+                    {
+                        _holes = new ArenaBlock[Holes];
+                        for (int i = 0; i < Holes; i++)
+                        {
+                            _holes[i] = Make("Hole", CellKind.Floor, false, "Hole", _parent);
+                            _holes[i].transform.localScale = new Vector3(1f, 0.04f, 1f);
+                        }
+                    }
+                    Place(_holes[nh++], x, z, new Vector3(x + 0.5f, EdgeHeight(terrain, x, z), z + 0.5f));
+                }
             }
             for (; np < _pillars.Length; np++) Hide(_pillars[np]);
             for (; ns < _slabs.Length; ns++) Hide(_slabs[ns]);
+            for (; _holes != null && nh < Holes; nh++) Hide(_holes[nh]);
+        }
+
+        // A hole has no height of its own: the ground beside it does (a tear is two cells wide).
+        static float EdgeHeight(ITerrain terrain, int x, int z)
+        {
+            for (int dz = -1; dz <= 1; dz++)
+                for (int dx = -1; dx <= 1; dx++)
+                    if (terrain.TryGetGroundHeight(x + dx + 0.5f, z + dz + 0.5f, out float y) && !terrain.IsBlocked(x + dx, z + dz, y - 0.5f, y - 0.1f, out _)) return y;
+            return 0f;
         }
 
         static void Place(ArenaBlock b, int x, int z, Vector3 localPos)

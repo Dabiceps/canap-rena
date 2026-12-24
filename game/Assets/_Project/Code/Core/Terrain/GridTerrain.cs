@@ -204,6 +204,11 @@ namespace CanapRena.Core
                 _kind[i] = TerrainCellKind.Floor;
                 _level[i] = _level0[i]; // a void cell carries the level of the street it borders (0 in v1 maps)
             }
+            else if (kind == TemporaryKind.Hole)
+            {
+                if (_kind[i] != TerrainCellKind.Floor) return false;
+                _kind[i] = TerrainCellKind.Void;
+            }
             else return false;
             _temp[i] = kind;
             _version++;
@@ -218,7 +223,7 @@ namespace CanapRena.Core
             if (kind == TemporaryKind.None) return false;
             _temp[i] = TemporaryKind.None;
             RestoreCell(i);
-            _kind[i] = kind == TemporaryKind.Pillar ? TerrainCellKind.Floor : TerrainCellKind.Void;
+            _kind[i] = kind == TemporaryKind.Slab ? TerrainCellKind.Void : TerrainCellKind.Floor;
             _version++;
             return true;
         }

@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e138137fdacc6242a1517581f3659e5, type: 3}
+  m_Name: SPELL_ROLL
+  m_EditorClassIdentifier:
+  id: SPELL_ROLL
+  nameKey: SPELL_ROLL.name
+  descKey: SPELL_ROLL.desc
+  draftable: 1
+  form: 256
+  element: 33554432
+  cooldown: 11
+  damage: 6
+  speed: 3
+  range: 8
+  radius: 4
+  knockback: 0
+  pierce: 0
+  duration: 2.5
+  arc: 90
+  shape:
+    rid: 1000
+  references:
+    version: 2
+    RefIds:
+    - rid: 1000
+      type: {class: RollShape, ns: CanapRena.Gameplay, asm: CanapRena.Gameplay}
+      data: 
+        tiltSeconds: 0.4
+        turnSpeed: 240
+        copyRadius: 4
