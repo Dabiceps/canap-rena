@@ -30,6 +30,7 @@ namespace CanapRena.UI
             { "splitspike", new[] { ("a", "M2 40L30 24L36 32L30 40Z"), ("b", "M2 40L30 24L32 32Z"), ("a", "M42 28L62 6L50 32Z"), ("c", "M44 32L63 30L46 38Z"), ("a", "M42 40L60 58L48 38Z") } },
             { "tornado", new[] { ("sa", "M4 12Q32 24 60 10"), ("sb", "M12 27Q32 37 52 25"), ("sa", "M20 41Q32 48 44 39"), ("sc", "M27 54Q32 58 38 53") } },
             { "zigzag", new[] { ("sa", "M4 54L22 34"), ("sb", "M22 34L34 48L46 22"), ("a", "M38 20L62 4L56 32L48 24Z") } },
+            { "jet", new[] { ("a", "M36 8L60 32L36 56L42 38H26V26H42Z"), ("b", "M22 26L4 32L22 38Z"), ("sc", "M16 14L4 18"), ("sc", "M16 50L4 46") } },
             { "wall", new[] { ("a", "M4 58V24L20 16L34 24V58Z"), ("b", "M8 38H30V44H8ZM8 28H18V34H8Z"), ("sc", "M42 22Q58 26 56 48"), ("a", "M46 44L56 58L64 42Z") } },
             { "opposite", new[] { ("a", "M8 60V30A10 10 0 1 1 26 30V60Z"), ("sc", "M32 6V60"), ("b", "M38 56V30A10 10 0 1 1 56 30V56L51 50L47 60L43 50Z") } },
             { "pole", new[] { ("a", "M28 8H36V60H28Z"), ("a", "M12 16H52V23H12Z"), ("b", "M16 23H22V34H16ZM42 23H48V34H42Z"), ("c", "M52 30L40 46H48L42 62L60 40H51L56 30Z") } }
@@ -41,6 +42,7 @@ namespace CanapRena.UI
             { "SPELL_LIGHTNING", "eclair" }, { "SPELL_STORM_ORB", "orbe" }, { "SPELL_WAVE", "onde" }, { "SPELL_WELL", "puits" },
             { "SPELL_DOUBLE", "echo" }, { "SPELL_EMBERS", "embers" }, { "SPELL_COLD_CIRCLE", "coldcircle" }, { "SPELL_POLE", "pole" }, { "SPELL_SHADOW_OPPOSITE", "opposite" }, { "SPELL_WALL", "wall" }, { "SPELL_ZIGZAG", "zigzag" }, { "SPELL_TORNADO", "tornado" },
             { "SPELL_SPLIT_SPIKE", "splitspike" },
+            { "SPELL_JET", "jet" },
         };
 
         static readonly Color LitA = new Color32(0x1B, 0x15, 0x28, 255), LitB = new Color32(0x5C, 0x6A, 0x80, 255), LitC = new Color32(0x8E, 0x9E, 0xB3, 255);

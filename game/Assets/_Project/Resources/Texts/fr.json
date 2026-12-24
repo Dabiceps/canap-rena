@@ -26,6 +26,8 @@
     { "key": "SPELL_TORNADO.desc", "value": "Avance lentement et attire un peu. Son cœur recrache sur le côté." },
     { "key": "SPELL_ZIGZAG.name", "value": "Zigzag" },
     { "key": "SPELL_ZIGZAG.desc", "value": "Réappuie pour le faire tourner, 3 fois. Chaque virage le rend plus fort." },
+    { "key": "SPELL_JET.name", "value": "Réacteur" },
+    { "key": "SPELL_JET.desc", "value": "Maintiens et vise à l'opposé : tu voles, même au-dessus du vide. Ton jet brûle." },
     { "key": "SPELL_WALL.name", "value": "Muraille" },
     { "key": "SPELL_WALL.desc", "value": "Un mur sort du sol. Réappuie : il tombe en avant." },
     { "key": "SPELL_SHADOW_OPPOSITE.name", "value": "Vis-à-vis" },

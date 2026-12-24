@@ -257,6 +257,7 @@ namespace CanapRena.Gameplay
             if (target == null) return false;
             bool shadowed = attacker != null && attacker != target && hit.Damage > 0f && target.Statuses.HasTag(AugTag.SHADOW);
             if (!target.ReceiveHit(hit)) return false;
+            if (hit.Damage > 0f) StopJet(target.Id);
             if (shadowed) QueueShadowCopy(attacker, target, in hit);
             int attackerId = attacker != null ? attacker.Id : -1;
             if (attacker != null && attacker != target) ApplyPassives(attacker, target, in hit);

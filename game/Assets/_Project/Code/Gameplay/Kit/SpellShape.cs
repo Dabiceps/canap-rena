@@ -10,6 +10,9 @@ namespace CanapRena.Gameplay
     {
         internal abstract void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim);
 
+        /// <summary>The button is kept down while the spell lasts.</summary>
+        internal virtual bool Held => false;
+
         /// <summary>The spell is still out and its button does something to it (Zigzag turns, Muraille falls).</summary>
         internal virtual bool CanRecast(GameplayWorld world, PlayerSimulation caster, Carrier carrier) => false;
 
