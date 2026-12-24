@@ -50,7 +50,10 @@ namespace CanapRena.Core
 
         public int Width => _width;
         public int Depth => _depth;
-        public int Version => _version;
+        public int Version => _version + Redraws * (1 << 16);
+
+        /// <summary>Online: moved when the match went back before a change of the ground, so that the same number never means two different grounds on screen. Never read by the simulation.</summary>
+        public static int Redraws;
 
         /// <summary>
         /// Arrays are copied, all of length width * depth. height: block height above its level (Block only);
