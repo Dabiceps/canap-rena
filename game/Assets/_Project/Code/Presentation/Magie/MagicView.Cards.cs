@@ -62,7 +62,7 @@ namespace CanapRena.Presentation
 
         // ---- the matter of each family ----
 
-        static readonly Color WindPale = new Color(0.82f, 0.92f, 0.88f, 0.80f), WaterPale = new Color(0.70f, 0.97f, 0.90f, 0.95f), InkViolet = new Color(0.20f, 0.12f, 0.42f, 0.95f);
+        static readonly Color WindPale = new Color(0.82f, 0.92f, 0.88f, 0.80f), WaterPale = new Color(0.70f, 0.97f, 0.90f, 0.95f), InkViolet = new Color(0.075f, 0.045f, 0.16f, 0.90f);
 
         /// <summary>One piece of the matter, pointing along <paramref name="d"/>. For this image only.</summary>
         void Bit(in Form f, Vector3 p, Vector3 d, float size, int seed)
@@ -78,7 +78,7 @@ namespace CanapRena.Presentation
                 _motes.Put(Mote.Spark, p, d, Mathf.Min(0.24f, size * 0.32f), 5f, WindPale, seed * 0.1f);
                 if (seed % 3 == 0) _motes.Put(Mote.Leaf, Up(p, 0.05f), d + Vector3.up * Mathf.Sin(_time * 9f + seed), Mathf.Min(0.34f, size * 0.55f), 1f, LeafColor(seed), seed * 0.2f);
             }
-            else if ((a & AugTag.SHADOW) != 0) { _motes.Put(Mote.InkDrop, p, d, size * 0.95f, 1.7f, InkViolet, seed * 0.13f); _motes.Put(Mote.InkDrop, p, d, size * 0.62f, 1.8f, InkColor, seed * 0.19f); }
+            else if ((a & AugTag.SHADOW) != 0) _motes.Put(Mote.InkDrop, p, d, size * 0.72f, 1.9f, InkViolet, seed * 0.13f); // one flat scrap, no rim
             else _motes.Put(Mote.FireDrop, p, d, size * 0.75f, 1.9f, Ember, seed * 0.1f, 0.12f);
         }
 
@@ -103,7 +103,7 @@ namespace CanapRena.Presentation
                 float u = (i + 0.5f) / n; if (u < worn) continue;
                 var p = a + way * u; float s = thick * (0.75f + 0.45f * Chance(seed + i * 2.7f)), wave = Mathf.Sin(u * l * 2.6f - _time * 13f + seed);
                 if ((kind & AugTag.FROST) != 0) { var foot = p; foot.y = Mathf.Lerp(f.P.y, p.y, 0.15f); Tusk(foot + side * (0.10f * (i % 2 == 0 ? 1f : -1f)), foot + (Vector3.up * 0.8f + d * 0.65f + side * (i % 2 == 0 ? 0.35f : -0.35f)) * (0.62f * s), 0.30f * s, seed + i); }
-                else if ((kind & AugTag.WATER) != 0) Bit(in f, p - Vector3.up * (0.5f * u * (1f - u)) + side * (0.09f * wave), d + side * (0.5f * wave), 0.52f * s * (0.8f + 0.3f * wave), seed + i);
+                else if ((kind & AugTag.WATER) != 0) Bit(in f, p - Vector3.up * (0.5f * u * (1f - u)) + side * (0.09f * wave), d + side * (0.5f * wave), 0.72f * s * (0.8f + 0.3f * wave), seed + i);
                 else if ((kind & AugTag.STONE) != 0) { p.y = f.P.y + 0.08f + 0.16f * Mathf.Max(0f, wave); Bit(in f, p + side * (0.12f * (Chance(seed + i) - 0.5f)), d, 0.28f * s, seed + i); }
                 else if ((kind & AugTag.WIND) != 0) Bit(in f, p + side * (0.22f * wave) + Vector3.up * (0.12f * Mathf.Cos(u * 9f - _time * 9f)), d + side * (0.6f * Mathf.Cos(u * l * 2.6f - _time * 13f + seed)), 0.40f * s, seed + i);
                 else if ((kind & AugTag.SHADOW) != 0) { if (i % 2 == 0) { p.y = f.P.y + 0.12f; Bit(in f, p + side * (0.10f * wave), d, 0.24f * s, seed + i); } }
@@ -130,7 +130,7 @@ namespace CanapRena.Presentation
         /// <summary>Its light on the stones. Stone gives none, wind hardly any: the street only darkens under them.</summary>
         void Shine(in Form f, Vector3 foot, float reach, float force)
         {
-            var a = f.Family; if (force <= 0.02f) return;
+            var a = f.Family; if (force <= 0.02f || f.Small && _forms > 18) return;
             if ((a & AugTag.FIRE) != 0) { FireGlow(foot, reach, force); return; }
             if ((a & (AugTag.STONE | AugTag.WIND)) != 0) { _pool.Draw(Look.Shade, Up(foot, Floor), Quaternion.identity, Flat(reach * 1.7f), 0, new Vector4(0.42f, 0.37f, 0.46f, Mathf.Min(0.85f, 0.7f * force)), new Vector4(0f, 0f, 0f, 0.8f)); return; }
             var c = (a & AugTag.FROST) != 0 ? IceLight : (a & AugTag.SHOCK) != 0 ? LineLight : (a & AugTag.WATER) != 0 ? WaterLight : InkLight;
@@ -147,6 +147,7 @@ namespace CanapRena.Presentation
             f.Small |= s.Child || Crowded; f.Seed = t.Id; f.Owner = t.Owner;
             float step = Planar2(f.P - s.Fall).magnitude; if (t.Age <= 0f || step > 3f) step = 0f;
             s.Fall = f.P; s.Walked += f.Still ? _dt * 2.5f : step; s.Turn += _dt * 5f;
+            if (_forms > 10) m = Told(m, t.Id, _forms > 18 ? 1 : 2); // a crowd: each one tells one of its cards, all of them together tell the build
             if (m != 0)
             {
                 if ((m & Splits) != 0) WearFive(in f);
@@ -166,6 +167,15 @@ namespace CanapRena.Presentation
             s.Known = f.K;
         }
 
+        static int Told(int marks, int id, int most)
+        {
+            int count = 0; for (int m = marks; m != 0; m &= m - 1) count++;
+            if (count <= most) return marks;
+            int kept = 0, first = Mathf.Abs(id) % count, at = 0;
+            for (int m = marks; m != 0; m &= m - 1, at++) if ((at - first + count) % count < most) kept |= m & -m;
+            return kept;
+        }
+
         // Division: it is already in five, held together, and they pull apart.
         void WearFive(in Form f)
         {
@@ -179,7 +189,8 @@ namespace CanapRena.Presentation
                     continue;
                 }
                 float a = i * 1.2566f + f.T.Build.Turn * 0.35f; var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                Bit(in f, Up(f.P, Mathf.Min(0.75f, f.High * 0.45f)) + o * (f.Half + 0.20f + 0.16f * pull), (o + Vector3.up * 0.55f).normalized, size, f.Seed + i);
+                bool ink = (f.Family & AugTag.SHADOW) != 0; // ink lies on the ground, in five thin scraps: standing up it would make a flower
+                Bit(in f, Up(f.P, ink ? 0.10f : Mathf.Min(0.75f, f.High * 0.45f)) + o * (f.Half + (ink ? 0.45f : 0.20f) + 0.16f * pull), ink ? o : (o + Vector3.up * 0.55f).normalized, ink ? size * 0.65f : size, f.Seed + i);
             }
         }
 
@@ -187,7 +198,7 @@ namespace CanapRena.Presentation
         void WearHollow(in Form f)
         {
             float age = Mathf.Repeat(f.T.Age, 2.4f), beat = 0.5f + 0.5f * Mathf.Sin(age * 14f + age * age * 9f), reach = Mathf.Min(2.0f, 0.8f + 0.7f * f.Half); beat *= beat; int n = f.Small ? 4 : 9;
-            _hollows[Mathf.Abs(f.T.Id) % _hollows.Length] = (f.P, f.Family, _time);
+            if ((f.Family & AugTag.FIRE) == 0) _hollows[Mathf.Abs(f.T.Id) % _hollows.Length] = (f.P, f.Family, _time); // fire keeps the explosion of the ball
             var wide = f.X != Vector3.zero; var look = wide ? Along(f.X) : Quaternion.identity;
             _pool.Draw(Look.Shade, Up(f.P, Floor), look, wide ? new Vector3(1.9f, 1f, f.Half * 2f + 1.2f) : Flat(reach * 2f), 0, new Vector4(0.20f, 0.17f, 0.24f, 0.50f + 0.35f * (1f - beat)), new Vector4(0f, 0f, 0f, 0.85f));
             Shine(in f, f.P, reach * 0.9f, 1.5f * beat * ((f.Family & (AugTag.STONE | AugTag.WIND)) != 0 ? 0f : 1f));
@@ -220,19 +231,19 @@ namespace CanapRena.Presentation
             ref var e = ref Add(Fx.HollowBlast, p, Vector3.zero, 1.2f, r); e.Tags = a;
             Burst(a, Up(p, 0.4f), Vector3.zero, Mathf.Clamp(r * 0.75f, 0.7f, 1.6f), p.y); Crack(p, r * 0.85f, 1.5f, Heat(a), 0.4f);
             var c = Heat(a); if (c != default) Sweep(p, Vector3.zero, c * 1.3f, r, 0.24f);
-            Roll(p, r * 0.5f, 7, r * 1.4f, r * 0.30f, Billow(0.6f), 0.45f); Kick(Vector3.zero, 0.5f);
+            if (!Crowded) Roll(p, r * 0.5f, 7, r * 1.4f, r * 0.30f, Billow(0.6f), 0.45f); Kick(Vector3.zero, 0.5f);
         }
 
         void PlayHollowBurst(ref Effect e)
         {
-            float t = e.T, r = e.Size, open = 1f - Mathf.Exp(-(t + 0.01f) / 0.05f), gone = Smooth(0.14f, 0.42f, t); int n = Crowded ? 8 : 14;
+            float t = e.T, r = e.Size, open = 1f - Mathf.Exp(-(t + 0.01f) / 0.05f), gone = Smooth(0.14f, 0.42f, t); int n = Crowded ? 6 : 12;
             _pool.Draw(Look.Shade, Up(e.P, Floor), Quaternion.identity, Flat(r * 2f), 0, new Vector4(0.30f, 0.26f, 0.34f, 0.8f * (1f - Smooth(0.5f, 1f, t / e.Life))), new Vector4(3f, 1f, e.Seed % 31f, 0.45f));
             if (gone >= 1f) return;
             var f = new Form { Family = e.Tags, P = e.P, D = Vector3.forward, High = 0.9f, K = 1f, Half = r, Seed = e.Seed };
             Shine(in f, e.P, r * 1.2f, 1.3f * (1f - gone) * ((e.Tags & (AugTag.STONE | AugTag.WIND)) != 0 ? 0f : 1f));
             for (int i = 0; i < n; i++)
             {
-                float a = 6.283f * i / n + e.Seed, big = (i % 2 == 0 ? 0.80f : 0.50f) * Mathf.Clamp(r * 0.7f, 0.6f, 1.4f) * (1f - gone); var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                float a = 6.283f * i / n + e.Seed, big = (i % 2 == 0 ? 0.62f : 0.38f) * Mathf.Clamp(r * 0.7f, 0.6f, 1.3f) * (1f - gone); var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
                 Bit(in f, Up(e.P, 0.18f + 0.30f * (1f - open) + (i % 2) * 0.1f) + o * Mathf.Max(0.1f, r * open - big * 0.65f), (o + Vector3.up * 0.25f).normalized, big, i);
             }
         }
@@ -314,6 +325,12 @@ namespace CanapRena.Presentation
             ref var s = ref f.T.Build; var side = Side(f.D);
             _pool.Draw(Look.Shade, Up(f.P, Floor), f.X != Vector3.zero ? Along(f.X) : Quaternion.identity, new Vector3(f.X != Vector3.zero ? 1.7f : f.Half * 3.2f + 0.8f, 1f, f.Half * 2f + 1.2f), 0, new Vector4(0.34f, 0.29f, 0.38f, 0.75f), new Vector4(0f, 0f, 0f, 0.8f));
             if (f.Small) return;
+            if (f.Still && f.T.Kind != Thing.Line)
+                for (int i = 0; i < 9; i++)
+                {   // the paving has given way under it: its slabs stand up all around
+                    float a = i * 0.698f + 0.3f, grow = Smooth(0f, 0.12f, f.T.Age - 0.02f); var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); var at = f.X != Vector3.zero ? f.X * (o.x * (f.Half + 0.30f)) + f.D * (o.z * 0.85f) : o * (f.Half + 0.40f); var way = at.sqrMagnitude > 0.01f ? at.normalized : o;
+                    _pool.Draw(Look.StoneA + i % 3, Up(f.P + at, -0.12f), Along(way) * Quaternion.Euler(-34f * grow - 8f * Chance(i), 0f, 8f * (Chance(i * 3f) - 0.5f)), new Vector3(0.50f, 0.24f, 0.46f) * (0.8f + 0.5f * Chance(i * 7f)), 0, new Vector4(i * 5 % 23, 1f, 0f, 1f));
+                }
             if (f.T.Age <= 0f || step > 0f && Mathf.FloorToInt(s.Walked / 1.1f) != Mathf.FloorToInt((s.Walked - step) / 1.1f))
             {
                 Crack(f.P, Mathf.Clamp(f.Half + 0.6f, 0.8f, 1.8f), 1.3f, (f.Family & AugTag.SHOCK) != 0 ? HotCrack : (f.Family & AugTag.FROST) != 0 ? IceLight : default, 0.35f);
@@ -329,7 +346,8 @@ namespace CanapRena.Presentation
             for (int i = 0; i < n; i++)
             {
                 float u = ((i * 0.618f) % 1f) * 2f - 1f, a = s.Walked * 3.4f + i * 2.1f, r = 0.24f + 0.16f * Chance(i * 3f), big = (0.15f + 0.20f * Chance(i * 7f)) * Mathf.Clamp(f.K, 0.6f, 1.3f); // rolling in front of it
-                var p = f.P + side * (u * wide) + f.D * (0.30f + 0.28f * Mathf.Cos(a)) + Vector3.up * (0.14f + r * (0.55f + 0.55f * Mathf.Sin(-a)));
+                var p = f.P + side * (u * wide) + f.D * (0.30f + 0.28f * Mathf.Cos(a)) + Vector3.up * (0.14f + r * (0.55f + 0.55f * Mathf.Sin(-a)) + ((f.Family & AugTag.WATER) != 0 && i % 2 == 0 ? 0.75f * f.High : 0f)); // water carries them up to its crest
+
                 if (i % 3 == 2) Bit(in f, p, (f.D * Mathf.Sin(a) + Vector3.up * Mathf.Cos(a)).normalized, big * 1.5f, f.Seed + i);
                 else _pool.Draw(big > 0.27f ? Look.StoneC : Look.Pebble, p, Quaternion.AngleAxis(a * 57f, side) * Quaternion.Euler(i * 71f, i * 133f, 0f), Vector3.one * big, 0, new Vector4(i % 23, 1f, 0f, big > 0.27f ? 1f : 0f));
             }
@@ -383,8 +401,8 @@ namespace CanapRena.Presentation
                 float run = f.T.Age * (1.7f + 0.5f * Chance(i * 3f)) + i * 0.37f, u = Mathf.Repeat(run, 1f), a = Mathf.Floor(run) * 2.4f + i * 2.1f; var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (reach * (0.45f + 0.55f * Chance(a)));
                 if (f.X != Vector3.zero) o = f.X * (Mathf.Cos(a) * f.Half) + f.D * (0.6f * Mathf.Sin(a));
                 var foot = f.P + o; float r = 0.34f * u;
-                _pool.Draw(Look.Shade, Up(foot, Floor), Quaternion.identity, Flat(r * 2f), 0, new Vector4(0.36f, 0.32f, 0.44f, 0.7f * u), new Vector4(0f, 0f, 0f, 0.7f));
-                Bit(in f, Up(foot, 0.1f + 3.4f * (1f - u * u)), Vector3.down, 0.72f * Mathf.Min(1f, 4f * u), f.Seed + i);
+                if (!f.Small) _pool.Draw(Look.Shade, Up(foot, Floor), Quaternion.identity, Flat(r * 2f), 0, new Vector4(0.36f, 0.32f, 0.44f, 0.7f * u), new Vector4(0f, 0f, 0f, 0.7f));
+                Bit(in f, Up(foot, 0.1f + 3.4f * (1f - u * u)), Vector3.down, (f.Small ? 0.45f : 0.66f) * Mathf.Min(1f, 4f * u), f.Seed + i);
                 if (u > 0.93f && _motes.Rand() < _dt * 30f) Shine(in f, foot, 0.6f, 1f);
             }
         }

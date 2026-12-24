@@ -13,7 +13,7 @@ namespace CanapRena.Tests.PlayMode
 {
     /// <summary>
     /// The marks of the cards on the twelve spells that are not the ball of fire. Each card on each spell is drawn (more than the bare spell), then everything is given back.
-    /// VFX_FILM = folder, three images of each; VFX_SPELLS = names, VFX_MIX = cards or mixes ("division+charge", "nu" = none), VFX_MAP = one map.
+    /// VFX_FILM = folder, three images of each; VFX_SPELLS = names, VFX_MIX = cards or mixes ("division+charge", "nu" = none), VFX_MAP = maps ("RUE,RUCHE"); from the second one on, a few cards only.
     /// </summary>
     public partial class SpellVfxTests
     {
@@ -23,21 +23,25 @@ namespace CanapRena.Tests.PlayMode
         [UnityTest, Timeout(900000)]
         public IEnumerator Cards_AreSeenOnEverySpell()
         {
-            string only = Environment.GetEnvironmentVariable("VFX_SPELLS"), mixes = Environment.GetEnvironmentVariable("VFX_MIX"), map = Environment.GetEnvironmentVariable("VFX_MAP"), film = Environment.GetEnvironmentVariable("VFX_FILM");
+            string only = Environment.GetEnvironmentVariable("VFX_SPELLS"), mixes = Environment.GetEnvironmentVariable("VFX_MIX"), maps = Environment.GetEnvironmentVariable("VFX_MAP"), film = Environment.GetEnvironmentVariable("VFX_FILM");
             if (string.IsNullOrEmpty(film)) film = null; else Directory.CreateDirectory(film);
-            yield return Begin(string.IsNullOrEmpty(map) || map == "RUE" ? null : map);
+            var weak = new List<string>(); bool first = true;
+            foreach (string map in (string.IsNullOrEmpty(maps) ? "RUE" : maps).Split(','))
+            {
+            string tag = first ? "" : map.ToLowerInvariant() + "_"; string few = first ? null : "nu,division,charge,satellites"; first = false;
+            yield return Begin(map == "RUE" ? null : map);
             CanvasesToCamera(Camera.main); Time.captureFramerate = 60;
-            var kit = _world.Players[0].Kit; int made = _magic.Created; var weak = new List<string>();
+            var kit = _world.Players[0].Kit; int made = _magic.Created;
             foreach (string name in string.IsNullOrEmpty(only) ? SpellIds.Keys.Where(k => k != "boule").ToArray() : only.Split(','))
             {
                 kit.SetSpell(0, Spell(SpellIds[name])); float bare = -1f;
-                foreach (string mix in (string.IsNullOrEmpty(mixes) ? "nu," + string.Join(",", CardNames.Keys) : mixes).Split(','))
+                foreach (string mix in (name == "boule" ? "fusion,fusion+fourche,fusion+echo" : few ?? (string.IsNullOrEmpty(mixes) ? "nu," + string.Join(",", CardNames.Keys) : mixes)).Split(','))
                 {
                     var cards = mix == "nu" ? new AugmentationDefinition[0] : mix.Split('+').Select(n => Card(CardNames[n])).ToArray();
                     Vector2[] at = { new Vector2(1.2f, 0f), new Vector2(6.6f, 1.5f), new Vector2(7.6f, -1.6f), new Vector2(-0.8f, 2.2f) };
                     Place(at); Aim(0, _along); yield return Film("", 0.5f); Place(at); Aim(0, _along);
                     foreach (var c in cards) kit.Loadout(Carrier.Spell1).Acquire(c);
-                    float sum = 0f; int seen = 0, shot = 0; int[] when = name == "eclair" ? new[] { 9, 17, 24 } : name == "retour" ? new[] { 14, 30, 47 } : name == "poudre" ? new[] { 20, 40, 48 } : name == "muraille" ? new[] { 14, 34, 52 } : name == "visavis" ? new[] { 16, 36, 47 } : name == "jet" ? new[] { 8, 16, 26 } : new[] { 11, 20, 32 };
+                    float sum = 0f; int seen = 0, shot = 0; int[] when = name == "eclair" ? new[] { 9, 17, 24 } : name == "retour" ? new[] { 14, 30, 47 } : name == "poudre" ? new[] { 20, 40, 48 } : name == "muraille" ? new[] { 14, 34, 52 } : name == "visavis" ? new[] { 16, 36, 47 } : name == "boule" ? new[] { 6, 9, 12, 15, 18, 21, 24, 27, 30, 34 } : name == "jet" ? new[] { 8, 16, 26 } : new[] { 11, 20, 32 };
                     for (int i = 0; i < 60; i++)
                     {
                         if (i == 2) Press(0);
@@ -49,7 +53,7 @@ namespace CanapRena.Tests.PlayMode
                         if (name == "visavis" && i == 42) _hands[0].Strike = true;
                         yield return null;
                         sum += _magic.Drawn + _magic.Motes * 0.2f; seen++;
-                        if (film != null && when.Contains(i)) File.WriteAllBytes(Path.Combine(film, $"{name}_{mix}-{shot++:000}.jpg"), Picture(1920, 1080).EncodeToJPG(93));
+                        if (film != null && when.Contains(i)) File.WriteAllBytes(Path.Combine(film, $"{tag}{name}_{mix}-{shot++:000}.jpg"), Picture(1920, 1080).EncodeToJPG(93));
                     }
                     _hands[0].Move = Vector2.zero;
                     if (mix == "nu") bare = sum / seen;
@@ -61,8 +65,9 @@ namespace CanapRena.Tests.PlayMode
                 }
             }
             Assert.AreEqual(made, _magic.Created, "nothing made while playing");
-            Assert.IsEmpty(weak, string.Join("; ", weak));
             yield return Unload();
+            }
+            Assert.IsEmpty(weak, string.Join("; ", weak));
         }
 
         /// <summary>Forty things in flight at once, ten of each of four families, bare then with four cards per player. VFX_PERF = file. Everyone is followed, nothing is made.</summary>

@@ -60,15 +60,16 @@ namespace CanapRena.Presentation
         /// <summary>The sheet itself. Cut in five (Division), its ends bent back (Boomerang) or its middle ahead like a beak (Tête chercheuse): the card changes the wave, not only what flies around it.</summary>
         void Sheet(Track t, Vector3 at, Vector3 d, Vector3 side, float half, float high, Vector4 lanes)
         {
-            int m = t.Build.Marks; bool five = (m & Splits) != 0, bent = (m & Returns) != 0, beak = (m & Seeks) != 0;
-            if (t.Build.Child || Crowded || !(five || bent || beak)) { _pool.Draw(Look.Wave, Up(at, 0.02f), Along(d), Vector3.one, 5, new Vector4(half, high, _time, 1f), lanes, new Vector4(t.Lane5, 0f, t.Id % 37)); return; }
+            int m = t.Build.Marks; bool five = (m & Splits) != 0, bent = (m & Returns) != 0, beak = (m & Seeks) != 0, sunk = (m & Hollow) != 0; if ((m & Rolls) != 0) high *= 1f + Mathf.Min(0.7f, 0.13f * t.Build.Walked); // it gathers as it goes
+            if (t.Build.Child || Crowded || !(five || bent || beak || sunk)) { _pool.Draw(Look.Wave, Up(at, 0.02f), Along(d), Vector3.one, 5, new Vector4(half, high, _time, 1f), lanes, new Vector4(t.Lane5, 0f, t.Id % 37)); return; }
             float part = half / 5f, pull = five ? 0.5f + 0.5f * Mathf.Sin(t.Age * 9f) : 0f;
             for (int n = 0; n < 5; n++)
             {
                 float open = n < 4 ? lanes[n] : t.Lane5; if (open < 0.05f) continue;
-                int k = n - 2, far = Mathf.Abs(k); float turn = bent ? k * 24f : beak ? k * 17f : 0f, back = bent ? 0.20f * far * far : beak ? 0.34f * far - 0.35f : 0f, tall = high * (five ? (n % 2 == 0 ? 1.10f + 0.16f * pull : 0.80f - 0.10f * pull) : beak ? 1.22f - 0.16f * far : 1.05f - 0.06f * far * far);
-                var look = Along(Quaternion.AngleAxis(turn, Vector3.up) * d); float wide = part * (five ? 0.86f + 0.06f * pull : 1.22f);
-                _pool.Draw(Look.Wave, Up(at + side * (k * part * 2f * (five ? 1.03f + 0.05f * pull : 1f)) - d * back, 0.02f), look, Vector3.one, 5, new Vector4(wide, tall * open, _time + (five ? n * 0.7f : 0f), 1f), Vector4.one, new Vector4(1f, 0f, (t.Id + (five ? n * 7 : 0)) % 37));
+                int k = n - 2, far = Mathf.Abs(k); float turn = bent ? k * 24f : beak ? k * 17f : 0f, back = bent ? 0.20f * far * far : beak ? 0.34f * far - 0.35f : 0f, tall = high * (five ? (n % 2 == 0 ? 1.30f + 0.20f * pull : 0.85f - 0.10f * pull) : beak ? 1.22f - 0.16f * far : 1.05f - 0.06f * far * far);
+                if (sunk) { float beat = 0.5f + 0.5f * Mathf.Sin(t.Age * 15f + t.Age * t.Age * 9f); tall *= 0.45f + 0.45f * far + 0.25f * beat * (1f - 0.5f * far); back += 0.30f * (2 - far) - 0.35f; turn -= k * 14f; } // a pit in its middle that beats
+                var look = Along(Quaternion.AngleAxis(turn, Vector3.up) * d); float wide = part * (five ? 0.70f : 1.22f);
+                _pool.Draw(Look.Wave, Up(at + side * (k * part * 2f * (five ? 1.05f + 0.07f * pull : 1f)) - d * back, 0.02f), look, Vector3.one, 5, new Vector4(wide, tall * open, _time + (five ? n * 0.7f : 0f), 1f), Vector4.one, new Vector4(1f, 0f, (t.Id + (five ? n * 7 : 0)) % 37));
             }
         }
 

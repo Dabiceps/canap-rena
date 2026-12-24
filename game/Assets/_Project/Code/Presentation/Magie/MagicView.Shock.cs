@@ -62,7 +62,7 @@ namespace CanapRena.Presentation
             f.Extra = e.SubjectId * 0.01f;
             if (!jump)
             {
-                f.Subject = LineAt(e.Position, f.D);
+                f.Subject = LineAt(e.Position, f.D); var line = Find(Thing.Line, f.Subject); f.Data = new Vector4(line != null ? line.Build.Marks : 0, 0f, 0f, 0f);
                 Vector3 d = f.D, side = Side(d); float w = f.Extra;
                 for (float s = 0.7f; s < e.Amount; s += 1.35f)
                 {   // the whole lane jumps
@@ -84,11 +84,14 @@ namespace CanapRena.Presentation
             _pool.Draw(Look.Shade, mid, Along(e.D), burn, 0, new Vector4(0.30f, 0.24f, 0.42f, 0.65f * (1f - Smooth(0.25f, 1f, t / e.Life))), new Vector4(3f, 1f, e.Seed, 0.5f));
             Chain(null, e.P, e.P + e.D * L, e.D, 1f, e.Seed * 1.7f, false); _strokes.Lay(0f, _strokes.Length, 0.9f, 2f + 0.62f * (1f - Smooth(0.45f, 1f, t / e.Life)), 0.4f, 0.6f, -0.02f); // the street stays split where it ran
             KeepLine(e.Subject, t);
+            int marks = (int)e.Data.x; if (marks != 0) StrikeCards(in e, marks);
             if (t >= StrikeShown) return;
-            _pool.Draw(Look.Light, mid, Along(e.D), new Vector3((w + 2.6f) * 2f, 1f, L + (w + 2.6f) * 2f), 0, ShockLight * (1.7f * glow * quiet), new Vector4(w + 2.6f, 0f));
-            _pool.Lamp(Up(e.P + e.D * (L * 0.25f), 1.2f), ShockLamp, 12f * glow, 5.5f);
-            _pool.Lamp(Up(e.P + e.D * (L * 0.75f), 1.2f), ShockLamp, 12f * glow, 5.5f);
-            float seed = e.Seed + Beat(24f), strong = 1f - Smooth(0.10f, StrikeShown, t), heart = Mathf.Lerp(0.17f, 0.035f, Smooth(0f, 0.22f, t));
+            int same = 0; for (int i = 0; i < MaxFx; i++) if (_fx[i].On && _fx[i].Kind == Fx.Strike && _fx[i].T < 0.2f && Planar2(_fx[i].P - e.P).sqrMagnitude < 9f) same++;
+            float share = 1f / Mathf.Max(1, same); // several strokes from one place light the street like one
+            _pool.Draw(Look.Light, mid, Along(e.D), new Vector3((w + 2.6f) * 2f, 1f, L + (w + 2.6f) * 2f), 0, ShockLight * (1.15f * glow * quiet * share), new Vector4(w + 2.6f, 0f));
+            _pool.Lamp(Up(e.P + e.D * (L * 0.25f), 1.2f), ShockLamp, 8f * glow * share, 5f);
+            _pool.Lamp(Up(e.P + e.D * (L * 0.75f), 1.2f), ShockLamp, 8f * glow * share, 5f);
+            float seed = e.Seed + Beat(24f), strong = 1f - Smooth(0.10f, StrikeShown, t), heart = Mathf.Lerp(0.17f, 0.035f, Smooth(0f, 0.22f, t)) * ((marks & Heavies) != 0 ? 1.8f : (marks & (Splits | Fuse)) != 0 ? 0.35f : 1f);
             Vector3 a = Up(e.P, 0.45f), b = Up(e.P + e.D * L, 0.25f);
             Bolt(a, b, heart, Mathf.Min(w * 0.55f, 0.30f), seed, strong, 6, 1f, 0f, 0.62f);
             Bolt(Up(e.P, 0.08f), Up(e.P + e.D * L, 0.08f), heart * 0.42f, w * 0.75f, seed + 211f, strong * 0.9f, 5, 0.6f, 0f, 0.40f);
@@ -100,6 +103,44 @@ namespace CanapRena.Presentation
                 Bolt(foot + Vector3.up * 3.4f - e.D * 0.5f, foot, 0.085f * (1f - own / 0.13f), 0.22f, seed + i * 37f, 1f - Smooth(0.05f, 0.11f, own), 6, 0.8f, 0f, 0.5f);
             }
         }
+
+        /// <summary>One broken stroke whose way is bent: <paramref name="side"/> gives its offset at each end and in the middle, <paramref name="hop"/> its jumps over the ground.</summary>
+        void Bent(Vector3 a, Vector3 b, float atStart, float middle, float atEnd, float hop, int hops, float turns, float wide, float seed, float strong)
+        {
+            var way = b - a; float l = way.magnitude; if (l < 0.3f || strong <= 0.02f) return;
+            var d = way / l; var side = Side(d); int n = Mathf.Clamp(Mathf.CeilToInt(l / 0.36f), 6, 30); _strokes.Open();
+            for (int i = 0; i <= n; i++)
+            {
+                float u = i / (float)n, off = Mathf.Lerp(atStart, atEnd, u) + middle * (turns > 0f ? Mathf.Sin(u * turns * 6.283f + seed) : 4f * u * (1f - u)) + (i % 2 == 0 ? 0.07f : -0.07f) * (0.5f + Chance(seed + i * 3f));
+                _strokes.To(a + way * u + side * off + Vector3.up * (0.12f + (hops > 0 ? hop * Mathf.Abs(Mathf.Sin(u * hops * Mathf.PI)) : hop * u)), wide * (0.7f + 0.6f * Chance(seed + i * 7f)));
+            }
+            _strokes.Lay(0f, _strokes.Length, strong, 1f, 0.3f, 0.3f);
+        }
+
+        // Éclair is over in an instant: a card is read in the stroke itself, that stays a little longer than the light.
+        void StrikeCards(in Effect e, int m)
+        {
+            const float Shown = 0.46f; float t = e.T; if (t >= Shown) return;
+            float L = e.Size, w = e.Extra, k = 1f - Smooth(0.20f, Shown, t), beat = e.Seed + Beat(18f); Vector3 a = e.P, b = e.P + e.D * L, side = Side(e.D);
+            if ((m & Splits) != 0) for (int i = -2; i <= 2; i++) Bent(a, b, i * 0.06f, 0f, i * Mathf.Max(0.42f, w * 0.75f), 0f, 0, 0f, 0.17f, beat + i * 9f, k); // a hand of five
+            if ((m & Fuse) != 0) for (int i = -1; i <= 1; i += 2) Bent(a, b, i * 1.15f, i * 0.2f, 0f, 0.3f, 0, 0f, 0.24f, beat + i * 9f, k); // two that end in one
+            if ((m & Orbit) != 0) for (int i = 0; i < 2; i++) Bent(a, b, 0f, w * 0.9f + 0.35f, 0f, 0.35f, 0, 1.6f, 0.15f, i * Mathf.PI + _time * 9f, k); // two wound round it
+            if ((m & Bounces_) != 0) Bent(a, b, 0f, 0f, 0f, 1.25f, 4, 0f, 0.20f, beat, k); // it hops
+            if ((m & Returns) != 0) for (int i = -1; i <= 1; i += 2) Bent(b, a, 0f, i * (w + 0.75f), 0f, 0f, 0, 0f, 0.17f, beat + i * 5f, 1f - Smooth(0.30f, Shown, t)); // it comes back around
+            if ((m & Echoes) != 0 && t > 0.13f) Bent(a, b, 0.55f, 0f, 0.55f, 0.5f, 0, 0f, 0.20f * Mathf.Exp(-(t - 0.13f) / 0.2f), beat, 0.9f); // a second one, a moment late
+            if ((m & Sows) != 0) for (int i = 0; i < 6; i++) { float s = i % 2 == 0 ? 1f : -1f; var at = Up(a + e.D * (L * (i + 0.7f) / 6.2f) + side * (s * (w + 0.35f)), 0.05f); for (int n = -1; n <= 1; n++) Spike(at, (Vector3.up + side * (0.6f * n + 0.3f * s)).normalized, 0.75f * k, 0.18f * k, 1f); } // buds, one side then the other
+            if ((m & Rain) != 0) for (int i = 0; i < 7; i++) { float own = t - i * 0.045f; if (own > 0f) FromSky(a + e.D * (L * (Chance(e.Seed + i) * 0.9f + 0.08f)) + side * ((Chance(e.Seed + i * 5f) - 0.5f) * (2f * w + 1.6f)), 4.2f, 0.24f, own, 0.17f, e.Seed + i * 11f); }
+            if ((m & Hollow) != 0)
+                for (int i = 0; i < 10; i++)
+                {   // everything runs to the far end, where it goes off
+                    float u = Mathf.Clamp01(t / 0.16f), r = Mathf.Lerp(2.2f, 0.4f, u); var o = Quaternion.Euler(0f, 36f * i + e.Seed * 30f, 0f) * e.D;
+                    if (u < 1f) Spike(Up(b, 0.2f) + o * r, -o, 0.8f, 0.17f, 1f); else Spike(Up(b, 0.12f), (o + Vector3.up * 0.25f).normalized, (i % 2 == 0 ? 1.9f : 1.2f) * k, 0.30f * k, 1f);
+                }
+            if ((m & Rolls) != 0) for (int i = 0; i < 12; i++) { float u = Mathf.Clamp01(t / 0.24f + 0.05f) * (0.55f + 0.45f * i / 11f), up = 0.35f * Mathf.Abs(Mathf.Sin(t * 16f + i)); _pool.Draw(Look.StoneA + i % 3, Up(a + e.D * (L * u) + side * ((Chance(i * 3f) - 0.5f) * (2f * w + 0.5f)), up), Quaternion.Euler(i * 70f + t * 500f, i * 40f, 0f), Vector3.one * ((0.24f + 0.20f * Chance(i * 7f)) * Mathf.Min(1f, 4f * k)), 0, new Vector4(i % 23, 1f, 0f, 1f)); } // the paving runs with it
+            if ((m & Leashed) != 0) { var owner = _world.GetPlayer(e.Subject == -1 ? -1 : OwnerOfLine(e.Subject)); if (owner != null) Bent(Up(owner.Position, 0.8f), Up(b, 0.1f), 0f, 0.5f, 0f, 0f, 0, 0f, 0.13f, beat, 1f - Smooth(0.36f, Shown, t)); } // held by the hand to the end
+        }
+
+        int OwnerOfLine(int id) { var t = Find(Thing.Line, id); return t != null ? t.Owner : -1; }
 
         void PlayArc(ref Effect e)
         {
