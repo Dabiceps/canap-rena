@@ -19,6 +19,8 @@ namespace CanapRena.Match.Lobby
         bool _options;
 
         public bool Paused { get; private set; }
+        /// <summary>Online: the pause is asked to everybody, who stops the time (null = the time stops here).</summary>
+        public System.Action<bool> Asked { get; set; }
         public MenuPanel Panel => _panel;
 
         public static PauseMenu Create(Transform parent)
@@ -44,7 +46,7 @@ namespace CanapRena.Match.Lobby
             {
                 if (!allowed || !toggle) return false;
                 Paused = true;
-                Time.timeScale = 0f;
+                SetTime(false);
                 _panel.Show(true);
                 OpenRoot(ResumeRow);
                 UiCue.Raise(Cue.Pause);
@@ -91,8 +93,14 @@ namespace CanapRena.Match.Lobby
         void Resume()
         {
             Paused = false;
-            Time.timeScale = 1f;
+            SetTime(true);
             _panel.Show(false);
+        }
+
+        void SetTime(bool runs)
+        {
+            if (Asked != null) Asked(!runs);
+            else Time.timeScale = runs ? 1f : 0f;
         }
 
         void OnDestroy()

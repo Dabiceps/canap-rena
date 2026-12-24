@@ -68,6 +68,7 @@ namespace CanapRena.Match
         float _endShownFor;
         RoundPhase _lastPhase = RoundPhase.Active;
 
+        MatchDriver _driver; // null = the local game
         ArenaMap _map;
         GridTerrain _terrain;
         RoundController _round;
@@ -123,7 +124,13 @@ namespace CanapRena.Match
                 if (!float.IsNaN(_map.CollapseAnnounce)) roundTuning.ringAnnounceLead = _map.CollapseAnnounce;
             }
 
+            _driver = MatchDriver.Current;
             var host = GameplayWorldHost.Instance;
+            if (_driver != null)
+            {
+                matchSeed = _driver.Seed;
+                host.Stepper = _driver.Step; // no step at all before everybody is there
+            }
             host.World.Terrain = _terrain;
             _round = new RoundController(host.World, roundTuning, this);
             host.World.Arena?.Stop();
@@ -131,7 +138,7 @@ namespace CanapRena.Match
 
             _demo = LaunchOptions.Demo;
             if (_demo) InstallDemo();
-            else if (LaunchOptions.QuitAfter <= 0f) SetupLobby();
+            else if (LaunchOptions.QuitAfter <= 0f || _driver != null) SetupLobby();
             ConfigureDraft();
         }
 
@@ -187,6 +194,7 @@ namespace CanapRena.Match
             _stage = Stage.Lobby;
             _lobbyScreen = LobbyScreen.Create(transform, true);
             RefreshLobbyScreen();
+            if (_driver != null) { _driver.FillRoster(_roster, _slotLabels); BeginLaunch(); return; }
             if (MenuSession.CopyTo(_roster, _slotLabels)) { BeginLaunch(); return; } // players already joined in the Boot menus
             _lobbyScreen.Show(true);
             Debug.Log("[MatchHost] lobby: press Enter (keyboard) or A/south (gamepad) to join, 2 to 4 players.", this);
@@ -274,7 +282,8 @@ namespace CanapRena.Match
             {
                 joined[i] = _slots[i];
                 int device = _roster.DeviceAt(i);
-                _slots[i].GetComponent<IDeviceBoundSource>().BindDevice(device);
+                if (device <= MatchDriver.RemoteDevice) RemoveSources(_slots[i]);
+                else _slots[i].GetComponent<IDeviceBoundSource>().BindDevice(device);
                 _pads[i] = device >= 0 ? InputSystem.GetDeviceById(device) as Gamepad : null;
             }
             players = AddBots(joined);
@@ -282,6 +291,13 @@ namespace CanapRena.Match
             _lobbyScreen.Decor.Stage.Release(); // the menu heroes are destroyed and their texture freed when the match starts
             _launchIndex = 0;
             _stage = Stage.Launching;
+        }
+
+        // A player of another computer reads no device here.
+        static void RemoveSources(PlayerAgent agent)
+        {
+            var sources = agent.GetComponents<PlayerCommandSource>();
+            for (int s = 0; s < sources.Length; s++) DestroyImmediate(sources[s]);
         }
 
         // One slot per frame, waiting for the previous one to register: simulation id i = slot i.
@@ -336,6 +352,7 @@ namespace CanapRena.Match
         {
             var host = FindAnyObjectByType<GameplayWorldHost>();
             if (host != null && host.Round == _round) host.Round = null;
+            _driver?.SceneClosed();
         }
 
         /// <summary>
@@ -388,7 +405,7 @@ namespace CanapRena.Match
                     if (IsBot(i)) continue; // bots pick at once
                     int id = players[i].Simulation.Id;
                     _round.SetDraftManual(id, true);
-                    if (_pads[i] == null) _keyboardPlayerId = id;
+                    if (_roster.DeviceAt(i) == LobbyRoster.KeyboardDevice) _keyboardPlayerId = id;
                 }
             }
             else if (!_demo && keyboardPlayerIndex >= 0 && keyboardPlayerIndex < players.Length && players[keyboardPlayerIndex] != null)
@@ -398,10 +415,11 @@ namespace CanapRena.Match
             }
             var rings = _map.CollapseRings != null && _map.CollapseRings.Count > 0 ? _map.CollapseRings : null;
             _round.StartMatch(spawns, ids, rings, yaws);
-            GiveDebugAugmentations();
+            if (_driver == null) GiveDebugAugmentations();
             GameplayWorldHost.Instance.Round = _round;
             _started = true;
             BuildHud();
+            _driver?.Begin(this, GameplayWorldHost.Instance, _round, roundTuning, _roster.Count);
         }
 
         // Test tool (debugGive field, -give argument): unknown id = warning, never an exception.
@@ -434,6 +452,7 @@ namespace CanapRena.Match
             _hud.SetCrown(-1);
             _hud.ShowReplayHint(!MenuSession.FromMenu);
             _pause = PauseMenu.Create(transform);
+            if (_driver != null) _pause.Asked = _driver.AskPause;
             for (int i = 0; i < sims.Count; i++) _hud.SetRerolls(sims[i].Id, _round.RerollsLeft(sims[i].Id));
             // the keys of each quarter follow the device of its player
             for (int i = 0; i < players.Length; i++)
@@ -452,7 +471,7 @@ namespace CanapRena.Match
             _endShownFor += Time.unscaledDeltaTime;
             if (_endShownFor < RestartDelay) return;
             if (LaunchOptions.QuitAfter > 0f) return;
-            if (MenuSession.FromMenu)
+            if (MenuSession.FromMenu && _driver == null)
             {
                 if (_endMenu == null) _endMenu = MatchEndMenu.Create(transform);
                 return;
@@ -463,7 +482,9 @@ namespace CanapRena.Match
             var pads = Gamepad.all;
             for (int i = 0; i < pads.Count && !pressed; i++)
                 if (pads[i].buttonSouth.wasPressedThisFrame) pressed = true;
-            if (pressed) SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            if (!pressed) return;
+            if (_driver != null) _driver.AskReturn();
+            else SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
         ArenaSpawn FindSpawn(int slot)
@@ -494,6 +515,16 @@ namespace CanapRena.Match
             ReadRestart();
         }
 
+        // Every choice of a player goes through here: applied now in the local game, sent as an input online (true = it can be asked).
+        bool Choose(int id, ChoiceKind kind, int index = 0)
+        {
+            var choice = new ChoiceCommand(kind, index);
+            if (_driver == null) return _round.Apply(id, choice);
+            if (!_round.CanApply(id, choice)) return false;
+            _driver.Choose(id, choice);
+            return true;
+        }
+
         // Draft choice. Keyboard player: 1/2/3 = card 0/1/2. Gamepad players (lobby): left stick or d-pad left/right moves the
         // focus, south confirms. The HUD focus is set when the draft opens (card 0), on each move, and cleared on a choice
         // and when the draft closes. Nobody pressing: the existing automatic choice at the timeout.
@@ -511,12 +542,12 @@ namespace CanapRena.Match
             var k = Keyboard.current;
             if (_keyboardPlayerId >= 0 && k != null)
             {
-                if (k.rKey.wasPressedThisFrame && _round.TryReroll(_keyboardPlayerId)) UiCue.Raise(Cue.Aim);
+                if (k.rKey.wasPressedThisFrame && Choose(_keyboardPlayerId, ChoiceKind.Reroll)) UiCue.Raise(Cue.Aim);
                 int index = -1;
                 if (k.digit1Key.wasPressedThisFrame || k.numpad1Key.wasPressedThisFrame) index = 0;
                 else if (k.digit2Key.wasPressedThisFrame || k.numpad2Key.wasPressedThisFrame) index = 1;
                 else if (k.digit3Key.wasPressedThisFrame || k.numpad3Key.wasPressedThisFrame) index = 2;
-                if (index >= 0 && _round.ChooseDraftCard(_keyboardPlayerId, index)) { UiCue.Raise(Cue.Choose); _hud?.SetDraftFocus(_keyboardPlayerId, -1); }
+                if (index >= 0 && Choose(_keyboardPlayerId, ChoiceKind.Offer, index)) { UiCue.Raise(Cue.Choose); _hud?.SetDraftFocus(_keyboardPlayerId, -1); }
                 ReadCarrierKeys(k);
             }
             if (!_lobbyMode) return;
@@ -545,8 +576,8 @@ namespace CanapRena.Match
                         UiCue.Raise(Cue.Aim);
                     }
                 }
-                if (pad.buttonNorth.wasPressedThisFrame && _round.TryReroll(id)) UiCue.Raise(Cue.Aim);
-                if (pad.buttonSouth.wasPressedThisFrame && _round.ChooseDraftCard(id, Mathf.Max(0, _focus[i])))
+                if (pad.buttonNorth.wasPressedThisFrame && Choose(id, ChoiceKind.Reroll)) UiCue.Raise(Cue.Aim);
+                if (pad.buttonSouth.wasPressedThisFrame && Choose(id, ChoiceKind.Offer, Mathf.Max(0, _focus[i])))
                 {
                     UiCue.Raise(Cue.Choose);
                     // the weapon leads to the spell at once: the aim restarts on the first offer; a card or a spell ends the choice
@@ -564,13 +595,13 @@ namespace CanapRena.Match
         {
             var draft = _round.GetDraft(_keyboardPlayerId);
             if (draft == null || (draft.Step != DraftStep.Carrier && draft.Step != DraftStep.SpellSlot)) return;
-            if (k.backspaceKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame) { if (_round.CancelCarrier(_keyboardPlayerId)) UiCue.Raise(Cue.Back); return; }
+            if (k.backspaceKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame) { if (Choose(_keyboardPlayerId, ChoiceKind.Cancel)) UiCue.Raise(Cue.Back); return; }
             bool[] down = { k.jKey.wasPressedThisFrame, k.spaceKey.wasPressedThisFrame, k.fKey.wasPressedThisFrame, k.kKey.wasPressedThisFrame,
                 k.qKey.wasPressedThisFrame, k.eKey.wasPressedThisFrame };
             for (int c = 0; c < down.Length; c++)
             {
                 if (!down[c]) continue;
-                if (_round.ChooseCarrier(_keyboardPlayerId, CarrierOrder[c])) { UiCue.Raise(Cue.Place); return; }
+                if (Choose(_keyboardPlayerId, ChoiceKind.Carrier, (int)CarrierOrder[c])) { UiCue.Raise(Cue.Place); return; }
                 _hud?.ShowRefusal(_keyboardPlayerId, CarrierOrder[c]);
                 UiCue.Raise(Cue.Refused);
             }
@@ -578,15 +609,15 @@ namespace CanapRena.Match
 
         void ReadCarrierPad(Gamepad pad, int id)
         {
-            if (pad.buttonNorth.wasPressedThisFrame) { if (_round.CancelCarrier(id)) UiCue.Raise(Cue.Back); return; }
+            if (pad.buttonNorth.wasPressedThisFrame) { if (Choose(id, ChoiceKind.Cancel)) UiCue.Raise(Cue.Back); return; }
             bool[] down = { pad.buttonWest.wasPressedThisFrame, pad.buttonSouth.wasPressedThisFrame, pad.buttonEast.wasPressedThisFrame || pad.leftTrigger.wasPressedThisFrame, pad.leftShoulder.wasPressedThisFrame,
                 pad.rightShoulder.wasPressedThisFrame, pad.rightTrigger.wasPressedThisFrame };
             for (int c = 0; c < down.Length; c++)
             {
                 if (!down[c]) continue;
-                if (_round.ChooseCarrier(id, CarrierOrder[c])) { UiCue.Raise(Cue.Place); return; }
+                if (Choose(id, ChoiceKind.Carrier, (int)CarrierOrder[c])) { UiCue.Raise(Cue.Place); return; }
                 // Circle is the parry; on a card that has no parry (or a spell) it is the way back (KIT §9)
-                if (c == 2 && pad.buttonEast.wasPressedThisFrame && CircleIsBack(id)) { if (_round.CancelCarrier(id)) UiCue.Raise(Cue.Back); return; }
+                if (c == 2 && pad.buttonEast.wasPressedThisFrame && CircleIsBack(id)) { if (Choose(id, ChoiceKind.Cancel)) UiCue.Raise(Cue.Back); return; }
                 _hud?.ShowRefusal(id, CarrierOrder[c]);
                 UiCue.Raise(Cue.Refused);
             }
@@ -645,9 +676,7 @@ namespace CanapRena.Match
         // The cue only when the vote counts: a second press on the same card says nothing.
         void HumanVote(int id, int index)
         {
-            int before = _round.GetVoteOf(id);
-            _round.CastVote(id, index);
-            if (_round.GetVoteOf(id) != before) UiCue.Raise(Cue.Vote);
+            if (Choose(id, ChoiceKind.Vote, index)) UiCue.Raise(Cue.Vote);
         }
 
         // Players the match does not read a device for (bots, -demo, scene players without keyboard): their votes are seeded.
@@ -674,6 +703,7 @@ namespace CanapRena.Match
                 bool padPlayer = i < _pads.Length && _pads[i] != null && id != holder;
                 _hud?.SetVoteCursor(id, padPlayer ? 0 : -1);
             }
+            if (_driver != null) return; // online, the bots vote inside the simulation
             // Non-human voters vote at once (seeded: same seed, same votes); they never change their mind.
             for (int i = 0; i < players.Length; i++)
             {
@@ -762,6 +792,12 @@ namespace CanapRena.Match
         }
 
         public void OnRoundEvent(in RoundEvent e)
+        {
+            if (_driver == null || !_driver.Hold(e)) TellRoundEvent(e);
+        }
+
+        /// <summary>A round event for the screen: at once in the local game, when it is certain online.</summary>
+        public void TellRoundEvent(RoundEvent e)
         {
             switch (e.Kind)
             {
