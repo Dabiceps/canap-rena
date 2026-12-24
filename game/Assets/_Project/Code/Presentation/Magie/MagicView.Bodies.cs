@@ -31,9 +31,10 @@ namespace CanapRena.Presentation
             Chips(Up(position, 0.5f), Vector3.zero, 6, 0.12f);
         }
 
-        /// <summary>In a block of ice: frozen by someone.</summary>
-        static bool Iced(PlayerSimulation p, out float left)
+        /// <summary>In a block of ice: Glaçon, or frozen by someone.</summary>
+        bool Iced(PlayerSimulation p, out float left)
         {
+            for (int i = 0; i < _world.IceBlocks.Count; i++) if (_world.IceBlocks[i].OwnerId == p.Id) { left = _world.IceBlocks[i].Duration - _world.IceBlocks[i].Elapsed; return true; }
             left = p.Statuses.LockRemaining;
             return p.Statuses.IsLocked;
         }

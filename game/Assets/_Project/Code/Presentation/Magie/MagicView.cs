@@ -424,12 +424,18 @@ namespace CanapRena.Presentation
             var d = Planar(e.Direction);
             if ((family & AugTag.STONE) != 0) WallLands(e, d);
             else if ((family & AugTag.SHOCK) != 0) { if (Find(Thing.Shot, e.SubjectId) == null) Add(Fx.Spark, Up(e.Position, 0.15f), d, 0.26f, 1f); } // a turn of the zigzag draws itself
-            else if ((family & AugTag.FROST) != 0) SpikeBreaks(e, d);
+            else if ((family & AugTag.FROST) != 0) { if (OwnsBlock(e.SubjectId)) Frozen(e.Position); else SpikeBreaks(e, d); }
             else if ((family & AugTag.WATER) != 0) { Drops(Up(e.Position, 0.5f), d * 3.5f, 14, 3.2f, e.Position.y); Add(Fx.Splash, e.Position, d, 0.5f, 0.55f); }
             else if ((family & AugTag.WIND) != 0) { Add(Fx.Gust, e.Position, d, 0.45f, 1.2f); Leaves(Up(e.Position, 0.5f), d * 5f, 6); }
             else if ((family & AugTag.SHADOW) != 0) InkBurst(Up(e.Position, ShotHeight), d, 7, e.Position.y);
             else if ((family & AugTag.FIRE) == 0) return false;
             return true;
+        }
+
+        bool OwnsBlock(int id)
+        {
+            for (int i = 0; i < _world.IceBlocks.Count; i++) if (_world.IceBlocks[i].Id == id) return true;
+            return false;
         }
 
         bool React(in GameplayEvent e, AugTag family)
