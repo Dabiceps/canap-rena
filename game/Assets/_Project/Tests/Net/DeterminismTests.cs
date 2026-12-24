@@ -165,16 +165,20 @@ namespace CanapRena.Tests.Net
             var wrong = new ScriptedPlayers(4, 5);
             var inputs = new MatchInput[4];
             var other = new MatchInput[4];
-            int sent = 0, largest = 0;
+            int sent = 0, largest = 0, deaf = 0;
+            bool heard = false;
             for (int step = 0; !good.Match.IsOver && step < 12000; step++)
             {
                 bool astray = step % 400 >= 300;
                 players.Play(good.Match, inputs);
                 if (astray) wrong.Play(lost.Match, other);
+                if (step % 400 == 0) heard = false;
+                heard |= astray && good.Match.Round.Phase != RoundPhase.Countdown;
                 good.Step(inputs);
                 lost.Step(astray ? other : inputs);
                 if (step % 400 != 399) continue;
-                Assert.AreNotEqual(good.Match.Fingerprint(), lost.Match.Fingerprint(), "the two matches really differ");
+                if (!heard) { deaf++; Assert.AreEqual(good.Match.Fingerprint(), lost.Match.Fingerprint(), "a countdown listens to nobody"); continue; }
+                Assert.AreNotEqual(good.Match.Fingerprint(), lost.Match.Fingerprint(), "the two matches really differ, step " + step + " " + good.Match.Round.Phase);
                 var hero = lost.Match.World.GetPlayer(0);
                 var packet = good.Match.Write();
                 largest = Math.Max(largest, packet.Length);
@@ -186,7 +190,8 @@ namespace CanapRena.Tests.Net
                 lost.CatchUp(good);
             }
             Assert.AreEqual(good.Match.Round.RoundNumber, lost.Match.Round.RoundNumber);
-            TestContext.WriteLine($"{sent} états envoyés, le plus gros {largest / 1024} Ko");
+            Assert.Greater(sent, 3);
+            TestContext.WriteLine($"{sent} états envoyés, {deaf} comptes à rebours, le plus gros {largest / 1024} Ko");
         }
 
         [TestCase(0), TestCase(6)]

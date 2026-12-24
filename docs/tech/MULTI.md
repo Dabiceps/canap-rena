@@ -111,6 +111,22 @@ Prises le 24 décembre 2026, dans l'éditeur (Mono), sur le PC du client. Budget
 
 99 % des images sous 15 ms avec neuf exemplaires lancés en même temps. Les commandes décidées d'office se concentrent dans la première seconde et au podium, quand un exemplaire charge.
 
+### Avec les builds (v8, 25 décembre 2026)
+
+5 cartes sur chacun des 3 sorts de chaque joueur dès le départ, puis 2 cartes par round. Même PC, occupé en même temps par les Unity d'autres équipes : les durées sont des plafonds, pas des records.
+
+| Vrais exemplaires, délai d'un aller | Pas | Empreintes communes | Différences | Retour au plus | Débit de l'hôte | 99 % des images sous |
+|---|---|---|---|---|---|---|
+| 2, 50 ms, 2 % de pertes | 1 874 | 40 | 0 | 8 pas | 4 Ko/s | 13 ms |
+| 4, 100 ms, 3 % | 7 439 | 151 | 0 | 22 pas | 27 Ko/s | 33 ms |
+| 4, 150 ms, 5 % | 3 847 | 79 | 0 | 25 pas | 51 Ko/s | 32 ms |
+| 3, un invité coupé net | 3 001 | 62 | 0 | 18 pas | 4 Ko/s | 10 ms |
+| 3, l'hôte coupé net (pendant sa pause) | 3 238 | 413 | 0 | 19 pas | 5 Ko/s | 12 ms |
+
+Aucun état renvoyé, aucune exception. À 4 exemplaires sur le même PC chargé, les images passent au-dessus de 16,7 ms : à remesurer sur deux PC.
+
+Dans l'éditeur, PC chargé : état de 112 Ko, un pas 0,14 ms, copie 0,87 ms, retour de 8 pas 8,3 ms en moyenne (15 ms pour 99 %). Déterminisme : 8 parties, 53 768 pas, 13 sorts, 7 armes, 84 cartes, sans écart ; 2 473 retours en arrière avec 6 cartes par sort, 41 projectiles au plus, sans écart.
+
 ## Essayer sans Steam
 
-Plusieurs exemplaires du jeu sur le même PC, joués par des bots à travers le réseau. Options dans `Code/Net/Dev/NetRehearsal.cs` : `-netHost 47001 -netComputers 2 -netBad 50,0.02 -netReport hote.txt` pour l'un, `-netJoin 47001` pour l'autre.
+Plusieurs exemplaires du jeu sur le même PC, joués par des bots à travers le réseau. Options dans `Code/Net/Dev/NetRehearsal.cs` : `-netHost 47001 -netComputers 2 -netBad 50,0.02 -netReport hote.txt` pour l'un, `-netJoin 47001` pour l'autre. `-netBuild 5` pour des builds chargés (le même nombre partout).

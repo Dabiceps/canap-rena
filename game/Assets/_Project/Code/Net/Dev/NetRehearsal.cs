@@ -138,7 +138,7 @@ namespace CanapRena.Net.Dev
             else if (_overTick == int.MaxValue) _overTick = run.Tick;
             bool over = run.Certain >= _overTick; // a guess may see the end too early
             if (over && _over < 0f) { _over = Time.realtimeSinceStartup; Stats(); }
-            if (over && _host && Time.realtimeSinceStartup > _over + 3f) _session.ReturnToLobby();
+            if (over && _session.IsHost && Time.realtimeSinceStartup > _over + 3f) _session.ReturnToLobby();
         }
 
         System.Collections.IEnumerator ResumeSoon()
