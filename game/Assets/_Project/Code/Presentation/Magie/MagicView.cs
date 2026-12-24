@@ -121,7 +121,7 @@ namespace CanapRena.Presentation
                 Play(ref e);
                 e.T += dt;
             }
-            DrawWaves(); DrawTornadoes(); DrawWalls(); DrawShadows(); DrawThreads(); DrawFrost(); DrawMirrors(); DrawRecalls(); DrawBodies(); DrawJets();
+            DrawWaves(); DrawTornadoes(); DrawWalls(); DrawShadows(); DrawThreads(); DrawFrost(); DrawMirrors(); DrawRecalls(); DrawPowders(); DrawBodies(); DrawJets();
             Staged?.Invoke();
         }
 
@@ -365,6 +365,7 @@ namespace CanapRena.Presentation
                     return true;
                 }
                 case GameplayEventKind.Explosion when Find(Thing.Mirror, e.SubjectId) != null: return true; // a mirror breaks by itself, it hurts no one around
+                case GameplayEventKind.Explosion when Find(Thing.Powder, e.SubjectId) != null: BlowPowder(e.SubjectId); return true;
                 case GameplayEventKind.Explosion: return Blast(e, family);
                 case GameplayEventKind.FuseLit: { ref var f = ref Add(Fx.Fuse, e.Position, Vector3.zero, Mathf.Max(0.05f, e.Amount), 1.1f); f.Tags = family; return true; }
                 case GameplayEventKind.Blink when Find(Thing.Recall, e.SubjectId) != null:

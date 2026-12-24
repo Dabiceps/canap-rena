@@ -11,7 +11,7 @@ namespace CanapRena.Presentation
         void DrawFireLot(GameplayWorld world)
         {
             if (GreyJet && !_real) DrawJets(world);
-            if (GreyPowder) DrawPowder(world);
+            if (GreyPowder && !_real) DrawPowder(world);
         }
 
         void DrawPowder(GameplayWorld world)
