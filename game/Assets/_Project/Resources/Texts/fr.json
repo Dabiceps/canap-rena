@@ -21,7 +21,7 @@
     { "key": "SPELL_WAVE.name", "value": "Vague" },
     { "key": "SPELL_WAVE.desc", "value": "Un mur d'eau bas avance et emporte tout le monde." },
     { "key": "SPELL_SPLIT_SPIKE.name", "value": "Pic fendu" },
-    { "key": "SPELL_SPLIT_SPIKE.desc", "value": "Casse sur le premier touché : les éclats partent dans son dos." },
+    { "key": "SPELL_SPLIT_SPIKE.desc", "value": "Casse sur le premier touché : les éclats partent dans son dos. Le sol traversé ralentit." },
     { "key": "SPELL_TORNADO.name", "value": "Tornade" },
     { "key": "SPELL_TORNADO.desc", "value": "Avance lentement et attire un peu. Son cœur recrache sur le côté." },
     { "key": "SPELL_ZIGZAG.name", "value": "Zigzag" },

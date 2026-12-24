@@ -562,6 +562,7 @@ namespace CanapRena.Gameplay
                 _unhandledSpawns.Add(request);
                 return;
             }
+            if (CopyStandingSpell(owner, in request)) return;
             var tags = request.Tags | AugTag.PROJ;
             var stats = owner.Kit.Stats(request.Carrier);
             float speed = stats.Get(StatIds.SpellSpeed, tags);
@@ -1464,12 +1465,14 @@ namespace CanapRena.Gameplay
             if (owner == null || owner.IsRemoved) return;
             _impactTargetId = hitTargetId;
             _impacting++;
+            BeginShadowTouch(p.ShadowShot ? ShadowById(p.ShadowId) : null, out int shadows);
             int explosions = _pendingExplosions.Count;
             Trigger(owner, TriggerKind.OnImpact, p.Carrier, new TriggerArgs
             {
                 SubjectTags = p.ShadowShot ? p.Tags | AugTag.CARRIERHIT : p.Tags, SubjectId = p.Id, TargetId = hitTargetId, Generation = p.Generation,
                 Position = p.Position, Direction = direction, Amount = p.Damage,
             });
+            EndShadowTouch(shadows);
             _impactTargetId = -1;
             _impacting--;
             SurgeImpact(owner, p.Generation, p.Position, explosions);

@@ -311,6 +311,9 @@ namespace CanapRena.Gameplay
         public void GrantShield(int playerId, float amount, float seconds) => GetPlayer(playerId)?.GiveShield(amount, seconds);
 
         public void LineStrike(int ownerId, Vector3 from, Vector3 to, float halfWidth, float damage, AugTag tags, int generation)
+            => LineStrike(ownerId, from, to, halfWidth, damage, tags, generation, -1);
+
+        void LineStrike(int ownerId, Vector3 from, Vector3 to, float halfWidth, float damage, AugTag tags, int generation, int ignoreId)
         {
             var owner = GetPlayer(ownerId);
             if (owner == null || owner.IsRemoved || damage <= 0f) return;
@@ -323,7 +326,7 @@ namespace CanapRena.Gameplay
             for (int t = 0; t < _players.Count; t++)
             {
                 var target = _players[t];
-                if (target == owner || target.State != PlayerLifeState.Alive) continue;
+                if (target == owner || target.Id == ignoreId || target.State != PlayerLifeState.Alive) continue;
                 Vector3 offset = PlayerSimulation.Planar(target.Position - from);
                 float k = Mathf.Clamp(Vector3.Dot(offset, dir), 0f, length);
                 float reach = halfWidth + target.HitRadius;
