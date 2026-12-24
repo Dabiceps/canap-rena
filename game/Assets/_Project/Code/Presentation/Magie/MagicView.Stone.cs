@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace CanapRena.Presentation
 {
-    /// <summary>Stone: blocks cut out of the paving of the map, heavy, with dust and rubble. No light at all.</summary>
+    /// <summary>Stone: the street rears up. Slabs torn out of the paving of the map, uneven, with the raw earth on their sides, heavy, with dust and rubble. No light at all.</summary>
     public sealed partial class MagicView
     {
         const float BlockHeight = 1.0f;
@@ -21,8 +21,8 @@ namespace CanapRena.Presentation
             foreach (var b in all) if (b.Temporary && b.Kind == CellKind.Cover) { _blocks[n] = b; _blockSkins[n++] = b.GetComponent<Renderer>(); }
         }
 
-        void Block(Vector3 foot, Quaternion turn, Vector3 size, int seed, float dissolve = 0f)
-            => _pool.Draw(Look.StoneA + Mathf.Abs(seed) % 3, foot, turn, size, 0, new Vector4(seed % 23, 1f, dissolve, 0f));
+        void Block(Vector3 foot, Quaternion turn, Vector3 size, int seed, float dissolve = 0f, float raw = 0f)
+            => _pool.Draw(Look.StoneA + Mathf.Abs(seed) % 3, foot, turn, size, 0, new Vector4(seed % 23, 1f, dissolve, raw));
 
         void DrawWalls()
         {
@@ -58,9 +58,14 @@ namespace CanapRena.Presentation
             if (mine == null) return;
             float up = 1f - Mathf.Pow(1f - Mathf.Clamp01(mine.Age / 0.18f), 3f); int seed = b.X * 7 + b.Z * 13;
             var foot = b.transform.position - Vector3.up * 0.5f; foot.y -= (1f - up) * 1.1f;
-            // One heavy base and a cap turned a little: a stack cut by hand, inside the cell
-            Block(foot, Quaternion.Euler(0f, 90f * (seed % 4), 0f), new Vector3(0.99f, 0.62f * BlockHeight, 0.99f), seed);
-            Block(foot + Vector3.up * (0.60f * BlockHeight), Quaternion.Euler(0f, 90f * (seed % 3) + (seed % 5 - 2) * 2.2f, 0f), new Vector3(0.93f, 0.44f * BlockHeight, 0.93f), seed + 5);
+            // A torn base that fills the cell, and two slabs reared up on it, never level with one another: the outline is broken, it cannot be taken for the floor
+            Block(foot, Quaternion.Euler(0f, 90f * (seed % 4), 0f), new Vector3(0.99f, 0.50f * BlockHeight, 0.99f), seed, 0f, 1f);
+            var wall = Along(mine.D); float rock = Mathf.Max(0f, mine.Age - 0.14f); rock = 5f * Mathf.Exp(-rock * 9f) * Mathf.Sin(rock * 34f); // it stops dead and shivers
+            for (int n = 0; n < 2; n++)
+            {
+                float a = Chance(seed + n * 3.7f), c = Chance(seed * 1.3f + n * 5.1f);
+                Block(foot + wall * new Vector3((n - 0.5f) * 0.47f, 0.22f, (c - 0.5f) * 0.16f), wall * Quaternion.Euler((a - 0.5f) * 20f + rock, (c - 0.5f) * 14f, (n == 0 ? 1f : -1f) * (2f + 5f * c)), new Vector3(0.50f, BlockHeight * (0.74f + 0.40f * a), 0.58f), seed + 5 + n * 7, 0f, 1f);
+            }
         }
 
         // It tilts over its foot: two courses of three slabs, exactly as wide and as long as what it hits.
@@ -84,7 +89,7 @@ namespace CanapRena.Presentation
                 for (int c = 0; c < 2; c++)
                 {
                     float h = tall * 0.5f; var foot = Up(w.Center, 0.02f) + side * (n * w.HalfWidth * 0.667f) + up * (h * c);
-                    Block(foot, tilt, new Vector3(w.HalfWidth * 0.655f, h * 1.02f, Mathf.Lerp(0.75f, 0.34f, Smooth(0f, 0.6f, k))), t.Id + n * 5 + c * 3 + 20);
+                    Block(foot, tilt, new Vector3(w.HalfWidth * 0.655f, h * 1.02f, Mathf.Lerp(0.75f, 0.34f, Smooth(0f, 0.6f, k))), t.Id + n * 5 + c * 3 + 20, 0f, 1f);
                 }
         }
 
@@ -102,6 +107,7 @@ namespace CanapRena.Presentation
             Rubble(false, Up(e.Position + d * 0.7f, 0.1f), d * 0.5f, 9, 5f, 0.24f, e.Position.y);
             for (int n = -1; n <= 1; n += 2) Rubble(false, Up(e.Position + side * (n * e.Amount * 0.9f), 0.1f), side * (n * 0.6f), 5, 4.2f, 0.21f, e.Position.y);
             Kick(d, 1f);
+            Streaks(Up(e.Position, 0.15f), d * 0.5f, 12, 2.2f, 0.16f, Dust(0.95f, 1.7f), 0.12f);
             for (int i = 0; i < 22; i++)
             {   // the dust is pushed out all around the slab
                 float a = i * 0.2856f; var o = side * Mathf.Cos(a) + d * Mathf.Sin(a);
@@ -119,7 +125,7 @@ namespace CanapRena.Presentation
             var tilt = look * Quaternion.Euler(88f, 0f, 0f);
             for (int n = -1; n <= 1; n++)
                 for (int c = 0; c < 2; c++) // it drives itself into the street, flush with it: the ring of whoever is there shows again at once
-                    Block(Up(foot + side * (n * half * 0.69f) + e.D * (c * 1.04f), Mathf.Lerp(0.20f + bounce, -0.155f, sunk)), tilt * Quaternion.Euler(0f, 0f, (n * 3 + c * 5 - 2) * 0.9f), new Vector3(half * 0.62f, 0.97f, 0.34f), e.Subject + n * 5 + c * 3 + 20, gone);
+                    Block(Up(foot + side * (n * half * 0.69f) + e.D * (c * 1.04f), Mathf.Lerp(0.20f + bounce, -0.155f, sunk)), tilt * Quaternion.Euler(0f, 0f, (n * 3 + c * 5 - 2) * 0.9f), new Vector3(half * 0.62f, 0.97f, 0.34f), e.Subject + n * 5 + c * 3 + 20, gone, 1f);
         }
 
         void DrawRock(Track t)

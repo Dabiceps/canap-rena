@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 namespace CanapRena.Presentation
 {
     /// <summary>What a spell effect can be drawn with.</summary>
-    enum Look { Fire, FireWall, FireGround, Light, Shade, Ground, Bolt, IceA, IceB, IceC, Block, Piece0, Piece1, Piece2, Piece3, Piece4, Piece5, StoneA, StoneB, StoneC, Wave, Wind, Ink, Mirror, Shard0, Shard1, Shard2, Shard3, Shard4, Shard5, Pebble, Flint, TuskA, TuskB, TuskC, Crown, Count }
+    enum Look { Fire, FireWall, FireGround, Light, Shade, Ground, Bolt, IceA, IceB, IceC, Block, Piece0, Piece1, Piece2, Piece3, Piece4, Piece5, StoneA, StoneB, StoneC, Wave, Wind, Ink, Mirror, Shard0, Shard1, Shard2, Shard3, Shard4, Shard5, Pebble, Flint, TuskA, TuskB, TuskC, Crown, Funnel, Count }
 
     /// <summary>
     /// Fixed set of renderers, made once and asked again every image: nothing is created or thrown away while playing. A full set drops what comes next.
@@ -14,8 +14,8 @@ namespace CanapRena.Presentation
     sealed class MagicPool
     {
         public const int MaxLamps = 4;
-        static readonly int[] Room = { 40, 36, 40, 72, 96, 130, 72, 48, 48, 48, 4, 4, 4, 4, 4, 4, 4, 24, 24, 24, 8, 12, 8, 6, 6, 6, 6, 6, 6, 6, 90, 56, 52, 52, 52, 28 };
-        static readonly string[] Shaders = { "Fire", "Fire", "Fire", "Light", "Shade", "Ground", "Bolt", "Ice", "Ice", "Ice", "Glass", "Glass", "Glass", "Glass", "Glass", "Glass", "Glass", "Stone", "Stone", "Stone", "Wave", "Wind", "Ink", "Rime", "Rime", "Rime", "Rime", "Rime", "Rime", "Rime", "Stone", "Rime", "Rime", "Rime", "Rime", "Crown" };
+        static readonly int[] Room = { 40, 36, 40, 72, 96, 130, 72, 48, 48, 48, 4, 4, 4, 4, 4, 4, 4, 36, 36, 36, 8, 12, 8, 6, 6, 6, 6, 6, 6, 6, 90, 56, 52, 52, 52, 28, 10 };
+        static readonly string[] Shaders = { "Fire", "Fire", "Fire", "Light", "Shade", "Ground", "Bolt", "Ice", "Ice", "Ice", "Glass", "Glass", "Glass", "Glass", "Glass", "Glass", "Glass", "Stone", "Stone", "Stone", "Wave", "Wind", "Ink", "Rime", "Rime", "Rime", "Rime", "Rime", "Rime", "Rime", "Stone", "Rime", "Rime", "Rime", "Rime", "Crown", "Wind" };
         static readonly int A = Shader.PropertyToID("_A"), B = Shader.PropertyToID("_B"), C = Shader.PropertyToID("_C"), D = Shader.PropertyToID("_D");
 
         readonly Transform _root;
@@ -50,7 +50,7 @@ namespace CanapRena.Presentation
                     : look == Look.IceA ? MagicMeshes.Crystal(3, 6, 0.42f) : look == Look.IceB ? MagicMeshes.Crystal(11, 5, 0.55f) : look == Look.IceC ? MagicMeshes.Crystal(23, 5, 0.34f) : look == Look.Block ? MagicMeshes.IceBlock() : look >= Look.Piece0 && look <= Look.Piece5 ? MagicMeshes.IcePiece(look - Look.Piece0) : look == Look.Mirror ? MagicMeshes.MirrorSlab() : look >= Look.Shard0 && look <= Look.Shard5 ? MagicMeshes.MirrorPiece(look - Look.Shard0)
                     : look == Look.StoneA ? MagicMeshes.Block(2, 0.05f) : look == Look.StoneB ? MagicMeshes.Block(9, 0.07f) : look == Look.StoneC ? MagicMeshes.Block(31, 0.16f) : look == Look.Pebble ? MagicMeshes.Rock(47) : look == Look.Flint ? MagicMeshes.Rock(53)
                     : look == Look.TuskA ? MagicMeshes.Crystal(5, 6, 0.46f) : look == Look.TuskB ? MagicMeshes.Crystal(17, 5, 0.60f) : look == Look.TuskC ? MagicMeshes.Crystal(29, 5, 0.36f)
-                    : look == Look.Wave ? MagicMeshes.Grid(44, 26) : look == Look.Wind ? MagicMeshes.Ribbons(9, 30) : quad;
+                    : look == Look.Wave ? MagicMeshes.Grid(44, 26) : look == Look.Wind ? MagicMeshes.Ribbons(9, 30) : look == Look.Funnel ? MagicMeshes.Funnel(44, 14) : quad;
                 if (look == Look.FireGround) _materials[k].SetFloat("_Under", 6f); // CompareFunction.NotEqual
                 if (look == Look.Block) _materials[k].SetVectorArray("_Cuts", MagicMeshes.Cuts);
                 if (look == Look.Mirror) _materials[k].SetVectorArray("_Cuts", MagicMeshes.MirrorCuts);
