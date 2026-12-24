@@ -1,0 +1,28 @@
+{
+    "name": "CanapRena.Net.SteamPanel",
+    "rootNamespace": "CanapRena.Net.SteamPanel",
+    "references": [
+        "CanapRena.Core",
+        "CanapRena.Gameplay",
+        "CanapRena.Level",
+        "CanapRena.Match",
+        "CanapRena.Net.Game",
+        "CanapRena.Net.Play",
+        "CanapRena.Net.Session",
+        "CanapRena.Net.Steam",
+        "CanapRena.Net.Transport",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor",
+        "WindowsStandalone64"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
