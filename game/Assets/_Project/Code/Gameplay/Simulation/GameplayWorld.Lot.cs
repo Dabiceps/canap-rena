@@ -34,6 +34,7 @@ namespace CanapRena.Gameplay
             StepShadows(dt);
             StepFrost(dt);
             StepJets(dt);
+            StepPowder(dt);
             StepPassives(dt);
             Settle();
         }
@@ -47,6 +48,7 @@ namespace CanapRena.Gameplay
             _shadows.Clear();
             ClearFrost();
             _jets.Clear();
+            _powder.Clear();
             ClearPassives();
         }
 
