@@ -55,7 +55,7 @@ Images : `propre-*-rue.jpg` et `propre-*-claire.jpg` (avant en haut, après en b
 ## Passe « waouh » (24 décembre)
 **Fait** : les douze sorts, sauf la Boule de feu. Ses fichiers n'ont pas été touchés. Seulement Presentation, Art/Magie et `SpellVfxTests` : aucune règle, aucun dégât, aucune zone changés.
 
-Commits : `6e8cd86` Miroir et Zigzag ; `e1a3745` premier jet des dix autres ; `dc71dcc` matière (eau, pierre, tornade, sol fendu) ; puis débris allégés et petites ombres coupées ; puis planches et ce suivi.
+Commits : `6e8cd86` Miroir et Zigzag ; `e1a3745` premier jet des dix autres ; `dc71dcc` matière (eau, pierre, tornade, sol fendu) ; `7f7d7ca` débris allégés et petites ombres coupées ; `417f989` planches, vidéo et ce suivi.
 
 Outils communs dans `MagicView.Impact.cs` : éclats qui retombent et rebondissent, poussière qui roule, fissures, front de lumière au sol et sur les murs, couronnes d'eau et d'encre. Secousses par `FeelController.OnSpell`, une au plus toutes les 0,22 s sauf coup plus fort.
 
@@ -73,3 +73,5 @@ Soit 5,99 ms de moyenne pour 6 demandés : tenu, sans marge. Le coût est côté
 
 **Pas vérifié** : manette en main, « flashs réduits », petite carte graphique, autres maps que la rue et Barrage, lisibilité à 4 en vraie partie (seulement mesurée).
 Le test des images a été lancé 7 fois et la mesure 3 fois : au-delà des 3 prévues pour les images, une fois par retouche.
+
+Suites complètes sur la version livrée : EditMode 753 réussis, 1 ignoré ; PlayMode 73 réussis, 4 ignorés ; aucun échec. La suite PlayMode dure 13 min 30 : prévoir plus de 9 minutes de limite. Aucune allocation sur 840 images.
