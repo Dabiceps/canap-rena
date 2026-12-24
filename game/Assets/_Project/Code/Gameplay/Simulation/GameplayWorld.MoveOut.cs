@@ -47,7 +47,7 @@ namespace CanapRena.Gameplay
     {
         readonly List<ChunkState> _chunks = new List<ChunkState>(4);
         public IReadOnlyList<ChunkState> Chunks => _chunks;
-        const float ChunkAhead = 1.7f, ChunkFarthest = 2.6f, ChunkHeight = 1.1f, ChunkArc = 1.2f, ChunkSpeed = 12f, ChunkEdge = 0.2f, ChunkShardFlight = 2.5f, ChunkRefund = 0.5f, RaftInside = 0.7f;
+        const float ChunkAhead = 1.7f, ChunkFarthest = 2.6f, ChunkHeight = 1.1f, ChunkArc = 1.2f, ChunkSpeed = 12f, ChunkEdge = 0.2f, ChunkShardFlight = 2.5f, ChunkRefund = 0.5f, RaftInside = 0.7f, ChunkSeekAngle = 45f;
         const int ChunkHoles = 8, ChunkSlabs = 8;
 
         internal void CastMoveOut(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim, MoveOutShape shape)
@@ -131,6 +131,19 @@ namespace CanapRena.Gameplay
             c.Phase = ChunkPhase.Flying;
             c.Time = 0f; c.Progress = 0f;
             c.Direction = Flat(dir, c.Direction);
+            if (LotSeek(GetPlayer(c.OwnerId), c) > 0f) // Tête chercheuse: it falls on somebody who is not on it
+            {
+                float best = ChunkSeekAngle;
+                Vector3 aim = c.Direction;
+                for (int t = 0; t < _players.Count; t++)
+                {
+                    var p = _players[t];
+                    Vector3 to = PlayerSimulation.Planar(p.Position - c.Position);
+                    if (p.Id == c.OwnerId || p.State != PlayerLifeState.Alive || c.Riders.Contains(p.Id) || to.magnitude > c.Range + 2f || to.magnitude < 0.5f) continue;
+                    float angle = Vector3.Angle(aim, to);
+                    if (angle < best) { best = angle; c.Direction = to.normalized; }
+                }
+            }
             c.From = c.Position; c.To = c.Position + c.Direction * FreeFlight(c);
             c.FromHeight = c.Height;
             c.FlySeconds = Mathf.Max(0.25f, c.Range / ChunkSpeed);

@@ -17,6 +17,7 @@ namespace CanapRena.Gameplay
         public float shortest = 0.25f;
         internal override bool Held => true;
         internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim) => world.CastSurf(caster, carrier, tags, aim, this);
+        internal override bool Refuses(string cardId) => cardId == "AUG_ELEM_WATER"; // it is water already
         internal override bool MakesChildren => true;
         internal override bool SpawnChild(GameplayWorld world, PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 direction) => world.CopySurf(owner, in request, this);
     }
@@ -84,9 +85,21 @@ namespace CanapRena.Gameplay
             velocity = Vector3.zero;
             var s = SurfOf(player.Id);
             if (s == null || s.Broken) return false;
-            if (move.sqrMagnitude > Epsilon) s.Direction = Vector3.RotateTowards(s.Direction, move.normalized, s.TurnSpeed * Mathf.Deg2Rad * dt, 0f).normalized;
+            if (move.sqrMagnitude <= Epsilon) SeekSurf(s, dt);
+            else s.Direction = Vector3.RotateTowards(s.Direction, move.normalized, s.TurnSpeed * Mathf.Deg2Rad * dt, 0f).normalized;
             velocity = s.Direction * s.Speed;
             return true;
+        }
+
+        /// <summary>Tête chercheuse: hands off the stick, it goes to the nearest one in front.</summary>
+        void SeekSurf(SurfState s, float dt)
+        {
+            float turn = LotSeek(GetPlayer(s.OwnerId), s);
+            if (turn <= 0f || s.Carried.Count > 0) return;
+            var prey = NearestAround(s.OwnerId, s.Position, 8f);
+            if (prey == null || s.Let.Contains(prey.Id)) return;
+            Vector3 to = Flat(prey.Position - s.Position, s.Direction);
+            if (Vector3.Angle(s.Direction, to) < 80f) s.Direction = Vector3.RotateTowards(s.Direction, to, turn * Mathf.Deg2Rad * dt, 0f).normalized;
         }
 
         void StepSurfs(float dt)
@@ -100,6 +113,7 @@ namespace CanapRena.Gameplay
                 Vector3 before = s.Last;
                 if (s.Ghost)
                 {
+                    SeekSurf(s, dt);
                     Vector3 next = s.Position + s.Direction * (s.Speed * dt);
                     if (LaneBlocked(next + s.Direction * 0.4f)) stop |= !TurnSurf(s, next);
                     else s.Position = OnGround(next);

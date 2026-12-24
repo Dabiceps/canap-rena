@@ -10,6 +10,7 @@ namespace CanapRena.Gameplay
     public sealed class WindShiftShape : SpellShape
     {
         internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim) => world.CastWindShift(caster, carrier, tags, aim);
+        internal override bool Refuses(string cardId) => cardId is "AUG_RELAY" or "AUG_DEF_VAMP" or "AUG_KILL_FIREWORK"; // a share of its damage, a kill: this spell has no damage of its own
         internal override bool MakesChildren => true;
         internal override bool SpawnChild(GameplayWorld world, PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 direction) => world.CopyWindShift(owner, in request);
     }
@@ -79,6 +80,8 @@ namespace CanapRena.Gameplay
                 var p = _projectiles[i];
                 if (!p.Alive || p.RainTime > 0f || !InGust(g, p.Position, p.Radius)) continue;
                 TurnShot(p, owner, dir);
+                float seek = LotSeek(owner, g); // Tête chercheuse: what it sends finds its way
+                if (seek > 0f) { p.SeekTurnRate = Mathf.Max(p.SeekTurnRate, seek); p.SeekCone = Mathf.Max(p.SeekCone, 90f); }
                 Changed(-1, p.Position);
             }
             for (int i = 0; i < _discs.Count; i++) // thrown, it stays its owner's
@@ -113,7 +116,12 @@ namespace CanapRena.Gameplay
                 if (p == owner) { if (p.IsThrown) { p.Redirect(dir); g.Changed++; } continue; } // caught in a knockback: he saves himself
                 if (p.IsParrying && !p.IsInvulnerable) { p.ParrySucceeded(owner, g.Tags, g.Id); continue; }
                 bool thrown = p.IsThrown;
-                if (thrown) { p.Redirect(dir); p.CreditTo(owner.Id); }
+                if (thrown)
+                {
+                    var into = LotSeek(owner, g) > 0f ? NearestOther(owner.Id, p.Id, p.Position) : null; // and people are thrown at one another
+                    p.Redirect(into != null && PlayerSimulation.Planar(into.Position - p.Position).magnitude < g.Radius ? into.Position - p.Position : dir);
+                    p.CreditTo(owner.Id);
+                }
                 bool touched = LotBlow(g, p, g.Damage, 0f, dir); // no damage of its own: the breeze, and what the cards add
                 if (thrown) Changed(p.Id, p.Position);
                 else if (touched && (standing == null || PlayerSimulation.Planar(p.Position - g.Position).sqrMagnitude < PlayerSimulation.Planar(standing.Position - g.Position).sqrMagnitude)) standing = p;

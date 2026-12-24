@@ -340,6 +340,81 @@ namespace CanapRena.Tests.Gameplay
             return s;
         }
 
+        /// <summary>What the scene looks like, for the comparison with the bare spell.</summary>
+        static string Trace(Scene s, StringBuilder during)
+        {
+            var b = new StringBuilder(during?.ToString());
+            Things(s, b);
+            foreach (var e in s.Sink.Events) b.Append(e.Kind).Append(e.PlayerId).Append(e.OtherId).Append(e.Position.ToString("F2")).Append(e.Amount.ToString("F2")).Append('\n');
+            foreach (var p in s.World.Players) b.Append(p.Position.ToString("F2")).Append(p.Health.ToString("F1")).Append(p.SpellCooldown(0).ToString("F2"));
+            return b.ToString();
+        }
+
+        static void Things(Scene s, StringBuilder b)
+        {
+            void One(LotObject o, float size) => b.Append(o.GetType().Name[0]).Append(o.Generation).Append(o.Position.ToString("F2")).Append(o.Direction.ToString("F2")).Append(size.ToString("F2"));
+            foreach (var o in s.World.Snares) One(o, o.Radius);
+            foreach (var o in s.World.Sliders) One(o, o.Radius);
+            foreach (var o in s.World.WindShifts) One(o, o.Radius);
+            foreach (var o in s.World.Sosies) One(o, o.Radius);
+            foreach (var o in s.World.Chunks) One(o, o.Half);
+            foreach (var o in s.World.Surfs) One(o, o.HalfWidth);
+            foreach (var o in s.World.LateShadows) One(o, o.Radius);
+            foreach (var o in s.World.Rolls) One(o, o.Strength);
+            foreach (var p in s.World.Projectiles) b.Append(p.Position.ToString("F2")).Append(p.Radius.ToString("F2"));
+        }
+
+        // Cards that need something else than one cast: another card with an explosion, other shots of the caster, a wait of 4 s, a wound to heal, a kill.
+        static readonly string[] NeedMore = { "AUG_PRISM_CHAIN", "AUG_SPELL_MAGNET", "AUG_PRISM_NOVA" };
+        // In this scene the snare kills nobody, and whom the stone touches dies: nobody left to pull.
+        static readonly string[] NotInThisScene = { "SPELL_ICE_SNARE+AUG_KILL_FIREWORK", "SPELL_SLIDER+AUG_GRAPPLE" };
+
+        /// <summary>People off the axis and near each other, one of them weak, the hero wounded, a wall at the end.</summary>
+        static string CardScene(string spell, params string[] cards)
+        {
+            var s = new Scene(spell, cards);
+            s.World.Terrain = Floor((x, z) => z == 19 ? TerrainCellKind.Block : TerrainCellKind.Floor);
+            s.Hero.Teleport(new Vector3(12.5f, 0f, 8f));
+            s.Hero.Kit.SetSpell(1, Spell("SPELL_FIREBALL"));
+            s.World.ApplyHit(null, s.Hero, new HitInfo { AttackerId = -1, Damage = 60f, Direction = Vector3.right });
+            var a = s.Dummy(12.7f, spell == "SPELL_ICE_SNARE" ? 12.9f : 9.4f);
+            var b = s.Dummy(14.2f, spell == "SPELL_ICE_SNARE" ? 14f : 11f);
+            var weak = s.Dummy(13.1f, spell == "SPELL_SLIDER" ? 13f : 15.6f, 5f);
+            if (spell == "SPELL_SHADOW_LATE") { s.Next[0].Strike = true; s.Run(0.8f); a.Teleport(new Vector3(12.9f, 0f, 9.3f)); weak.Teleport(new Vector3(12.1f, 0f, 9.3f)); }
+            if (spell == "SPELL_SLIDER") a.Teleport(new Vector3(11f, 0f, 12f));
+            if (spell == "SPELL_SHADOW_DOUBLE") { a.Teleport(new Vector3(13.4f, 0f, 7.6f)); }
+            if (spell == "SPELL_WIND_SHIFT") { s.Next[0].Spell2 = true; s.Next[2].Dash = true; s.Next[2].Move = new Vector2(-1f, 0f); s.Run(0.04f); }
+            var seen = new StringBuilder();
+            s.Press();
+            s.Run(2.8f, t =>
+            {
+                if (spell == "SPELL_SURF" || spell == "SPELL_ROLL") HoldKey(s, 0f, 1f);
+                if (spell == "SPELL_ICE_SNARE" && t < 100) s.Next[1].Move = new Vector2(0f, -0.4f);
+                if (spell == "SPELL_SLIDER" && t == 30) s.Next[0].Strike = true;
+                if (spell == "SPELL_SHADOW_DOUBLE" && t == 30) s.Next[0].Spell2 = true;
+                if (spell == "SPELL_MOVE_OUT" && t == 60) s.Press();
+                if (t % 5 == 0) Things(s, seen);
+            });
+            return Trace(s, seen);
+        }
+
+        [Test]
+        public void Lot3_EveryCardTakenChangesSomething([ValueSource(nameof(Lot3))] string spell)
+        {
+            _registry = _registry ?? AugmentationRegistry.Discover();
+            string bare = CardScene(spell);
+            var idle = new System.Collections.Generic.List<string>();
+            int taken = 0;
+            foreach (var card in _registry.All)
+            {
+                if (card.id.StartsWith("AUG_TEST") || !new Scene(spell).Hero.Kit.CanPlace(card, Carrier.Spell1)) continue;
+                taken++;
+                if (CardScene(spell, card.id) == bare && System.Array.IndexOf(NeedMore, card.id) < 0 && System.Array.IndexOf(NotInThisScene, spell + "+" + card.id) < 0) idle.Add(card.id);
+            }
+            Assert.Greater(taken, 10);
+            Assert.IsEmpty(idle, spell + ", " + taken + " cards: " + string.Join(", ", idle));
+        }
+
         static int _most, _smaller, _strays;
 
         static void Seen(Scene s, string spell)

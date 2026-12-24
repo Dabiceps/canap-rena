@@ -128,6 +128,18 @@ namespace CanapRena.Gameplay
         void LotMoment(LotObject o, int targetId, Vector3 at, Vector3 dir, float damage, float shown = 1f)
             => StrongMoment(GetPlayer(o.OwnerId), o.Carrier, o.Tags, o.Id, targetId, at, dir, damage, shown, null, o.Generation, AugTag.None, o.Launch, o.Lineage, o.Scale);
 
+        /// <summary>Tête chercheuse, in degrees per second: 0 without the card.</summary>
+        static float LotSeek(PlayerSimulation owner, LotObject o) => owner == null ? 0f : Mathf.Max(0f, owner.Kit.Stats(o.Carrier).Get(StatIds.SeekTurnRate, o.Tags | AugTag.PROJ));
+
+        /// <summary>The strong moment of a spell without a blow of its own: the nearest one around feels it (no damage: the family, and what the cards add).</summary>
+        PlayerSimulation LotTouch(LotObject o, Vector3 at, float reach, Vector3 dir)
+        {
+            var near = NearestAround(o.OwnerId, at, reach);
+            if (near == null) return null;
+            if (near.IsParrying && !near.IsInvulnerable) { near.ParrySucceeded(GetPlayer(o.OwnerId), o.Tags, o.Id); return null; }
+            return LotBlow(o, near, 0f, 0f, dir) ? near : null;
+        }
+
         bool LotOwnerGone(LotObject o)
         {
             var owner = GetPlayer(o.OwnerId);

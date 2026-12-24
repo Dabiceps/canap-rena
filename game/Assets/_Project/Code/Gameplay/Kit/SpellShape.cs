@@ -28,5 +28,8 @@ namespace CanapRena.Gameplay
         /// false leaves the old rule (a plain shot) in place.
         /// </summary>
         internal virtual bool SpawnChild(GameplayWorld world, PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 direction) => false;
+
+        /// <summary>A card that would do nothing on this very spell: it is not offered for it. The exception, one line of reason each.</summary>
+        internal virtual bool Refuses(string cardId) => false;
     }
 }

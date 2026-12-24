@@ -43,7 +43,7 @@ namespace CanapRena.Gameplay
         public IReadOnlyList<RollState> Rolls => _rolls;
         /// <summary>Slope of the whole arena: the way down, length 0 to 1.</summary>
         public Vector3 Tilt { get; private set; }
-        const float RollCopySeconds = 0.9f, RollCopyFactor = 0.7f, RollStuck = 0.35f, RollFrom = 0.6f, RollMostSpeed = 1.3f, RollPeakReach = 8f;
+        const float RollCopySeconds = 0.9f, RollCopyFactor = 0.7f, RollStuck = 0.35f, RollFrom = 0.6f, RollMostSpeed = 1.3f, RollPeakReach = 8f, RollGather = 5f, RollGatherAngle = 40f;
 
         /// <summary>The slope this player holds, null when he does not.</summary>
         public RollState RollOf(int playerId)
@@ -122,7 +122,7 @@ namespace CanapRena.Gameplay
                 if (r.Radius <= 0f) tilt += r.Direction * r.Strength;
                 if (r.Peaked || r.Ending || r.Strength < 1f - Epsilon) continue;
                 r.Peaked = true;
-                var low = NearestAround(r.OwnerId, r.Position, r.Radius > 0f ? r.Radius : RollPeakReach);
+                var low = LotTouch(r, r.Position, r.Radius > 0f ? r.Radius : RollPeakReach, r.Direction);
                 LotMoment(r, low != null ? low.Id : -1, low != null ? low.Position : r.Position + r.Direction * 2f, r.Direction, r.Damage);
             }
             Tilt = Vector3.ClampMagnitude(tilt, 1f);
@@ -137,6 +137,12 @@ namespace CanapRena.Gameplay
                 if (p.State != PlayerLifeState.Alive || p.Lifted || p.Action == PlayerAction.Dash || JetOf(p.Id) != null || SurfOf(p.Id) != null || RollOf(p.Id) != null) continue;
                 Vector3 slide = SlopeAt(p.Position, p.Id, out var by);
                 if (by == null || slide.sqrMagnitude < Epsilon) continue;
+                if (LotSeek(GetPlayer(by.OwnerId), by) > 0f) // Tête chercheuse: they slide into one another
+                {
+                    var other = NearestOther(by.OwnerId, p.Id, p.Position);
+                    if (other != null && PlayerSimulation.Planar(other.Position - p.Position).magnitude < RollGather)
+                        slide = Vector3.RotateTowards(slide, Flat(other.Position - p.Position, slide), RollGatherAngle * Mathf.Deg2Rad, 0f);
+                }
                 Vector3 before = p.Position, way = slide.normalized;
                 p.Pull(slide * dt);
                 p.CreditTo(by.OwnerId);

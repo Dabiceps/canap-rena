@@ -10,6 +10,7 @@ namespace CanapRena.Gameplay
     public sealed class SosieShape : SpellShape
     {
         internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim) => world.CastSosie(caster, carrier, tags, aim);
+        internal override bool Refuses(string cardId) => cardId is "AUG_RELAY" or "AUG_DEF_VAMP" or "AUG_KILL_FIREWORK"; // a share of its damage, a kill: this spell has no damage of its own
         internal override bool MakesChildren => true;
         internal override bool SpawnChild(GameplayWorld world, PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 direction) => world.CopySosie(owner, in request);
     }
@@ -24,7 +25,7 @@ namespace CanapRena.Gameplay
         /// <summary>A shadow is casting: nothing it makes is copied again.</summary>
         bool _sosieCopying;
         const int SosiesPerSpell = 3; // more of them (the copies of a card) wait for the next spell
-        const float SosieAround = 1.6f, SosieCopyShare = 0.5f;
+        const float SosieAround = 1.6f, SosieCopyShare = 0.5f, SosieTouch = 1.5f, SosieCreep = 1.5f, SosieCreepReach = 7f;
 
         internal void CastSosie(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
         {
@@ -60,7 +61,10 @@ namespace CanapRena.Gameplay
                 var s = _sosies[i];
                 s.Age += dt;
                 s.Remaining -= dt;
-                if (LotOwnerGone(s) || s.Broken || s.Remaining <= Epsilon || !OverGround(s.Position)) _sosies.RemoveAt(i--);
+                if (LotOwnerGone(s) || s.Broken || s.Remaining <= Epsilon || !OverGround(s.Position)) { _sosies.RemoveAt(i--); continue; }
+                if (LotSeek(GetPlayer(s.OwnerId), s) <= 0f) continue;
+                var prey = NearestAround(s.OwnerId, s.Position, SosieCreepReach); // Tête chercheuse: it comes closer by itself
+                if (prey != null && PlayerSimulation.Planar(prey.Position - s.Position).magnitude > SosieTouch) s.Position = StandingPlace(s.Position, Vector3.MoveTowards(s.Position, new Vector3(prey.Position.x, s.Position.y, prey.Position.z), SosieCreep * dt));
             }
         }
 
@@ -85,7 +89,9 @@ namespace CanapRena.Gameplay
                 var shadow = _sosies[at];
                 _sosies.RemoveAt(at);
                 CopyFrom(caster, slot, spell, shadow);
-                LotMoment(shadow, -1, shadow.Position, Flat(caster.Aim, shadow.Facing), shadow.Damage);
+                Vector3 dir = Flat(caster.Aim, shadow.Facing);
+                var near = LotTouch(shadow, shadow.Position, SosieTouch, dir); // it bursts beside somebody
+                LotMoment(shadow, near != null ? near.Id : -1, shadow.Position, dir, shadow.Damage);
             }
         }
 

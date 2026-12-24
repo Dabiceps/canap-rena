@@ -142,6 +142,11 @@ namespace CanapRena.Gameplay
             Vector3 dir = step.Blow;
             var stats = owner.Kit.Stats(Carrier.Strike);
             float size = s.Radius / Mathf.Max(0.01f, owner.Kit.Stats(s.Carrier).GetBase(StatIds.SpellRadius));
+            if (LotSeek(owner, s) > 0f) // Tête chercheuse: its blow turns to who is there now
+            {
+                var prey = NearestAround(owner.Id, s.Position, weapon != null && weapon.kind != WeaponKind.Melee ? weapon.range : 3f);
+                if (prey != null) { dir = Flat(prey.Position - s.Position, dir); s.Facing = dir; }
+            }
             if (weapon != null && weapon.kind != WeaponKind.Melee) { LateShot(owner, s, weapon, dir, step.Charge, size); return; }
             float range = stats.Get(StatIds.StrikeRange, AugTag.MELEE) * size, halfArc = stats.Get(StatIds.StrikeArc, AugTag.MELEE) * 0.5f;
             Emit(new GameplayEvent(GameplayEventKind.ShadowStrike, owner.Id, -1, s.Id, s.Tags, s.Position, dir, range));
