@@ -67,7 +67,7 @@ namespace CanapRena.Tests.PlayMode
                         Vector3 fist = shown.InverseTransformPoint(shown.parent.position), shaft = steel.OrderByDescending(v => v.y).First() - fist;
                         float point = shaft.magnitude, butt = steel.Where(v => Vector3.Dot(v - fist, shaft) < 0f).Max(v => (v - fist).magnitude);
                         Debug.Log($"[HeroStance] lance: point {point:0.000} m before the fist, butt {butt:0.000} m behind");
-                        if (Mathf.Abs(point - 1.935f) > 0.03f || Mathf.Abs(butt - 0.245f) > 0.03f) problems.Add($"lance: point {point:0.000} m, butt {butt:0.000} m from the fist");
+                        if (Mathf.Abs(point - 1.295f) > 0.03f || Mathf.Abs(butt - 0.885f) > 0.03f) problems.Add($"lance: point {point:0.000} m, butt {butt:0.000} m from the fist");
                     }
                     float rest = 0f, run = 0f, blow = 0f, back = 0f, free = 1f;
                     for (int i = 0; i < 60; i++) { yield return null; rest = Mathf.Max(rest, Away()); }

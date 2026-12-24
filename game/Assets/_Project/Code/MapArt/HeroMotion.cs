@@ -22,7 +22,7 @@ namespace CanapRena.MapArt
         /// <summary>Clips made by mouvement.py: the dash fills DashPart, then gets up until DashClip; the others in seconds.</summary>
         const float DashPart = 0.15f, DashClip = 0.36f, DashIn = 0.02f, DashOut = 0.16f, SpellClip = 0.4f, FallClip = 0.9f, DeathClip = 1.0f, DownIn = 0.06f;
         /// <summary>The lean of the body: degrees per m/s of change, at most, and how long the body takes to follow the legs (s).</summary>
-        const float LeanRate = 4.6f, LeanMost = 27f, LeanTime = 0.14f;
+        const float LeanRate = 3.6f, LeanMost = 19f, LeanTime = 0.14f;
         /// <summary>The lean is a spring: its pace (rad/s) and its damping (under 1 = goes past, then comes back). A spell pushes it forward (degrees/s).</summary>
         const float LeanPace = 21f, LeanDamping = 0.5f, SpellPush = 520f;
         /// <summary>Share of a turn of the torso given by the hips: looking elsewhere than where the legs go, and in a blow.</summary>
@@ -51,6 +51,7 @@ namespace CanapRena.MapArt
         const float PushA = 0.2f, PushB = 0.7f;
         /// <summary>The run takes over the end of a blow in this time (s). A blow out of a dash: how much more the body leans (degrees) and sinks (m).</summary>
         const float HandOver = 0.1f, DashBlowLean = 17f, DashBlowSink = 0.09f;
+        const float ThrownEnd = 0.21f;
         float _cut, _low;
         int _cutId = -1;
         /// <summary>A running foot lands (player id). For the step sound: looks only, the simulation never knows it.</summary>
@@ -301,9 +302,13 @@ namespace CanapRena.MapArt
         void StepCut(PlayerSimulation sim, float dt)
         {
             if (sim.IsStriking && sim.CurrentStrikeId != _cutId) { _cutId = sim.CurrentStrikeId; _cut = 0f; }
-            bool goes = sim.StrikeReleased && sim.MoveVelocity.sqrMagnitude > 1f || !sim.IsStriking && _cut > 0f && StrikeWeight > 0f;
+            // the player who has thrown his disc runs at once: the gesture ends sooner than standing
+            bool thrown = _throwing && !sim.IsStriking && _strikeTime > ThrownEnd;
+            bool goes = (sim.StrikeReleased || thrown) && sim.MoveVelocity.sqrMagnitude > 1f || !sim.IsStriking && _cut > 0f && StrikeWeight > 0f;
             _cut = goes ? Mathf.MoveTowards(_cut, 1f, dt / HandOver) : sim.IsStriking ? _cut : 0f;
-            if (_cut > 0f) { _sinceBlow = 9f; _body = Vector3.MoveTowards(_body, _legs, 60f * dt); } // the run is back: no more feet of the blow, nor the lean of a start
+            if (_cut >= 1f) _throwing = false;
+            if (_cut > 0f) _sinceBlow = 9f;
+            if (_cut > 0f || _throwing) { _body = Vector3.MoveTowards(_body, _legs, 60f * dt); } // the run is back: no more feet of the blow, nor the lean of a start
             _low = Mathf.MoveTowards(_low, sim.IsStriking && sim.DashBlow && _cut <= 0f && sim.ActionTime < sim.Kit.Weapon.startup + sim.Kit.Weapon.active + sim.Kit.Weapon.recovery * 0.6f ? 1f : 0f, dt / (sim.DashBlow && sim.IsStriking ? 0.05f : 0.16f));
         }
 
@@ -375,7 +380,7 @@ namespace CanapRena.MapArt
                 if (rushes)
                 {
                     var w = sim.Kit.Weapon;
-                    var way = _legs + (strikes ? sim.ActionDirection * (_gesture.Lunge / (w.startup + w.active + w.recovery)) : Vector3.zero);
+                    var way = _legs + (strikes ? sim.ActionDirection * (sim.LungeLength / (w.startup + w.active + w.recovery)) : Vector3.zero);
                     _steps.Step(dt, way, facing, centre, balls, yaws);
                 }
                 else if (_gesture.OwnFeet && StrikeWeight > 0f && _cut <= 0f && _parriedTime > 0.6f) _steps.Follow(dt, _legs, centre, floor, balls, yaws, left - facing * Vector3.forward * _gesture.LungeLeft(_strikeTime), slides);

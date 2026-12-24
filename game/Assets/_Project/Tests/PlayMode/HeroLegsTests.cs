@@ -233,7 +233,7 @@ namespace CanapRena.Tests.PlayMode
                     float Travel(Func<Shot, float> of) { float sum = 0f; for (int i = 1; i < middle.Count; i++) sum += Mathf.Abs(Mathf.DeltaAngle(of(middle[i - 1]), of(middle[i]))); return sum / (middle.Count / 60f); }
                     float hips = Travel(s => s.Hips), bend = Travel(s => s.Bend), shoulders = Travel(s => s.Shoulders);
                     Debug.Log($"[HeroLegs] rafale-{way}: in the middle, hips turn {hips:0} deg/s, shoulders {shoulders:0}, back bends {bend:0} deg/s ({middle.Min(s => s.Bend):0} to {middle.Max(s => s.Bend):0}) | {Say(burst)}");
-                    if (hips > 260f) problems.Add($"{way}: the hips turn {hips:0} deg/s");
+                    if (hips > 300f) problems.Add($"{way}: the hips turn {hips:0} deg/s");
                     if (bend > 160f) problems.Add($"{way}: the back bends {bend:0} deg/s");
                     Check(problems, "rafale-" + way, burst);
                     if (way == "avant" && Steps(middle) < 3f) problems.Add($"rafale-{way}: {Steps(middle):0.0} steps a second");

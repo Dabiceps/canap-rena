@@ -22,6 +22,9 @@ namespace CanapRena.Gameplay
         /// <summary>This blow came out of a dash: the longer lunge, which slides on.</summary>
         public bool DashBlow { get; private set; }
 
+        /// <summary>How far this blow carries (m).</summary>
+        public float LungeLength => IsStriking ? _lunge : 0f;
+
         /// <summary>The place of this blow in the chain of the weapon (0 = the first): its lunge, and its gesture for the presentation.</summary>
         public int StrikeRank { get; private set; }
 
@@ -77,6 +80,7 @@ namespace CanapRena.Gameplay
             _lungeFrom = DashBlow ? 0f : w.startup * w.lungeFrom;
             _lungeEnd = w.startup + w.active + (DashBlow ? w.recovery * 0.6f : 0f);
             if (DashBlow) far = Mathf.Min(far + Tuning.dashBlowLunge, Mathf.Max(far, Tuning.dashExitSpeed * 0.55f * _lungeEnd)); // never faster than the dash it comes from
+            if (w.autoRepeat && Vector3.Dot(MoveVelocity, ActionDirection) < -1f) far = 0f; // held while backing away: no jerk forward at each blow
             if (_lungeFrom <= 0f) MoveVelocity *= w.moveSpeedFactor; // the lunge takes the speed of the run
             _lunge = FreeWay(Mathf.Min(far * Statuses.SpeedMultiplier * (1f - GroundSlow), RoomToTarget()));
         }
