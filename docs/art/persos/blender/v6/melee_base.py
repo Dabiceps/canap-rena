@@ -162,9 +162,10 @@ def cherche(S, k, arme, tol, av=None, vrille=.8):
         for j in range(-int(tol // 10), int(tol // 10) + 1):
             v = R0 @ Matrix.Rotation(radians(10 * j), 3, 'Z') @ Vector((1, 0, 0)); T.M = dict(S.M); r = bras(T, {**k, 'avant': v, 'cd': p, 'g': 0}, arme)
             m = max(0, r['poignetD'] - 35) + vrille * max(0, r['torsionD'] - 70) + abs(j) * .15 + abs(e) * .12 + 300 * r['droite'] + 900 * serre(T, '.R')
-            if av is not None: m += .10 * degrees(v.angle(av[0])) + .06 * degrees(p.angle(av[1]))
+            if av is not None: m += .10 * degrees(v.angle(av[0])) + COUDE * degrees(p.angle(av[1]))
             if best is None or m < best[2]: best = (v, p, m, round(r['poignetD']), round(r['torsionD']))
     return best
+COUDE = .06                                                                     # prix d un degre de coude tourne d une cle a l autre
 def aise(k, arme, tol, av=None, vrille=.8): S = Sq(); tronc(S, k); jambes(S, k); epaules(S, k); return cherche(S, k, arme, tol, av, vrille)
 def coude_gauche(k, arme, av=None):
     """Main gauche sur l'arme : cherche la place du coude gauche, hors du buste."""

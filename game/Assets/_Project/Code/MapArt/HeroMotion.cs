@@ -16,13 +16,13 @@ namespace CanapRena.MapArt
     [RequireComponent(typeof(Animator))]
     public sealed class HeroMotion : MonoBehaviour
     {
-        /// <summary>Speed of the planted foot in the run clip (m/s) and length of its cycle (s), measured by mouvement.py.</summary>
-        public const float RunSpeed = 6.36f, RunCycle = 22.4f / 24f;
+        /// <summary>Speed of the planted foot in the run clip (m/s) and length of its cycle (s), made by course_jambes.py: short and quick strides.</summary>
+        public const float RunSpeed = 6.36f, RunCycle = 0.6f;
         const float StartTime = 0.08f, StopTime = 0.12f, StrikeIn = 0.03f, StrikeOut = 0.08f, CatchUp = 2.5f;
         /// <summary>Clips made by mouvement.py: the dash fills DashPart, then gets up until DashClip; the others in seconds.</summary>
         const float DashPart = 0.15f, DashClip = 0.36f, DashIn = 0.02f, DashOut = 0.16f, SpellClip = 0.4f, FallClip = 0.9f, DeathClip = 1.0f, DownIn = 0.06f;
         /// <summary>The lean of the body: degrees per m/s of change, at most, and how long the body takes to follow the legs (s).</summary>
-        const float LeanRate = 4.6f, LeanMost = 27f, LeanTime = 0.14f;
+        const float LeanRate = 4.3f, LeanMost = 25f, LeanTime = 0.14f;
         /// <summary>The lean is a spring: its pace (rad/s) and its damping (under 1 = goes past, then comes back). A spell pushes it forward (degrees/s).</summary>
         const float LeanPace = 21f, LeanDamping = 0.5f, SpellPush = 520f;
         /// <summary>Share of a turn of the torso given by the hips: looking elsewhere than where the legs go, and in a blow.</summary>
@@ -35,7 +35,7 @@ namespace CanapRena.MapArt
         /// <summary>How long the body takes to go from the run to the steps and back (s), and how much it opens toward a move to the side (degrees).</summary>
         const float StepsIn = 0.04f, StepsOut = 0.11f, Opens = 28f, Aslant = 9f;
         /// <summary>The dagger repeats when a blow starts this soon after the last one (s); after the last on the run, the run takes over in this time.</summary>
-        const float RepeatGap = 0.07f, StabOut = 0.15f;
+        const float RepeatGap = 0.07f;
         /// <summary>
         /// The run clips do not bend the back alike (36 to 39 degrees with a blade, 21 with a bow): this brings the straight run of all weapons
         /// between 25 and 40 (HeroBodyTests).
@@ -47,6 +47,13 @@ namespace CanapRena.MapArt
         const float HeavyHit = 20f;
         /// <summary>Phases of the run clip where a foot lands (left, right), checked by the PlayMode test on the toes.</summary>
         const float FootA = 0.04f, FootB = 0.54f;
+        /// <summary>Where the run starts from: a foot pushes behind, the other knee is up.</summary>
+        const float PushA = 0.2f, PushB = 0.7f;
+        /// <summary>The run takes over the end of a blow in this time (s). A blow out of a dash: how much more the body leans (degrees) and sinks (m).</summary>
+        const float HandOver = 0.1f, DashBlowLean = 17f, DashBlowSink = 0.09f;
+        const float ThrownEnd = 0.21f;
+        float _cut, _low;
+        int _cutId = -1;
         /// <summary>A running foot lands (player id). For the step sound: looks only, the simulation never knows it.</summary>
         public static event Action<int> FootPlanted;
         static readonly int DashState = Animator.StringToHash("Dash"),
@@ -67,7 +74,7 @@ namespace CanapRena.MapArt
         int _spells = -1;
         readonly float[] _cooldowns = new float[Carriers.SpellSlots];
         bool _fell, _down, _throwing, _discOut, _catching, _onGround, _onFace, _otherFoot;
-        HeroGesture _gesture = HeroGesture.Swing;
+        HeroGesture _gesture = HeroGesture.Of(WeaponModels.Light);
         float _loosed;
         bool _held;
         // the lean: the speed of the legs, and that of the body, which follows late
@@ -80,7 +87,7 @@ namespace CanapRena.MapArt
         // the dagger that repeats
         int _strikeId = -1;
         float _sinceBlow = 9f;
-        HeroGesture _stab = HeroGesture.Stab;
+        HeroGesture _blow = HeroGesture.Of(WeaponModels.Light);
         // reactions: seconds since they began (past the end = over)
         float _hurtTime = 9f, _hurtForce, _hurtAngle, _parriedTime = 9f, _counterTime = 9f, _idle;
         int _parriedStrike;
@@ -89,12 +96,6 @@ namespace CanapRena.MapArt
         float _hitAmount;
         GameplayWorldHost _host;
 
-        /// <summary>
-        /// The light sword turns in the fist after the damage (degrees around the blade), so that the cut goes on edge first: the clip lets the
-        /// flat lead there. Nothing at the damage, nothing in the guard.
-        /// </summary>
-        public float BladeRoll => _gesture == HeroGesture.Swing ? CutRoll * StrikeWeight * Mathf.SmoothStep(0f, 1f, (_strikeTime - 0.05f) / 0.05f) * (1f - Mathf.SmoothStep(0f, 1f, (_strikeTime - 0.18f) / 0.1f)) : 0f;
-        const float CutRoll = -35f;
 
         /// <summary>How much of the run is shown (0 = guard, 1 = run), and of the strike.</summary>
         public float RunWeight { get; private set; }
@@ -269,6 +270,7 @@ namespace CanapRena.MapArt
             StepDown(sim, dt);
             StepDash(sim, dt);
             _sinceBlow += dt;
+            StepCut(sim, dt);
             StepRun(sim, dt);
             StepStrike(sim, dt);
             StepSpell(sim, dt);
@@ -292,6 +294,20 @@ namespace CanapRena.MapArt
             _animator.Play(_gesture.State, 3, _strikeTime / _gesture.Length);
         }
 
+        /// <summary>The end of a blow is cut by the run as soon as the simulation frees the legs; never the blow itself.</summary>
+        void StepCut(PlayerSimulation sim, float dt)
+        {
+            if (sim.IsStriking && sim.CurrentStrikeId != _cutId) { _cutId = sim.CurrentStrikeId; _cut = 0f; }
+            // the player who has thrown his disc runs at once: the gesture ends sooner than standing
+            bool thrown = _throwing && !sim.IsStriking && _strikeTime > ThrownEnd;
+            bool goes = (sim.StrikeReleased || thrown) && sim.MoveVelocity.sqrMagnitude > 1f || !sim.IsStriking && _cut > 0f && StrikeWeight > 0f;
+            _cut = goes ? Mathf.MoveTowards(_cut, 1f, dt / HandOver) : sim.IsStriking ? _cut : 0f;
+            if (_cut >= 1f) _throwing = false;
+            if (_cut > 0f) _sinceBlow = 9f;
+            if (_cut > 0f || _throwing) { _body = Vector3.MoveTowards(_body, _legs, 60f * dt); } // the run is back: no more feet of the blow, nor the lean of a start
+            _low = Mathf.MoveTowards(_low, sim.IsStriking && sim.DashBlow && _cut <= 0f && sim.ActionTime < sim.Kit.Weapon.startup + sim.Kit.Weapon.active + sim.Kit.Weapon.recovery * 0.6f ? 1f : 0f, dt / (sim.DashBlow && sim.IsStriking ? 0.05f : 0.16f));
+        }
+
         void StepRun(PlayerSimulation sim, float dt)
         {
             // What the player really does: nothing against a wall, and a knockback is not a run.
@@ -306,7 +322,7 @@ namespace CanapRena.MapArt
             if (_down) yaw = _deathYaw;
             else if (DashWeight > 0f) yaw = _dashYaw; // the whole body goes with the dash, no stepping back
             else if (runs) yaw = Vector3.SignedAngle(_agent.transform.forward, want, Vector3.up); // the model looks where the player aims, the legs go where he goes
-            else if (RunWeight <= 0f && !_stepping && _phase != 0f && _phase != 0.5f) { _otherFoot = !_otherFoot; _phase = _otherFoot ? 0.5f : 0f; } // not always the same foot first
+            else if (RunWeight <= 0f && !_stepping && _phase != PushA && _phase != PushB) { _otherFoot = !_otherFoot; _phase = _otherFoot ? PushB : PushA; } // not always the same foot first
             WantSteps(sim, runs, yaw, dt);
             if (_stepping && !_down && DashWeight <= 0f) yaw = Opens * Mathf.Sin(yaw * Mathf.Deg2Rad) * (1f - StrikeWeight);
             _legYaw = Mathf.MoveTowardsAngle(_legYaw, yaw, 900f * dt);
@@ -324,12 +340,12 @@ namespace CanapRena.MapArt
             _turning = turn > 50f && !runs ? 0.1f : _turning - dt;
             _aside = runs && Mathf.Abs(yaw) > (_aside ? AsideTo : AsideFrom);
             // between two blows of the dagger, and while the arm finishes to throw the disc, the feet go on
-            bool blow = sim.IsStriking || _sinceBlow < RepeatGap || _throwing && StrikeWeight > 0.5f;
+            bool blow = _cut <= 0f && (sim.IsStriking || _sinceBlow < RepeatGap || _throwing && StrikeWeight > 0.5f), lunges = sim.IsStriking && sim.Kit.Weapon != null && sim.Kit.Weapon.lunge != null && sim.Kit.Weapon.lunge.Length > 0;
             bool can = !_down && sim.State == PlayerLifeState.Alive && sim.Action != PlayerAction.Dash && DashWeight < 0.3f;
-            bool want = can && (runs ? blow || _aside : _turning > 0f || _stepping && !_steps.AtRest);
+            bool want = can && (runs ? blow || _aside : blow && lunges || _cut <= 0f && _gesture.OwnFeet && StrikeWeight > 0f || _turning > 0f || RunWeight > 0f || _stepping && !_steps.AtRest); // the run that stops: the feet catch the body, they do not slide back to the guard
             if (want && !_stepping) _begun = false;
             // the run goes on from the foot that carries the body
-            if (!want && _stepping && runs) _phase = (_steps.LeftCarries ? FootA : FootB) + 0.08f;
+            if (!want && _stepping && runs) _phase = (_steps.LeftCarries ? FootA : FootB) + 0.1f;
             _stepping = want;
             _stepped = can ? Mathf.MoveTowards(_stepped, want ? 1f : 0f, dt / (want ? StepsIn : StepsOut)) : 0f;
             _feetOwn = want ? 1f : can ? Mathf.MoveTowards(_feetOwn, 0f, dt / StepsOut) : 0f;
@@ -350,45 +366,58 @@ namespace CanapRena.MapArt
             }
             if (_stepping)
             {
-                _steps.Step(dt, _legs, facing, centre, balls, yaws);
+                var sim = _agent.Simulation;
+                bool strikes = sim.IsStriking && _cut <= 0f, slides = strikes && sim.DashBlow && sim.Action == PlayerAction.StrikeRecovery;
+                // the player is shown one step of the simulation late: so is what is left of his lunge
+                float at = sim.ActionTime + Mathf.Clamp(Time.time - Time.fixedTime, 0f, Time.fixedDeltaTime) - Time.fixedDeltaTime;
+                var left = strikes ? sim.LungeLeft(at) : Vector3.zero;
+                // held on the run (the dagger): faster than the steps of the clip, the feet run under it. Not under a whole turn.
+                bool rushes = _gesture.OwnFeet && _gesture.Lunge < 0.5f && _legs.magnitude > 2f;
+                if (rushes)
+                {
+                    var w = sim.Kit.Weapon;
+                    var way = _legs + (strikes ? sim.ActionDirection * (sim.LungeLength / (w.startup + w.active + w.recovery)) : Vector3.zero);
+                    _steps.Step(dt, way, facing, centre, balls, yaws);
+                }
+                else if (_gesture.OwnFeet && StrikeWeight > 0f && _cut <= 0f && _parriedTime > 0.6f) _steps.Follow(dt, _legs, centre, floor, balls, yaws, left - facing * Vector3.forward * _gesture.LungeLeft(_strikeTime), slides);
+                else _steps.Step(dt, _legs, facing, centre, balls, yaws, left, strikes ? Mathf.Clamp(sim.Kit.Weapon.startup - sim.ActionTime, 0.08f, 0.15f) : 0f, slides);
                 if (_steps.Landed && _legs.sqrMagnitude > 0.25f) FootPlanted?.Invoke(_agent.Simulation.Id);
             }
             var hips = _pose.Hips.position;
-            _steps.Get(0, hips, _legs, out var left, out float yawL, out float heelL);
-            _steps.Get(1, hips, _legs, out var right, out float yawR, out float heelR);
+            _steps.Get(0, hips, _legs, out var ballL, out float yawL, out float heelL);
+            _steps.Get(1, hips, _legs, out var ballR, out float yawR, out float heelR);
             // the hips follow the feet: they turn with the one in front, and rise over each step
-            float ahead = Vector3.Dot(left - right - (balls[0] - balls[1]), facing * Vector3.forward), moving = Mathf.Clamp01(_legs.magnitude / 2f) * own;
+            float ahead = Vector3.Dot(ballL - ballR - (balls[0] - balls[1]), facing * Vector3.forward), moving = _steps.Follows ? 0f : Mathf.Clamp01(_legs.magnitude / 2f) * own;
             _pose.TwistHips(Mathf.Clamp(ahead * 24f, -10f, 10f) * moving * (1f - 0.5f * StrikeWeight));
             _pose.MoveHips(Vector3.up * ((_steps.Lift - 0.6f) * 0.035f * moving));
-            _pose.PlaceFoot(0, left, yawL, heelL, own, _steps.Carries(0));
-            _pose.PlaceFoot(1, right, yawR, heelR, own, _steps.Carries(1));
+            _pose.PlaceFoot(0, ballL, yawL, heelL, own, _steps.Carries(0));
+            _pose.PlaceFoot(1, ballR, yawR, heelR, own, _steps.Carries(1));
         }
 
-        /// <summary>The blow of the weapon. The dagger goes on from the side where the last one ended, when it follows closely enough.</summary>
+        /// <summary>The blow of the weapon. Those that come in a chain go on from where the last one ended, when it follows closely enough.</summary>
         void ChooseBlow(PlayerSimulation sim, float dt)
         {
-            if (_model != WeaponModels.Dagger) { Choose(HeroGesture.Of(_model)); return; }
             if (sim.CurrentStrikeId != _strikeId)
             {
-                bool follows = _sinceBlow < RepeatGap;
+                bool follows = _sinceBlow < RepeatGap && _gesture.End != null && StrikeWeight > 0.9f;
                 _strikeId = sim.CurrentStrikeId;
-                _stab = !follows ? HeroGesture.Stab : _stab == HeroGesture.StabA ? HeroGesture.StabB : HeroGesture.StabA;
+                _blow = HeroGesture.Of(_model, sim.StrikeRank);
                 // the poses are the same from one to the next: nothing to join, unless the way back had begun
-                Choose(_stab, follows ? _gesture == HeroGesture.StabEndA || _gesture == HeroGesture.StabEndB ? 0.06f : 0f : 0.07f);
+                Choose(_blow, follows ? 0f : 0.07f);
                 if (follows) _strikeTime = 0f;
             }
-            else Choose(_stab, 0.06f);
+            else Choose(_blow, 0.06f);
             _sinceBlow = 0f;
         }
 
-        /// <summary>The dagger after its blow: engaged while another may come, then back to the guard; on the run, the run takes over.</summary>
-        bool StepStabEnd(PlayerSimulation sim, bool free, float dt)
+        /// <summary>A chain after its blow: engaged while another may come, then back to the guard with the feet of the clip; on the run, the run takes over.</summary>
+        bool StepBlowEnd(PlayerSimulation sim, bool free, float dt)
         {
-            bool engaged = _gesture == HeroGesture.Stab || _gesture == HeroGesture.StabA || _gesture == HeroGesture.StabB, ends = _gesture == HeroGesture.StabEndA || _gesture == HeroGesture.StabEndB;
-            if (_model != WeaponModels.Dagger || StrikeWeight <= 0f || !engaged && !ends) return false;
+            bool engaged = _gesture.End != null, ends = !engaged && _gesture.OwnFeet;
+            if (StrikeWeight <= 0f || !engaged && !ends) return false;
             if (free && engaged && sim.StrikeHeld && _sinceBlow < RepeatGap) return true;
-            if (!free || RunWeight > 0.5f && !_aside || _hurtTime < 0.1f) { StrikeWeight = Mathf.MoveTowards(StrikeWeight, 0f, dt / StabOut); return true; }
-            if (engaged) { Choose(_gesture == HeroGesture.StabA ? HeroGesture.StabEndA : HeroGesture.StabEndB, 0f); _strikeTime = 0f; }
+            if (!free || _cut > 0f || _legs.sqrMagnitude > 1f || _hurtTime < 0.1f) { StrikeWeight = Mathf.Min(Mathf.MoveTowards(StrikeWeight, 0f, dt / HandOver), 1f - _cut); return true; }
+            if (engaged) { Choose(_gesture.End, 0f); _strikeTime = 0f; }
             else if (_strikeTime >= _gesture.Length * 0.99f) return false;
             Show(_strikeTime + dt, dt);
             return true;
@@ -417,7 +446,7 @@ namespace CanapRena.MapArt
             }
             // after the dash: gets up, and hands over to the run or the guard
             _dashTime = Mathf.Min(_dashTime + dt, DashClip * 0.999f);
-            DashWeight = Mathf.MoveTowards(DashWeight, 0f, dt / DashOut);
+            DashWeight = Mathf.MoveTowards(DashWeight, 0f, dt / (sim.IsStriking ? 0.05f : DashOut)); // a blow out of the dash shows at once
         }
 
         void StepSpell(PlayerSimulation sim, float dt)
@@ -555,7 +584,7 @@ namespace CanapRena.MapArt
                     Show(_gesture.Length * (1f - Mathf.Max(0f, sim.ReloadRemaining - ahead) / weapon.reloadSeconds), dt * 0.4f);
                     return;
                 }
-                if (StepStabEnd(sim, free, dt)) return;
+                if (StepBlowEnd(sim, free, dt)) return;
                 StrikeWeight = Mathf.MoveTowards(StrikeWeight, 0f, dt / StrikeOut);
                 return;
             }
@@ -593,6 +622,7 @@ namespace CanapRena.MapArt
             _strikeTime = clipTime;
             // it hands over to the guard at the end
             StrikeWeight = Mathf.Min(Mathf.MoveTowards(StrikeWeight, 1f, dt / StrikeIn), _gesture.Hold >= _gesture.Length ? 1f : 1f - Mathf.SmoothStep(0f, 1f, (_strikeTime - _gesture.Hold) / (_gesture.Length - _gesture.Hold)));
+            StrikeWeight = Mathf.Min(StrikeWeight, 1f - _cut);
         }
 
         /// <summary>The arm goes to the disc that comes back, so that the hand closes on it when it is there. True while it waits for it.</summary>
@@ -638,6 +668,12 @@ namespace CanapRena.MapArt
             float dt = _animator.speed > 0f ? Time.deltaTime : 0f;
             PlaceFeet(facing, dt, up);
             if (_aside && _legs.sqrMagnitude > 0.1f) _pose.Lean(Quaternion.AngleAxis(Aslant * _stepped * (1f - StrikeWeight) * up * _legs.magnitude / RunSpeed, Vector3.Cross(Vector3.up, _legs)));
+            if (_low > 0f)
+            {
+                float low = Mathf.SmoothStep(0f, 1f, _low) * StrikeWeight * up;
+                _pose.Lean(Quaternion.AngleAxis(DashBlowLean * low, facing * Vector3.right));
+                _pose.MoveHips(Vector3.down * (DashBlowSink * low));
+            }
             if (_lean.sqrMagnitude > 0.01f)
             {
                 _pose.Lean(Quaternion.AngleAxis(_lean.magnitude * up, Vector3.Cross(Vector3.up, _lean)));
