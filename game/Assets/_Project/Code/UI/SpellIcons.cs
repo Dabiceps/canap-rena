@@ -34,6 +34,14 @@ namespace CanapRena.UI
             { "jet", new[] { ("a", "M36 8L60 32L36 56L42 38H26V26H42Z"), ("b", "M22 26L4 32L22 38Z"), ("sc", "M16 14L4 18"), ("sc", "M16 50L4 46") } },
             { "wall", new[] { ("a", "M4 58V24L20 16L34 24V58Z"), ("b", "M8 38H30V44H8ZM8 28H18V34H8Z"), ("sc", "M42 22Q58 26 56 48"), ("a", "M46 44L56 58L64 42Z") } },
             { "opposite", new[] { ("a", "M8 60V30A10 10 0 1 1 26 30V60Z"), ("sc", "M32 6V60"), ("b", "M38 56V30A10 10 0 1 1 56 30V56L51 50L47 60L43 50Z") } },
+            { "snare", new[] { ("sa", "M32 32V6M32 32L54.5 19M32 32L54.5 45M32 32V58M32 32L9.5 45M32 32L9.5 19"), ("b", "M32 1L39 12L32 18L25 12ZM59 16.5L53 28L46 24L46 16ZM59 47.5L46 48L46 40L53 36ZM32 63L25 52L32 46L39 52ZM5 47.5L11 36L18 40L18 48ZM5 16.5L18 16L18 24L11 28Z"), ("c", "M32 22L41 27V37L32 42L23 37V27Z") } },
+            { "slider", new[] { ("a", "M20 34L30 22L52 20L62 32L60 48L48 56H28L18 48Z"), ("b", "M20 34L30 22L52 20L62 32L46 38L30 38Z"), ("sc", "M4 28H12"), ("sc", "M2 41H10"), ("sc", "M5 54H15") } },
+            { "windshift", new[] { ("sa", "M8 58Q10 26 40 26"), ("sb", "M26 58Q28 42 44 41"), ("sc", "M4 36Q8 10 36 10"), ("a", "M40 8L63 26L40 46L46 27Z") } },
+            { "double", new[] { ("b", "M30 58V28A11 11 0 1 1 52 28V58L46 51L41 60L36 51Z"), ("a", "M8 60V32A12 12 0 1 1 32 32V60L26 53L20 62L14 53Z"), ("c", "M14 40L20 33L26 40L20 47Z") } },
+            { "moveout", new[] { ("a", "M8 20L32 8L56 20L52 34L42 44L32 40L22 46L12 34Z"), ("b", "M8 20L32 8L56 20L32 32Z"), ("sc", "M6 58H20"), ("sc", "M44 58H58"), ("a", "M28 50L34 48L37 55L31 58Z") } },
+            { "surf", new[] { ("a", "M2 54C18 52 20 14 46 12C58 12 63 22 58 30C54 24 46 24 44 31C42 41 50 50 62 54Z"), ("b", "M12 54C26 48 28 24 44 20C38 28 36 44 48 54Z"), ("c", "M20 12A6 6 0 1 0 32 12A6 6 0 1 0 20 12Z") } },
+            { "late", new[] { ("a", "M36 60V28A12 12 0 1 1 60 28V60L54 53L48 62L42 53Z"), ("c", "M42 34L48 27L54 34L48 41Z"), ("sb", "M4 54Q10 34 26 40"), ("sc", "M8 22V12H18"), ("sc", "M8 12L26 26") } },
+            { "roll", new[] { ("a", "M4 22L60 42V54L4 34Z"), ("sb", "M12 14Q20 8 27 17Q34 26 42 20"), ("b", "M50 24L62 40L44 36Z"), ("sc", "M6 48Q14 44 20 50Q26 56 34 52") } },
             { "pole", new[] { ("a", "M28 8H36V60H28Z"), ("a", "M12 16H52V23H12Z"), ("b", "M16 23H22V34H16ZM42 23H48V34H42Z"), ("c", "M52 30L40 46H48L42 62L60 40H51L56 30Z") } }
         };
 
@@ -44,6 +52,7 @@ namespace CanapRena.UI
             { "SPELL_DOUBLE", "echo" }, { "SPELL_EMBERS", "embers" }, { "SPELL_COLD_CIRCLE", "coldcircle" }, { "SPELL_POLE", "pole" }, { "SPELL_SHADOW_OPPOSITE", "opposite" }, { "SPELL_WALL", "wall" }, { "SPELL_ZIGZAG", "zigzag" }, { "SPELL_TORNADO", "tornado" },
             { "SPELL_SPLIT_SPIKE", "splitspike" },
             { "SPELL_JET", "jet" }, { "SPELL_POWDER_TRAIL", "powder" },
+            { "SPELL_ICE_SNARE", "snare" }, { "SPELL_SLIDER", "slider" }, { "SPELL_WIND_SHIFT", "windshift" }, { "SPELL_SHADOW_DOUBLE", "double" }, { "SPELL_MOVE_OUT", "moveout" }, { "SPELL_SURF", "surf" }, { "SPELL_SHADOW_LATE", "late" }, { "SPELL_ROLL", "roll" },
         };
 
         static readonly Color LitA = new Color32(0x1B, 0x15, 0x28, 255), LitB = new Color32(0x5C, 0x6A, 0x80, 255), LitC = new Color32(0x8E, 0x9E, 0xB3, 255);
