@@ -65,6 +65,7 @@ namespace CanapRena.Tests.PlayMode
         static void FinishDraft(RoundController round, GameplayWorld world, int id)
         {
             var draft = round.GetDraft(id);
+            for (int pick = 0; pick < 4 && draft.Step != DraftStep.Done; pick++) // BUILDS: several cards a round
             for (int c = 0; c < draft.Cards.Count && draft.Step != DraftStep.Done; c++)
             {
                 if (draft.HasChosen) break;
@@ -248,10 +249,12 @@ namespace CanapRena.Tests.PlayMode
             Assert.AreEqual(DraftStep.Carrier, draft.Step);
             var fits = kit.FirstFree(card);
             yield return Tap(ButtonOf(pads[0], fits));
-            Assert.IsTrue(draft.Step == DraftStep.Done || draft.HasChosen, "the card is placed");
+            Assert.IsTrue(draft.Step == DraftStep.Done || draft.HasChosen || draft.Pick > 0, "the card is placed");
+            Assert.IsNotNull(kit.Loadout(fits), "the action holds cards");
+            Assert.IsTrue(System.Linq.Enumerable.Any(kit.Loadout(fits).Instances, i => i.Definition == card), "the card is on the action");
             yield return null; yield return null;
             yield return Shot("choisi"); // this quarter keeps the card and its action while the others still choose
-            for (int id = 1; id < 4; id++) FinishDraft(round, world, id);
+            for (int id = 0; id < 4; id++) FinishDraft(round, world, id);
             yield return Until(() => round.Phase == RoundPhase.Active, 20f);
             Assert.AreEqual(RoundPhase.Active, round.Phase);
         }
