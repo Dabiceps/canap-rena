@@ -88,14 +88,14 @@ namespace CanapRena.Tests.PlayMode
             yield return new WaitForSecondsRealtime(1f);
 
             // hover moves the one selection, the hint speaks of the mouse
-            yield return MoveTo(menu.Panel.RowCentre(1));
-            Assert.AreEqual(1, menu.Panel.Focus, "hovering Options selects it");
+            yield return MoveTo(menu.Panel.RowCentre(2));
+            Assert.AreEqual(2, menu.Panel.Focus, "hovering Options selects it");
             StringAssert.Contains("Clic", menu.Panel.HintText);
             Assert.IsTrue(MenuPointer.Active);
             yield return Shot("souris-titre");
 
             // options: a click opens, a slider is dragged, a toggle is clicked, the right button goes back
-            yield return ClickUntil(menu.Panel.RowCentre(1), () => menu.Current == BootMenu.Page.Options);
+            yield return ClickUntil(menu.Panel.RowCentre(2), () => menu.Current == BootMenu.Page.Options);
             Assert.AreEqual(BootMenu.Page.Options, menu.Current);
             yield return Frames(10);
             yield return new WaitForSecondsRealtime(0.4f); // a screen ignores the mouse for its first quarter second

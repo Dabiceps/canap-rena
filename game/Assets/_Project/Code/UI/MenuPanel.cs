@@ -45,6 +45,10 @@ namespace CanapRena.UI
         public float RowX { get; set; } = 196f;
         /// <summary>Y of the first row from the top of the 1080p canvas.</summary>
         public float RowTop { get; set; } = 250f;
+        /// <summary>Bottom layout: how far above the bottom edge the column ends (set before SetRows).</summary>
+        public float BottomOffset { get => _bottom; set => _bottom = value; }
+        /// <summary>Bottom layout: width of the blades.</summary>
+        public float BottomWidth { get; set; } = ValueRowWidth - 80f;
         public float RowStep { get; set; } = UiStyle.MenuRowStep;
         public float RowHeight { get; set; } = UiStyle.MenuRowHeight;
         public int RowFont { get; set; } = UiStyle.SizeMenuRow;
@@ -206,7 +210,7 @@ namespace CanapRena.UI
             bool hasValue = r.Raw.Length > 0;
             float labelW = r.Label.preferredWidth;
             r.Width = hasValue ? Mathf.Max(ValueRowWidth, labelW + LabelPad + TipPad + 260f) : Mathf.Max(360f, labelW + LabelPad + TipPad);
-            if (_layout == Layout.Bottom) r.Width = ValueRowWidth - 80f;
+            if (_layout == Layout.Bottom) r.Width = BottomWidth;
             int w = Mathf.RoundToInt(r.Width), h = Mathf.RoundToInt(RowHeight);
             r.Rt.sizeDelta = new Vector2(w, h);
             r.Blade.sprite = UiShapes.Blade(w, h);

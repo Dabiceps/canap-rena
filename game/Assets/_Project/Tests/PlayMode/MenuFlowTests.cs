@@ -95,6 +95,7 @@ namespace CanapRena.Tests.PlayMode
             yield return Tap(kb.downArrowKey);
             yield return new WaitForSecondsRealtime(0.6f);
             yield return UiPlaceholderCaptureTests.Shot("touches-clavier");
+            yield return Tap(kb.downArrowKey); // En ligne -> Options
             yield return Tap(ps.buttonSouth); // Options
             yield return new WaitForSecondsRealtime(1f);
             yield return UiPlaceholderCaptureTests.Shot("options-ps");
@@ -393,6 +394,7 @@ namespace CanapRena.Tests.PlayMode
 
             // options (and the vibration page) and back
             yield return Tap(_first.dpad.down);
+            yield return Tap(_first.dpad.down); // Jouer, En ligne, Options
             yield return Tap(_first.buttonSouth);
             Assert.AreEqual(BootMenu.Page.Options, menu.Current);
             yield return UiPlaceholderCaptureTests.Shot("menu-options");
