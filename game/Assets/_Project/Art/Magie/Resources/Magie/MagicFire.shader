@@ -6,13 +6,14 @@
 // _C: curtain = seed, +1 back wall / -1 front wall, part of the height kept in front | ribbon = side
 Shader "CanapRena/Magic/Fire"
 {
+    Properties { _Under ("Under the characters: 6, no matter: 8", Float) = 8 }
     SubShader
     {
         Tags { "RenderType" = "Transparent" "Queue" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
         Pass
         {
             Tags { "LightMode" = "UniversalForward" }
-            Cull Off ZWrite Off Blend One OneMinusSrcAlpha
+            Cull Off ZWrite Off Blend One OneMinusSrcAlpha Stencil { Ref 64 ReadMask 64 Comp [_Under] } // on the ground: under the characters
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag

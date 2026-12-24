@@ -72,6 +72,7 @@ Shader "CanapRena/LookTest/B Toon"
             Tags { "LightMode" = "UniversalForward" }
             Cull Back
             ZWrite On
+            Stencil { Ref 64 WriteMask 64 Pass Replace } // what lies on the ground stays under
 
             HLSLPROGRAM
             #pragma target 3.5

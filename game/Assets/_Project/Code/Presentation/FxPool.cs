@@ -312,53 +312,5 @@ namespace CanapRena.Presentation
                 }
             }
         }
-
-        /// <summary>Flat coloured ring under a player (about 0.7 m radius), parented so it follows.</summary>
-        public static void CreateGroundRing(Transform parent, Material mat)
-        {
-            var go = new GameObject("PlayerRing");
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = new Vector3(0f, 0.04f, 0f);
-            go.AddComponent<MeshFilter>().sharedMesh = RingMesh();
-            var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = mat;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        }
-
-        static Mesh _ring;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => _ring = null;
-
-        static Mesh RingMesh()
-        {
-            if (_ring != null) return _ring;
-            _ring = SectorMesh(0.55f, 0.78f, 0f, 360f, 32, "PlayerRing");
-            return _ring;
-        }
-
-        static Mesh SectorMesh(float r0, float r1, float a0, float a1, int segs, string name)
-        {
-            var v = new Vector3[(segs + 1) * 2];
-            var tri = new int[segs * 6];
-            for (int s = 0; s <= segs; s++)
-            {
-                float a = Mathf.Deg2Rad * Mathf.Lerp(a0, a1, (float)s / segs);
-                float sin = Mathf.Sin(a), cos = Mathf.Cos(a);
-                v[s * 2] = new Vector3(sin * r0, 0f, cos * r0);
-                v[s * 2 + 1] = new Vector3(sin * r1, 0f, cos * r1);
-            }
-            for (int s = 0; s < segs; s++)
-            {
-                int b = s * 2, t = s * 6;
-                // Up-facing only (the camera looks down).
-                tri[t] = b; tri[t + 1] = b + 1; tri[t + 2] = b + 3;
-                tri[t + 3] = b; tri[t + 4] = b + 3; tri[t + 5] = b + 2;
-            }
-            var m = new Mesh { name = name, vertices = v, triangles = tri };
-            m.RecalculateNormals();
-            m.RecalculateBounds();
-            return m;
-        }
     }
 }

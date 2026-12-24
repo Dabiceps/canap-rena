@@ -124,7 +124,7 @@ namespace CanapRena.Presentation
                 if (renderers[i] is ParticleSystemRenderer) continue;
                 renderers[i].sharedMaterial = mat;
             }
-            FxPool.CreateGroundRing(agent.transform, mat);
+            PlayerRing.Create(agent, mat.color);
         }
 
         Material PlayerMaterial(int id)
