@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace CanapRena.Gameplay
 {
-    /// <summary>Tornade: a slow whirl. It draws bodies and shots a little, its core throws whoever it takes out to the side.</summary>
+    /// <summary>Tornade: a slow whirl. It draws bodies and shots a little, its core throws whoever it takes out to the side. With Ricochet it comes back from walls and blocks.</summary>
     public sealed class TornadoState
     {
         public int Id, OwnerId;
@@ -12,6 +12,8 @@ namespace CanapRena.Gameplay
         public AugTag Tags;
         public Vector3 Position, Direction;
         public float CoreRadius, PullRadius, PullSpeed, Speed, Remaining, Damage, Knockback;
+        public int BouncesLeft;
+        internal float Range, Falloff;
         internal readonly List<int> Touched = new List<int>(4);
     }
 
@@ -20,6 +22,8 @@ namespace CanapRena.Gameplay
         readonly List<TornadoState> _tornadoes = new List<TornadoState>(4);
         public IReadOnlyList<TornadoState> Tornadoes => _tornadoes;
 
+        /// <summary>After a rebound it goes on for at least this share of its range: a bounce at the very end of its way would not be seen.</summary>
+        const float TornadoReboundRange = 0.5f;
         const float TornadoBend = 120f; // degrees per second a shot turns at the core, less with the distance
 
         internal void CastTornado(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim, float pullSpeed, float pullRadius)
@@ -29,14 +33,42 @@ namespace CanapRena.Gameplay
             var hit = SpellHit(caster, carrier, tags, stats, aim);
             float core = Mathf.Max(0.2f, stats.Get(StatIds.SpellRadius, tags));
             float scale = core / Mathf.Max(0.01f, stats.GetBase(StatIds.SpellRadius)); // a bigger calibre widens the draught too
+            const AugTag shot = AugTag.PROJ; // the cards of the rebound speak of shots: here the whirl is one
             _tornadoes.Add(new TornadoState
             {
                 Id = hit.SubjectId, OwnerId = caster.Id, Carrier = carrier, Tags = tags, Position = caster.Position + aim * 0.6f, Direction = aim,
                 CoreRadius = core, PullRadius = pullRadius * scale, PullSpeed = pullSpeed, Speed = stats.Get(StatIds.SpellSpeed, tags),
                 Remaining = stats.Get(StatIds.SpellRange, tags), Damage = hit.Damage * _castFactor, Knockback = hit.Knockback,
+                Range = stats.Get(StatIds.SpellRange, tags), BouncesLeft = Mathf.Max(0, Mathf.RoundToInt(stats.Get(StatIds.Bounces, tags | shot))), Falloff = Mathf.Clamp01(stats.Get(StatIds.BounceDamageFalloff, tags | shot)),
             });
             EndSpell(caster, carrier, tags, aim, hit.Damage);
         }
+
+        const float TornadoNose = 0.3f;
+
+        /// <summary>Off a wall or a block, not off the void: turned back, everybody can be taken again, a little weaker. The gust at the wall shows it.</summary>
+        bool ReboundTornado(TornadoState w, PlayerSimulation owner, Vector3 next)
+        {
+            Vector3 d = w.Direction, nose = next + d * TornadoNose;
+            if (w.BouncesLeft <= 0 || Terrain == null || !Solid(nose)) return false;
+            bool sideX = Solid(new Vector3(nose.x, nose.y, w.Position.z)), sideZ = Solid(new Vector3(w.Position.x, nose.y, nose.z));
+            if (!sideX && !sideZ) sideX = sideZ = true; // the corner of a block: straight back
+            Vector3 turned = new Vector3(sideX ? -d.x : d.x, 0f, sideZ ? -d.z : d.z).normalized;
+            if (Vector3.Dot(turned, d) > 0.999f) turned = -d;
+            w.BouncesLeft--;
+            w.Direction = turned;
+            w.Damage *= 1f - w.Falloff;
+            w.Remaining = Mathf.Max(w.Remaining, w.Range * TornadoReboundRange);
+            w.Touched.Clear();
+            Emit(new GameplayEvent(GameplayEventKind.SpellMoment, w.OwnerId, -1, w.Id, w.Tags, w.Position, turned, w.Damage));
+            Trigger(owner, TriggerKind.OnBounce, w.Carrier, new TriggerArgs
+            {
+                SubjectTags = w.Tags | AugTag.PROJ, SubjectId = w.Id, TargetId = -1, Generation = 0, Position = w.Position, Direction = turned, Amount = w.Damage,
+            });
+            return true;
+        }
+
+        bool Solid(Vector3 at) => SolidAt(Terrain, at.x, at.z, at.y, 0.1f, 0.9f);
 
         void StepTornadoes(float dt)
         {
@@ -46,7 +78,12 @@ namespace CanapRena.Gameplay
                 var owner = GetPlayer(w.OwnerId);
                 float travel = Mathf.Min(w.Speed * dt, w.Remaining);
                 Vector3 next = w.Position + w.Direction * travel;
-                if (owner == null || owner.IsRemoved || travel <= Epsilon || LaneBlocked(next + w.Direction * 0.3f)) { _tornadoes.RemoveAt(i--); continue; }
+                if (owner == null || owner.IsRemoved || travel <= Epsilon) { _tornadoes.RemoveAt(i--); continue; }
+                if (LaneBlocked(next + w.Direction * TornadoNose))
+                {
+                    if (!ReboundTornado(w, owner, next)) _tornadoes.RemoveAt(i--);
+                    continue;
+                }
                 w.Position = next;
                 w.Remaining -= travel;
                 BreakShadowsAlong(w.OwnerId, w.Position, w.Position, w.CoreRadius);
