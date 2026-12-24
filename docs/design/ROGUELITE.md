@@ -1,5 +1,7 @@
 # Le roguelite : deux parties qui ne se ressemblent pas
 
+> **Refusé par le client le 2026-12-24** (règles de partie et transformations). Remplacé par `BUILDS.md`. Gardé pour mémoire.
+
 Statut : **première version en cours de code, formes grises, à essayer. Pas encore validé par le client.** Chiffres de départ, jamais joués. Ce document remplace `KIT.md` §2 (déroulé des choix) et §5 (évolutions, jamais codées).
 
 ## Le problème
