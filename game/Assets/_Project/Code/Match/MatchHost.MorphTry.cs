@@ -19,6 +19,13 @@ namespace CanapRena.Match
         static readonly LawKind[] TryLaws = (LawKind[])System.Enum.GetValues(typeof(LawKind));
 
         // ---- BUILDS.md try mode: Num7/Ins next card, Num8/Home add it to spell 1, Num9/PgUp remove all, Num0/Del a random build of 5 ----
+        /// <summary>The cards that chain (BUILDS.md): the random build draws them first, the others only if the spell refuses too many.</summary>
+        static readonly string[] ChainCards =
+        {
+            "AUG_PROJ_SPLIT", "AUG_PROJ_EXPLODE", "AUG_PROJ_BOUNCE", "AUG_PROJ_MULTI", "AUG_PRISM_ECHO", "AUG_PROJ_SEEK", "AUG_PROJ_BOOMERANG", "AUG_PROJ_BIG",
+            "AUG_PROJ_AVALANCHE", "AUG_PROJ_SOW", "AUG_PROJ_SATELLITES", "AUG_PROJ_LEASH", "AUG_PROJ_RAIN", "AUG_PROJ_FUSION",
+        };
+
         int _tryCard = -1;
         List<AugmentationDefinition> _tryCards;
 
@@ -56,6 +63,7 @@ namespace CanapRena.Match
             for (int guard = 0; guard < 400 && chosen.Count < count; guard++)
             {
                 var card = cards[rng.Next(cards.Count)];
+                if (guard < 300 && System.Array.IndexOf(ChainCards, card.id) < 0) continue;
                 if (chosen.Contains(card) || !first.CanPlace(card, Carrier.Spell1)) continue;
                 if (!first.Place(card, Carrier.Spell1)) continue;
                 chosen.Add(card);
