@@ -20,12 +20,11 @@ namespace CanapRena.Presentation
             t.Arm = Mathf.Max(0f, t.Arm - _dt * 3.6f);
             float up = Back((t.Age + 0.02f) / 0.20f), fast = Mathf.Clamp01(speed / 16f), shake = 7f * t.Arm * t.Arm * Mathf.Sin(t.Arm * 26f), last = left < 0.7f && speed <= 0.1f ? Mathf.Abs(Mathf.Sin(_time * 42f)) * 0.018f : 0f;
             var foot = Up(at, -0.05f - 0.5f * k * (1f - up) + last); var lean = Quaternion.AngleAxis(shake - 5f * fast, Side(d)); var turn = lean * Quaternion.Euler(0f, t.Lean, 0f);
-            // one lump: two slabs crossed, so that it has eight uneven sides, and what is left of the paving on top
-            float r = radius * 1.62f, h = 0.46f * k;
+            // one big stone, wider than high, with a second one grown into its flank: the turn is seen, the shape stays simple
+            float r = radius * 2.15f, h = 0.74f * k;
             _pool.Draw(Look.Shade, Up(at, Floor), Quaternion.identity, Flat(radius * 3.1f), 0, new Vector4(0.33f, 0.28f, 0.38f, 0.85f * Mathf.Clamp01(up)), new Vector4(0f, 0f, 0f, 0.55f));
-            Block(foot, turn, new Vector3(r, h, r), id * 3 + 1, 0f, 1f);
-            Block(foot, turn * Quaternion.Euler(0f, 45f, 0f), new Vector3(r * 0.97f, h * 0.90f, r * 0.94f), id * 3 + 2, 0f, 1f);
-            Block(foot + turn * new Vector3(0.06f, h * 0.80f, -0.05f), turn * Quaternion.Euler(2f, 20f, -3f), new Vector3(r * 0.62f, h * 0.42f, r * 0.58f), id * 3 + 3, 0f, 0.6f);
+            _pool.Draw(Look.Pebble, foot, turn, new Vector3(r, h, r * 0.90f), 0, new Vector4(id * 3 % 23, 1f, 0f, 0f));
+            _pool.Draw(Look.Pebble, foot + turn * new Vector3(r * 0.22f, 0f, r * 0.19f), turn * Quaternion.Euler(12f, 130f, -8f), new Vector3(r * 0.66f, h * 0.72f, r * 0.60f), 0, new Vector4((id * 3 + 7) % 23, 1f, 0f, 0f));
             Trace(t, at, 0.28f);
             if (speed > 0.5f)
             {

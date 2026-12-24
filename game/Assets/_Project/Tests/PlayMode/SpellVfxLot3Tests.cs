@@ -140,7 +140,7 @@ namespace CanapRena.Tests.PlayMode
             string only = Environment.GetEnvironmentVariable("LOT3_SCENES"); int made = _magic.Created; var bad = new List<string>();
             foreach (string id in Spells)
             {
-                if (!string.IsNullOrEmpty(only) && !only.Contains(id)) continue;
+                if (!string.IsNullOrEmpty(only) && only.Contains("SPELL_") && !only.Contains(id)) continue;
                 var spell = KitCatalog.Spells().FirstOrDefault(x => x.id == id); Assert.IsNotNull(spell, id);
                 Place(new Vector2(0f, 0f), new Vector2(id == "SPELL_ICE_SNARE" ? 3f : 4.6f, id == "SPELL_ICE_SNARE" ? 0f : 0.6f)); _world.Players[0].Kit.SetSpell(0, spell); for (int i = 0; i < 40; i++) yield return null;
                 _hands[0].Aim = Flat(_along); _hands[0].Slot = 0; _hands[0].Hold = true; int most = 0;

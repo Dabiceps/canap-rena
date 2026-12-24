@@ -43,8 +43,9 @@ namespace CanapRena.Presentation
                 if (seen < 0.04f) continue;
                 var p = middle + d * along + side * across; if (!Dry(ref p, y)) continue;
                 float own = half * (0.75f + 0.45f * odd); var o = p + side * own * 0.7f; bool right = Dry(ref o, y); o = p - side * own * 0.7f; bool left = Dry(ref o, y);
-                _pool.Draw(Look.Wave, Up(p, 0.015f), Along(d), Vector3.one, 4, new Vector4(own, (0.12f + 0.26f * s) * Mathf.Lerp(0.6f, 1f, seen) * (small ? 0.8f : 1f), _time * 0.8f + i, 0.92f * seen), new Vector4(left ? 1f : 0f, left ? 1f : 0.5f, 1f, right ? 1f : 0.5f), new Vector4(right ? 1f : 0f, 0f, i * 5f % 37f));
-                WetTrail(p, d, own, 2.4f, run, 1f - 0.75f * seen, i + id);
+                float ends = 0.24f + 0.08f * odd; // thin at both ends: a fold in the sheet, not a slab laid on the street
+                _pool.Draw(Look.Wave, Up(p, 0.01f), Along(d), new Vector3(1f, 1f, 0.78f), 4, new Vector4(own * 1.2f, (0.10f + 0.19f * s) * Mathf.Lerp(0.6f, 1f, seen) * (small ? 0.8f : 1f), _time * 0.8f + i, 0.80f * seen), new Vector4(left ? ends : 0f, left ? 0.62f : 0.3f, 0.95f, right ? 0.62f : 0.3f), new Vector4(right ? ends : 0f, 0f, i * 5f % 37f));
+                WetTrail(p, d, own * 0.8f, 2.0f, run, 1f - 0.65f * seen, i + id);
             }
             for (int i = 0; i < (small ? 3 : Brooks); i++)
             {   // threads of foam running straight down: one reads the slope in them
