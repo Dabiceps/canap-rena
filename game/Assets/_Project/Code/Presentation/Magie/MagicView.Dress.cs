@@ -30,7 +30,7 @@ namespace CanapRena.Presentation
         void DressLine(GameplayWorld.PendingLine l)
         {
             var t = Follow(Thing.Line, RuntimeHelpers.GetHashCode(l), l.From + l.Direction * (l.Length * 0.5f), l.Direction, out bool fresh); if (t == null) return;
-            if (fresh) { t.Start = l.From; t.Radius = l.HalfWidth; t.Extra = l.Length; ReadCards(t, l.OwnerId, l.Carrier, 0, l.HalfWidth / Bare(l.OwnerId, l.Carrier, l.HalfWidth), l.Generation > 0); }
+            if (fresh) { t.Start = l.From; t.Radius = l.HalfWidth; t.Extra = l.Length; ReadCards(t, l.OwnerId, l.Carrier, l.Lineage, l.HalfWidth / Bare(l.OwnerId, l.Carrier, l.HalfWidth), l.Generation > 0); }
             WearLine(t);
         }
 

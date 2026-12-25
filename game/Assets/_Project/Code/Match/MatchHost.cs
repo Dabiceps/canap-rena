@@ -820,6 +820,7 @@ namespace CanapRena.Match
         /// <summary>A round event for the screen: at once in the local game, when it is certain online.</summary>
         public void TellRoundEvent(RoundEvent e)
         {
+            TellRarity(e);
             switch (e.Kind)
             {
                 case RoundEventKind.RoundStarted:

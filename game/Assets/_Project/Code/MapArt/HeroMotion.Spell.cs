@@ -104,6 +104,8 @@ namespace CanapRena.MapArt
             switch (_spell.Id)
             {
                 case "SPELL_JET": return world.JetOf(sim.Id) != null;
+                case "SPELL_SURF": return world.SurfOf(sim.Id) != null || _heldFor < 0.1f;
+                case "SPELL_ROLL": return world.RollOf(sim.Id) != null || _heldFor < 0.1f;
                 case "SPELL_ICE_BLOCK": return sim.IceBlock;
                 case "SPELL_POWDER_TRAIL":
                     for (int i = 0; i < world.PowderTrails.Count; i++) if (world.PowderTrails[i].OwnerId == sim.Id && world.PowderTrails[i].Laying) return true;

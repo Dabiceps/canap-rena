@@ -26,7 +26,7 @@ namespace CanapRena.Presentation
                 var w = waves[i]; var at = w.Position + w.Direction * (w.Speed * _ahead);
                 var t = Follow(Thing.Wave, w.Id, at, w.Direction, out bool fresh);
                 if (t == null) continue;
-                if (fresh) { t.Radius = w.HalfWidth; ReadCards(t, w.OwnerId, w.Carrier, 0, w.HalfWidth / Bare(w.OwnerId, w.Carrier, w.HalfWidth), false); WaveRises(at, w.Direction, w.HalfWidth); }
+                if (fresh) { t.Radius = w.HalfWidth; ReadCards(t, w.OwnerId, w.Carrier, w.Lineage, w.HalfWidth / Bare(w.OwnerId, w.Carrier, w.HalfWidth), w.Generation > 0); WaveRises(at, w.Direction, w.HalfWidth); }
                 float step = _dt * 9f; var lanes = t.Lanes;
                 for (int n = 0; n < WaveState.Lanes; n++)
                 {
