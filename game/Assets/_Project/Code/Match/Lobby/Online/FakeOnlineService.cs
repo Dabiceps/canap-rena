@@ -13,7 +13,7 @@ namespace CanapRena.Match.Lobby
         public const string GoodCode = "K7QM-2XPA";
         const string Signs = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
-        readonly OnlineSeat[] _seats = new OnlineSeat[4];
+        readonly OnlineSeatView[] _seats = new OnlineSeatView[4];
         readonly List<OnlineGame> _games = new List<OnlineGame>
         {
             new OnlineGame { Id = 1, Friend = "Zoé", FreeSeats = 2, Map = "La rue", SameVersion = true },
@@ -45,7 +45,7 @@ namespace CanapRena.Match.Lobby
             }
         }
 
-        public OnlineSeat Seat(int slot) => slot >= 0 && slot < 4 ? _seats[slot] : default;
+        public OnlineSeatView Seat(int slot) => slot >= 0 && slot < 4 ? _seats[slot] : default;
 
         public IReadOnlyList<OnlineGame> FriendGames() => SteamOpen ? _games : new List<OnlineGame>();
 
@@ -55,7 +55,7 @@ namespace CanapRena.Match.Lobby
             _guest = false;
             _friendsOnly = friendsOnly;
             Code = GoodCode;
-            _seats[0] = new OnlineSeat { Present = true, Name = LocalName, Host = true, Local = true };
+            _seats[0] = new OnlineSeatView { Present = true, Name = LocalName, Host = true, Local = true };
             Phase = OnlinePhase.Connecting;
         }
 
@@ -148,7 +148,7 @@ namespace CanapRena.Match.Lobby
             }
             else if (Phase == OnlinePhase.Lobby && FriendArrives >= 0f && !_guest && _clock - _since > FriendArrives && !OtherPresent())
             {
-                _seats[1] = new OnlineSeat { Present = true, Name = "Zoé" };
+                _seats[1] = new OnlineSeatView { Present = true, Name = "Zoé" };
                 _since = _clock;
             }
             else if (Phase == OnlinePhase.Lobby && OtherPresent() && !_guest && _clock - _since > 1.0f)
@@ -174,8 +174,8 @@ namespace CanapRena.Match.Lobby
         {
             _guest = true;
             Code = GoodCode;
-            _seats[0] = new OnlineSeat { Present = true, Name = host, Host = true, Ready = true };
-            _seats[1] = new OnlineSeat { Present = true, Name = LocalName, Local = true };
+            _seats[0] = new OnlineSeatView { Present = true, Name = host, Host = true, Ready = true };
+            _seats[1] = new OnlineSeatView { Present = true, Name = LocalName, Local = true };
             Phase = OnlinePhase.Connecting;
         }
 

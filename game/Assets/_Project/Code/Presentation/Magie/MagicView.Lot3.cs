@@ -159,7 +159,7 @@ namespace CanapRena.Presentation
             return bits;
         }
 
-        static readonly int Big = BitOf("AUG_PROJ_BIG"), Five = BitOf("AUG_PROJ_SPLIT"), Bouncy = BitOf("AUG_PROJ_BOUNCE"), Crescent = BitOf("AUG_PROJ_BOOMERANG"), Seeker = BitOf("AUG_PROJ_SEEK"), Forked = BitOf("AUG_PROJ_MULTI"), Echoes = BitOf("AUG_PRISM_ECHO"), Sower = BitOf("AUG_PROJ_SOW"), Roller = BitOf("AUG_PROJ_AVALANCHE");
+        static readonly int Big = BitOf("AUG_PROJ_BIG"), Five = BitOf("AUG_PROJ_SPLIT"), Bouncy = BitOf("AUG_PROJ_BOUNCE"), Crescent = BitOf("AUG_PROJ_BOOMERANG"), Seeker = BitOf("AUG_PROJ_SEEK"), Forked = BitOf("AUG_PROJ_MULTI"), Sower = BitOf("AUG_PROJ_SOW"), Roller = BitOf("AUG_PROJ_AVALANCHE");
 
         /// <summary>One small thing of the family.</summary>
         void Bead(AugTag family, Vector3 p, Vector3 along, float size, float seed, bool pale = false)
