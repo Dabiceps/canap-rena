@@ -20,7 +20,7 @@ namespace CanapRena.Gameplay
             public ulong Lineage;
         }
 
-        const int StandingMemory = 128, MaxStandingRecasts = 12;
+        const int StandingMemory = 128, MaxStandingRecasts = 16;
         readonly List<Standing> _standing = new List<Standing>(StandingMemory);
 
         struct StandingRecast { public bool Active; public float TimeLeft, Factor; public Standing Source; public ulong Lineage; }
@@ -74,6 +74,25 @@ namespace CanapRena.Gameplay
                     Generation = 1, Position = fromOwner ? owner.Position : r.Source.Start, Direction = r.Source.Direction, Damage = r.Source.Damage * r.Factor,
                     CopyFactor = r.Factor, Lineage = r.Lineage, Scale = r.Source.Scale, ScaleToMother = 1f, LaunchId = r.Source.Launch,
                 });
+            }
+        }
+
+        /// <summary>
+        /// Pluie on a spell that is not a shot: besides the cast itself, three small copies come down where the caster aims (80 % of the range, 3 m at least),
+        /// one after the other, after the time the rain takes to rise. A drop does not rain again (its lineage holds the card).
+        /// </summary>
+        void RainStanding(PlayerSimulation owner, Carrier carrier, AugTag tags, Vector3 aim, float amount, int launch)
+        {
+            if (!BuildCard(owner, carrier, RainId, out ulong bit)) return;
+            float reach = Mathf.Max(3f, owner.Kit.Stats(carrier).Get(StatIds.SpellRange, tags) * 0.8f);
+            Vector3 target = owner.Position + PlayerSimulation.Planar(aim).normalized * reach;
+            if (Terrain != null && !Terrain.TryGetGroundHeight(target.x, target.z, out _)) target = owner.Position + PlayerSimulation.Planar(aim).normalized * 3f;
+            var source = new Standing { Id = -1, OwnerId = owner.Id, Launch = launch, Generation = 1, Carrier = carrier, Tags = tags, Start = target, Direction = aim, Damage = amount, Scale = 0.65f, Lineage = bit };
+            for (int d = 0, slot = 0; d < 3 && slot < MaxStandingRecasts; slot++)
+            {
+                if (_standingRecasts[slot].Active) continue;
+                _standingRecasts[slot] = new StandingRecast { Active = true, TimeLeft = 0.45f + 0.16f * d, Factor = 0.5f, Source = source, Lineage = bit };
+                d++;
             }
         }
 

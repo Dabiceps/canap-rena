@@ -32,6 +32,7 @@ namespace CanapRena.Gameplay
             // BUILDS.md: the first object of a spell names its cast. A spell that left no launch of its own (a held spell, a spark) is named by its object.
             int launch = _spellLaunch != 0 ? _spellLaunch : Carriers.IsSpell(carrier) && subjectId > 0 ? subjectId : 0;
             RememberStanding(subjectId, caster, carrier, tags, caster.Position, aim, amount, 1f, launch, 0UL, 0);
+            if (launch != 0 && caster.Kit.Spell(Carriers.SpellSlot(carrier))?.shape is SpellShape rainer && rainer.MakesChildren) RainStanding(caster, carrier, tags, aim, amount, launch);
             Emit(new GameplayEvent(GameplayEventKind.Cast, caster.Id, -1, subjectId, tags, caster.Position, aim, Carriers.SpellSlot(carrier)));
             Trigger(caster, TriggerKind.OnCast, carrier, new TriggerArgs
             {
