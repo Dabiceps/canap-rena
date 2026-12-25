@@ -42,7 +42,11 @@ namespace CanapRena.Gameplay
         readonly List<AugmentationDefinition> _cards = new List<AugmentationDefinition>(DraftService.CardCount);
         readonly List<DraftOffer> _offers = new List<DraftOffer>(DraftService.CardCount + 1);
 
+        readonly List<CardChange> _changes = new List<CardChange>();
+
         public int PlayerId { get; internal set; }
+        /// <summary>What the meta cards chosen in this draft took and gave, in order. Emptied when the next draft opens.</summary>
+        public IReadOnlyList<CardChange> Changes => _changes;
         public DraftStep Step { get; internal set; }
         /// <summary>The offers of a Card, Weapon or Spell step, in screen order.</summary>
         public IReadOnlyList<DraftOffer> Offers => _offers;
@@ -66,6 +70,7 @@ namespace CanapRena.Gameplay
 
         internal List<AugmentationDefinition> CardList => _cards;
         internal List<DraftOffer> OfferList => _offers;
+        internal List<CardChange> ChangeList => _changes;
 
         internal void Reset(int playerId, bool manual)
         {
@@ -78,6 +83,7 @@ namespace CanapRena.Gameplay
             Pick = 0;
             _cards.Clear();
             _offers.Clear();
+            _changes.Clear();
         }
     }
 }

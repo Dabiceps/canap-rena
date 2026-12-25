@@ -253,7 +253,7 @@ namespace CanapRena.Tests.Gameplay
         static readonly (string id, string rarity)[] Assets =
         {
             ("AUG_STAT_TURBO", "RAR_SILVER"), ("AUG_DEF_HEART", "RAR_SILVER"), ("AUG_MELEE_ARC", "RAR_SILVER"),
-            ("AUG_PROJ_BIG", "RAR_SILVER"), ("AUG_PRISM_TITAN", "RAR_PRISMATIC"), ("AUG_PRISM_NOVA", "RAR_PRISMATIC"),
+            ("AUG_PROJ_BIG", "RAR_SILVER"), ("AUG_PRISM_TITAN", "RAR_GOLD"), ("AUG_PRISM_NOVA", "RAR_PRISMATIC"),
             ("AUG_KILL_FIREWORK", "RAR_GOLD"), ("FUS_PINBALL", "RAR_FUSION"), ("FUS_INFERNO", "RAR_FUSION"),
         };
 

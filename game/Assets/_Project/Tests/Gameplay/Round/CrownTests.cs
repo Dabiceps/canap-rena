@@ -605,13 +605,12 @@ namespace CanapRena.Tests.Gameplay
         [Test]
         public void Rarity_WeightsFollowTheBandOfTheRound()
         {
-            Assert.AreEqual(0.8f, Share(1, "RAR_SILVER"), 0.04f);
-            Assert.AreEqual(0.2f, Share(3, "RAR_GOLD"), 0.04f);
-            Assert.AreEqual(0f, Share(2, "RAR_PRISMATIC"), 0.0001f, "no prismatic in rounds 1-3");
-            Assert.AreEqual(0.1f, Share(4, "RAR_PRISMATIC"), 0.03f);
-            Assert.AreEqual(0.4f, Share(7, "RAR_GOLD"), 0.04f);
-            Assert.AreEqual(0.5f, Share(8, "RAR_GOLD"), 0.04f);
-            Assert.AreEqual(0.2f, Share(12, "RAR_PRISMATIC"), 0.04f);
+            Assert.AreEqual(0.65f, Share(1, "RAR_SILVER"), 0.04f);
+            Assert.AreEqual(0.05f, Share(1, "RAR_PRISMATIC"), 0.02f);
+            Assert.AreEqual(0.43f, Share(2, "RAR_GOLD"), 0.04f);
+            Assert.AreEqual(0.22f, Share(3, "RAR_PRISMATIC"), 0.04f);
+            Assert.AreEqual(0.32f, Share(4, "RAR_PRISMATIC"), 0.04f);
+            Assert.AreEqual(0.2f, Share(12, "RAR_SILVER"), 0.04f);
         }
 
         [Test]
@@ -642,6 +641,7 @@ namespace CanapRena.Tests.Gameplay
         {
             var s = Sim.Create(2, draft: true);
             s.Tuning.prismaticRound = 2;
+            s.Tuning.rarityBands = new[] { new RarityBand(1, new RarityWeight("RAR_SILVER", 1f)) };
             s.Start();
             s.PlayRound(0);
             s.TickUntil(() => s.Round.Phase == RoundPhase.Draft);
@@ -661,7 +661,7 @@ namespace CanapRena.Tests.Gameplay
         [Test]
         public void Rarity_PrismaticRound_CarriesOverTheReroll()
         {
-            var s = Sim.Create(2, draft: true);
+            var s = Sim.Create(2, draft: true, candidates: BigPool());
             s.Tuning.prismaticRound = 1;
             s.Round.SetDraftManual(0, true);
             s.Round.SetDraftManual(1, true);

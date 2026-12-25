@@ -7,8 +7,8 @@ namespace CanapRena.Gameplay
     /// <summary>
     /// Pure, deterministic draw of the cards offered between two rounds.
     /// <see cref="Draw"/>: weights from OfferWeighting (rarity offerWeight, synergy rules, fusion parents, max level = 0).
-    /// <see cref="RollSlotRarities"/> + <see cref="DrawInSlots"/> (the match): the rarity of each slot is rolled once per round (shared by all players) from a band of weights per round
-    /// (RoundTuning.rarityBands), then an augmentation of that rarity is picked with OfferWeighting; an empty rarity falls back
+    /// <see cref="RollRarity(ulong, RarityBand)"/> + <see cref="DrawInSlots"/> (the match): one rarity is rolled per round, shared by all players and all slots, from a band of weights
+    /// per round (RoundTuning.rarityBands), then an augmentation of that rarity is picked with OfferWeighting; an empty rarity falls back
     /// to the tier below (then above). Excluded: rarities listed in <c>excludedRarityIds</c>, malus rarities, weight 0.
     /// No duplicate in a draw. Same candidates, loadout and seed: same cards. Reuses its buffers.
     /// </summary>
@@ -39,7 +39,7 @@ namespace CanapRena.Gameplay
 
         /// <summary>
         /// Draws <paramref name="count"/> cards by rarity, rolling the rarity of each slot with this player's own seed. Kept for callers
-        /// without shared rarities; the match uses <see cref="RollSlotRarities"/> once per round, then <see cref="DrawInSlots"/> per player.
+        /// without shared rarities; the match uses <see cref="RollRarity(ulong, RarityBand)"/> once per round, then <see cref="DrawInSlots"/> per player.
         /// <paramref name="band"/> gives the rarity weights (null = no weighted roll), <paramref name="tiers"/> the rarity ids from low to high
         /// (fallback order), <paramref name="guaranteedRarityId"/> forces the rarity of the first card, <paramref name="avoid"/> are never offered.
         /// </summary>
@@ -53,6 +53,26 @@ namespace CanapRena.Gameplay
             var rng = new DraftRandom(seed);
             RollSlots(ref rng, candidates, excludedRarityIds, count, band, tiers, guaranteedRarityId, _slotScratch);
             DrawInSlots(candidates, loadout, rng.NextULong(), excludedRarityIds, rules, result, _slotScratch, tiers, avoid);
+        }
+
+        /// <summary>The single rarity of a round, from the weights of the band only (a fusion is never the rarity of a round). Null without band.</summary>
+        public static string RollRarity(ulong seed, RarityBand band)
+        {
+            if (band == null || band.weights == null) return null;
+            double total = 0.0;
+            for (int i = 0; i < band.weights.Length; i++) if (band.weights[i] != null) total += band.weights[i].weight;
+            if (total <= 0.0) return null;
+            double roll = new DraftRandom(seed).NextDouble() * total;
+            string last = null;
+            for (int i = 0; i < band.weights.Length; i++)
+            {
+                var w = band.weights[i];
+                if (w == null || w.weight <= 0f) continue;
+                last = w.rarityId;
+                roll -= w.weight;
+                if (roll < 0.0) break;
+            }
+            return last;
         }
 
         /// <summary>

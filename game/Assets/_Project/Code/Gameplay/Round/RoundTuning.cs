@@ -93,7 +93,7 @@ namespace CanapRena.Gameplay
         {
             new DraftBonusWeight(DraftBonusKind.ExtraCard, 1f),
             new DraftBonusWeight(DraftBonusKind.FreeReroll, 1f),
-            new DraftBonusWeight(DraftBonusKind.RarityUp, 1f),
+            new DraftBonusWeight(DraftBonusKind.RarityUp, 0f), // one rarity for everybody (2026-12-25)
         };
         [Tooltip("Rerolls each player gets at the start of the match (GDD 3.4).")]
         [Min(0)] public int rerollsPerMatch = 1;
@@ -103,16 +103,19 @@ namespace CanapRena.Gameplay
         [Header("Rarities (GDD 3.5)")]
         [Tooltip("Rarity ids from the lowest to the highest tier: a rarity with no augmentation falls back to the one before it; the crown vote offers the highest first.")]
         public string[] rarityTiers = { "RAR_SILVER", "RAR_GOLD", "RAR_PRISMATIC" };
-        [Tooltip("Weight of each rarity per band of rounds (round of the offer = the round just finished). A rarity not listed here (fusion) is rolled with its offerWeight.")]
+        [Tooltip("Weight of each rarity per band of rounds (round of the offer = the round just finished). One roll per round, for every player and every card.")]
         public RarityBand[] rarityBands =
         {
-            new RarityBand(1, new RarityWeight("RAR_SILVER", 80f), new RarityWeight("RAR_GOLD", 20f)),
-            new RarityBand(4, new RarityWeight("RAR_SILVER", 50f), new RarityWeight("RAR_GOLD", 40f), new RarityWeight("RAR_PRISMATIC", 10f)),
-            new RarityBand(8, new RarityWeight("RAR_SILVER", 30f), new RarityWeight("RAR_GOLD", 50f), new RarityWeight("RAR_PRISMATIC", 20f)),
+            new RarityBand(1, new RarityWeight("RAR_SILVER", 65f), new RarityWeight("RAR_GOLD", 30f), new RarityWeight("RAR_PRISMATIC", 5f)),
+            new RarityBand(2, new RarityWeight("RAR_SILVER", 45f), new RarityWeight("RAR_GOLD", 43f), new RarityWeight("RAR_PRISMATIC", 12f)),
+            new RarityBand(3, new RarityWeight("RAR_SILVER", 30f), new RarityWeight("RAR_GOLD", 48f), new RarityWeight("RAR_PRISMATIC", 22f)),
+            new RarityBand(4, new RarityWeight("RAR_SILVER", 20f), new RarityWeight("RAR_GOLD", 48f), new RarityWeight("RAR_PRISMATIC", 32f)),
         };
-        [Tooltip("Round after which every player is guaranteed one card of prismaticRarityId (GDD 3.5: round 6). 0 = none.")]
-        [Min(0)] public int prismaticRound = 6;
+        [Tooltip("At the latest after this round, the round's rarity is prismaticRarityId if it has not come out in the match yet. 0 = no guarantee.")]
+        [Min(0)] public int prismaticRound = 4;
         public string prismaticRarityId = "RAR_PRISMATIC";
+        [Tooltip("Seconds the draft stays open after a human player's meta card, to read what was lost and received.")]
+        [Min(0f)] public float metaResultHold = 2.5f;
 
         [Header("Crown (GDD 5)")]
         [Tooltip("Consecutive round wins to be crowned with 3 or 4 players.")]
