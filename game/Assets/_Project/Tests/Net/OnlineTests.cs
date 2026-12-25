@@ -95,7 +95,7 @@ namespace CanapRena.Tests.Net
             }
         }
 
-        /// <summary>Everybody with three spells of five chained cards from the first second, then two more cards per round.</summary>
+        /// <summary>Everybody with three spells of five chained cards from the first second, then one more card per round.</summary>
         [TestCase(2, 50, 0.02, "RUE")]
         [TestCase(4, 100, 0.03, "RUE")]
         [TestCase(4, 150, 0.05, "ILOT")]
@@ -114,8 +114,6 @@ namespace CanapRena.Tests.Net
                 SameMatch(rig, rig.Computers.ToArray());
                 foreach (var c in rig.Computers) { Assert.AreEqual(0, c.Session.Match.StatesSent); Heeded(c); }
                 foreach (var p in world.Players) Assert.GreaterOrEqual(p.Kit.PlacesUsed(Carrier.Spell2) + p.Kit.PlacesUsed(Carrier.Spell3), 6, "the builds really are loaded");
-                // two picks after each round: at least one player took two cards in the same round
-                Assert.IsTrue(rig.Computers[0].Told.Where(t => t.StartsWith("DraftCardChosen") && !t.StartsWith("DraftCardChosen 1 ")).GroupBy(t => string.Join(" ", t.Split(' ').Take(3))).Any(g => g.Count() >= 2), "two cards per round");
             }
         }
 
