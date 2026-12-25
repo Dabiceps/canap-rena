@@ -24,13 +24,16 @@ namespace CanapRena.Gameplay
         /// <summary>How many things it turned.</summary>
         public int Changed;
         internal bool Blown;
+        /// <summary>Avalanche: it has blown a second time, wider.</summary>
+        public bool Again;
+        internal override float Size { get => Radius; set => Radius = value; }
     }
 
     public sealed partial class GameplayWorld
     {
         readonly List<WindShiftState> _windShifts = new List<WindShiftState>(4);
         public IReadOnlyList<WindShiftState> WindShifts => _windShifts;
-        const float WindShiftShown = 0.35f, WindShiftCopyDelay = 0.15f;
+        const float WindShiftShown = 0.35f, WindShiftCopyDelay = 0.15f, WindShiftSwell = 1.6f;
         const int WindShiftMoments = 6;
 
         internal void CastWindShift(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
@@ -59,7 +62,14 @@ namespace CanapRena.Gameplay
                 if (LotOwnerGone(g)) { _windShifts.RemoveAt(i--); continue; }
                 if (g.Delay > 0f) { g.Delay -= dt; if (g.Delay > Epsilon) continue; g.Delay = 0f; BlowGust(g); continue; }
                 g.Age += dt;
-                if (g.Age >= WindShiftShown) _windShifts.RemoveAt(i--);
+                if (g.Age < WindShiftShown) continue;
+                if (!g.Again && GrowStep(GetPlayer(g.OwnerId), g.Carrier, g.Tags, 1f) > 0f) // Avalanche: the gust swells and blows once more
+                {
+                    g.Again = true; g.Blown = false; g.Age = 0f; g.Radius *= WindShiftSwell;
+                    BlowGust(g);
+                    continue;
+                }
+                _windShifts.RemoveAt(i--);
             }
         }
 
@@ -80,6 +90,7 @@ namespace CanapRena.Gameplay
                 var p = _projectiles[i];
                 if (!p.Alive || p.RainTime > 0f || !InGust(g, p.Position, p.Radius)) continue;
                 TurnShot(p, owner, dir);
+                if (LeashHeld(owner, g)) { p.Leash = true; p.LeashAim = owner.Aim; } // Laisse: what it turned goes on following the aim
                 float seek = LotSeek(owner, g); // Tête chercheuse: what it sends finds its way
                 if (seek > 0f) { p.SeekTurnRate = Mathf.Max(p.SeekTurnRate, seek); p.SeekCone = Mathf.Max(p.SeekCone, 90f); }
                 Changed(-1, p.Position);
@@ -128,6 +139,7 @@ namespace CanapRena.Gameplay
             }
             if (moments.Count == 0) moments.Add(standing != null ? (standing.Id, standing.Position) : (-1, g.Position + dir * 2f));
             for (int i = 0; i < moments.Count; i++) LotMoment(g, moments[i].target, moments[i].at, dir, g.Damage, g.Changed);
+            for (float d = 2f; d <= g.Radius + 1f; d += 2f) SowAlong(owner, g.Carrier, g.Tags, ref g.SowCarry, ref g.SowCount, 2f, g.Position + dir * d, dir, g.Launch, g.Lineage, g.Scale, g.Damage);
         }
 
         /// <summary>A shot leaves another way with the same speed. Another's becomes the caster's, without the cards it had.</summary>

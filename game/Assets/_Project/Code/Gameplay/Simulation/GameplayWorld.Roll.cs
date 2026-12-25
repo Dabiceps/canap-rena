@@ -32,6 +32,9 @@ namespace CanapRena.Gameplay
         public bool Ending;
         internal float Speed, TiltSeconds, TurnSpeed;
         internal bool Peaked, Broken;
+        /// <summary>A small slope grows wider, the one of the whole arena steeper.</summary>
+        internal override float Size { get => Radius > 0f ? Radius : Speed; set { if (Radius > 0f) Radius = value; else Speed = value; } }
+        internal override float Body => Radius * 0.5f;
         internal readonly List<int> Bumped = new List<int>(4);
     }
 
@@ -43,7 +46,7 @@ namespace CanapRena.Gameplay
         public IReadOnlyList<RollState> Rolls => _rolls;
         /// <summary>Slope of the whole arena: the way down, length 0 to 1.</summary>
         public Vector3 Tilt { get; private set; }
-        const float RollCopySeconds = 0.9f, RollCopyFactor = 0.7f, RollStuck = 0.35f, RollFrom = 0.6f, RollMostSpeed = 1.3f, RollPeakReach = 8f, RollGather = 5f, RollGatherAngle = 40f;
+        const float RollCopySeconds = 0.9f, RollCopyFactor = 0.7f, RollStuck = 0.35f, RollFrom = 0.6f, RollMostSpeed = 1.3f, RollPeakReach = 8f, RollGather = 5f, RollGatherAngle = 40f, RollLeashWalk = 0.55f;
 
         /// <summary>The slope this player holds, null when he does not.</summary>
         public RollState RollOf(int playerId)
@@ -113,10 +116,13 @@ namespace CanapRena.Gameplay
                     r.Ending |= owner.Statuses.IsLocked || owner.IsStunned || owner.Action == PlayerAction.Dash || (owner.SpellsHeld & 1 << Carriers.SpellSlot(r.Carrier)) == 0;
                     if (!r.Ending)
                     {
-                        owner.CarrySpeed = 0f; // planted
+                        owner.CarrySpeed = LeashHeld(owner, r) ? RollLeashWalk : 0f; // planted; on the leash he can walk while he tips it
                         r.Direction = Vector3.RotateTowards(r.Direction, Flat(owner.Aim, r.Direction), r.TurnSpeed * Mathf.Deg2Rad * dt, 0f).normalized;
                     }
                 }
+                else r.Direction = Quaternion.AngleAxis(LotTurn(owner, r, dt), Vector3.up) * r.Direction; // Laisse: a small slope turns with the aim
+                LotGrow(owner, r, dt * WaitGrowth, 1.6f);
+                LotSow(owner, r, dt * WaitSowing);
                 r.Strength = Mathf.Clamp01(r.Strength + (r.Ending ? -dt : dt) / r.TiltSeconds);
                 if (r.Ending && r.Strength <= Epsilon) { _rolls.RemoveAt(i--); continue; }
                 if (r.Radius <= 0f) tilt += r.Direction * r.Strength;

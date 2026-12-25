@@ -5,16 +5,15 @@ using UnityEngine;
 namespace CanapRena.Gameplay
 {
     /// <summary>Miroir: a plate of ice standing across the aim. Solid: nobody goes through, the caster neither, walking, dashing or pushed. Returns the shots and the thrown discs that meet it (the caster's too); four of them, or four blows, break it.</summary>
-    public sealed class MirrorState
+    public sealed class MirrorState : LotObject
     {
-        public int Id, OwnerId;
-        public Carrier Carrier;
-        public AugTag Tags;
-        public Vector3 Position;
         /// <summary>Faces the way it was cast (the shots of the caster arrive on its back).</summary>
         public Vector3 Normal;
         public float HalfWidth, Remaining;
         public int ShotsLeft;
+        internal override float Size { get => HalfWidth; set => HalfWidth = value; }
+        internal override float Body => HalfWidth * 0.6f;
+        internal override void Absorb(float damage, float share) { base.Absorb(damage, share); ShotsLeft += 2; }
         public Vector3 Side => new Vector3(Normal.z, 0f, -Normal.x);
     }
 
@@ -32,14 +31,38 @@ namespace CanapRena.Gameplay
             BeginSpell(carrier, out _);
             Vector3 n = PlayerSimulation.Planar(aim);
             n = n.sqrMagnitude > Epsilon ? n.normalized : caster.Facing;
-            _mirrors.RemoveAll(m => m.OwnerId == caster.Id);
+            _mirrors.RemoveAll(m => m.OwnerId == caster.Id && m.Generation == 0);
             var mirror = new MirrorState
             {
-                Id = NextObjectId(), OwnerId = caster.Id, Carrier = carrier, Tags = tags, Normal = n, Position = caster.Position + n * MirrorDistance,
+                Id = NextObjectId(), OwnerId = caster.Id, Carrier = carrier, Tags = tags, Normal = n, Direction = n, Position = caster.Position + n * MirrorDistance,
                 HalfWidth = MirrorHalfWidth, Remaining = seconds > 0f ? seconds : 5f, ShotsLeft = MirrorShots,
             };
+            mirror.Launch = mirror.Id;
+            mirror.Damage = caster.Kit.Stats(carrier).Get(StatIds.SpellDamage, tags) * _castFactor;
             _mirrors.Add(mirror);
-            EndSpell(caster, carrier, tags, aim, 0f, mirror.Id);
+            EndSpell(caster, carrier, tags, aim, mirror.Damage, mirror.Id);
+        }
+
+        /// <summary>The child of the plate: a small one stands across the way, for two shots and half the time.</summary>
+        internal bool CopyMirror(PlayerSimulation owner, in SpawnRequest r)
+        {
+            Vector3 dir = Flat(r.Direction, owner.Facing);
+            var plate = StandingChild(owner, in r, ChildPlace(in r, MirrorDistance, 1.2f), dir, new MirrorState { Normal = dir, ShotsLeft = 2 });
+            if (LaneBlocked(plate.Position)) plate.Position = r.Position;
+            plate.HalfWidth = Mathf.Max(0.4f, MirrorHalfWidth * plate.Scale);
+            plate.Remaining = (owner.Kit.Spell(Carriers.SpellSlot(r.Carrier))?.duration ?? 5f) * 0.5f;
+            _mirrors.Add(plate);
+            return true;
+        }
+
+        /// <summary>Laisse and Satellites: the plate goes round its caster, always across the way out.</summary>
+        void MoveMirror(MirrorState m, PlayerSimulation owner, float dt)
+        {
+            float turn = LotTurn(owner, m, dt) + (Orbits(owner, m) ? StandingOrbitSpeed * dt : 0f);
+            if (turn == 0f) return;
+            var by = Quaternion.AngleAxis(turn, Vector3.up);
+            m.Position = owner.Position + by * PlayerSimulation.Planar(m.Position - owner.Position);
+            m.Normal = m.Direction = by * m.Normal;
         }
 
         void StepMirrors(float dt)
@@ -50,6 +73,10 @@ namespace CanapRena.Gameplay
                 var owner = GetPlayer(m.OwnerId);
                 m.Remaining -= dt;
                 if (owner == null || owner.IsRemoved || owner.State != PlayerLifeState.Alive || m.Remaining <= Epsilon) { BreakMirror(i--, -1); continue; }
+                m.Age += dt;
+                MoveMirror(m, owner, dt);
+                LotGrow(owner, m, dt * WaitGrowth, 2f);
+                LotSow(owner, m, dt * WaitSowing);
                 for (int k = 0; k < _projectiles.Count && m.ShotsLeft > 0; k++) ReflectIfMet(m, _projectiles[k], dt);
                 if (m.ShotsLeft <= 0) { BreakMirror(i--, -1); continue; }
             }
@@ -129,7 +156,7 @@ namespace CanapRena.Gameplay
 
         /// <summary>Miroir, SORTS_V3 §3: every return is the strong moment of the plate. Its cards act at the place of the return.</summary>
         void MirrorMoment(MirrorState m, Vector3 at, Vector3 direction, float damage)
-            => StrongMoment(GetPlayer(m.OwnerId), m.Carrier, m.Tags, m.Id, -1, at, direction, damage);
+            => LotMoment(m, -1, at, direction, damage);
 
         void CrackMirror(MirrorState m, Vector3 at, Vector3 direction)
         {

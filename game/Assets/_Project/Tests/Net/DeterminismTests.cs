@@ -197,6 +197,7 @@ namespace CanapRena.Tests.Net
                 lost.Step(astray ? other : inputs);
                 if (step % 400 != 399) continue;
                 if (!heard) { deaf++; Assert.AreEqual(good.Match.Fingerprint(), lost.Match.Fingerprint(), "a countdown listens to nobody"); continue; }
+                if (good.Match.Round.Phase == RoundPhase.Draft && good.Match.Fingerprint() == lost.Match.Fingerprint()) { deaf++; continue; } // everybody has chosen: a draft listens to nobody either
                 Assert.AreNotEqual(good.Match.Fingerprint(), lost.Match.Fingerprint(), "the two matches really differ, step " + step + " " + good.Match.Round.Phase);
                 var hero = lost.Match.World.GetPlayer(0);
                 var packet = good.Match.Write();

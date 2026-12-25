@@ -24,6 +24,8 @@ namespace CanapRena.Gameplay
         public float Radius, ArmLeft, Remaining;
         public bool Armed => ArmLeft <= 0f;
         internal float Freeze, Turn;
+        internal override float Size { get => Radius; set => Radius = value; }
+        internal override float Body => Radius;
         internal int BouncesLeft, SparedId = -1;
     }
 
@@ -71,6 +73,10 @@ namespace CanapRena.Gameplay
                 s.Age += dt;
                 s.Remaining -= dt;
                 if (LotOwnerGone(s) || s.Remaining <= Epsilon || !OverGround(s.Position)) { _snares.RemoveAt(i--); continue; }
+                var owner = GetPlayer(s.OwnerId);
+                TurnAround(owner, s, LotTurn(owner, s, dt), true); // Laisse: it slides round its caster with the aim
+                LotGrow(owner, s, dt * WaitGrowth, 2f);
+                LotSow(owner, s, dt * WaitSowing);
                 if (s.ArmLeft > 0f) { s.ArmLeft = Mathf.Max(0f, s.ArmLeft - dt); continue; }
                 if (!HazardsEnabled) continue;
                 if (s.Turn > 0f) // Tête chercheuse: it creeps toward who comes near

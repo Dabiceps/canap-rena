@@ -20,6 +20,17 @@ namespace CanapRena.Gameplay
         /// <summary>Seconds since it was born.</summary>
         public float Age;
         public float Damage, Knockback;
+        /// <summary>Fusion: how many it has swallowed (3 at most).</summary>
+        public int Fused;
+        internal float SowCarry = 1.6f, LeashYaw, StartSize; // the first seed falls almost at once: some of them live for a moment only
+        internal int SowCount;
+        internal bool LeashStarted;
+        /// <summary>What Avalanche and Fusion make bigger: the measure this spell is read by.</summary>
+        internal virtual float Size { get => 1f; set { } }
+        /// <summary>Half of its width on the ground: two of them touch at the sum.</summary>
+        internal virtual float Body => 0.5f;
+        /// <summary>Fusion: what it takes from the one it swallows, besides the size.</summary>
+        internal virtual void Absorb(float damage, float share) => Damage += damage * 0.5f;
     }
 
     /// <summary>A shadow standing on its own: it blocks nobody, one blow breaks it.</summary>
@@ -30,6 +41,8 @@ namespace CanapRena.Gameplay
         /// <summary>Share of the damage of its caster.</summary>
         public float Share;
         internal bool Broken;
+        internal override float Size { get => Radius; set => Radius = value; }
+        internal override void Absorb(float damage, float share) { base.Absorb(damage, share); Share += share * 0.5f; }
     }
 
     public sealed partial class GameplayWorld
@@ -66,6 +79,14 @@ namespace CanapRena.Gameplay
             return o;
         }
 
+        /// <summary>A child of a spell of the first lots: as <see cref="ChildLot{T}"/>, and an echo finds where it was made.</summary>
+        T StandingChild<T>(PlayerSimulation owner, in SpawnRequest r, Vector3 at, Vector3 dir, T o) where T : LotObject
+        {
+            ChildLot(owner, in r, at, dir, o);
+            RememberStanding(o.Id, owner, o.Carrier, o.Tags, o.Position, o.Direction, o.Damage, o.Scale, o.Launch, o.Lineage, 1);
+            return o;
+        }
+
         void FillLot(PlayerSimulation owner, Carrier carrier, AugTag tags, Vector3 at, Vector3 dir, LotObject o)
         {
             var stats = owner.Kit.Stats(carrier);
@@ -82,9 +103,9 @@ namespace CanapRena.Gameplay
         /// <summary>Where a copy is born: at the place of the first (echo), beside it in front of the caster (a fan at the cast), or around the strong moment.</summary>
         Vector3 ChildPlace(in SpawnRequest r, float castReach, float around)
         {
-            if (_echoing) return r.Position;
+            if (_echoing || _dropping) return r.Position;
             Vector3 dir = PlayerSimulation.Planar(r.Direction).normalized;
-            return r.Position + dir * (_impacting == 0 && r.Generation == 1 ? castReach : around);
+            return r.Position + dir * (_impacting == 0 && r.Generation == 1 && !_sowing ? castReach : around);
         }
 
         /// <summary>The last standing place on the way from a to b.</summary>
@@ -121,7 +142,7 @@ namespace CanapRena.Gameplay
             return ApplyHit(owner, target, new HitInfo
             {
                 AttackerId = owner.Id, SubjectId = o.Id, Carrier = o.Carrier, Tags = o.Tags, Generation = o.Generation, LaunchId = o.Launch,
-                Damage = Mathf.Min(damage, owner.Tuning.maxHitDamage), Knockback = knockback, Direction = dir,
+                Damage = Mathf.Min(damage, owner.Tuning.maxHitDamage), Knockback = knockback * Heavy(o), Direction = dir,
             });
         }
 
@@ -168,13 +189,15 @@ namespace CanapRena.Gameplay
             StepSurfs(dt);
             StepLateShadows(dt);
             StepRolls(dt);
+            StepCardOrbs(dt);
+            FuseLots();
         }
 
         void ClearLot3()
         {
             _lotEchoes.Clear(); _newborns.Clear();
             _snares.Clear(); _sliders.Clear(); _windShifts.Clear(); _sosies.Clear(); _chunks.Clear(); _surfs.Clear(); _rolls.Clear();
-            _lateShadows.Clear(); _pasts.Clear();
+            _lateShadows.Clear(); _pasts.Clear(); _cardOrbs.Clear();
             Tilt = Vector3.zero;
             for (int i = 0; i < _players.Count; i++) { _players[i].CarrySpeed = 1f; _players[i].Lifted = false; }
         }
@@ -200,7 +223,9 @@ namespace CanapRena.Gameplay
         int LiveInLot3(int launch)
         {
             int n = Alive(_snares, launch) + Alive(_sliders, launch) + Alive(_windShifts, launch) + Alive(_sosies, launch) + Alive(_chunks, launch)
-                + Alive(_surfs, launch) + Alive(_lateShadows, launch) + Alive(_rolls, launch);
+                + Alive(_surfs, launch) + Alive(_lateShadows, launch) + Alive(_rolls, launch) + Alive(_cardOrbs, launch)
+                + Alive(_iceBlocks, launch) + Alive(_smallBlocks, launch) + Alive(_jets, launch) + Alive(_smallJets, launch) + Alive(_recalls, launch)
+                + Alive(_powder, launch) + Alive(_mirrors, launch) + Alive(_shadows, launch);
             for (int i = 0; i < _lotEchoes.Count; i++) if (_lotEchoes[i].Request.LaunchId == launch) n++;
             return n;
         }

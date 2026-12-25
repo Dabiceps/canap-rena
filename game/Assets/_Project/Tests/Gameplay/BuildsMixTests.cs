@@ -73,6 +73,7 @@ namespace CanapRena.Tests.Gameplay
                 foreach (var w in world.Walls) { perLaunch.TryGetValue(w.Launch, out int k); perLaunch[w.Launch] = k + 1; launches.Add(w.Launch); }
                 foreach (var w in world.Waves) { perLaunch.TryGetValue(w.Launch, out int k); perLaunch[w.Launch] = k + 1; launches.Add(w.Launch); }
                 foreach (var w in world.Lines) { perLaunch.TryGetValue(w.Launch, out int k); perLaunch[w.Launch] = k + 1; launches.Add(w.Launch); }
+                foreach (var o in Small(world)) { perLaunch.TryGetValue(o.Launch, out int k); perLaunch[o.Launch] = k + 1; launches.Add(o.Launch); }
                 foreach (var k in perLaunch) if (k.Key != 0) r.Peak = Mathf.Max(r.Peak, k.Value); // the 40 objects are per cast
                 Vector3 sum = Vector3.zero;
                 float radii = 0f; int flags = 0;
@@ -85,9 +86,14 @@ namespace CanapRena.Tests.Gameplay
             if (near != null) h = h * 31 + Mathf.RoundToInt(near.Health * 10f);
             r.Signature = h;
             foreach (var l in launches) foreach (var who in near == null ? new[] { a, b, mid } : new[] { a, b, mid, near }) r.WorstDamage = Mathf.Max(r.WorstDamage, world.LaunchDamageDealt(l, who.Id)); // the 60 are per cast and per person
-            r.Ended = world.Projectiles.Count == 0 && world.Tornadoes.Count == 0 && world.Walls.Count == 0 && world.Waves.Count == 0 && world.Lines.Count == 0;
+            bool Over() => world.Projectiles.Count == 0 && world.Tornadoes.Count == 0 && world.Walls.Count == 0 && world.Waves.Count == 0 && world.Lines.Count == 0 && !Small(world).Any();
+            for (int t = 0; t < Ticks && !Over(); t++) world.Step(Dt); // a satellite whose seed turns 6 s in its own turn is long, not endless: 30 s in all
+            r.Ended = Over();
             return r;
         }
+
+        /// <summary>The objects of the spells that are neither shots nor lanes, and the balls of Satellites and Fusion.</summary>
+        static IEnumerable<LotObject> Small(GameplayWorld w) => w.IceBlocks.Cast<LotObject>().Concat(w.SmallIceBlocks).Concat(w.Jets).Concat(w.SmallJets).Concat(w.Recalls).Concat(w.PowderTrails).Concat(w.Mirrors).Concat(w.Shadows).Concat(w.CardOrbs);
 
         static void Check(string spellId)
         {
@@ -122,18 +128,18 @@ namespace CanapRena.Tests.Gameplay
         }
 
         /// <summary>A card that changes nothing in a mix: the fireball has a few (a satellite that never leaves, a return that meets nothing); the others are measured.</summary>
-        static int SilentLimit(string spellId) => spellId == null ? 15 : spellId == "SPELL_SPLIT_SPIKE" ? 20 : spellId == "SPELL_ZIGZAG" ? 3 : 200;
+        static int SilentLimit(string spellId) => spellId == null ? 15 : spellId == "SPELL_SPLIT_SPIKE" ? 20 : spellId == "SPELL_ZIGZAG" ? 15 : 200; // Zigzag takes the same 14 cards as the fireball since v10: the same limit
 
         [Test] public void Fireball_TwoHundredMixes() => Check(null);
         [Test] public void SplitSpike_TwoHundredMixes() => Check("SPELL_SPLIT_SPIKE");
         [Test] public void Zigzag_TwoHundredMixes() => Check("SPELL_ZIGZAG");
         [Test] public void Lightning_TwoHundredMixes() => Check("SPELL_LIGHTNING");
         [Test] public void Wave_TwoHundredMixes() => Check("SPELL_WAVE");
-        [Test, Ignore("scénario à revoir : le retour ne touche personne, seules 2 cartes agissent (pool < 5)")] public void Recall_TwoHundredMixes() => Check("SPELL_RECALL");
+        [Test] public void Recall_TwoHundredMixes() => Check("SPELL_RECALL");
         [Test] public void Powder_TwoHundredMixes() => Check("SPELL_POWDER_TRAIL");
         [Test] public void Jet_TwoHundredMixes() => Check("SPELL_JET");
         [Test] public void IceBlock_TwoHundredMixes() => Check("SPELL_ICE_BLOCK");
-        [Test, Ignore("scénario à revoir : le tireur ne touche pas la plaque, seules 2 cartes agissent (pool < 5)")] public void Mirror_TwoHundredMixes() => Check("SPELL_ICE_MIRROR");
+        [Test] public void Mirror_TwoHundredMixes() => Check("SPELL_ICE_MIRROR");
         [Test] public void OppositeShadow_TwoHundredMixes() => Check("SPELL_SHADOW_OPPOSITE");
         [Test] public void Tornado_TwoHundredMixes() => Check("SPELL_TORNADO");
         [Test] public void Wall_TwoHundredMixes() => Check("SPELL_WALL");

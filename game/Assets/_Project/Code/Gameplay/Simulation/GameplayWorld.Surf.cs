@@ -34,6 +34,8 @@ namespace CanapRena.Gameplay
         internal float TurnSpeed, Shortest;
         internal bool Broken;
         internal Vector3 Last;
+        internal override float Size { get => HalfWidth; set => HalfWidth = value; }
+        internal override float Body => HalfWidth;
     }
 
     public sealed partial class GameplayWorld
@@ -111,6 +113,8 @@ namespace CanapRena.Gameplay
                 if (owner == null || owner.IsRemoved) { _surfs.RemoveAt(i--); continue; }
                 bool stop = s.Broken || owner.State != PlayerLifeState.Alive;
                 Vector3 before = s.Last;
+                float turned = LotTurn(owner, s, dt); // Laisse: the wave leans with the aim, and throws who it carries where he aims
+                if (turned != 0f) s.Direction = Quaternion.AngleAxis(turned, Vector3.up) * s.Direction;
                 if (s.Ghost)
                 {
                     SeekSurf(s, dt);
@@ -126,6 +130,9 @@ namespace CanapRena.Gameplay
                     bool held = (owner.SpellsHeld & 1 << Carriers.SpellSlot(s.Carrier)) != 0;
                     stop |= !held && s.Age >= s.Shortest - Epsilon;
                 }
+                float ridden = PlayerSimulation.Planar(s.Position - before).magnitude;
+                LotGrow(owner, s, ridden, 2f);
+                LotSow(owner, s, ridden);
                 s.Last = s.Position;
                 s.Age += dt;
                 s.Remaining -= dt;
@@ -187,6 +194,8 @@ namespace CanapRena.Gameplay
         void LetGo(SurfState s)
         {
             var riders = new List<int>(s.Carried);
+            var thrower = GetPlayer(s.OwnerId);
+            if (thrower != null && LeashHeld(thrower, s)) s.Direction = Flat(thrower.Aim, s.Direction);
             s.Carried.Clear();
             Vector3 front = s.Position + s.Direction * SurfFront;
             int touched = 0;

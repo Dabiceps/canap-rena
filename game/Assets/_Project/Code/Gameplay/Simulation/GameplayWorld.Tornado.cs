@@ -15,9 +15,11 @@ namespace CanapRena.Gameplay
         public int BouncesLeft;
         /// <summary>BUILDS.md: the cast it belongs to, the cards that acted on its ancestors, its size relative to the first whirl.</summary>
         public int Launch;
+        /// <summary>0 = the whirl of the cast, 1 = the copy of a card.</summary>
+        public int Generation;
         public ulong Lineage;
         public float Scale = 1f;
-        /// <summary>Tête chercheuse: degrees per second toward the nearest body inside SeekCone (0 = straight). Boomerang: it comes back to its caster at the end of its way, once.</summary>
+        /// <summary>Tête chercheuse: degrees per second toward the nearest body inside SeekCone (0 = straight). Boomerang: the whirl of the cast comes back to its caster at the end of its way, once; its copies do not (as the wave and the wall), so the chain always ends.</summary>
         public float SeekTurnRate, SeekCone;
         public bool BoomerangReturn, Returning;
         public float ReturnFactor = 1f;
@@ -56,16 +58,13 @@ namespace CanapRena.Gameplay
                 CoreRadius = core, PullRadius = pullRadius * scale, PullSpeed = pullSpeed, Speed = stats.Get(StatIds.SpellSpeed, tags),
                 Remaining = stats.Get(StatIds.SpellRange, tags), Damage = hit.Damage * _castFactor, Knockback = hit.Knockback,
                 Launch = hit.SubjectId, SeekTurnRate = Mathf.Max(0f, stats.Get(StatIds.SeekTurnRate, tags | shot)), SeekCone = Mathf.Clamp(stats.Get(StatIds.SeekCone, tags | shot), 0f, 180f),
-                BoomerangReturn = TornadoBoomerang && stats.Get(StatIds.BoomerangReturn, tags | shot) > 0.5f, ReturnFactor = ReturnFactorOf(stats, tags | shot),
+                BoomerangReturn = stats.Get(StatIds.BoomerangReturn, tags | shot) > 0.5f, ReturnFactor = ReturnFactorOf(stats, tags | shot),
                 Range = stats.Get(StatIds.SpellRange, tags), BouncesLeft = Mathf.Max(0, Mathf.RoundToInt(stats.Get(StatIds.Bounces, tags | shot))), Falloff = Mathf.Clamp01(stats.Get(StatIds.BounceDamageFalloff, tags | shot)),
             });
             if (BuildCard(caster, carrier, SatellitesId, out _)) { var first = _tornadoes[_tornadoes.Count - 1]; first.Orbiting = true; first.OrbitAngle = Mathf.Atan2(aim.x, aim.z) * Mathf.Rad2Deg; }
             _spellLaunch = hit.SubjectId; // the whirl names the cast
             EndSpell(caster, carrier, tags, aim, hit.Damage, hit.SubjectId);
         }
-
-        /// <summary>Boomerang on a whirl is written but off: with Division, Fourche and Écho the chain of returns lasts more than 25 s in the 200 mixes (BuildsMixTests). To finish before it is turned on.</summary>
-        const bool TornadoBoomerang = false;
 
         const float OrbitSpeed = 260f; // radius and time: the ones of the shots
 
