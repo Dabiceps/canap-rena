@@ -30,35 +30,35 @@ MonoBehaviour:
   - fromRound: 1
     weights:
     - rarityId: RAR_SILVER
-      weight: 65
+      weight: 67
     - rarityId: RAR_GOLD
       weight: 30
     - rarityId: RAR_PRISMATIC
-      weight: 5
+      weight: 3
   - fromRound: 2
     weights:
     - rarityId: RAR_SILVER
-      weight: 45
+      weight: 50
     - rarityId: RAR_GOLD
-      weight: 43
+      weight: 44
     - rarityId: RAR_PRISMATIC
-      weight: 12
+      weight: 6
   - fromRound: 3
     weights:
     - rarityId: RAR_SILVER
-      weight: 30
+      weight: 37
     - rarityId: RAR_GOLD
-      weight: 48
+      weight: 53
     - rarityId: RAR_PRISMATIC
-      weight: 22
+      weight: 10
   - fromRound: 4
     weights:
     - rarityId: RAR_SILVER
-      weight: 20
+      weight: 27
     - rarityId: RAR_GOLD
-      weight: 48
+      weight: 58
     - rarityId: RAR_PRISMATIC
-      weight: 32
-  prismaticRound: 4
+      weight: 15
+  prismaticRound: 6
   prismaticRarityId: RAR_PRISMATIC
   metaResultHold: 2.5

@@ -12,7 +12,13 @@ namespace CanapRena.Presentation
         void DrawRecalls()
         {
             var all = _world.Recalls;
-            for (int i = 0; i < all.Count; i++) { Follow(Thing.Recall, all[i].Id, all[i].Spark, Vector3.forward, out bool fresh); if (fresh) RecallPlanted(all[i].Spark); DrawRecallSpark(all[i].Id, all[i].Spark, all[i].Remaining); DressRecall(all[i], fresh); }
+            for (int i = 0; i < all.Count; i++)
+            {
+                var r = all[i]; Follow(Thing.Recall, r.Id, r.Spark, Vector3.forward, out bool fresh); bool small = r.Generation > 0;
+                if (fresh) { if (small) Add(Fx.Spark, Up(r.Spark, 0.15f), Vector3.forward, 0.18f, 0.6f); else RecallPlanted(r.Spark); }
+                if (small) DrawRecallThread(r.Id, r.Position, r.Spark); // a copy: the way it is about to strike is shown at once
+                DrawRecallSpark(r.Id, r.Spark, small ? 1f : r.Remaining); DressRecall(r, fresh);
+            }
         }
 
         // The spark is driven into the street.

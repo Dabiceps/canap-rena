@@ -14,13 +14,14 @@ Shader "CanapRena/Magic/Ice"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_instancing
             #include "Magic.hlsl"
             MagicOut vert(MagicIn v)
-            {
-                MagicOut o; o.ws = TransformObjectToWorld(v.pos.xyz); o.pos = TransformWorldToHClip(o.ws); o.normal = TransformObjectToWorldNormal(v.normal); o.uv = v.uv; o.os = v.pos.xyz; o.p = v.pos.xz; return o;
+            { MAGIC_BEGIN(v);
+                MagicOut o; MAGIC_PASS(v, o); o.ws = TransformObjectToWorld(v.pos.xyz); o.pos = TransformWorldToHClip(o.ws); o.normal = TransformObjectToWorldNormal(v.normal); o.uv = v.uv; o.os = v.pos.xyz; o.p = v.pos.xz; return o;
             }
             float4 frag(MagicOut i) : SV_Target
-            {
+            { UNITY_SETUP_INSTANCE_ID(i);
                 float3 N = normalize(i.normal), V = normalize(_WorldSpaceCameraPos - i.ws); Light sun = GetMainLight(); float l = dot(N, normalize(sun.direction + float3(0, .6, 0))) * .5 + .5, rim = 1 - saturate(dot(N, V));
                 float tone = saturate(l * .85 + (i.uv.y - .5) * .45); float3 deep = float3(.020, .13, .27), mid = float3(.10, .42, .66), pale = float3(.46, .82, .97);
                 float3 c = lerp(lerp(deep, mid, smoothstep(.15, .50, tone)), pale, smoothstep(.55, .95, tone));

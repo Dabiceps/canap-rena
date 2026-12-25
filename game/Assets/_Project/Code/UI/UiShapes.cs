@@ -10,7 +10,8 @@ namespace CanapRena.UI
     public sealed class SpriteCanvas
     {
         readonly int _w, _h;
-        readonly Color[] _px;
+        Color[] _px;
+        Color32[] _baked;
 
         public SpriteCanvas(int w, int h)
         {
@@ -18,6 +19,9 @@ namespace CanapRena.UI
             _h = Mathf.Max(1, h);
             _px = new Color[_w * _h];
         }
+
+        /// <summary>Pixels already drawn, bottom row first.</summary>
+        public SpriteCanvas(int w, int h, Color32[] pixels) { _w = w; _h = h; _baked = pixels; }
 
         /// <summary>Filled polygon (fill.a = 0: none) with a centred stroke (width 0: none).</summary>
         public void Poly(IList<Vector2> p, Color fill, Color stroke, float sw)
@@ -114,15 +118,25 @@ namespace CanapRena.UI
             });
         }
 
+        /// <summary>Ends the drawing: only the upload is left to <see cref="ToSprite"/>. Any thread.</summary>
+        public void Bake()
+        {
+            if (_baked != null) return;
+            var from = _px;
+            var pixels = new Color32[from.Length];
+            Rows(0, _h, from.Length, y =>
+            {
+                for (int x = 0; x < _w; x++) pixels[(_h - 1 - y) * _w + x] = from[y * _w + x];
+            });
+            _baked = pixels;
+            _px = null;
+        }
+
         public Sprite ToSprite()
         {
-            var pixels = new Color32[_px.Length];
-            Rows(0, _h, _px.Length, y =>
-            {
-                for (int x = 0; x < _w; x++) pixels[(_h - 1 - y) * _w + x] = _px[y * _w + x];
-            });
+            Bake();
             var tex = new Texture2D(_w, _h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
-            tex.SetPixels32(pixels);
+            tex.SetPixels32(_baked);
             tex.Apply(false, false); // stays readable (tests read pixels)
             return Sprite.Create(tex, new Rect(0, 0, _w, _h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect); // no outline to trace: an Image draws a plain rectangle
         }
@@ -164,13 +178,7 @@ namespace CanapRena.UI
     /// <summary>The "La lame" sprites, built once per size and cached (shapes from docs/art/ui/dessin.js).</summary>
     public static class UiShapes
     {
-        static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
-
-        static Sprite Cached(string key, System.Func<Sprite> make)
-        {
-            if (!Cache.TryGetValue(key, out var s) || s == null) Cache[key] = s = make();
-            return s;
-        }
+        static Sprite Cached(string key, System.Func<SpriteCanvas> draw) => SpriteStore.Get(key, draw);
 
         /// <summary>The selection blade: light dos-droit sword with a notch at a third and a cut tip. Steel, shaded belly, ink outline.</summary>
         public static Sprite Blade(int w, int h) => Blade(w, h, UiStyle.Steel, UiStyle.SteelShade);
@@ -199,7 +207,7 @@ namespace CanapRena.UI
             c.Poly(outline, body, Color.clear, 0f);
             c.Poly(belly, belly_, Color.clear, 0f);
             c.Poly(outline, Color.clear, UiStyle.Ink, 5f);
-            return c.ToSprite();
+            return c;
         });
 
         /// <summary>Pommel, grip and cross-guard in the player colour (hilt only: it never shows the player's own weapon).</summary>
@@ -214,7 +222,7 @@ namespace CanapRena.UI
             for (int i = 0; i < 4; i++) c.Line(new Vector2(33 + i * 16, m + 9), new Vector2(41 + i * 16, m - 9), 6f, player);
             c.Poly(new[] { new Vector2(x, 6), new Vector2(x + 30, 6), new Vector2(x + 41, 17), new Vector2(x + 41, H - 22), new Vector2(x + 28, H - 3), new Vector2(x + 12, H - 3), new Vector2(x + 16, H - 18), new Vector2(x, H - 18) }, UiStyle.SteelShade, UiStyle.Ink, 5f);
             c.Rect(x + 9, 19, 21, H - 48, player, UiStyle.Ink, 4f);
-            return c.ToSprite();
+            return c;
         });
 
         /// <summary>Key cap with a cut top-left corner. White-ish steel; the glyph is drawn on top.</summary>
@@ -222,7 +230,7 @@ namespace CanapRena.UI
         {
             var c = new SpriteCanvas(w, h);
             c.Poly(new[] { new Vector2(0, h * 0.2f), new Vector2(w * 0.62f, 0), new Vector2(w, h * 0.16f), new Vector2(w, h), new Vector2(0, h) }, UiStyle.KeyPlate, Color.clear, 0f);
-            return c.ToSprite();
+            return c;
         });
 
         /// <summary>Lobby slot plate: a cut top edge, night when free, steel when taken.</summary>
@@ -230,7 +238,7 @@ namespace CanapRena.UI
         {
             var c = new SpriteCanvas(w, h);
             c.Poly(new[] { new Vector2(3, 30), new Vector2(w * 0.6f, 3), new Vector2(w - 3, 22), new Vector2(w - 3, h - 3), new Vector2(3, h - 3) }, taken ? UiStyle.Steel : UiStyle.Night, UiStyle.Ink, 5f);
-            return c.ToSprite();
+            return c;
         });
 
 
@@ -248,7 +256,7 @@ namespace CanapRena.UI
             c.Poly(out_, lit ? UiStyle.Steel : UiStyle.CardOff, Color.clear, 0f);
             c.Poly(shade, lit ? UiStyle.SteelShade : UiStyle.CardOffShade, Color.clear, 0f);
             c.Poly(out_, Color.clear, UiStyle.Ink, 5f);
-            return c.ToSprite();
+            return c;
         });
 
         /// <summary>Plate of a port ("Sur quoi ?"): cut top edge, lit = steel, dim = night grey; stroke ink.</summary>
@@ -257,7 +265,7 @@ namespace CanapRena.UI
             var p = new[] { new Vector2(3, 26), new Vector2(w * 0.6f, 3), new Vector2(w - 3, 18), new Vector2(w - 3, h - 3), new Vector2(3, h - 3) };
             var c = new SpriteCanvas(w, h);
             c.Poly(p, lit ? UiStyle.Steel : UiStyle.CardOff, UiStyle.Ink, 4f);
-            return c.ToSprite();
+            return c;
         });
 
         /// <summary>Horizontal guard that slides under the aimed card, in the player colour.</summary>
@@ -266,7 +274,7 @@ namespace CanapRena.UI
             var c = new SpriteCanvas(w, 44);
             c.Poly(new[] { new Vector2(4, 6), new Vector2(w - 4, 6), new Vector2(w - 4, 22), new Vector2(w - 18, 32), new Vector2(w - 34, 32), new Vector2(w - 28, 40), new Vector2(w - 54, 40), new Vector2(w - 62, 32), new Vector2(16, 32), new Vector2(4, 22) }, UiStyle.SteelShade, UiStyle.Ink, 5f);
             c.Rect(22, 12, w - 46, 13, player, UiStyle.Ink, 4f);
-            return c.ToSprite();
+            return c;
         });
 
         /// <summary>Small slanted parallelogram, white (tinted by the caller): a rarity pip or a place; filled or only its outline.</summary>
@@ -276,7 +284,7 @@ namespace CanapRena.UI
             var p = new[] { new Vector2(6, 2), new Vector2(22, 2), new Vector2(18, 16), new Vector2(2, 16) };
             if (filled) c.Poly(p, Color.white, Color.white, 2f);
             else c.Poly(p, Color.clear, Color.white, 3f);
-            return c.ToSprite();
+            return c;
         });
 
         /// <summary>A white slanted bar with an ink outline (cooldown notch); tinted by the caller.</summary>
@@ -285,7 +293,7 @@ namespace CanapRena.UI
             var c = new SpriteCanvas(w, h);
             float s = h * 0.36f;
             c.Poly(new[] { new Vector2(s, 0), new Vector2(w, 0), new Vector2(w - s, h), new Vector2(0, h) }, Color.white, Color.clear, 0f);
-            return c.ToSprite();
+            return c;
         });
 
         /// <summary>The timer tab at the top centre: night, flat top, curved bottom.</summary>
@@ -296,7 +304,7 @@ namespace CanapRena.UI
             pts.Add(new Vector2(w * 0.1f, h * 0.8f));
             var c = new SpriteCanvas(w, h);
             c.Poly(pts, UiStyle.Night, Color.clear, 0f);
-            return c.ToSprite();
+            return c;
         });
 
         /// <summary>Cut-corner tab, white (tinted by the caller): the number square of a player.</summary>
@@ -304,7 +312,7 @@ namespace CanapRena.UI
         {
             var c = new SpriteCanvas(w, h);
             c.Poly(new[] { new Vector2(0, h * 0.2f), new Vector2(w * 0.62f, 0), new Vector2(w, h * 0.16f), new Vector2(w, h), new Vector2(0, h) }, Color.white, Color.clear, 0f);
-            return c.ToSprite();
+            return c;
         });
 
         /// <summary>Pictograms of the dash (double chevron) and the parry (shield), 64 x 64, white (tinted by the caller).</summary>
@@ -317,7 +325,7 @@ namespace CanapRena.UI
                 c.Poly(new[] { new Vector2(8, 10), new Vector2(22, 10), new Vector2(38, 32), new Vector2(22, 54), new Vector2(8, 54), new Vector2(24, 32) }, Color.white, Color.clear, 0f);
                 c.Poly(new[] { new Vector2(30, 10), new Vector2(44, 10), new Vector2(60, 32), new Vector2(44, 54), new Vector2(30, 54), new Vector2(46, 32) }, Color.white, Color.clear, 0f);
             }
-            return c.ToSprite();
+            return c;
         });
 
         public enum WeaponGlyph { Light, Heavy, Dagger, Spear, Bow, Crossbow, Disc }
@@ -381,7 +389,7 @@ namespace CanapRena.UI
                     c.Ring(new Vector2(64, 64), 10f, 8f, ink);
                     break;
             }
-            return c.ToSprite();
+            return c;
         });
 
         public enum Glyph { Cross, Circle, Square, Triangle, Menu }
@@ -399,7 +407,7 @@ namespace CanapRena.UI
                 case Glyph.Triangle: c.Poly(new[] { new Vector2(16, 7), new Vector2(25, 23), new Vector2(7, 23) }, Color.clear, ink, 3.6f); break;
                 default: for (int i = 0; i < 3; i++) c.Line(new Vector2(9, 11 + i * 5), new Vector2(23, 11 + i * 5), 3.6f, ink); break;
             }
-            return c.ToSprite();
+            return c;
         });
     }
 }

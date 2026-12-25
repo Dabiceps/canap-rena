@@ -1602,7 +1602,8 @@ namespace CanapRena.Gameplay
                     var hit = new HitInfo
                     {
                         AttackerId = p.OwnerId, SubjectId = p.Id, Tags = p.Tags, Generation = p.Generation,
-                        Damage = p.FarDamage > 0f && p.InitialRange - p.RemainingDistance > p.NearRange ? p.FarDamage : p.Damage, Knockback = p.Knockback, Direction = p.Direction, Carrier = p.Carrier,
+                        Damage = p.FarDamage > 0f && p.InitialRange - p.RemainingDistance > p.NearRange ? p.FarDamage : p.Damage, Knockback = p.GrowRate > 0f && p.StartRadius > 0f ? p.Knockback * Mathf.Clamp(p.Radius / p.StartRadius, 1f, 2f) : p.Knockback, // Avalanche: what is bigger pushes harder
+                        Direction = p.Direction, Carrier = p.Carrier,
                         Gauge = p.FarDamage > 0f && p.InitialRange - p.RemainingDistance > p.NearRange ? p.FarGauge : p.Gauge, AttackId = p.AttackId, LaunchId = p.LaunchId,
                     };
                     if (target.IsParrying && !target.IsInvulnerable)

@@ -1,0 +1,38 @@
+{
+ "logo_glace": {
+  "duree_s": 0.5,
+  "debut_ms": 1,
+  "pic_ms": 175,
+  "volume_200ms_lufs": -23.0,
+  "volume_400ms_lufs": -25.9,
+  "crete_dbtp": -7.8,
+  "centre_hz": 4169.0,
+  "sous_150hz_pct": 0.0,
+  "au_dessus_4khz_pct": 50.6,
+  "85pct_sous_hz": 5946.0
+ },
+ "logo_feu": {
+  "duree_s": 0.85,
+  "debut_ms": 7,
+  "pic_ms": 53,
+  "volume_200ms_lufs": -23.0,
+  "volume_400ms_lufs": -25.6,
+  "crete_dbtp": -5.3,
+  "centre_hz": 3356.0,
+  "sous_150hz_pct": 10.0,
+  "au_dessus_4khz_pct": 41.2,
+  "85pct_sous_hz": 5907.0
+ },
+ "logo_foudre": {
+  "duree_s": 1.52,
+  "debut_ms": 15,
+  "pic_ms": 46,
+  "volume_200ms_lufs": -23.0,
+  "volume_400ms_lufs": -25.4,
+  "crete_dbtp": -10.7,
+  "centre_hz": 402.0,
+  "sous_150hz_pct": 51.0,
+  "au_dessus_4khz_pct": 0.7,
+  "85pct_sous_hz": 607.0
+ }
+}

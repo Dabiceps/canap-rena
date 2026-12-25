@@ -85,7 +85,6 @@ namespace CanapRena.UI
             { "MAL_WOBBLY", "l -9 0 -6 7;l -6 7 -2 -7;l -2 -7 2 7;l 2 7 6 -7;l 6 -7 9 0" },
         };
 
-        static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
 
         /// <summary>Family key of a card: from its id (AUG_PROJ_..., MAL_...), else its family asset, else its first fusion parent.</summary>
         public static string FamilyOf(string id, AugmentationDefinition def = null)
@@ -116,11 +115,14 @@ namespace CanapRena.UI
         public static Sprite Get(string id, AugmentationDefinition def = null)
         {
             id = id ?? "";
-            if (Cache.TryGetValue(id, out var cached) && cached != null) return cached;
+            string family = Families[FamilyOf(id, def)]; // read here: the card is a Unity object
+            return SpriteStore.Get("Icon_" + id, () => Drawing(id, family), "Icon_" + id);
+        }
 
+        static SpriteCanvas Drawing(string id, string family)
+        {
             var pixels = new Color32[Size * Size];
             for (int i = 0; i < pixels.Length; i++) pixels[i] = new Color32(255, 255, 255, 0);
-            string family = Families[FamilyOf(id, def)];
             string badge;
             if (Badges.TryGetValue(id, out badge) || (id.Length > 0 && (badge = GeneratedBadge(id)) != null))
             {
@@ -130,14 +132,7 @@ namespace CanapRena.UI
             }
             else Draw(pixels, family, Vector2.zero, 0.95f, false);
 
-            var tex = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { name = "Icon_" + id, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
-            tex.SetPixels32(pixels);
-            tex.Apply();
-            var sprite = Sprite.Create(tex, new Rect(0f, 0f, Size, Size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-            sprite.name = tex.name;
-            sprite.hideFlags = HideFlags.DontSave;
-            Cache[id] = sprite;
-            return sprite;
+            return new SpriteCanvas(Size, Size, pixels);
         }
 
         // Provisional badge for a card nobody drew yet: dots and a line placed from the id, so two cards never look the same.

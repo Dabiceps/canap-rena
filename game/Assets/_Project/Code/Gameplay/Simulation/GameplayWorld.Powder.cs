@@ -5,13 +5,10 @@ using UnityEngine;
 namespace CanapRena.Gameplay
 {
     /// <summary>Traînée de poudre: one line on the ground. Every length is in metres along it, from its start.</summary>
-    public sealed class PowderTrailState
+    public sealed class PowderTrailState : LotObject
     {
-        public int Id, OwnerId;
-        public Carrier Carrier;
-        public AugTag Tags;
         public readonly List<Vector3> Points = new List<Vector3>(64);
-        public float Length, HalfWidth, FireSpeed, Damage, LoopDamage, Knockback;
+        public float Length, HalfWidth, FireSpeed, LoopDamage;
         /// <summary>The powder still runs behind the caster; then Lit = the fire is on it.</summary>
         public bool Laying = true, Lit;
         /// <summary>What has burnt: the fire goes down from BurntFrom and up from BurntTo, and stops at CutFrom and CutTo.</summary>
@@ -22,6 +19,9 @@ namespace CanapRena.Gameplay
         /// <summary>The inside of the loop has blown up, BlownAge seconds ago.</summary>
         public bool Blown;
         public float BlownAge, Elapsed;
+        /// <summary>A copy is laid whole: seconds before it catches (0 for the powder of the caster).</summary>
+        public float LightIn;
+        internal override float Size { get => HalfWidth; set => HalfWidth = value; }
         internal float LayLeft, MaxLength, Over;
         internal readonly List<float> At = new List<float>(64); // length at each point
         internal readonly List<int> Hit = new List<int>(4);
@@ -34,7 +34,7 @@ namespace CanapRena.Gameplay
         public IReadOnlyList<PowderTrailState> PowderTrails => _powder;
 
         const float PowderStep = 0.25f, PowderJump = 2f, PowderShortest = 0.15f, PowderLinger = 0.5f;
-        const float LoopGap = 0.8f, LoopLength = 4f, LoopArea = 1.5f;
+        const float SmallPowderLength = 4f, SmallPowderFuse = 0.18f, PowderLeash = 3f, LoopGap = 0.8f, LoopLength = 4f, LoopArea = 1.5f;
 
         internal void StartPowder(PlayerSimulation caster, Carrier carrier, AugTag tags, PowderTrailShape shape)
         {
@@ -50,10 +50,43 @@ namespace CanapRena.Gameplay
                 Damage = Mathf.Min(damage, cap), LoopDamage = Mathf.Min(damage * shape.loopShare, cap),
                 Knockback = stats.Get(StatIds.SpellKnockback, tags) * stats.Get(StatIds.Knockback, tags),
             };
+            trail.Launch = trail.Id;
+            trail.Position = caster.Position;
+            trail.Direction = Flat(caster.Aim, caster.Facing);
             trail.Points.Add(caster.Position);
             trail.At.Add(0f);
             _powder.Add(trail);
             EndSpell(caster, carrier, tags, PlayerSimulation.Planar(caster.Aim), trail.Damage, trail.Id);
+        }
+
+        /// <summary>The child of the powder: a short line already laid along the way, that catches at once and burns from end to end.</summary>
+        internal bool CopyPowder(PlayerSimulation owner, in SpawnRequest r)
+        {
+            Vector3 dir = Flat(r.Direction, owner.Facing), side = new Vector3(dir.z, 0f, -dir.x);
+            var stats = owner.Kit.Stats(r.Carrier);
+            var trail = StandingChild(owner, in r, r.Position, dir, new PowderTrailState { Laying = false, LightIn = SmallPowderFuse });
+            trail.HalfWidth = Mathf.Max(0.2f, stats.GetBase(StatIds.SpellRadius) * trail.Scale);
+            trail.FireSpeed = Mathf.Max(1f, stats.Get(StatIds.SpellSpeed, trail.Tags));
+            trail.Points.Add(r.Position);
+            trail.At.Add(0f);
+            float full = Mathf.Max(1.2f, SmallPowderLength * trail.Scale);
+            for (float d = PowderStep; d <= full + 1e-3f; d += PowderStep)
+                if (!LayPoint(trail, r.Position + dir * d + side * (0.22f * Mathf.Sin(d * 2.4f)))) break; // poured by hand, never a ruler line
+            if (_impactTargetId >= 0) trail.Hit.Add(_impactTargetId); // born from this body: it leaves it alone
+            _powder.Add(trail);
+            return true;
+        }
+
+        bool LayPoint(PowderTrailState trail, Vector3 at)
+        {
+            Vector3 last = trail.Points[trail.Points.Count - 1];
+            at.y = last.y;
+            if (LaneBlocked(at)) return false;
+            at = OnGround(at);
+            trail.Length += PlayerSimulation.Planar(at - last).magnitude;
+            trail.Points.Add(at);
+            trail.At.Add(trail.Length);
+            return true;
         }
 
         void StepPowder(float dt)
@@ -65,6 +98,8 @@ namespace CanapRena.Gameplay
                 var owner = GetPlayer(trail.OwnerId);
                 if (owner == null || owner.IsRemoved) { trail.Over = PowderLinger; continue; }
                 trail.Elapsed += dt;
+                trail.Age += dt;
+                if (trail.LightIn > 0f) { trail.LightIn -= dt; if (trail.LightIn <= Epsilon) { trail.LightIn = 0f; Light(owner, trail, 0f); } continue; }
                 if (trail.Blown) trail.BlownAge += dt;
                 if (trail.Laying) Lay(owner, trail, dt);
                 else if (trail.Lit) Burn(owner, trail, dt);
@@ -85,6 +120,7 @@ namespace CanapRena.Gameplay
                 trail.Length += step;
                 trail.Points.Add(owner.Position);
                 trail.At.Add(trail.Length);
+                LotGrow(owner, trail, step * 0.5f, 2f);
                 CloseLoop(trail);
             }
             bool held = (owner.SpellsHeld & 1 << Carriers.SpellSlot(trail.Carrier)) != 0 && !owner.Statuses.IsLocked;
@@ -120,10 +156,15 @@ namespace CanapRena.Gameplay
             trail.Laying = false;
             trail.Lit = true;
             trail.BurntFrom = trail.BurntTo = at;
+            Vector3 place = PointAt(trail, at), back = PlayerSimulation.Planar(PointAt(trail, at > 0.5f ? at - 0.5f : at + 0.5f) - place);
+            if (LeashHeld(owner, trail)) // Laisse: past the end of the powder, the fire runs on where he aims
+            {
+                Vector3 on = trail.Points[trail.Points.Count - 1], aim = Flat(owner.Aim, owner.Facing);
+                for (float d = PowderStep; d <= PowderLeash * Mathf.Max(0.5f, trail.Scale); d += PowderStep) if (!LayPoint(trail, on + aim * d)) break;
+            }
             trail.CutFrom = 0f;
             trail.CutTo = trail.Length;
-            Vector3 place = PointAt(trail, at), back = PlayerSimulation.Planar(PointAt(trail, at - 0.5f) - place);
-            StrongMoment(owner, trail.Carrier, trail.Tags, trail.Id, -1, place, back.sqrMagnitude > Epsilon ? back.normalized : owner.Facing, trail.Damage);
+            LotMoment(trail, -1, place, back.sqrMagnitude > Epsilon ? back.normalized : owner.Facing, trail.Damage);
         }
 
         Vector3 PointAt(PowderTrailState trail, float at)
@@ -140,6 +181,8 @@ namespace CanapRena.Gameplay
             trail.BurntTo = Mathf.Min(trail.CutTo, to + trail.FireSpeed * dt);
             if (trail.BurntFrom < from - Epsilon) BurnPiece(owner, trail, trail.BurntFrom, from, -1f);
             if (trail.BurntTo > to + Epsilon) BurnPiece(owner, trail, to, trail.BurntTo, 1f);
+            Vector3 flame = PointAt(trail, trail.BurntFrom < from - Epsilon ? trail.BurntFrom : trail.BurntTo), run = PlayerSimulation.Planar(flame - PointAt(trail, trail.BurntFrom < from - Epsilon ? from : to));
+            SowAlong(owner, trail.Carrier, trail.Tags, ref trail.SowCarry, ref trail.SowCount, from - trail.BurntFrom + trail.BurntTo - to, flame, Flat(run, trail.Direction), trail.Launch, trail.Lineage, trail.Scale, trail.Damage);
             if (trail.Loop != null && !trail.Blown && trail.BurntFrom <= trail.LoopFrom + Epsilon && trail.BurntTo >= trail.LoopTo - Epsilon) BlowLoop(owner, trail);
             if (trail.BurntFrom <= trail.CutFrom + Epsilon && trail.BurntTo >= trail.CutTo - Epsilon) trail.Lit = false;
         }
@@ -163,7 +206,7 @@ namespace CanapRena.Gameplay
             if (target == owner || target.State != PlayerLifeState.Alive || trail.Hit.Contains(target.Id)) return;
             if (target.IsParrying && !target.IsInvulnerable) { trail.Hit.Add(target.Id); target.ParrySucceeded(owner, trail.Tags, trail.Id); return; }
             direction = direction.sqrMagnitude > Epsilon * Epsilon ? direction.normalized : Vector3.forward;
-            if (ApplyHit(owner, target, new HitInfo { AttackerId = owner.Id, SubjectId = trail.Id, Carrier = trail.Carrier, Tags = trail.Tags, Damage = damage, Knockback = knockback, Direction = direction }))
+            if (ApplyHit(owner, target, new HitInfo { AttackerId = owner.Id, SubjectId = trail.Id, Carrier = trail.Carrier, Tags = trail.Tags, Generation = trail.Generation, LaunchId = trail.Launch, Damage = damage, Knockback = knockback, Direction = direction }))
                 trail.Hit.Add(target.Id);
         }
 

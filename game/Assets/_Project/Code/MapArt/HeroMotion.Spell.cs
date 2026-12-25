@@ -107,6 +107,9 @@ namespace CanapRena.MapArt
                 case "SPELL_SURF": return world.SurfOf(sim.Id) != null || _heldFor < 0.1f;
                 case "SPELL_ROLL": return world.RollOf(sim.Id) != null || _heldFor < 0.1f;
                 case "SPELL_ICE_BLOCK": return sim.IceBlock;
+                case "SPELL_MOVE_OUT": // from the crack on: he pulls before he carries
+                    for (int i = 0; i < world.Chunks.Count; i++) if (world.Chunks[i].OwnerId == sim.Id && world.Chunks[i].Generation == 0 && world.Chunks[i].Phase != ChunkPhase.Flying) return true;
+                    return false;
                 case "SPELL_POWDER_TRAIL":
                     for (int i = 0; i < world.PowderTrails.Count; i++) if (world.PowderTrails[i].OwnerId == sim.Id && world.PowderTrails[i].Laying) return true;
                     return false;

@@ -260,6 +260,53 @@ namespace CanapRena.Tests.PlayMode
             yield return Unload();
         }
 
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Logo_IceFireAndLightning_EachRingWithTheirImage_AtTheLaunchAndBackOnTheTitle()
+        {
+            AudioListener.volume = 0f; ScreenCut.Skip = true; BootMenu.ResetIntro();
+            foreach (var old in Object.FindObjectsByType<SfxPlayer>(FindObjectsSortMode.None)) Object.Destroy(old.gameObject);
+            yield return null;
+            var sfx = new GameObject("SfxPlayer (test)").AddComponent<SfxPlayer>();
+            Object.DontDestroyOnLoad(sfx.gameObject);
+            _pads[0] = InputSystem.AddDevice<Gamepad>();
+            BootMenu menu = null;
+            var rung = new List<(string clip, float volume, float at)>();
+            void Note(string clip, float volume, float delay)
+            {
+                if (clip.StartsWith("logo_")) rung.Add((clip, volume, (menu != null ? menu : menu = Object.FindFirstObjectByType<BootMenu>()).Logo.Time01 + delay));
+            }
+            SfxPlayer.Started += Note;
+            try
+            {
+                foreach (bool launch in new[] { true, false })
+                {
+                    rung.Clear(); menu = null;
+#if UNITY_EDITOR
+                    yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Project/Scenes/Boot.unity", new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
+#endif
+                    yield return null;
+                    menu = Object.FindFirstObjectByType<BootMenu>();
+                    Assert.AreEqual(launch ? BootMenu.Page.Intro : BootMenu.Page.Title, menu.Current);
+                    var expected = launch
+                        ? new[] { ("logo_arrivee", 0f), ("logo_coupe", 0.8f), ("logo_glace", 0.9f), ("logo_feu", 3.9f), ("logo_foudre", 6.9f) }
+                        : new[] { ("logo_feu", 3.9f), ("logo_foudre", 6.9f), ("logo_glace", 9.9f) };
+                    foreach (var (_, at) in expected)
+                    {
+                        if (at > 3f) menu.Logo.SeekTo(at - 0.2f); // the calm between two elements is skipped
+                        for (float end = Time.realtimeSinceStartup + 10f; menu.Logo.Time01 < at + 0.3f && Time.realtimeSinceStartup < end;) yield return null;
+                    }
+                    Debug.Log($"[LogoSound] {(launch ? "launch" : "title")}: " + string.Join(", ", rung.Select(r => string.Format(CultureInfo.InvariantCulture, "{0} {1:0.000} s x{2:0.00}", r.clip, r.at, r.volume))));
+                    CollectionAssert.AreEqual(expected.Select(e => e.Item1).ToArray(), rung.Select(r => r.clip).ToArray(), "each one once, in the order of the images");
+                    for (int i = 0; i < expected.Length; i++) Assert.That(rung[i].at, Is.InRange(expected[i].Item2, expected[i].Item2 + 0.051f), rung[i].clip + " starts with its image"); // one step of the logo at most
+                    var elements = rung.Where(r => r.clip != "logo_arrivee" && r.clip != "logo_coupe").ToArray();
+                    foreach (var r in elements) Assert.AreEqual(elements[0].volume, r.volume, 1e-4f, "the three elements at the same volume");
+                    if (launch) yield return TapUntil(_pads[0].buttonSouth, () => menu.Current == BootMenu.Page.Title); // the intro is seen: next time, straight to the title
+                }
+            }
+            finally { SfxPlayer.Started -= Note; }
+            yield return Unload();
+        }
+
         static int Listeners() => Object.FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Count(l => l.enabled);
     }
 }

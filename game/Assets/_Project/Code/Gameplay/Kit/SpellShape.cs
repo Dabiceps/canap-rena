@@ -29,10 +29,14 @@ namespace CanapRena.Gameplay
         internal virtual bool MakesChildren => false;
 
         /// <summary>
-        /// One of the 6 cards of the ball (Semis, Pluie, Satellites, Avalanche, Laisse, Fusion) that this spell can act on, though it does not fly as a shot.
-        /// A card with no sense on the spell stays refused (the reason is written beside the override).
+        /// The 6 cards of the ball (Semis, Pluie, Satellites, Avalanche, Laisse, Fusion): every spell the cards can copy, or that flies as a shot, takes them.
+        /// Each one acts on the gesture of the spell, in its own step (GameplayWorld.SixCards.cs).
         /// </summary>
-        internal virtual bool AcceptsBuildCard(string cardId) => false;
+        internal bool AcceptsBuildCard(string cardId) => (MakesChildren || FliesAsShot)
+            && (cardId is "AUG_PROJ_SOW" or "AUG_PROJ_RAIN" or "AUG_PROJ_AVALANCHE" or "AUG_PROJ_LEASH" or "AUG_PROJ_FUSION" or "AUG_PROJ_SATELLITES");
+
+        /// <summary>Satellites: the object of the spell itself goes round the caster. False: three small copies do, and the spell is cast as usual.</summary>
+        internal virtual bool OrbitsItself => false;
 
         /// <summary>
         /// A reduced copy of this very spell, made by a card at the strong moment (or at the cast, for an echo): at <c>request.Position</c>, along

@@ -32,7 +32,8 @@ namespace CanapRena.Tests.PlayMode
         /// <summary>What the player does: held until this image, pressed again at these, aiming there (degrees from the start) from each press on.</summary>
         sealed class Play
         {
-            public string Id, Like;
+            public string Id, Like, Note = "";
+            public bool Back; // runs back as soon as it is cast: the ground in front of him goes
             public int Hold = 2, Images = 50;
             public (int at, float aim)[] Again = new (int, float)[0];
             public string[] Phases = { "Cast" };
@@ -61,8 +62,9 @@ namespace CanapRena.Tests.PlayMode
             new Play { Id = "SLIDER" },
             new Play { Id = "WIND_SHIFT" },
             new Play { Id = "SHADOW_DOUBLE" },
-            new Play { Id = "MOVE_OUT", Like = "SPELL_WALL", Images = 110, Again = new[] { (66, 0f) }, Phases = new[] { "Cast", "Hold", "Act" } },
+            new Play { Id = "MOVE_OUT", Back = true, Images = 110, Again = new[] { (66, 0f) }, Phases = new[] { "Cast", "Hold", "Act" } },
             new Play { Id = "SURF", Hold = 44, Images = 80, Phases = new[] { "Cast", "Hold", "End" } },
+            new Play { Id = "SURF", Note = "-seule", Hold = 90, Images = 110, Phases = new[] { "Cast", "Hold", "End" } }, // never let go: it stops by itself
             new Play { Id = "SHADOW_LATE" },
             new Play { Id = "ROLL", Hold = 66, Images = 96, Phases = new[] { "Cast", "Hold", "End" } },
         };
@@ -103,6 +105,12 @@ namespace CanapRena.Tests.PlayMode
             if (!string.IsNullOrEmpty(Folder)) { Directory.CreateDirectory(Folder); CanvasesToCamera(Camera.main); }
         }
 
+        static bool HoleNear(GameplayWorld world)
+        {
+            for (int z = (int)From.z - 12; z <= (int)From.z + 12; z++) for (int x = (int)From.x - 14; x <= (int)From.x + 10; x++) if (world.Terrain.TemporaryAt(x, z) != CanapRena.Core.TemporaryKind.None) return true;
+            return false;
+        }
+
         static SpellDefinition Definition(Play play)
         {
             var own = KitCatalog.Spells().FirstOrDefault(s => s.id == "SPELL_" + play.Id);
@@ -124,15 +132,18 @@ namespace CanapRena.Tests.PlayMode
             {
                 _hero.Kit.SetWeapon(KitCatalog.Weapons().First(w => WeaponModels.NameOf(w) == model));
                 bool both = HeroStance.BothHands(model);
+                var world = GameplayWorldHost.Instance.World;
                 foreach (var play in plays)
                 {
-                    string name = $"{play.Id}-{HeroStance.FileOf(model)}{(runs ? "-course" : "")}";
+                    string name = $"{play.Id}{play.Note}-{HeroStance.FileOf(model)}{(runs ? "-course" : "")}";
                     _hero.Kit.SetSpell(0, Definition(play));
+                    for (int i = 0; i < 400 && HoleNear(world); i++) yield return null; // the hole of the spell before is not for this one
                     _hero.Respawn(From);
                     Set(_pad.rightStick, Stick(Vector3.left)); yield return Wait(40);
                     if (runs) { Set(_pad.leftStick, Stick(Vector3.left)); yield return Wait(12); }
                     int before = _hero.SpellsCast, cast = -1, shown = -1, image = 0, jumps = 0;
                     float low = 9f, worst = 0f; string what = "";
+                    int carried = 0, up = 0; string fell = null;
                     var phases = new List<string>(); int phase = _motion.SpellPhases;
                     var hand = new List<Vector3>();
                     var last = new Quaternion[4]; var bones = new[] { _b["Hips"], _b["Chest"], _b["UpperLeg.L"], _b["UpperLeg.R"] };
@@ -144,6 +155,8 @@ namespace CanapRena.Tests.PlayMode
                         if (cast >= 0) hand.Add(Quaternion.Inverse(_agent.rotation) * (_b["Hand.L"].position - _agent.position));
                         low = Mathf.Min(low, Mathf.Min(_b["Toes.L"].position.y, _b["Toes.R"].position.y) - _agent.position.y);
                         for (int i = 0; i < 4; i++) { var turn = Quaternion.Inverse(_agent.rotation) * bones[i].rotation; float a = Quaternion.Angle(last[i], turn); if (image > 1 && a > worst) { worst = a; what = $"{bones[i].name} at {image}"; } last[i] = turn; } // his own movement, not the turn of the aim
+                        if (_hero.State != PlayerLifeState.Alive) fell ??= $"{_hero.State} at {image}, {_hero.Position}";
+                        if (world.Chunks.Any(c => c.OwnerId == _hero.Id && c.Phase == ChunkPhase.Carried)) { carried++; if (Mathf.Min(_b["Hand.L"].position.y, _b["Hand.R"].position.y) > _b["Head"].position.y) up++; }
                         if (_motion.SpellShown != null && _agent.position.y - _hero.Position.y > 1f) jumps++;
                     };
                     Press(_pad.leftShoulder);
@@ -154,6 +167,7 @@ namespace CanapRena.Tests.PlayMode
                         yield return null;
                         image++;
                         if (!string.IsNullOrEmpty(Folder) && image % 2 == 1) Shoot($"{name}-{image:000}");
+                        if (runs && play.Back && image == 6) Set(_pad.leftStick, Stick(Vector3.right));
                         if (image == 50) Set(_pad.leftStick, Vector2.zero); // the end of the street is near
                         if (image == release) Release(_pad.leftShoulder);
                         if (again.Count == 0) continue;
@@ -165,7 +179,9 @@ namespace CanapRena.Tests.PlayMode
                     Set(_pad.leftStick, Vector2.zero);
                     yield return Wait(14);
                     float held = _weapon.Held, left = _motion.SpellWeight;
-                    Debug.Log($"[HeroSpell] {name}: cast at {cast}, hand there {shown} image(s) later, phases {string.Join(" ", phases)}, toes at least {low * 100f:0.0} cm up, fastest turn {worst:0} deg an image ({what}), at the end: spell {left:0.00}, left hand on the weapon {held:0.00}");
+                    Debug.Log($"[HeroSpell] {name}: cast at {cast}, hand there {shown} image(s) later, phases {string.Join(" ", phases)}, toes at least {low * 100f:0.0} cm up, fastest turn {worst:0} deg an image ({what}){(carried > 0 ? $", carried {carried} image(s), both hands over the head {up}" : "")}, at the end: spell {left:0.00}, left hand on the weapon {held:0.00}");
+                    if (fell != null) problems.Add($"{name}: he does not stay on the ground ({fell})");
+                    if (play.Id == "MOVE_OUT" && (carried < 30 || up < carried - 14)) problems.Add($"{name}: the ground is carried {carried} images, with both hands over the head {up}"); // 0.15 s to lift it, 9 images
                     if (cast < 0) { problems.Add(name + ": not cast"); continue; }
                     if (shown < 0 || shown > 2) problems.Add($"{name}: the hand is there {shown} images after the cast");
                     int from = 0;

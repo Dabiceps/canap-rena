@@ -209,9 +209,7 @@ namespace CanapRena.Gameplay
             var slots = _slotRarities[playerId];
             if (slots == null || slots.Count == 0) return false;
             ulong seed = DraftRandom.Derive(_draftSeed ^ (0x2545F491 * (_rerollsUsed[playerId] + 1)), RoundNumber, playerId);
-            _draftService.Eligibility = c => CanOffer(draft, p, c) && (_picksPerRound < 2 || draft.Pick > 0 || FitsAnOwnedSpell(p, c));
-            _draftService.DrawInSlots(_draftCandidates, p.Loadout, seed, _tuning.draftExcludedRarityIds, _draftRules, draft.CardList,
-                slots, _tuning.rarityTiers, _scratch); // the rarity of the round, as the offer being replaced
+            DrawOffer(draft, p, seed, slots, draft.CardList, _scratch); // the rarity of the round, as the offer being replaced
             if (draft.CardList.Count == 0)
             {
                 // Nothing else to offer: keep the old offer, spend nothing.
@@ -219,6 +217,7 @@ namespace CanapRena.Gameplay
                 return false;
             }
             AddKitOffers(draft, p);
+            MarkSeen(draft, p);
             _rerollsUsed[playerId]++; // only a successful reroll changes the seed of the next one
             if (_freeRerolls[playerId] > 0) _freeRerolls[playerId]--; else _rerolls[playerId]--; // the free reroll of the round goes first
             Emit(new RoundEvent(RoundEventKind.Rerolled, RoundNumber, playerId));
@@ -457,7 +456,7 @@ namespace CanapRena.Gameplay
 
         int _picksPerRound = 1;
 
-        /// <summary>BUILDS: cards picked after each round (3 offers each time). The first goes to a spell the player already has, the others are free. Default 1.</summary>
+        /// <summary>Cards picked after each round (3 offers each time). Default and v10 rule: 1, whose first card fits a spell the player already has when one does. With 2 or more, the first pick is all of that kind.</summary>
         public void ConfigurePicks(int picks) => _picksPerRound = Math.Max(1, picks);
 
         /// <summary>A transformation that fits a spell the player already owns (the first pick of a round).</summary>
@@ -475,17 +474,89 @@ namespace CanapRena.Gameplay
             draft.CardList.Clear();
             draft.OfferList.Clear();
             ulong seed = DraftRandom.Derive(_draftSeed, RoundNumber * 16 + draft.Pick, id);
-            _draftService.Eligibility = c => CanOffer(draft, p, c) && (_picksPerRound < 2 || draft.Pick > 0 || FitsAnOwnedSpell(p, c));
-            _draftService.DrawInSlots(_draftCandidates, p.Loadout, seed, _tuning.draftExcludedRarityIds, _draftRules, draft.CardList, slots, _tuning.rarityTiers);
-            if (draft.CardList.Count == 0 && draft.Pick == 0 && _picksPerRound > 1)
-            {
-                _draftService.Eligibility = c => CanOffer(draft, p, c); // nothing fits an owned spell: any card
-                _draftService.DrawInSlots(_draftCandidates, p.Loadout, seed, _tuning.draftExcludedRarityIds, _draftRules, draft.CardList, slots, _tuning.rarityTiers);
-            }
+            DrawOffer(draft, p, seed, slots, draft.CardList, null);
             draft.Step = DraftStep.Card;
             draft.ChosenIndex = -1;
             draft.StepStart = _phaseTime;
             AddKitOffers(draft, p);
+            MarkSeen(draft, p);
+        }
+
+        readonly List<string> _slotsHead = new List<string>(1);
+        readonly List<string> _slotsTail = new List<string>(4);
+        readonly List<AugmentationDefinition> _tailCards = new List<AugmentationDefinition>(4);
+        readonly List<AugmentationDefinition> _tailAvoid = new List<AugmentationDefinition>(8);
+
+        // Draws the cards of one offer into result (cleared). With one pick per round the first card is, when one exists, a transformation for
+        // a spell the player already owns: the chance to build on it, never an obligation (the two others are free). With several picks the
+        // first pick is all of them (or any card if none fits). A card the player was never offered comes first at each rank.
+        void DrawOffer(PlayerDraft draft, PlayerSimulation p, ulong seed, List<string> slots, List<AugmentationDefinition> result, IReadOnlyList<AugmentationDefinition> avoid)
+        {
+            int id = p.Id;
+            _draftService.IsNew = _tuning.freshOffersFirst ? (Func<AugmentationDefinition, bool>)(c => !HasSeen(id, c)) : null;
+            if (_picksPerRound >= 2)
+            {
+                bool owned = draft.Pick == 0;
+                _draftService.Eligibility = c => CanOffer(draft, p, c) && (!owned || FitsAnOwnedSpell(p, c));
+                _draftService.DrawInSlots(_draftCandidates, p.Loadout, seed, _tuning.draftExcludedRarityIds, _draftRules, result, slots, _tuning.rarityTiers, avoid);
+                if (result.Count == 0 && owned)
+                {
+                    _draftService.Eligibility = c => CanOffer(draft, p, c); // nothing fits an owned spell: any card
+                    _draftService.DrawInSlots(_draftCandidates, p.Loadout, seed, _tuning.draftExcludedRarityIds, _draftRules, result, slots, _tuning.rarityTiers, avoid);
+                }
+                return;
+            }
+            if (slots.Count > 1)
+            {
+                _slotsHead.Clear();
+                _slotsHead.Add(slots[0]);
+                _draftService.Eligibility = c => CanOffer(draft, p, c) && FitsAnOwnedSpell(p, c);
+                _draftService.DrawInSlots(_draftCandidates, p.Loadout, seed, _tuning.draftExcludedRarityIds, _draftRules, result, _slotsHead, _tuning.rarityTiers, avoid);
+                if (result.Count == 1)
+                {
+                    _tailAvoid.Clear();
+                    if (avoid != null) for (int i = 0; i < avoid.Count; i++) _tailAvoid.Add(avoid[i]);
+                    _tailAvoid.Add(result[0]);
+                    _slotsTail.Clear();
+                    for (int i = 1; i < slots.Count; i++) _slotsTail.Add(slots[i]);
+                    _draftService.Eligibility = c => CanOffer(draft, p, c);
+                    _draftService.DrawInSlots(_draftCandidates, p.Loadout, seed ^ 0x9E3779B9UL, _tuning.draftExcludedRarityIds, _draftRules, _tailCards, _slotsTail, _tuning.rarityTiers, _tailAvoid);
+                    for (int i = 0; i < _tailCards.Count; i++) result.Add(_tailCards[i]);
+                    return;
+                }
+            }
+            _draftService.Eligibility = c => CanOffer(draft, p, c);
+            _draftService.DrawInSlots(_draftCandidates, p.Loadout, seed, _tuning.draftExcludedRarityIds, _draftRules, result, slots, _tuning.rarityTiers, avoid);
+        }
+
+        // ---- Seen offers: what each player was already offered in this match (cards and spells), so the draw brings new ones first ----
+
+        // One flat list of texts, "player/c/card" and "player/s/spell": the state travels online, and a set of texts cannot.
+        readonly List<string> _seen = new List<string>();
+        void See(string what) { if (!_seen.Contains(what)) _seen.Add(what); }
+
+        void ResetSeen() => _seen.Clear();
+
+        static string SeenCard(int playerId, AugmentationDefinition card) => playerId + "/c/" + card.id;
+        static string SeenSpell(int playerId, SpellDefinition spell) => playerId + "/s/" + spell.id;
+        bool HasSeen(int playerId, AugmentationDefinition card) => _seen.Contains(SeenCard(playerId, card));
+        bool HasSeenSpell(int playerId, SpellDefinition spell) => _seen.Contains(SeenSpell(playerId, spell));
+
+        /// <summary>How many different cards and spells this player was offered so far in the match (measure).</summary>
+        public int SeenCount(int playerId) => CountSeen(playerId + "/");
+
+        int CountSeen(string player)
+        {
+            int n = 0;
+            foreach (string s in _seen) if (s.StartsWith(player, StringComparison.Ordinal)) n++;
+            return n;
+        }
+
+        void MarkSeen(PlayerDraft draft, PlayerSimulation p)
+        {
+            int id = p.Id;
+            for (int i = 0; i < draft.CardList.Count; i++) if (draft.CardList[i] != null) See(SeenCard(id, draft.CardList[i]));
+            for (int i = 0; i < draft.OfferList.Count; i++) if (draft.OfferList[i].Spell != null) See(SeenSpell(id, draft.OfferList[i].Spell));
         }
 
         /// <summary>A pick is over: the next one opens at once (same player, new offers), or the player is done.</summary>
@@ -535,15 +606,7 @@ namespace CanapRena.Gameplay
                 _bonusDraws[id] = 0;
                 DrawBonuses(id, draws, slots);
                 draft.PicksLeft = _picksPerRound;
-                if (_picksPerRound < 2)
-                {
-                    _draftService.Eligibility = c => CanOffer(draft, p, c);
-                    _draftService.DrawInSlots(_draftCandidates, p.Loadout, DraftRandom.Derive(_draftSeed, RoundNumber, id),
-                        _tuning.draftExcludedRarityIds, _draftRules, draft.CardList, slots, _tuning.rarityTiers);
-                    draft.Step = DraftStep.Card;
-                    AddKitOffers(draft, p);
-                }
-                else DrawPick(draft, p, slots);
+                DrawPick(draft, p, slots);
             }
             Emit(new RoundEvent(RoundEventKind.RarityRolled, RoundNumber, augmentationId: RoundRarityId));
             Emit(new RoundEvent(RoundEventKind.DraftOpened, RoundNumber));

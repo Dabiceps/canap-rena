@@ -23,7 +23,7 @@ MonoBehaviour:
   accepts: 8
   spellForms: 1
   momentRefused: 1
-  refusalNote: 'Refuse les sorts qui ne sont pas une boule : il n''y a rien à faire tourner.'
+  refusalNote: 'Refuse les sorts qui n''ont pas de petite copie : il n''y a rien à faire tourner.'
   values:
   - entries:
     - key: on

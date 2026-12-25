@@ -91,10 +91,12 @@ namespace CanapRena.Gameplay
         {
             var mother = _impacting > 0 ? _lateTouching : null;
             for (int i = 0; mother == null && i < _lateShadows.Count; i++) if (_lateShadows[i].Launch == r.LaunchId) mother = _lateShadows[i];
+            if (_dropping) return LateFrom(owner, in r, mother);
             if (mother == null || _impacting > 0 && mother.Copied) return true; // one series per shadow, however many blows it gives
-            int from = _impacting > 0 ? Mathf.Min(mother.PathIndex + 1, mother.Steps.Length - 1) : 0;
+            bool onTheWay = _impacting > 0 || _sowing;
+            int from = onTheWay ? Mathf.Min(mother.PathIndex + 1, mother.Steps.Length - 1) : 0;
             var steps = new PastStep[mother.Steps.Length - from];
-            Vector3 pivot = _impacting > 0 ? mother.Position : owner.Position;
+            Vector3 pivot = onTheWay ? mother.Position : owner.Position;
             var turn = Quaternion.AngleAxis(r.CopyTurn, Vector3.up);
             for (int i = 0; i < steps.Length; i++)
             {
@@ -107,6 +109,33 @@ namespace CanapRena.Gameplay
             }
             SetLate(owner, ChildLot(owner, in r, steps[0].Position, r.Direction, new LateShadowState { SparedId = _impactTargetId }), steps);
             return true;
+        }
+
+        /// <summary>A drop or a satellite: the same past, done again from another place. Without a shadow left to copy, the past of the caster itself.</summary>
+        bool LateFrom(PlayerSimulation owner, in SpawnRequest r, LateShadowState mother)
+        {
+            PastStep[] past = mother != null ? mother.Steps : _pasts.TryGetValue(owner.Id, out var walked) && walked.Count > 0 ? walked.ToArray() : null;
+            if (past == null) return true;
+            var steps = (PastStep[])past.Clone();
+            Vector3 shift = PlayerSimulation.Planar(r.Position - past[0].Position);
+            for (int i = 0; i < steps.Length; i++) steps[i].Position += shift;
+            SetLate(owner, ChildLot(owner, in r, steps[0].Position, r.Direction, new LateShadowState()), steps);
+            return true;
+        }
+
+        /// <summary>Laisse: what is left of its way turns with the aim of its caster.</summary>
+        void TurnLate(LateShadowState s, float degrees)
+        {
+            if (degrees == 0f) return;
+            var by = Quaternion.AngleAxis(degrees, Vector3.up);
+            for (int i = s.PathIndex + 1; i < s.Steps.Length; i++)
+            {
+                Vector3 off = by * PlayerSimulation.Planar(s.Steps[i].Position - s.Position);
+                s.Steps[i].Position = new Vector3(s.Position.x + off.x, s.Steps[i].Position.y, s.Position.z + off.z);
+                s.Steps[i].Facing = by * s.Steps[i].Facing;
+                s.Steps[i].Blow = by * s.Steps[i].Blow;
+                s.Way[i] = s.Steps[i].Position;
+            }
         }
 
         void SetLate(PlayerSimulation owner, LateShadowState s, PastStep[] steps)
@@ -128,6 +157,9 @@ namespace CanapRena.Gameplay
                 if (LotOwnerGone(s) || s.Broken || s.PathIndex >= s.Steps.Length - 1) { _lateShadows.RemoveAt(i--); continue; }
                 s.Age += dt;
                 s.Remaining -= dt;
+                var owner = GetPlayer(s.OwnerId);
+                TurnLate(s, LotTurn(owner, s, dt));
+                Vector3 was = s.Position;
                 while (s.PathIndex < s.Steps.Length - 1 && s.Steps[s.PathIndex + 1].At - s.Steps[0].At <= s.Age + Epsilon)
                 {
                     var step = s.Steps[++s.PathIndex];
@@ -135,6 +167,9 @@ namespace CanapRena.Gameplay
                     s.Facing = step.Facing;
                     if (step.Struck && HazardsEnabled) LateBlow(GetPlayer(s.OwnerId), s, in step);
                 }
+                float walkedNow = Mathf.Max(PlayerSimulation.Planar(s.Position - was).magnitude, dt * WaitSowing);
+                LotGrow(owner, s, walkedNow, 2f);
+                LotSow(owner, s, walkedNow);
             }
         }
 
@@ -191,6 +226,7 @@ namespace CanapRena.Gameplay
             shot.LaunchId = s.Launch;
             shot.Lineage = s.Lineage;
             shot.Scale = s.Scale;
+            shot.SowStep = 0f; // the shadow sows, not its arrows
         }
     }
 }

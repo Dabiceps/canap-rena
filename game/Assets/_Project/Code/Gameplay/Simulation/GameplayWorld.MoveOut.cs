@@ -20,6 +20,7 @@ namespace CanapRena.Gameplay
         internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim) => world.CastMoveOut(caster, carrier, tags, aim, this);
         internal override bool CanRecast(GameplayWorld world, PlayerSimulation caster, Carrier carrier) => world.CarriesChunk(caster.Id, carrier);
         internal override void Recast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, Vector3 aim) => world.ThrowChunks(caster, carrier, aim);
+        internal override bool OrbitsItself => true;
         internal override bool MakesChildren => true;
         internal override bool SpawnChild(GameplayWorld world, PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 direction) => world.CopyChunk(owner, in request, this);
     }
@@ -41,13 +42,15 @@ namespace CanapRena.Gameplay
         internal int BouncesLeft;
         internal Vector3 From, To;
         internal bool Real => Generation == 0;
+        internal override float Size { get => Half; set => Half = value; }
+        internal override float Body => Half;
     }
 
     public sealed partial class GameplayWorld
     {
         readonly List<ChunkState> _chunks = new List<ChunkState>(4);
         public IReadOnlyList<ChunkState> Chunks => _chunks;
-        const float ChunkAhead = 1.7f, ChunkFarthest = 2.6f, ChunkHeight = 1.1f, ChunkArc = 1.2f, ChunkSpeed = 12f, ChunkEdge = 0.2f, ChunkShardFlight = 2.5f, ChunkRefund = 0.5f, RaftInside = 0.7f, ChunkSeekAngle = 45f;
+        const float ChunkAhead = 1.7f, ChunkFarthest = 2.6f, ChunkHeight = 1.1f, ChunkArc = 1.2f, ChunkDrop = 3f, ChunkCarousel = 200f, ChunkSpeed = 12f, ChunkEdge = 0.2f, ChunkShardFlight = 2.5f, ChunkRefund = 0.5f, RaftInside = 0.7f, ChunkSeekAngle = 45f;
         const int ChunkHoles = 8, ChunkSlabs = 8;
 
         internal void CastMoveOut(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim, MoveOutShape shape)
@@ -63,11 +66,17 @@ namespace CanapRena.Gameplay
 
         internal bool CopyChunk(PlayerSimulation owner, in SpawnRequest r, MoveOutShape shape)
         {
-            bool fromLanding = _impacting > 0, asEcho = _echoing;
+            bool fromLanding = _impacting > 0 || _sowing, asEcho = _echoing;
             Vector3 dir = Flat(r.Direction, owner.Facing);
             var piece = ChildLot(owner, in r, r.Position, dir, new ChunkState());
             SetChunk(owner, piece, shape);
-            if (fromLanding)
+            if (_dropping) // out of the sky, straight down
+            {
+                piece.Range = 0.05f;
+                piece.Height = ChunkDrop;
+                Fling(piece, dir);
+            }
+            else if (fromLanding)
             {
                 piece.Range = ChunkShardFlight;
                 Fling(piece, dir);
@@ -121,6 +130,7 @@ namespace CanapRena.Gameplay
             {
                 var c = _chunks[i];
                 if (c.OwnerId != caster.Id || c.Carrier != carrier || c.Phase != ChunkPhase.Carried) continue;
+                if (Orbits(caster, c)) c.Turn = c.Real ? 0f : c.Turn % 45f; // Satellites: wherever the carousel is, all of it leaves where he aims
                 bool behind = Mathf.Abs(c.Turn) > 170f; // the echo leaves the same way
                 Fling(c, behind ? aim : Quaternion.AngleAxis(c.Turn, Vector3.up) * aim);
             }
@@ -207,6 +217,7 @@ namespace CanapRena.Gameplay
                     if (held)
                     {
                         owner.CarrySpeed = c.CarrySpeed;
+                        if (Orbits(owner, c)) c.Turn = Mathf.Repeat(c.Turn + ChunkCarousel * dt, 360f); // Satellites: it goes round him, and who stands on it too
                         Vector3 place = owner.Position + Quaternion.AngleAxis(c.Turn, Vector3.up) * Flat(owner.Aim, owner.Facing) * ChunkAhead;
                         c.Position = Vector3.MoveTowards(c.Position, place, 14f * dt);
                         c.Position.y = owner.Position.y;
@@ -218,7 +229,21 @@ namespace CanapRena.Gameplay
                 {
                     c.Progress = Mathf.Clamp01(c.Time / c.FlySeconds);
                     Vector3 at = Vector3.Lerp(c.From, c.To, c.Progress);
+                    float flown = PlayerSimulation.Planar(at - c.Position).magnitude;
                     c.Position = new Vector3(at.x, c.From.y, at.z);
+                    LotGrow(owner, c, flown, 2f);
+                    LotSow(owner, c, flown);
+                    float turn = LotTurn(owner, c, dt); // Laisse: the end of its flight turns with the aim
+                    if (turn != 0f)
+                    {
+                        Vector3 way = Quaternion.AngleAxis(turn, Vector3.up) * c.Direction, end = c.Position + way * (PlayerSimulation.Planar(c.To - c.From).magnitude * (1f - c.Progress));
+                        if (!LineBlocked(end + way * c.Half) && !LineBlocked(c.Position + way * c.Half))
+                        {
+                            c.Direction = way;
+                            c.To = end;
+                            c.From = new Vector3(end.x, c.From.y, end.z) - way * PlayerSimulation.Planar(c.To - c.Position).magnitude / Mathf.Max(0.05f, 1f - c.Progress);
+                        }
+                    }
                     c.Height = Mathf.Lerp(c.FromHeight, 0f, c.Progress) + Mathf.Sin(c.Progress * Mathf.PI) * ChunkArc * Mathf.Min(1f, c.Range / 3f);
                     done = c.Progress >= 1f - Epsilon;
                 }

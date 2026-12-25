@@ -19,7 +19,7 @@ MonoBehaviour:
   form: 256
   element: 8388608
   cooldown: 4
-  damage: 5
+  damage: 9
   speed: 8
   range: 5
   radius: 1.5

@@ -561,14 +561,16 @@ namespace CanapRena.Tests.PlayMode
                     string state = $"{_hero.State}, {_hero.Action}, health {_hero.Health:0}";
                     if (_hero.State == PlayerLifeState.Alive)
                     {
-                        _hero.Teleport(At(-1f, -0.5f)); _foe.Teleport(At(3f, 1.5f));
+                        // Demenagement has left a hole of 5 s in front of him, and nobody walks on a hole: he goes the other way
+                        bool hole = now == "SPELL_MOVE_OUT";
+                        _hero.Teleport(At(hole ? -1.6f : -1f, -0.5f)); _foe.Teleport(At(3f, 1.5f));
                         yield return Wait(0.3f);
                         var from = _hero.Position; int strike = _hero.CurrentStrikeId;
-                        _hands[1].Move = Flat(_along);
+                        _hands[1].Move = Flat(hole ? -_along : _along);
                         yield return Wait(0.3f);
                         _hands[1].Move = Vector2.zero; _hands[1].Next.Strike = true;
                         yield return Wait(0.1f);
-                        if ((_hero.Position - from).magnitude < 0.5f || _hero.CurrentStrikeId == strike) problems.Add($"{now}: the caster is stuck ({state}, moved {(_hero.Position - from).magnitude:0.0} m)");
+                        if ((_hero.Position - from).magnitude < 0.5f || _hero.CurrentStrikeId == strike) problems.Add($"{now}: the caster is stuck ({state}, then {_hero.State}, moved {(_hero.Position - from).magnitude:0.0} m)");
                     }
                     else problems.Add($"{now}: the caster is {state}");
                     Debug.Log($"[Spells] {now}{(spell.draftable ? "" : " (not drawn)")}: cast {_hero.SpellsCast - before}, hits {_events.Count(e => e.Kind == GameplayEventKind.Hit)}, {state}");

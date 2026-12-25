@@ -11,12 +11,18 @@ namespace CanapRena.Gameplay
     {
         internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim) => world.CastSosie(caster, carrier, tags, aim);
         internal override bool Refuses(string cardId) => cardId is "AUG_RELAY" or "AUG_DEF_VAMP" or "AUG_KILL_FIREWORK"; // a share of its damage, a kill: this spell has no damage of its own
+        internal override bool OrbitsItself => true;
         internal override bool MakesChildren => true;
         internal override bool SpawnChild(GameplayWorld world, PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 direction) => world.CopySosie(owner, in request);
     }
 
     /// <summary>Sosie: it never moves. It leaves once it has copied a spell.</summary>
-    public sealed class SosieState : LoneShadow { }
+    public sealed class SosieState : LoneShadow
+    {
+        /// <summary>It grows in what it is worth: its body follows.</summary>
+        internal override float Size { get => Share; set { Radius *= value / Mathf.Max(0.01f, Share); Share = value; } }
+        internal override void Absorb(float damage, float share) => Damage += damage * 0.5f;
+    }
 
     public sealed partial class GameplayWorld
     {
@@ -62,7 +68,13 @@ namespace CanapRena.Gameplay
                 s.Age += dt;
                 s.Remaining -= dt;
                 if (LotOwnerGone(s) || s.Broken || s.Remaining <= Epsilon || !OverGround(s.Position)) { _sosies.RemoveAt(i--); continue; }
-                if (LotSeek(GetPlayer(s.OwnerId), s) <= 0f) continue;
+                var owner = GetPlayer(s.OwnerId);
+                float turn = LotTurn(owner, s, dt) + (Orbits(owner, s) ? StandingOrbitSpeed * dt : 0f);
+                if (turn != 0f && PlayerSimulation.Planar(s.Position - owner.Position).magnitude < SosieAround) s.Position = StandingPlace(s.Position, owner.Position + s.Direction * SosieAround); // born under his feet: it steps out first
+                TurnAround(owner, s, turn, true);
+                LotGrow(owner, s, dt * WaitGrowth, 2f);
+                LotSow(owner, s, dt * WaitSowing);
+                if (LotSeek(owner, s) <= 0f) continue;
                 var prey = NearestAround(s.OwnerId, s.Position, SosieCreepReach); // Tête chercheuse: it comes closer by itself
                 if (prey != null && PlayerSimulation.Planar(prey.Position - s.Position).magnitude > SosieTouch) s.Position = StandingPlace(s.Position, Vector3.MoveTowards(s.Position, new Vector3(prey.Position.x, s.Position.y, prey.Position.z), SosieCreep * dt));
             }

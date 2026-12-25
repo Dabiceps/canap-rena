@@ -155,7 +155,7 @@ namespace CanapRena.Tests.PlayMode
         void ClearAll()
         {
             foreach (var p in _world.Projectiles) p.Alive = false;
-            foreach (string field in new[] { "_tornadoes", "_walls", "_waves", "_mirrors", "_recalls", "_shadows", "_lines", "_powder" })
+            foreach (string field in new[] { "_tornadoes", "_walls", "_waves", "_mirrors", "_recalls", "_shadows", "_lines", "_powder", "_cardOrbs", "_smallJets", "_smallBlocks" })
             {
                 var f = _world.GetType().GetField(field, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
                 if (f?.GetValue(_world) is IList list)

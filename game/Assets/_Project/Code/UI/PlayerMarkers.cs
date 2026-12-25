@@ -17,6 +17,9 @@ namespace CanapRena.UI
     {
         const int Notches = 3;
         const float BarW = 150f, BarH = 24f, NotchW = 33f, NotchH = 11f, NotchGap = 5f, PopTime = 0.6f;
+
+        internal static Sprite FullBar(Color player) => UiShapes.Blade((int)BarW, (int)BarH, player, player * 0.78f + new Color(0f, 0f, 0f, 0.22f));
+        internal static Sprite EmptyBar() => UiShapes.Blade((int)BarW, (int)BarH, UiStyle.CardOff, UiStyle.CardOffShade);
         // Left to right: L1, R1, R2.
         static readonly int[] SlotOfNotch = { 0, 1, 2 };
 
@@ -111,8 +114,8 @@ namespace CanapRena.UI
                 img.raycastTarget = false;
                 return img;
             }
-            Piece("Back", m.Bar, UiShapes.Blade((int)BarW, (int)BarH, UiStyle.CardOff, UiStyle.CardOffShade), Color.white, Vector2.zero, new Vector2(BarW, BarH));
-            var fill = Piece("Fill", m.Bar, UiShapes.Blade((int)BarW, (int)BarH, m.Color, m.Color * 0.78f + new Color(0f, 0f, 0f, 0.22f)), Color.white, Vector2.zero, new Vector2(BarW, BarH));
+            Piece("Back", m.Bar, EmptyBar(), Color.white, Vector2.zero, new Vector2(BarW, BarH));
+            var fill = Piece("Fill", m.Bar, FullBar(m.Color), Color.white, Vector2.zero, new Vector2(BarW, BarH));
             fill.type = Image.Type.Filled;
             fill.fillMethod = Image.FillMethod.Horizontal;
             fill.fillOrigin = 0;

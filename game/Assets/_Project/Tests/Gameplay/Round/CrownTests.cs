@@ -605,12 +605,12 @@ namespace CanapRena.Tests.Gameplay
         [Test]
         public void Rarity_WeightsFollowTheBandOfTheRound()
         {
-            Assert.AreEqual(0.65f, Share(1, "RAR_SILVER"), 0.04f);
-            Assert.AreEqual(0.05f, Share(1, "RAR_PRISMATIC"), 0.02f);
-            Assert.AreEqual(0.43f, Share(2, "RAR_GOLD"), 0.04f);
-            Assert.AreEqual(0.22f, Share(3, "RAR_PRISMATIC"), 0.04f);
-            Assert.AreEqual(0.32f, Share(4, "RAR_PRISMATIC"), 0.04f);
-            Assert.AreEqual(0.2f, Share(12, "RAR_SILVER"), 0.04f);
+            Assert.AreEqual(0.67f, Share(1, "RAR_SILVER"), 0.04f);
+            Assert.AreEqual(0.03f, Share(1, "RAR_PRISMATIC"), 0.02f);
+            Assert.AreEqual(0.44f, Share(2, "RAR_GOLD"), 0.04f);
+            Assert.AreEqual(0.10f, Share(3, "RAR_PRISMATIC"), 0.04f);
+            Assert.AreEqual(0.15f, Share(4, "RAR_PRISMATIC"), 0.04f);
+            Assert.AreEqual(0.27f, Share(12, "RAR_SILVER"), 0.04f);
         }
 
         [Test]

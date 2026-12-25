@@ -17,7 +17,7 @@ Shader "CanapRena/Street Paint"
         HLSLINCLUDE
         #include "StreetCommon.hlsl"
 
-        struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
+        struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
 
         ENDHLSL
 
@@ -209,12 +209,14 @@ Shader "CanapRena/Street Paint"
             #pragma target 3.5
             #pragma vertex ShadowVert
             #pragma fragment ShadowFrag
+            #pragma multi_compile_instancing // the stones of the spells borrow this pass
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             float3 _LightDirection;
 
             float4 ShadowVert(Attributes v) : SV_POSITION
             {
+                UNITY_SETUP_INSTANCE_ID(v);
                 float4 cs = TransformWorldToHClip(ApplyShadowBias(TransformObjectToWorld(v.positionOS.xyz), TransformObjectToWorldNormal(v.normalOS), _LightDirection));
                 #if UNITY_REVERSED_Z
                 cs.z = min(cs.z, UNITY_NEAR_CLIP_VALUE);

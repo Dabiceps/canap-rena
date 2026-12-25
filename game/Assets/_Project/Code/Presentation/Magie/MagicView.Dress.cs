@@ -63,7 +63,7 @@ namespace CanapRena.Presentation
         void DressMirror(MirrorState m)
         {
             var t = Find(Thing.Mirror, m.Id); if (t == null) return; float k = m.HalfWidth / Bare(m.OwnerId, m.Carrier, m.HalfWidth);
-            if (t.Age <= 0f) ReadCards(t, m.OwnerId, m.Carrier, 0, k, false);
+            if (t.Age <= 0f) ReadCards(t, m.OwnerId, m.Carrier, m.Lineage, k, m.Generation > 0);
             var f = new Form { T = t, Family = AugTag.FROST, P = m.Position, D = Planar(m.Normal), X = Side(Planar(m.Normal)), Half = m.HalfWidth, High = 1.45f * Mathf.Clamp(k, 0.55f, 1.25f), K = k, Still = true, Bounces = -1 };
             Wear(ref f);
         }
@@ -80,7 +80,7 @@ namespace CanapRena.Presentation
         void DressRecall(RecallState r, bool fresh)
         {
             var t = Find(Thing.Recall, r.Id); if (t == null) return;
-            if (fresh) ReadCards(t, r.OwnerId, r.Carrier, 0, 1f, false);
+            if (fresh) ReadCards(t, r.OwnerId, r.Carrier, r.Lineage, r.Scale, r.Generation > 0);
             if ((t.Build.Marks & Echoes) != 0 && Mathf.Repeat(t.Age, 0.5f) < 0.3f) { var ghost = r.Spark - Planar(_cam.transform.right) * 0.55f; for (int i = 0; i < 3; i++) Spike(Up(ghost, 0.05f), Quaternion.Euler(0f, 120f * i + 30f, 0f) * Vector3.forward + Vector3.up * 0.6f, 0.30f, 0.10f, 0.45f); }
             var f = new Form { T = t, Family = AugTag.SHOCK, P = r.Spark, D = Planar(_cam.transform.right), Half = 0.30f, High = 0.5f, K = 1f, Still = true, Bounces = -1 };
             Wear(ref f);
@@ -108,7 +108,7 @@ namespace CanapRena.Presentation
             for (int i = 0; i < _world.PowderTrails.Count; i++)
             {
                 var w = _world.PowderTrails[i]; var t = Find(Thing.Powder, w.Id); if (t == null || w.Points.Count < 2) continue;
-                if (t.Build.Base <= 0f) ReadCards(t, w.OwnerId, w.Carrier, 0, 1f, false);
+                if (t.Build.Base <= 0f) ReadCards(t, w.OwnerId, w.Carrier, w.Lineage, w.Scale, w.Generation > 0);
                 if (t.Build.Marks == 0 || !w.Lit && !w.Laying) continue;
                 Vector3 head = w.Points[w.Points.Count - 1], before = w.Points[w.Points.Count - 2];
                 if (w.Lit) { bool on = w.BurntFrom > 0.05f; head = AlongPath(w.Points, on ? w.BurntFrom : w.BurntTo); before = AlongPath(w.Points, on ? w.BurntFrom + 0.3f : Mathf.Max(0f, w.BurntTo - 0.3f)); }

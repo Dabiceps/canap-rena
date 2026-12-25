@@ -57,7 +57,6 @@ namespace CanapRena.UI
 
         static readonly Color LitA = new Color32(0x1B, 0x15, 0x28, 255), LitB = new Color32(0x5C, 0x6A, 0x80, 255), LitC = new Color32(0x8E, 0x9E, 0xB3, 255);
         static readonly Color DarkA = new Color32(0xDC, 0xE4, 0xEE, 255), DarkB = new Color32(0x8E, 0x9E, 0xB3, 255), DarkC = Color.white;
-        static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
 
         public static bool Has(string spellId) => spellId != null && KeyOf.ContainsKey(spellId);
 
@@ -65,8 +64,12 @@ namespace CanapRena.UI
         public static Sprite Get(string spellId, bool lit)
         {
             if (!Has(spellId)) return null;
-            string key = spellId + (lit ? "+" : "-");
-            if (Cache.TryGetValue(key, out var cached) && cached != null) return cached;
+            string key = "Spell_" + spellId + (lit ? "+" : "-");
+            return SpriteStore.Get(key, () => Draw(spellId, lit), key);
+        }
+
+        static SpriteCanvas Draw(string spellId, bool lit)
+        {
             var canvas = new SpriteCanvas(Size, Size);
             foreach (var (cls, d) in Drawings[KeyOf[spellId]])
             {
@@ -80,10 +83,7 @@ namespace CanapRena.UI
                 }
                 else canvas.FillPaths(paths, color, 1f, Vector2.zero);
             }
-            var sprite = canvas.ToSprite();
-            sprite.name = "Spell_" + key;
-            Cache[key] = sprite;
-            return sprite;
+            return canvas;
         }
 
         // Path data (M L H V C Q A Z, absolute) to polylines in sprite pixels (y down, as in the sprite canvas).

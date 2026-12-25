@@ -45,22 +45,6 @@ namespace CanapRena.Gameplay
             return false;
         }
 
-        /// <summary>The child of a spell that has no path to copy (Traînée, Réacteur, Retour, Glaçon, Miroir): a spark of its element, a short line from the place of the moment, scaled.</summary>
-        internal void CopySpark(PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 dir)
-        {
-            float scale = request.Scale > 0f ? request.Scale : 1f;
-            var stats = owner.Kit.Stats(request.Carrier);
-            var line = MakeLine(owner, request.Carrier, tags, request.Position, dir, Mathf.Min(request.Damage, owner.Tuning.maxHitDamage), 0.12f);
-            float reach = Mathf.Clamp(stats.Get(StatIds.SpellRange, tags) * scale, 1.5f, 8f);
-            line.Length = Mathf.Min(line.Length, reach);
-            line.HalfWidth = Mathf.Clamp(line.HalfWidth * scale, 0.15f, 0.6f);
-            line.Generation = request.Generation;
-            line.IgnoreId = _impactTargetId;
-            line.Launch = request.LaunchId; line.Lineage = request.Lineage; line.Scale = scale;
-            _lines.Add(line);
-            Emit(new GameplayEvent(GameplayEventKind.Cast, owner.Id, -1, -1, tags, request.Position, dir, Carriers.SpellSlot(request.Carrier)));
-        }
-
         // Its own line, from the caster or from the body touched (which it spares), with the same thread before it.
         internal void CopyLine(PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 dir, float warning)
         {
@@ -68,7 +52,7 @@ namespace CanapRena.Gameplay
             line.Generation = request.Generation;
             line.IgnoreId = _impactTargetId;
             float scale = request.Scale > 0f ? request.Scale : 1f;
-            if (request.LaunchId > 0) { line.Launch = request.LaunchId; line.Lineage = request.Lineage; line.Scale = scale; line.Length *= scale; line.HalfWidth = Mathf.Max(0.1f, line.HalfWidth * scale); }
+            if (request.LaunchId > 0) { line.Launch = request.LaunchId; line.Lineage = request.Lineage; line.Scale = scale; line.Length *= scale; line.Range *= scale; line.HalfWidth = Mathf.Max(0.1f, line.HalfWidth * scale); }
             _lines.Add(line);
         }
 
@@ -79,7 +63,11 @@ namespace CanapRena.Gameplay
             Vector3 forward = Quaternion.AngleAxis(-request.CopyTurn, Vector3.up) * dir;
             float half = Mathf.Max(0.5f, owner.Kit.Stats(request.Carrier).Get(StatIds.SpellRadius, tags) * scale);
             WallState wall;
-            if (request.LaunchId > 0 && request.Ring)
+            if (_dropping)
+            {
+                wall = MakeWall(owner, request.Carrier, tags, request.Position, dir, Mathf.Min(request.Damage * _castFactor, owner.Tuning.maxHitDamage), shape.fallSeconds); // out of the sky, on the very place
+            }
+            else if (request.LaunchId > 0 && request.Ring)
             {
                 // A ring of small walls around the place of the fall: each one faces away from it and falls outward.
                 Vector3 outward = Quaternion.AngleAxis(request.CopyTurn, Vector3.up) * dir;
@@ -96,7 +84,7 @@ namespace CanapRena.Gameplay
             wall.HalfWidth = Mathf.Max(0.5f, wall.HalfWidth * scale);
             wall.Launch = request.LaunchId; wall.Lineage = request.Lineage; wall.Scale = scale;
             StandWall(owner, wall, WallCellQuota + StandingCells(owner.Id));
-            if (_impacting > 0 && request.LaunchId > 0 && _walls.Contains(wall)) Lean(wall); // born at the fall of another: it falls at once
+            if ((_impacting > 0 || _dropping) && request.LaunchId > 0 && _walls.Contains(wall)) Lean(wall); // born at the fall of another: it falls at once
             return wall;
         }
 
@@ -118,7 +106,7 @@ namespace CanapRena.Gameplay
                 Falloff = Mathf.Clamp01(stats.Get(StatIds.BounceDamageFalloff, tags | shot)),
                 Launch = request.LaunchId, Lineage = request.Lineage, Scale = scale,
                 SeekTurnRate = Mathf.Max(0f, stats.Get(StatIds.SeekTurnRate, tags | shot)), SeekCone = Mathf.Clamp(stats.Get(StatIds.SeekCone, tags | shot), 0f, 180f),
-                BoomerangReturn = TornadoBoomerang && stats.Get(StatIds.BoomerangReturn, tags | shot) > 0.5f, ReturnFactor = ReturnFactorOf(stats, tags | shot),
+                Generation = 1,
             };
             if (_impactTargetId >= 0) whirl.Touched.Add(_impactTargetId); // spat out: it is left alone
             _tornadoes.Add(whirl);
@@ -179,6 +167,16 @@ namespace CanapRena.Gameplay
         internal void CopyShadow(PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 dir, SpellDefinition spell)
         {
             var source = _touching;
+            if (_dropping || _sowing) // at the very place, across the way to its caster
+            {
+                Vector3 at = request.Position + (_sowing ? dir * 1.4f : Vector3.zero);
+                float room = owner.Kit.Stats(request.Carrier).Get(StatIds.SpellRadius, tags) * request.Scale;
+                if (!CanStand(ref at) || ShadowNear(owner.Id, at, room)) return;
+                var alone = ShadowAt(owner, request.Carrier, tags, at, Flat(at - owner.Position, dir), spell);
+                alone.Share *= request.CopyFactor;
+                BirthShadow(owner, alone, in request);
+                return;
+            }
             if (_impacting > 0 && (source == null || source.Copied)) return; // one series per shadow, however many blows it gives
             float step = Mathf.Max(15f, request.CopyStep), side = request.CopyTurn < 0f ? -1f : 1f;
             if (source != null) dir = Quaternion.AngleAxis(request.CopyTurn, Vector3.up) * source.Axis;
@@ -187,12 +185,25 @@ namespace CanapRena.Gameplay
                 Vector3 axis = Quaternion.AngleAxis(side * step * i, Vector3.up) * dir;
                 var copy = MakeShadow(owner, request.Carrier, tags, axis, spell, true);
                 if (copy == null) continue;
-                copy.Generation = request.Generation;
                 copy.Share = (source != null ? source.Share : copy.Share) * request.CopyFactor;
                 if (source != null) copy.Remaining = source.Remaining;
-                _shadows.Add(copy);
+                BirthShadow(owner, copy, in request);
                 return;
             }
+        }
+
+        /// <summary>A real shadow of the cast: smaller, counted in its 40 objects and its 60 damage, with the cards it has not met.</summary>
+        void BirthShadow(PlayerSimulation owner, ShadowState s, in SpawnRequest r)
+        {
+            s.Generation = Mathf.Max(1, r.Generation);
+            s.Launch = r.LaunchId;
+            s.Lineage = r.Lineage;
+            s.Scale = r.Scale > 0f ? r.Scale : 1f;
+            s.Damage = r.Damage;
+            s.Size *= Mathf.Clamp(s.Scale, 0.4f, 1f);
+            _shadows.Add(s);
+            _newborns.Add(s);
+            RememberStanding(s.Id, owner, s.Carrier, s.Tags, s.Position, s.Axis, s.Damage, s.Scale, s.Launch, s.Lineage, 1);
         }
 
         /// <summary>The strong moment of a shadow: the cards that copy know which one touched, and copy it once.</summary>

@@ -323,6 +323,7 @@ namespace CanapRena.Match
             // Registry sorted by id (editor and player alike): the draw only depends on the seed.
             var registry = AugmentationRegistry.Discover();
             for (int i = 0; i < registry.Errors.Count; i++) Debug.LogWarning("[MatchHost] registry: " + registry.Errors[i], this);
+            MatchHud.Prepare(registry.All, KitCatalog.DraftSpells()); // its pictures are drawn on the other cores meanwhile
             var rules = AssetDiscovery.FindAll<SynergyRule>();
             rules.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
             IDraftChooser chooser = _demo ? new DemoDraftChooser(matchSeed)
@@ -331,7 +332,6 @@ namespace CanapRena.Match
             if (useKit && MatchSettings.KitEnabled)
             {
                 _round.ConfigureKit(KitCatalog.Weapons(), KitCatalog.DraftSpells());
-                if (!MatchRules.RogueliteLayer) _round.ConfigurePicks(2); // BUILDS: two cards after each round, the first for a spell already owned
                 if (MatchRules.RogueliteLayer) // cut for now (BUILDS.md): no law, no morph, every family and every card in the draw
                 {
                     _round.ConfigureMorphs(MorphCatalog.Coded());
@@ -512,6 +512,7 @@ namespace CanapRena.Match
 
         void Update()
         {
+            if (!_started) SpriteStore.Advance();
             if (_stage == Stage.Lobby) { UpdateLobby(); return; }
             if (_stage == Stage.Launching) { UpdateLaunch(); return; }
             if (!_started) TryStartMatch();

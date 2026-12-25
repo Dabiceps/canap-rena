@@ -17,7 +17,7 @@ using UnityEngine.TestTools;
 namespace CanapRena.Tests.PlayMode
 {
     /// <summary>Title -> lobby -> settings -> match -> pause -> podium -> title, with two simulated gamepads only.</summary>
-    public class MenuFlowTests : InputTestFixture
+    public class MenuFlowTests : PadTestFixture
     {
         const string BootPath = "Assets/_Project/Scenes/Boot.unity";
 
@@ -43,6 +43,17 @@ namespace CanapRena.Tests.PlayMode
             while (ScreenCut.Busy && Time.realtimeSinceStartup < limit) yield return null;
             Assert.IsFalse(ScreenCut.Busy, "the cut ends");
             Assert.AreEqual(1, runs);
+        }
+
+        [UnityTest, Timeout(60000)]
+        public IEnumerator ScreenCut_EndsEvenWhenTheChangeFails()
+        {
+            ScreenCut.Skip = false;
+            LogAssert.Expect(LogType.Exception, "InvalidOperationException: page");
+            ScreenCut.Run(() => throw new System.InvalidOperationException("page"));
+            float limit = Time.realtimeSinceStartup + 3f;
+            while (ScreenCut.Busy && Time.realtimeSinceStartup < limit) yield return null;
+            Assert.IsFalse(ScreenCut.Busy, "the menus are not left deaf");
         }
 
         [UnityTest, Timeout(60000)]

@@ -20,7 +20,7 @@ namespace CanapRena.Presentation
                 if (t == null) continue;
                 if (fresh)
                 {
-                    t.Radius = s.Radius; t.Drawn = s.Position; ReadCards(t, s.OwnerId, s.Carrier, 0, s.Radius / 0.4f, s.Generation > 0);
+                    t.Radius = s.Radius; t.Drawn = s.Position; ReadCards(t, s.OwnerId, s.Carrier, s.Lineage, s.Radius / 0.4f, s.Generation > 0);
                     var caster = _world.GetPlayer(s.OwnerId);
                     if (caster != null) { ref var r = ref Add(Fx.InkRun, caster.Position, s.Position - caster.Position, 0.45f); r.Subject = s.Id; }
                     float w = s.Radius / 0.4f; Splashes(s.Position, 0.62f * w, 1.25f * w, 0.62f, true); InkBurst(Up(s.Position, 0.3f), Vector3.up * 0.8f, 16, s.Position.y); Blot(s.Position, 0.95f * w, 1.9f); Kick(Vector3.zero, 0.25f); // it comes up out of the ground

@@ -47,6 +47,7 @@ namespace CanapRena.Gameplay
             projectile.SplitShards = splitShards;
             projectile.Frost = frost;
             if (turns > 0) MakeZigzag(projectile, turns, turnShare);
+            if (engine) CardOrbsAtCast(caster, carrier, tags, null, aim, projectile.Damage, projectile.LaunchId, projectile.Id); // Fusion: its twin joins it
             Emit(new GameplayEvent(GameplayEventKind.Cast, caster.Id, -1, projectile.Id, tags, caster.Position, aim, Carriers.SpellSlot(carrier)));
             Trigger(caster, TriggerKind.OnCast, carrier, new TriggerArgs
             {

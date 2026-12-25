@@ -185,9 +185,9 @@ namespace CanapRena.Tests.Gameplay
             var tooFar = s.Dummy(0f, 7.5f);
             s.Press();
             s.Run(1.5f);
-            Assert.AreEqual(5f, s.Blows(middle), 0.01f);
-            Assert.AreEqual(5f, s.Blows(edge), 0.01f);
-            Assert.AreEqual(5.7f, middle.Position.z, 0.25f, "2.5 m farther, a little more with the health just lost");
+            Assert.AreEqual(9f, s.Blows(middle), 0.01f);
+            Assert.AreEqual(9f, s.Blows(edge), 0.01f);
+            Assert.AreEqual(6.1f, middle.Position.z, 0.25f, "2.5 m farther, a little more with the health just lost");
             Assert.AreEqual(Full, aside.Health, "3 m wide, no more");
             Assert.AreEqual(Full, tooFar.Health, "5 m and it is over");
         }
@@ -203,7 +203,7 @@ namespace CanapRena.Tests.Gameplay
             s.Press();
             s.Run(1f);
             Assert.AreEqual(Full, sheltered.Health, "behind the block");
-            Assert.AreEqual(Full - 5f, beside.Health, 0.01f, "the rest of the wave goes on");
+            Assert.AreEqual(Full - 9f, beside.Health, 0.01f, "the rest of the wave goes on");
 
             s = new Scene("SPELL_WAVE");
             var dasher = s.Dummy(0f, 3f);

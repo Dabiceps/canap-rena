@@ -45,7 +45,12 @@ namespace CanapRena.Tests.Net
         static void Heeded(TestComputer c)
         {
             var m = c.Session.Match;
-            Assert.Less(m.FilledInputs, m.Run.Tick / 50, "inputs decided by the host");
+            // A guest starts one trip late and needs a moment to catch up with the host. Measured (25/12, seven matches, 50 to 150 ms one way): from step 13
+            // to step 64 at most, 46 inputs per guest at most, the same with a match of 4500 or 7500 steps; nothing after, and no fight has begun yet.
+            const int Settled = 100;
+            Assert.LessOrEqual(c.FilledAt.Count(t => t > Settled), m.Run.Tick / 1000, "inputs decided by the host once the match is under way");
+            Assert.LessOrEqual(c.FilledAt.Count(t => t <= Settled), 50 * (c.Session.Roster.Seats.Count - 1), "inputs decided by the host at the start");
+            if (c.FilledAt.Count > 0) Assert.Greater(c.FightFrom, Settled, "nobody fights while the guests catch up");
             Assert.Less(m.Stalls, m.Run.Tick / 50, "steps spent waiting");
         }
 
@@ -55,6 +60,7 @@ namespace CanapRena.Tests.Net
             {
                 var m = c.Session.Match;
                 if (m == null) continue;
+                if (c.Session.IsHost) TestContext.WriteLine($"décidés d'office par pas (le combat commence au pas {c.FightFrom}) : " + string.Join(" ", c.FilledAt.GroupBy(t => t).Select(g => g.Key + "x" + g.Count())));
                 var r = m.Run;
                 TestContext.WriteLine($"{(c.Session.IsHost ? "hôte  " : "invité")} : {r.Tick} pas, {r.Rollbacks} retours, {r.ReplayedSteps / Math.Max(1f, r.Rollbacks):0.0} pas en moyenne, {r.DeepestRollback} au plus, "
                     + $"délai {m.InputDelay}, attentes {m.Stalls}, décidés d'office {m.FilledInputs}, états envoyés {m.StatesSent}, {c.Line.SentBytes / Math.Max(1.0, r.Tick * 0.02) / 1024:0.0} Ko/s");
@@ -89,7 +95,7 @@ namespace CanapRena.Tests.Net
             }
         }
 
-        /// <summary>Everybody with three spells of five chained cards from the first second, then two more cards per round.</summary>
+        /// <summary>Everybody with three spells of five chained cards from the first second, then one more card per round.</summary>
         [TestCase(2, 50, 0.02, "RUE")]
         [TestCase(4, 100, 0.03, "RUE")]
         [TestCase(4, 150, 0.05, "ILOT")]
@@ -108,8 +114,6 @@ namespace CanapRena.Tests.Net
                 SameMatch(rig, rig.Computers.ToArray());
                 foreach (var c in rig.Computers) { Assert.AreEqual(0, c.Session.Match.StatesSent); Heeded(c); }
                 foreach (var p in world.Players) Assert.GreaterOrEqual(p.Kit.PlacesUsed(Carrier.Spell2) + p.Kit.PlacesUsed(Carrier.Spell3), 6, "the builds really are loaded");
-                // two picks after each round: at least one player took two cards in the same round
-                Assert.IsTrue(rig.Computers[0].Told.Where(t => t.StartsWith("DraftCardChosen") && !t.StartsWith("DraftCardChosen 1 ")).GroupBy(t => string.Join(" ", t.Split(' ').Take(3))).Any(g => g.Count() >= 2), "two cards per round");
             }
         }
 

@@ -81,15 +81,13 @@ namespace CanapRena.UI
 
         // ---- the edges -----------------------------------------------------------------------------------------------
 
-        static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
 
         /// <summary>The edge of a card of this size and rank (transparent inside), to lay over the plate. Null for no rank.</summary>
         public static Sprite CardFrame(int w, int h, int rank)
         {
             if (rank <= None) return null;
             string key = "cf" + w + "x" + h + "r" + rank;
-            if (!Cache.TryGetValue(key, out var s) || s == null) Cache[key] = s = Draw(w, h, rank, Outline(w, h, 3f, 58f), 1f);
-            return s;
+            return SpriteStore.Get(key, () => Draw(w, h, rank, Outline(w, h, 3f, 58f), 1f));
         }
 
         /// <summary>The same edge on a small chip (the Tab screen): same shapes, thinner.</summary>
@@ -97,8 +95,7 @@ namespace CanapRena.UI
         {
             if (rank <= None) return null;
             string key = "ch" + w + "x" + h + "r" + rank;
-            if (!Cache.TryGetValue(key, out var s) || s == null) Cache[key] = s = Draw(w, h, rank, ChipOutline(w, h), 0.55f);
-            return s;
+            return SpriteStore.Get(key, () => Draw(w, h, rank, ChipOutline(w, h), 0.55f));
         }
 
         /// <summary>A short flag for a rank (the announcement): the frame shape on a plain rectangle.</summary>
@@ -106,8 +103,7 @@ namespace CanapRena.UI
         {
             if (rank <= None) return null;
             string key = "fl" + w + "x" + h + "r" + rank;
-            if (!Cache.TryGetValue(key, out var s) || s == null) Cache[key] = s = Draw(w, h, rank, ChipOutline(w, h), 0.7f);
-            return s;
+            return SpriteStore.Get(key, () => Draw(w, h, rank, ChipOutline(w, h), 0.7f));
         }
 
         // The outline of UiShapes.Card (cut top, notch on the right edge), moved inwards by d.
@@ -126,7 +122,7 @@ namespace CanapRena.UI
             return new List<Vector2> { new Vector2(2, c + 2), new Vector2(c + 2, 2), new Vector2(w - 2, 2), new Vector2(w - 2, h - 2), new Vector2(2, h - 2) };
         }
 
-        static Sprite Draw(int w, int h, int rank, List<Vector2> edge, float scale)
+        static SpriteCanvas Draw(int w, int h, int rank, List<Vector2> edge, float scale)
         {
             var c = new SpriteCanvas(w, h);
             float line = Mathf.Max(2.5f, 5.5f * scale);
@@ -204,7 +200,7 @@ namespace CanapRena.UI
                     }
                 }
             }
-            return c.ToSprite();
+            return c;
         }
 
         // +1 or -1 so that (dir.y, -dir.x) * sign points inside the outline.
