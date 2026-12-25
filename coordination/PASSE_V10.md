@@ -31,3 +31,11 @@
 
 ## Fin de passe (demande du client, 2026-12-25)
 « Quand tu auras fini, moi je serai plus là, est-ce que tu peux éteindre mon PC ? » : une fois tout enregistré, réuni à part et testé, bilan envoyé, plus aucun Unity de test ni session au travail, éteindre le PC sans forcer la fermeture des programmes.
+
+## État à l'extinction, 2026-12-25
+
+- Tout est réuni et testé sur `claude/assemblage-v10`, tête `b5ec11a`. Pas dans `main` : attendre l'accord du client.
+- Série complète lancée une fois. EditMode : 1016 sur 1054, 36 échecs corrigés et repassés. PlayMode : 135 sur 161, 3 échecs corrigés et repassés, 23 tests à la demande. La série n'a pas été relancée en entier après les corrections.
+- Corrigé pendant l'assemblage : la mémoire du tirage voyage en ligne (`RoundController._seen`), geste de Déménagement porté dès la fissure.
+- À demander au client : mettre la v10 dans sa version ; l'aspect des combos ; quels nouveaux sorts coder (`docs/design/SORTS_V4.md`).
+- Jamais vérifié : manette, écoute des sons du logo, Steam sur deux PC.
