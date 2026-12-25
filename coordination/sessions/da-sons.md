@@ -79,6 +79,11 @@ La coupe et les éléments vont de gauche à droite comme à l'image. Aucune mat
 
 **Foudre choisie par le client : la 3**, la plus grosse, avec le tonnerre qui roule 1,5 s. Elle est maintenant dans `foudre.wav`, dans la vidéo complète et dans la boucle (`foudre_retour`, 3 LUFS plus bas). Code : `src/foudre.py`. Les deux autres sont dans git (commit `439bd36`). À reprendre comme base pour le sort de foudre du jeu.
 
+**Dans le jeu (2026-12-25, branche `claude/sons-logo`)** : le client n'entendait un son « que sur la glace ». En fait aucun élément n'avait de son : `logo_coupe.wav` est la lame seule (`coupe.wav`, octet pour octet), et la glace apparaît 0,1 s après elle.
+- `logo_glace`, `logo_feu`, `logo_foudre` : un signal par élément (`Cue.LogoIce/LogoFire/LogoBolt`), levé par `LogoAnim` à l'image où l'élément sort de la coupe, au lancement comme au titre, à chaque passage (toutes les 3 s).
+- Même volume pour les trois : -23 LUFS sur 200 ms, la coupe est à -16. Voix à part, hors de `CueMix`, qui aurait baissé la glace juste après la lame.
+- Matière : `glace_court` et le pouf de `boule_de_feu` (`docs/audio/sorts`, pas encore écoutés par le client) ; pour la foudre, celle qu'il a choisie pour ce logo, pas `eclair`, fait de vraie électricité comme l'éclair qu'il avait refusé. Refaire : `python -P docs/audio/da/src/logo_jeu.py`.
+
 ## Décisions du client
 - Tour 1 : Lame nue est la préférée, mais trop brute, il lui manque la fantasy animée et la magie. La bête et Le ravalé sont refusés comme style du jeu : **la DA sonore doit être globale, pas un thème**. La bête irait pour un sort d'invocation (commit `e95a917`).
 - Tour 2 : L'acier chante, Le grand trait et L'éther sont refusés (commit `03440a8`) : **pas agréables à l'oreille**, trop aigus ou trop graves par moments, trop modifiés.

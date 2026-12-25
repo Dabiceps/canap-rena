@@ -95,6 +95,9 @@ namespace CanapRena.UI
             _time += Mathf.Min(UnityEngine.Time.unscaledDeltaTime, 0.05f); // the long image of the loading does not eat the arrival
             if (before <= 0f) UiCue.Raise(Cue.LogoArrive);
             if (before < Cut && _time >= Cut) UiCue.Raise(Cue.LogoCut);
+            LogoFx.Clock(before, out _, out int last, out _);
+            LogoFx.Clock(_time, out _, out int turn, out _);
+            if (turn > last) UiCue.Raise(Cue.LogoIce + turn % LogoFx.Elements.Length); // the image where the element comes out of the cut
             if (_move >= 0f)
             {
                 _move += UnityEngine.Time.unscaledDeltaTime;

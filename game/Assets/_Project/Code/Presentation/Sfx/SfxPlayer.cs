@@ -27,7 +27,7 @@ namespace CanapRena.Presentation
 
         enum Id { Strike, Hit, Dash, Spell, Death, Explosion, Countdown, Body, Fall, Ready, Refused, Step, Go, ReadySpell, StrikeFast, Lift, Shot,
             StepSoil, StepGrass, StepWood, StepClay, StepWax,
-            MenuMove, MenuConfirm, MenuBack, MenuRefused, Join, PlayerReady, Launch, LogoArrive, LogoCut, Pause, Aim, Choose, Place, Vote, VoteResult, Score, Podium, Count }
+            MenuMove, MenuConfirm, MenuBack, MenuRefused, Join, PlayerReady, Launch, LogoArrive, LogoCut, Pause, Aim, Choose, Place, Vote, VoteResult, LogoIce, LogoFire, LogoBolt, Score, Podium, Count }
 
         /// <summary>One line per Id. Several names = variants, never the same one twice in a row. Body is another matter than the weapon's hit: "it is him".</summary>
         static readonly string[][] ClipNames =
@@ -40,7 +40,7 @@ namespace CanapRena.Presentation
             new[] { "pas_bois_1", "pas_bois_2", "pas_bois_3", "pas_bois_4", "pas_bois_5" }, new[] { "pas_argile_1", "pas_argile_2", "pas_argile_3", "pas_argile_4", "pas_argile_5" }, new[] { "pas_cire_1", "pas_cire_2", "pas_cire_3", "pas_cire_4", "pas_cire_5" },
             new[] { "ui_lame_1", "ui_lame_2", "ui_lame_3" }, new[] { "ui_valider" }, new[] { "ui_retour" }, new[] { "ui_refus" }, new[] { "ui_entree" }, new[] { "ui_pret" }, new[] { "ui_lancement" },
             new[] { "logo_arrivee" }, new[] { "logo_coupe" }, new[] { "ui_pause" }, new[] { "ui_carte_1", "ui_carte_2", "ui_carte_3" }, new[] { "ui_choisie" }, new[] { "ui_pose" },
-            new[] { "ui_vote" }, new[] { "ui_resultat" }, new[] { "ui_score" }, new[] { "ui_podium" },
+            new[] { "ui_vote" }, new[] { "ui_resultat" }, new[] { "logo_glace" }, new[] { "logo_feu" }, new[] { "logo_foudre" }, new[] { "ui_score" }, new[] { "ui_podium" },
         };
         // the files are already balanced together (docs/audio/da): same volume for all of them, only the old explosion keeps its own
         const float Hero = 0.8f;
@@ -106,7 +106,7 @@ namespace CanapRena.Presentation
                 _lastVariant[i] = -1;
                 _lastPlayed[i] = -10f;
             }
-            _sources = new AudioSource[PoolSize + StepPool + MenuPool];
+            _sources = new AudioSource[PoolSize + StepPool + MenuPool + 1]; // the last one: the elements of the logo
             for (int i = 0; i < _sources.Length; i++)
             {
                 var s = gameObject.AddComponent<AudioSource>();
@@ -261,7 +261,14 @@ namespace CanapRena.Presentation
             }
         }
 
-        void OnCue(Cue cue) => PlayMenu(Id.MenuMove + (int)cue, 0f); // same order in both lists
+        void OnCue(Cue cue)
+        {
+            var id = Id.MenuMove + (int)cue; // same order in both lists
+            if (id < Id.LogoIce || id > Id.LogoBolt) { PlayMenu(id, 0f); return; }
+            // outside of CueMix and of the menu voices: the ice follows the blade by 0.1 s and must be as loud as the fire and the lightning
+            var clip = NextClip(id);
+            if (clip != null) PlayOn(_sources[_sources.Length - 1], clip, 1f, VolumeOf(id), 0f);
+        }
 
         void PlayMenu(Id id, float delay)
         {
