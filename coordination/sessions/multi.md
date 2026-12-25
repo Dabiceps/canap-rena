@@ -51,6 +51,9 @@ Tout est dans **`Code/Match/Lobby/OnlineDoor.cs`** (à copier tel quel dans ta b
 - Essai par le client : deux PC, deux comptes (`docs/tech/MULTI_ESSAI_STEAM.md`). Premier contact avec le vrai Steam, et seule preuve qui manque : deux processeurs différents.
 
 ## Suite
+- **À reprendre en premier (25/12)** : `Online_Steam_Closed_AndErrors` et `Online_WithoutSteam_TheTrueServiceSaysSo_AndNothingElse` échouent sur l'ensemble (message « Ouvre Steam pour jouer en ligne. » vide). Verts lancés avec les seuls tests `RaretesUiTests.Online` sur `e86b5e9` à 01:42. Cause non cherchée : comparer la version exacte et l'ordre des tests.
+- `LoadedBuilds_AWholeMatch(4,150,0.05,ILOT)`, 101 pour 90 au plus : limite revue dans `b63ce64` (`OnlineTests.Heeded`), vert ici. À fusionner et à valider.
+- `GoingBack_WithLoadedBuilds_ChangesNothing(21)` et `(22)` : version de `66f7a2d` (enfants de tous les sorts, seuil 100) compilée, jamais exécutée.
 - Fait sur l'assemblage v9 : `Tests/Net`, puis `NetRehearsal` à 2 (4 matchs, 21 sorts, raretés, cartes-méta) : 142 empreintes communes, 0 différente.
 - Refaire le build d'essai : menu `CanapRena/Tools/Build du jeu complet (Windows)`. L'ancienne commande n'emporte pas le menu, donc pas les écrans « En ligne ».
 - Écran pour jouer à plusieurs sur le même PC en ligne, puis supprimer `Net/SteamPanel`. Bots, évènements et score de la partie en ligne n'ont pas d'écran non plus.
