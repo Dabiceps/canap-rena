@@ -33,7 +33,7 @@ namespace CanapRena.Presentation
             public List<Vector3> Path;
         }
 
-        enum Thing { Shot, Wave, Wall, Tornado, Shadow, Mirror, Powder, Recall, Line, Block, Jet, /* third set, kept last */ Snare, Slider, Wind, Double, Chunk, Surf, Late, Roll }
+        enum Thing { Shot, Wave, Wall, Tornado, Shadow, Mirror, Powder, Recall, Line, Block, Jet, Orb, /* third set, kept last */ Snare, Slider, Wind, Double, Chunk, Surf, Late, Roll }
 
         /// <summary>What is known of a thing of the world beyond its state: when it was first seen, where from. Matched by kind and number.</summary>
         sealed class Track
@@ -126,7 +126,7 @@ namespace CanapRena.Presentation
                 e.T += dt;
             }
             DrawChunks();
-            DrawWaves(); DrawTornadoes(); DrawWalls(); DrawShadows(); DrawThreads(); DrawFrost(); DrawMirrors(); DrawRecalls(); DrawPowders(); DrawBodies(); DrawJets(); DrawLot3(); DressBodies();
+            DrawWaves(); DrawTornadoes(); DrawWalls(); DrawShadows(); DrawThreads(); DrawFrost(); DrawMirrors(); DrawRecalls(); DrawPowders(); DrawBodies(); DrawJets(); DrawLot3(); DressBodies(); DrawSmall();
             Staged?.Invoke();
         }
 
@@ -252,7 +252,7 @@ namespace CanapRena.Presentation
             }
             if (free == null) return null;
             fresh = true;
-            free.On = free.Seen = true; free.Touched = free.Shard = free.Spike = free.Falling = false; free.Kind = kind; free.Id = id; free.Owner = -1; free.Path = null;
+            free.On = free.Seen = true; free.Touched = free.Shard = free.Spike = free.Falling = free.Copy = false; free.Kind = kind; free.Id = id; free.Owner = -1; free.Path = null;
             free.Start = free.P = free.Drawn = p; free.D = d; free.Lag = Vector3.zero; free.Age = free.Carry = free.Lean = free.Arm = free.Extra = 0f; free.Side = 1f; free.Tags = AugTag.None; free.Lanes = Vector4.one; free.HitA = free.HitB = free.HitC = Vector4.zero; free.Lane5 = 1f; free.Build.Marks = 0;
             return free;
         }
@@ -273,6 +273,7 @@ namespace CanapRena.Presentation
                 case Thing.Tornado: TornadoGone(t); break;
                 case Thing.Shadow: ShadowGone(t); break;
                 case Thing.Mirror: MirrorGone(t); break;
+                case Thing.Orb: Land(t.Tags & GameplayWorld.Families, t.P, t.D, 0.7f, false, false); break;
                 default: Lot3Gone(t); break;
             }
         }
@@ -457,7 +458,7 @@ namespace CanapRena.Presentation
             else if ((family & AugTag.WATER) != 0) WaveHits(e.Position, d);
             else if ((family & AugTag.WIND) != 0) { Add(Fx.Gust, e.Position, d, 0.45f, 1.3f); Leaves(Up(e.Position, 0.5f), d * 5f, 6); Roll(e.Position, 0.3f, 8, 3.6f, 0.75f, Billow(0.6f), 0.5f); Rubble(false, Up(e.Position, 0.2f), d, 5, 3.6f, 0.12f, e.Position.y); Kick(d, 0.45f); } // it lets go of someone
             else if ((family & AugTag.SHADOW) != 0) InkHits(e.Position, d);
-            else if ((family & AugTag.FIRE) != 0) { if (Find(Thing.Powder, e.SubjectId) == null) JetLands(e.Position); }
+            else if ((family & AugTag.FIRE) != 0) { if (Find(Thing.Powder, e.SubjectId) != null) return true; if (Find(Thing.Jet, e.SubjectId) is Track { Copy: true }) SmallJetLands(e.Position); else JetLands(e.Position); }
             else return false;
             return true;
         }

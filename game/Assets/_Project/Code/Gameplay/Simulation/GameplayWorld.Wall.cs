@@ -22,6 +22,7 @@ namespace CanapRena.Gameplay
         public int Launch;
         public ulong Lineage;
         public float Scale = 1f;
+        internal float StartReach;
         internal readonly List<Vector2Int> Cells = new List<Vector2Int>(5);
         /// <summary>The cells it still stands on.</summary>
         public IReadOnlyList<Vector2Int> StandingOn => Cells;
@@ -97,10 +98,15 @@ namespace CanapRena.Gameplay
             return n;
         }
 
-        internal void DropWall(PlayerSimulation caster, Carrier carrier)
+        internal void DropWall(PlayerSimulation caster, Carrier carrier, Vector3 aim)
         {
             var wall = StandingWall(caster.Id, carrier);
             if (wall == null) return;
+            aim = Flat(aim, wall.Direction);
+            bool leash = caster.Kit.Stats(carrier).Get(StatIds.Leash, wall.Tags | AugTag.PROJ) > 0.5f; // Laisse: it falls where he aims now, its copies by the same turn
+            float turn = leash ? Vector3.SignedAngle(wall.Direction, aim, Vector3.up) : 0f;
+            for (int i = 0; leash && i < _walls.Count; i++)
+                if (_walls[i].OwnerId == caster.Id && _walls[i].Carrier == carrier && !_walls[i].Falling) _walls[i].Direction = Quaternion.AngleAxis(turn, Vector3.up) * _walls[i].Direction;
             Lean(wall);
             for (int i = 0; i < _walls.Count; i++) // the copies fall with it, each one forward
                 if (_walls[i].Generation > 0 && _walls[i].OwnerId == caster.Id && _walls[i].Carrier == carrier && !_walls[i].Falling) Lean(_walls[i]);
@@ -132,6 +138,8 @@ namespace CanapRena.Gameplay
                 if (!w.Falling)
                 {
                     w.Remaining -= dt;
+                    float grow = GrowStep(owner, w.Carrier, w.Tags, dt * WaitGrowth); // Avalanche: the longer it stands, the farther it falls
+                    if (grow > 0f) { if (w.StartReach <= 0f) w.StartReach = w.Reach; w.Reach = Mathf.Max(w.Reach, Mathf.Min(w.StartReach * 2f, w.Reach + w.StartReach * grow)); }
                     if (Terrain != null) w.Cells.RemoveAll(c => Terrain.TemporaryAt(c.x, c.y) != TemporaryKind.Pillar);
                     if (w.Remaining <= Epsilon || (Terrain != null && w.Cells.Count == 0)) _walls.RemoveAt(i--); // its time is over, or it was broken
                     continue;
@@ -159,7 +167,7 @@ namespace CanapRena.Gameplay
                 var hit = new HitInfo
                 {
                     AttackerId = owner.Id, SubjectId = w.Id, Carrier = w.Carrier, Tags = w.Tags, Generation = w.Generation,
-                    Damage = Mathf.Min(w.Damage, owner.Tuning.maxHitDamage), Knockback = w.Knockback, Direction = w.Direction, LaunchId = w.Launch,
+                    Damage = Mathf.Min(w.Damage, owner.Tuning.maxHitDamage), Knockback = w.Knockback * (w.StartReach > 0f ? Mathf.Clamp(w.Reach / w.StartReach, 1f, 2f) : 1f), Direction = w.Direction, LaunchId = w.Launch,
                 };
                 if (ApplyHit(owner, target, hit) && along < firstAlong) { first = target; firstAlong = along; }
             }
@@ -170,6 +178,27 @@ namespace CanapRena.Gameplay
                 owner.Kit.Spell(Carriers.SpellSlot(w.Carrier))?.element ?? AugTag.None, // a copy has no family, its fall is drawn all the same
                 w.Launch, w.Lineage, w.Scale);
             WallReturn(owner, w, middle);
+            WallSows(owner, w, middle);
+        }
+
+        /// <summary>Semis on a wall: where it has fallen, a small one stands up at each end and falls outward.</summary>
+        void WallSows(PlayerSimulation owner, WallState w, Vector3 middle)
+        {
+            if (w.Launch == 0 || !BuildCard(owner, w.Carrier, SowId, out ulong bit) || (w.Lineage & bit) != 0UL || w.Scale * 0.65f < PlayerTuning.MinScale - 1e-4f) return;
+            if (!(owner.Kit.Spell(Carriers.SpellSlot(w.Carrier))?.shape is FallingWallShape shape)) return;
+            Vector3 side = new Vector3(w.Direction.z, 0f, -w.Direction.x);
+            for (int n = -1; n <= 1; n += 2)
+            {
+                if (LiveInLaunch(w.Launch) >= owner.Tuning.maxObjectsPerLaunch) return;
+                Vector3 dir = side * n;
+                var request = new SpawnRequest
+                {
+                    OwnerId = owner.Id, Carrier = w.Carrier, Kind = OffensiveKind.Projectile, Tags = w.Tags | AugTag.PROJ, Generation = 1, Position = middle + dir * (w.HalfWidth * 0.6f), Direction = dir,
+                    Damage = w.Damage * 0.5f, Ring = true, CopyTurn = 0f, Lineage = w.Lineage | bit, Scale = w.Scale * 0.65f, ScaleToMother = 0.65f, LaunchId = w.Launch,
+                };
+                var seed = CopyWall(owner, in request, w.Tags | AugTag.PROJ, dir, shape);
+                if (seed != null && _walls.Contains(seed) && !seed.Falling) Lean(seed);
+            }
         }
 
         /// <summary>Boomerang on a wall: once it has fallen, a smaller one stands beyond it and falls back toward the caster.</summary>

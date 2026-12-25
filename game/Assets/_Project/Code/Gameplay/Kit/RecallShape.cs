@@ -15,8 +15,7 @@ namespace CanapRena.Gameplay
         }
         internal override bool CanRecast(GameplayWorld world, PlayerSimulation caster, Carrier carrier) => world.CanRecall(caster, carrier);
         internal override void Recast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, Vector3 aim) => world.FireRecall(caster, carrier);
-        // Passe « tous les sorts » : this spell has no path of its own to copy at a small size, its child is a spark of its element (a short line from the place of the moment).
         internal override bool MakesChildren => true;
-        internal override bool SpawnChild(GameplayWorld world, PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 direction) { world.CopySpark(owner, in request, tags, direction); return true; }
+        internal override bool SpawnChild(GameplayWorld world, PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 direction) => world.CopyRecall(owner, in request);
     }
 }

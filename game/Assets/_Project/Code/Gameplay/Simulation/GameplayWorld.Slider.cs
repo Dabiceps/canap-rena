@@ -27,6 +27,8 @@ namespace CanapRena.Gameplay
         internal float BaseSpeed, StrongSpeed, Range, Turn;
         internal int BouncesLeft, SparedId = -1;
         internal bool ComesBack;
+        internal override float Size { get => Radius; set => Radius = value; }
+        internal override float Body => Radius;
     }
 
     public sealed partial class GameplayWorld
@@ -46,7 +48,7 @@ namespace CanapRena.Gameplay
 
         internal bool CopySlider(PlayerSimulation owner, in SpawnRequest r, SliderShape shape)
         {
-            bool fromShock = _impacting > 0;
+            bool fromShock = _impacting > 0 || _sowing || _dropping;
             var stone = ChildLot(owner, in r, StandingPlace(r.Position, ChildPlace(in r, shape.distance, 0.6f)), r.Direction, new SliderState { SparedId = _impactTargetId });
             SetSlider(owner, stone, shape);
             if (fromShock) LaunchSlider(stone, owner, stone.Direction, stone.BaseSpeed); // born of a shock: it is already sliding
@@ -171,6 +173,7 @@ namespace CanapRena.Gameplay
                 var prey = NearestAround(s.LastStrikerId, s.Position, s.Range);
                 if (prey != null) s.Direction = Vector3.RotateTowards(s.Direction, Flat(prey.Position - s.Position, s.Direction), s.Turn * Mathf.Deg2Rad * dt, 0f).normalized;
             }
+            s.Direction = Quaternion.AngleAxis(LotTurn(owner, s, dt), Vector3.up) * s.Direction;
             float travel = Mathf.Min(s.Speed * dt, s.DistanceLeft);
             Vector3 next = s.Position + s.Direction * travel, nose = next + s.Direction * s.Radius;
             if (LineBlocked(nose))
@@ -195,6 +198,8 @@ namespace CanapRena.Gameplay
             }
             s.Position = OnGround(next);
             s.DistanceLeft -= travel;
+            LotGrow(owner, s, travel, 2f);
+            LotSow(owner, s, travel);
             BreakShadowsAlong(s.LastStrikerId, s.Position, s.Position, s.Radius);
             for (int t = 0; t < _players.Count; t++)
             {

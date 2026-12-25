@@ -32,7 +32,11 @@ namespace CanapRena.Gameplay
             // BUILDS.md: the first object of a spell names its cast. A spell that left no launch of its own (a held spell, a spark) is named by its object.
             int launch = _spellLaunch != 0 ? _spellLaunch : Carriers.IsSpell(carrier) && subjectId > 0 ? subjectId : 0;
             RememberStanding(subjectId, caster, carrier, tags, caster.Position, aim, amount, 1f, launch, 0UL, 0);
-            if (launch != 0 && caster.Kit.Spell(Carriers.SpellSlot(carrier))?.shape is SpellShape rainer && rainer.MakesChildren) RainStanding(caster, carrier, tags, aim, amount, launch);
+            if (launch != 0 && caster.Kit.Spell(Carriers.SpellSlot(carrier))?.shape is SpellShape held && held.MakesChildren)
+            {
+                RainStanding(caster, carrier, tags, aim, amount, launch);
+                CardOrbsAtCast(caster, carrier, tags, held, aim, amount, launch, subjectId);
+            }
             Emit(new GameplayEvent(GameplayEventKind.Cast, caster.Id, -1, subjectId, tags, caster.Position, aim, Carriers.SpellSlot(carrier)));
             Trigger(caster, TriggerKind.OnCast, carrier, new TriggerArgs
             {
@@ -84,6 +88,8 @@ namespace CanapRena.Gameplay
             public AugTag Tags;
             public Vector3 From, Direction;
             public float Length, HalfWidth, Damage, Left;
+            internal float Range, LeashYaw;
+            internal bool LeashStarted;
             /// <summary>1 = the copy of a card. IgnoreId = the body it starts from, already struck.</summary>
             public int Generation, IgnoreId = -1;
             /// <summary>BUILDS.md: the cast it belongs to, the cards that acted on its ancestors, its size relative to the first strike.</summary>
@@ -114,13 +120,20 @@ namespace CanapRena.Gameplay
         PendingLine MakeLine(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 from, Vector3 aim, float damage, float warning)
         {
             var stats = caster.Kit.Stats(carrier);
-            float range = stats.Get(StatIds.SpellRange, tags), length = 0f;
-            while (length < range && !LineBlocked(from + aim * Mathf.Min(range, length + 0.1f))) length += 0.1f; // a block stops it
+            float range = stats.Get(StatIds.SpellRange, tags);
             return new PendingLine
             {
-                OwnerId = caster.Id, Carrier = carrier, Tags = tags, From = from, Direction = aim, Length = Mathf.Min(length, range),
+                OwnerId = caster.Id, Carrier = carrier, Tags = tags, From = from, Direction = aim, Length = FreeLine(from, aim, range), Range = range,
                 HalfWidth = Mathf.Max(0.1f, stats.Get(StatIds.SpellRadius, tags)), Damage = damage, Left = warning,
             };
+        }
+
+        /// <summary>How far a line goes: a block stops it.</summary>
+        float FreeLine(Vector3 from, Vector3 aim, float range)
+        {
+            float length = 0f;
+            while (length < range && !LineBlocked(from + aim * Mathf.Min(range, length + 0.1f))) length += 0.1f;
+            return Mathf.Min(length, range);
         }
 
         bool LineBlocked(Vector3 at) => Terrain != null && SolidAt(Terrain, at.x, at.z, at.y, 0.1f, 0.9f);
@@ -134,13 +147,17 @@ namespace CanapRena.Gameplay
             var previous = _carrier;
             _carrier = line.Carrier;
             _strikeLaunch = line.Launch;
+            line.HalfWidth *= 1f + Mathf.Min(1f, GrowStep(caster, line.Carrier, line.Tags, line.Length * 0.4f)); // Avalanche: the longer it is, the wider it strikes
             LineStrike(caster.Id, line.From, line.From + line.Direction * line.Length, line.HalfWidth, line.Damage, line.Tags, line.Generation, line.IgnoreId);
             _strikeLaunch = 0;
             { float carry = 0f; int count = 0; for (float d = 2f; d <= line.Length; d += 2f) SowAlong(caster, line.Carrier, line.Tags, ref carry, ref count, 2f, line.From + line.Direction * d, line.Direction, line.Launch, line.Lineage, line.Scale, line.Damage); }
             int moments = 0;
+            _inMoment = true;
             for (int i = 0; i < before.Count; i++)
                 if (_players[i].Health < before[i]) { moments++; DispatchCarrierImpact(caster, line.Carrier, line.Tags, line.Launch != 0 ? line.Launch : -1, _players[i].Id, _players[i].Position, line.Direction, line.Damage, line.Generation, line.Launch, line.Lineage, line.Scale); }
             if (moments == 0 && line.Launch != 0) DispatchCarrierImpact(caster, line.Carrier, line.Tags, line.Launch, -1, line.From + line.Direction * line.Length, line.Direction, line.Damage, line.Generation, line.Launch, line.Lineage, line.Scale); // it struck nobody: the place is the moment
+            _inMoment = false;
+            if (CardOn(caster.Kit.Loadout(line.Carrier), SpellMagnetId)) MagnetMoment(caster, -1, line.From + line.Direction * (line.Length * 0.5f)); // Aimant: bodies and shots drawn to the middle of the lane
             _carrier = previous;
         }
 
@@ -150,6 +167,12 @@ namespace CanapRena.Gameplay
             {
                 var line = _lines[i];
                 line.Left -= dt;
+                var owner = GetPlayer(line.OwnerId);
+                if (owner != null && !owner.IsRemoved) // Laisse: the thread follows the aim until it strikes
+                {
+                    float turn = LeashTurn(owner, line.Carrier, line.Tags, ref line.LeashYaw, ref line.LeashStarted, dt);
+                    if (turn != 0f) { line.Direction = Quaternion.AngleAxis(turn, Vector3.up) * line.Direction; line.Length = FreeLine(line.From, line.Direction, line.Range); }
+                }
                 if (line.Left > Epsilon) continue;
                 _lines.RemoveAt(i--);
                 FireLine(line);

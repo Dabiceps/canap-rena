@@ -33,10 +33,12 @@ namespace CanapRena.Gameplay
             StepWalls(dt);
             StepShadows(dt);
             StepIceBlocks(dt);
+            StepSmallBlocks(dt);
             StepMirrors(dt);
             StepRecalls(dt);
             StepFrost(dt);
             StepJets(dt);
+            StepSmallJets(dt);
             StepPowder(dt);
             StepLot3(dt);
             StepPassives(dt);
@@ -58,6 +60,7 @@ namespace CanapRena.Gameplay
             ClearRecalls();
             ClearFrost();
             _jets.Clear();
+            _smallJets.Clear();
             _powder.Clear();
             ClearLot3();
             ClearPassives();

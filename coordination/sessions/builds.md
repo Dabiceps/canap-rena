@@ -65,3 +65,27 @@ Un nouveau sort branche ces 3 appels (lancer, `StrongMoment`, `SpawnChild`) et c
 **Branché au moteur** (lancer, moment fort, enfant réduit, 40 objets, 60 dégâts) : Boule de feu (inchangée), **Pic fendu** et **Zigzag** (tirs : toutes les cartes agissent comme sur la boule ; les éclats du pic portent le lancer), **Vague** (enfant = petite vague ; Boomerang = elle se retire en une vague qui revient), **Éclair** (enfant = petite ligne), **Tornade** (Tête chercheuse la fait virer, Écho la refait ; le Boomerang est écrit mais débranché : `TornadoBoomerang = false`, la chaîne ne finit pas en 25 s avec Division + Fourche + Écho), **Muraille** (Boomerang : un petit mur retombe vers toi, Écho), **Miroir** (nouveau moment fort : chaque renvoi).
 **Branché à moitié** : Retour, Traînée de poudre, Réacteur, Glaçon, Vis-à-vis : (les tests 200 mélanges de Retour et du Miroir sont ignorés, leur scénario ne déclenche que 2 cartes) le lancer porte un lancer (`EndSpell` donne l'`Id`), leur moment fort passe le lancer, mais leur enfant est un **éclat-ligne** de leur élément (`CopySpark`), pas une vraie copie réduite du sort. Écho passe par `GameplayWorld.Standing.cs` pour tous les sorts qui ne volent pas.
 **Pas fait** : les 6 nouvelles cartes (Avalanche, Semis, Satellites, Laisse, Pluie, Fusion) restent refusées par les sorts à moment fort ; `EveryTransformation_OnEveryCarrier_DoesSomethingOrIsRefused` était déjà rouge sur `main` (4 cases sans effet, 71 % < 75 %) et ne peut pas passer tant que ces 6 cartes sont refusées presque partout et que Fusion et Avalanche n'ont rien à faire seules ; la moyenne de `Builds_FortyBalls` (PlayMode, Presentation) n'est pas mesurée.
+
+# Passe v10 « toutes les cartes sur tous les sorts » (branche `claude/cartes-partout`, 2026-12-25)
+
+Remplace ci-dessus « Branché à moitié », « Pas fait » et le refus des 6 cartes par les sorts à moment fort.
+
+**De vraies petites copies.** Les états de Glaçon, Réacteur, Retour, Traînée, Miroir et Vis-à-vis héritent de `LotObject` (`Launch`, `Lineage`, `Scale`, `Generation`). Enfants :
+- Retour : une petite étincelle se plante plus loin, un petit éclair la rejoint (0,35 s). Le lanceur ne bouge jamais.
+- Traînée : une courte ligne déjà versée, qui prend feu en 0,18 s. Réacteur : un petit jet vole seul et se pose (`SmallJets`). Glaçon : un petit bloc glisse 0,45 s et éclate (`SmallIceBlocks`).
+- Miroir : une petite plaque, 2 tirs, moitié moins longtemps. Vis-à-vis : une petite ombre comptée dans son lancer.
+- `CopySpark` n'existe plus. Un parcours qui cherche « le » bloc, « le » jet d'un joueur lit `IceBlocks` / `Jets`, qui n'ont que ceux des lanceurs.
+
+**Les 6 cartes.** `SpellShape.AcceptsBuildCard` : tout sort qui a un enfant (`MakesChildren`) ou qui tire (`FliesAsShot`). Un sort à enfant accepte aussi toute carte de la forme « moment ». Chaque sort appelle dans son pas `LotTurn` (Laisse), `LotGrow` (Avalanche), `LotSow` (Semis), `Orbits` (Satellites) ; le reste est dans `GameplayWorld.SixCards.cs`.
+- **Avalanche** grossit avec le chemin ; ce qui attend (collet, sosie, miroir, mur, pente) grossit avec le temps, ×2 au plus. Éclair et Retour : plus le trait est long, plus il est large. Saute de vent : souffle une seconde fois, plus large.
+- **Semis** : une graine tous les 2 m, ou toutes les 1,25 s sur place. Muraille : deux petits murs se lèvent à ses bouts quand elle est tombée.
+- **Satellites** : Tornade, Miroir, Vis-à-vis, Sosie et Déménagement tournent eux-mêmes. Les autres : 3 petites boules (`CardOrbs`, 6 s) ; qui en touche une reçoit la petite copie du sort ; relancer envoie tout.
+- **Laisse** : le trait, le mur au moment de tomber, l'étincelle, le collet, la plaque, l'ombre suivent la visée ; Glaçon : le bloc glisse où tu vises ; Réacteur : la flamme suit la visée, le vol suit le stick ; Traînée : le feu continue 3 m où tu vises ; Roulis : tu peux marcher pendant que tu penches.
+- **Pluie** : le sort part comme d'habitude, et 3 gouttes tombent là où tu vises, chacune est une petite copie (`_dropping` : à cet endroit exact). « Là où tu vises » = sur la première personne à ±25° de la visée, sinon à 80 % de la portée.
+- **Fusion** : un jumeau naît à côté du sort et le rejoint (taille ×1,3) ; si le sort est déjà fini, il en fait une petite copie. Deux copies qui se touchent n'en font qu'une, 3 fois au plus ; le premier objet du lancer n'est jamais avalé. Vaut aussi pour les tirs : Fusion seule agit donc sur la boule de feu.
+
+**Boomerang sur Tornade** : remis. Seule la tornade du lancer (`Generation` 0) revient, une fois ; ses copies ne reviennent pas, comme pour la Vague et la Muraille : la chaîne finit.
+
+**Paires sans effet propre, à trancher** : Sosie et Saute de vent avec Relais, Vol de vie ou Feu d'artifice (ces deux sorts ne font pas de dégâts eux-mêmes) ; Glisse avec la famille Eau (il est déjà d'eau).
+
+**Tests** : `SpellLotTests.EverySpell.cs` pose chaque carte sur chacun des 21 sorts et compare ce que les joueurs subissent (PV, position, coups), jamais la seule présence d'un objet.

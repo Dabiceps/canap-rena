@@ -361,6 +361,7 @@ namespace CanapRena.Tests.Gameplay
             foreach (var o in s.World.Surfs) One(o, o.HalfWidth);
             foreach (var o in s.World.LateShadows) One(o, o.Radius);
             foreach (var o in s.World.Rolls) One(o, o.Strength);
+            foreach (var o in s.World.CardOrbs) One(o, o.Radius);
             foreach (var p in s.World.Projectiles) b.Append(p.Position.ToString("F2")).Append(p.Radius.ToString("F2"));
         }
 
@@ -370,7 +371,10 @@ namespace CanapRena.Tests.Gameplay
         static readonly string[] NotInThisScene = { "SPELL_ICE_SNARE+AUG_KILL_FIREWORK", "SPELL_SLIDER+AUG_GRAPPLE" };
 
         /// <summary>People off the axis and near each other, one of them weak, the hero wounded, a wall at the end.</summary>
-        static string CardScene(string spell, params string[] cards)
+        static string CardScene(string spell, params string[] cards) => CardScene(spell, false, cards);
+
+        /// <param name="turning">The caster turns his aim after the cast: the only thing Laisse answers to.</param>
+        static string CardScene(string spell, bool turning, params string[] cards)
         {
             var s = new Scene(spell, cards);
             s.World.Terrain = Floor((x, z) => z == 19 ? TerrainCellKind.Block : TerrainCellKind.Floor);
@@ -380,7 +384,7 @@ namespace CanapRena.Tests.Gameplay
             var a = s.Dummy(12.7f, spell == "SPELL_ICE_SNARE" ? 12.9f : 9.4f);
             var b = s.Dummy(14.2f, spell == "SPELL_ICE_SNARE" ? 14f : 11f);
             var weak = s.Dummy(13.1f, spell == "SPELL_SLIDER" ? 13f : 15.6f, 5f);
-            if (spell == "SPELL_SHADOW_LATE") { s.Next[0].Strike = true; s.Run(0.8f); a.Teleport(new Vector3(12.9f, 0f, 9.3f)); weak.Teleport(new Vector3(12.1f, 0f, 9.3f)); }
+            if (spell == "SPELL_SHADOW_LATE") { s.Next[0].Strike = true; s.Run(0.8f, _ => { if (turning) s.Next[0].Move = new Vector2(0.5f, -0.5f); }); a.Teleport(new Vector3(12.9f, 0f, 9.3f)); weak.Teleport(new Vector3(12.1f, 0f, 9.3f)); }
             if (spell == "SPELL_SLIDER") a.Teleport(new Vector3(11f, 0f, 12f));
             if (spell == "SPELL_SHADOW_DOUBLE") { a.Teleport(new Vector3(13.4f, 0f, 7.6f)); }
             if (spell == "SPELL_WIND_SHIFT") { s.Next[0].Spell2 = true; s.Next[2].Dash = true; s.Next[2].Move = new Vector2(-1f, 0f); s.Run(0.04f); }
@@ -389,6 +393,8 @@ namespace CanapRena.Tests.Gameplay
             s.Run(2.8f, t =>
             {
                 if (spell == "SPELL_SURF" || spell == "SPELL_ROLL") HoldKey(s, 0f, 1f);
+                if (turning && spell == "SPELL_ROLL") s.Next[0].Move = new Vector2(0.6f, 0f); // on the leash he walks while he tips the ground
+                if (turning && t > 0) { float yaw = Mathf.Min(1.2f, t * 0.02f); s.Next[0].Aim = new Vector2(Mathf.Sin(yaw), Mathf.Cos(yaw)); }
                 if (spell == "SPELL_ICE_SNARE" && t < 100) s.Next[1].Move = new Vector2(0f, -0.4f);
                 if (spell == "SPELL_SLIDER" && t == 30) s.Next[0].Strike = true;
                 if (spell == "SPELL_SHADOW_DOUBLE" && t == 30) s.Next[0].Spell2 = true;
@@ -402,14 +408,14 @@ namespace CanapRena.Tests.Gameplay
         public void Lot3_EveryCardTakenChangesSomething([ValueSource(nameof(Lot3))] string spell)
         {
             _registry = _registry ?? AugmentationRegistry.Discover();
-            string bare = CardScene(spell);
+            string bare = CardScene(spell), turned = CardScene(spell, true);
             var idle = new System.Collections.Generic.List<string>();
             int taken = 0;
             foreach (var card in _registry.All)
             {
                 if (card.id.StartsWith("AUG_TEST") || !new Scene(spell).Hero.Kit.CanPlace(card, Carrier.Spell1)) continue;
                 taken++;
-                if (CardScene(spell, card.id) == bare && System.Array.IndexOf(NeedMore, card.id) < 0 && System.Array.IndexOf(NotInThisScene, spell + "+" + card.id) < 0) idle.Add(card.id);
+                if ((card.id == "AUG_PROJ_LEASH" ? CardScene(spell, true, card.id) == turned : CardScene(spell, card.id) == bare) && System.Array.IndexOf(NeedMore, card.id) < 0 && System.Array.IndexOf(NotInThisScene, spell + "+" + card.id) < 0) idle.Add(card.id);
             }
             Assert.Greater(taken, 10);
             Assert.IsEmpty(idle, spell + ", " + taken + " cards: " + string.Join(", ", idle));

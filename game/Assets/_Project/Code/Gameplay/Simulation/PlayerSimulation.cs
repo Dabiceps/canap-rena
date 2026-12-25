@@ -446,7 +446,7 @@ namespace CanapRena.Gameplay
                     ? baseSpeed / Tuning.accelerationTime * accelScale
                     : baseSpeed / Tuning.decelerationTime * accelScale;
                 MoveVelocity = Vector3.MoveTowards(MoveVelocity, target, rate * dt);
-                if (_world.TryFly(this, dt, out var flight)) MoveVelocity = flight;
+                if (_world.TryFly(this, move, dt, out var flight)) MoveVelocity = flight;
                 else if (_world.TrySurf(this, move, dt, out var ride)) MoveVelocity = ride;
                 displacement = WithLunge(MoveVelocity * dt, dt);
             }

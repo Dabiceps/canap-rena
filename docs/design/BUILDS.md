@@ -57,6 +57,8 @@ Nouvelles :
 | **Pluie** | monte, puis retombe là où tu vises, en 3 fois |
 | **Fusion** | deux de tes boules qui se touchent en font une plus grosse |
 
+Ces six cartes agissent sur les 21 sorts, chacune à la façon du sort : la Muraille tombe où tu vises (Laisse), le Collet grossit tant qu'il attend (Avalanche), l'Éclair s'entoure de trois petits éclairs (Satellites). Fusion donne aussi un jumeau au lancer : il rejoint le sort et le grossit.
+
 Exemples à obtenir sans code spécial :
 - **Division + Ricochet + Semis** : cinq boules qui rebondissent partout en semant.
 - **Satellites + Fourche + Avalanche** : trois boules qui grossissent autour de toi, puis partent d'un coup.
