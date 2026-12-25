@@ -11,7 +11,7 @@ namespace CanapRena.Presentation
     /// </summary>
     sealed class MagicStrokes
     {
-        const int MaxParts = 1800, MaxPoints = 256;
+        const int MaxParts = 3600, MaxPoints = 256;
 
         [StructLayout(LayoutKind.Sequential)]
         struct Corner { public Vector3 P; public Vector4 Info; } // x, y = side and weight (divided in the shader: straight at the points), z = half width, w = strength

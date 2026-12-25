@@ -19,7 +19,7 @@ namespace CanapRena.Presentation
         const float Floor = 0.026f;
         const int MaxFx = 160, MaxTracks = 96;
 
-        enum Fx { FireHit, FireBlast, Fuse, IceTooth, Frost, IceBreak, Strike, Arc, ZigzagEnd, Turn, Spark, WaveEnd, Splash, WallLand, WindEnd, Gust, Stroke, InkTear, InkSink, InkRun, InkMark, HollowBlast, ShellBreak, MirrorBreak, Sweep, Crack, Crown, Blot, Charge, Rebound, Skip, Drop }
+        enum Fx { FireHit, FireBlast, Fuse, IceTooth, Frost, IceBreak, Strike, Arc, ZigzagEnd, Turn, Spark, WaveEnd, Splash, WallLand, WindEnd, Gust, Stroke, InkTear, InkSink, InkRun, InkMark, HollowBlast, ShellBreak, MirrorBreak, Sweep, Crack, Crown, Blot, Charge, Rebound, Skip, Drop, SnareShut, WindTurn, WindHook, ChunkBreak, Wake }
 
         struct Effect
         {
@@ -33,7 +33,7 @@ namespace CanapRena.Presentation
             public List<Vector3> Path;
         }
 
-        enum Thing { Shot, Wave, Wall, Tornado, Shadow, Mirror, Powder, Recall }
+        enum Thing { Shot, Wave, Wall, Tornado, Shadow, Mirror, Powder, Recall, /* third set, kept last */ Snare, Slider, Wind, Double, Chunk, Surf, Late, Roll }
 
         /// <summary>What is known of a thing of the world beyond its state: when it was first seen, where from. Matched by kind and number.</summary>
         sealed class Track
@@ -126,7 +126,7 @@ namespace CanapRena.Presentation
                 e.T += dt;
             }
             DrawChunks();
-            DrawWaves(); DrawTornadoes(); DrawWalls(); DrawShadows(); DrawThreads(); DrawFrost(); DrawMirrors(); DrawRecalls(); DrawPowders(); DrawBodies(); DrawJets();
+            DrawWaves(); DrawTornadoes(); DrawWalls(); DrawShadows(); DrawThreads(); DrawFrost(); DrawMirrors(); DrawRecalls(); DrawPowders(); DrawBodies(); DrawJets(); DrawLot3();
             Staged?.Invoke();
         }
 
@@ -233,6 +233,7 @@ namespace CanapRena.Presentation
                 case Fx.Rebound: PlayRebound(ref e); break;
                 case Fx.Skip: PlaySkip(ref e); break;
                 case Fx.Drop: PlayDrop(ref e); break;
+                default: PlayLot3(ref e); break;
             }
         }
 
@@ -271,6 +272,7 @@ namespace CanapRena.Presentation
                 case Thing.Tornado: TornadoGone(t); break;
                 case Thing.Shadow: ShadowGone(t); break;
                 case Thing.Mirror: MirrorGone(t); break;
+                default: Lot3Gone(t); break;
             }
         }
 
@@ -357,6 +359,7 @@ namespace CanapRena.Presentation
         public bool OnEvent(in GameplayEvent e)
         {
             if (!Ready || _world == null || _cam == null) return false;
+            if (Lot3Event(e)) return true;
             var family = e.Tags & GameplayWorld.Families;
             switch (e.Kind)
             {

@@ -130,11 +130,23 @@ Shader "CanapRena/Magic/Ground"
                 Over(s, lerp(float3(.42, .030, .008), float3(1.25, .50, .07), saturate(hot * 1.25 - .35 + .8 * g)), saturate(a + spots * .8) * saturate(hot * 2.2)); return s;
             }
 
+            // a cell of the street gone: one looks into it. Earth on the sides that still stand (_C: +X -X +Z -Z of the world), _B.x thick, then nothing
+            float4 Hole(MagicOut i)
+            {
+                float3 v = normalize(i.ws - _WorldSpaceCameraPos); float2 p = float2(i.p.y, i.p.x), g = v.xz / max(-v.y, .15); // metres crossed for one metre down; p in the axes of the world
+                float2 far = (sign(g) * .5 - p) / (abs(g) < 1e-3 ? 1e-3 : g); bool sideX = far.x < far.y; float deep = min(far.x, far.y);
+                float wall = sideX ? (g.x > 0 ? _C.x : _C.y) : (g.y > 0 ? _C.z : _C.w); float along = sideX ? p.y + g.y * deep : p.x + g.x * deep; float2 q = float2(along * 2.1 + _B.z * 3.1 + (sideX ? 7 : 0), deep * 3.1);
+                float n = bruit(q) + .6 * bruit(q * 2.3), torn = _B.x * (.86 + .30 * n); float2 st = Cells(q * 1.7).xy; float stone = smoothstep(.05, .13, st.x) * step(.70, st.y);
+                float3 earth = lerp(float3(.060, .026, .030), float3(.33, .155, .090), saturate(.45 + .7 * n)); earth = lerp(earth, float3(.24, .21, .27), stone * .8); earth *= lerp(1.05, .30, saturate(deep / max(torn, .01))) * (sideX ? .72 : 1);
+                earth = lerp(float3(.44, .40, .50), earth, smoothstep(.05, .10, deep + .03 * n)); // the thickness of the paving
+                float3 night = float3(.010, .010, .030); return float4(lerp(night, earth, wall * smoothstep(0, .06, torn - deep)), 1);
+            }
+
             float4 frag(MagicOut i) : SV_Target
             {
                 int mode = (int)(_A.x + .5); float2 p = i.p; float m = Pixel(p); float4 c = 0;
                 if (mode == 0) c = Frost(p, m); else if (mode == 1) c = Lane(p, m); else if (mode == 2) c = Foam(p, m); else if (mode == 3) c = Draught(p, m);
-                else if (mode == 4) c = Ink(p, m); else if (mode == 5) c = Dust(p, m); else if (mode == 6) c = Stroke(p, m); else if (mode == 7) c = Crawl(p, m); else if (mode == 8) c = Band(p, m); else if (mode == 10) return Embers(p, m);
+                else if (mode == 4) c = Ink(p, m); else if (mode == 5) c = Dust(p, m); else if (mode == 6) c = Stroke(p, m); else if (mode == 7) c = Crawl(p, m); else if (mode == 8) c = Band(p, m); else if (mode == 10) return Embers(p, m); else if (mode == 11) return Hole(i);
                 else { float k = Radial(p, _B.x, _A.z, _B.z, m) * smoothstep(1.05, .2, length(p) / _B.x); c = float4(lerp(_C.rgb, 1.25, .55 * k) * k, k * .85); }
                 return c * _A.w;
             }
