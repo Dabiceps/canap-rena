@@ -106,16 +106,18 @@ namespace CanapRena.Gameplay
         [Tooltip("Weight of each rarity per band of rounds (round of the offer = the round just finished). One roll per round, for every player and every card.")]
         public RarityBand[] rarityBands =
         {
-            new RarityBand(1, new RarityWeight("RAR_SILVER", 65f), new RarityWeight("RAR_GOLD", 30f), new RarityWeight("RAR_PRISMATIC", 5f)),
-            new RarityBand(2, new RarityWeight("RAR_SILVER", 45f), new RarityWeight("RAR_GOLD", 43f), new RarityWeight("RAR_PRISMATIC", 12f)),
-            new RarityBand(3, new RarityWeight("RAR_SILVER", 30f), new RarityWeight("RAR_GOLD", 48f), new RarityWeight("RAR_PRISMATIC", 22f)),
-            new RarityBand(4, new RarityWeight("RAR_SILVER", 20f), new RarityWeight("RAR_GOLD", 48f), new RarityWeight("RAR_PRISMATIC", 32f)),
+            new RarityBand(1, new RarityWeight("RAR_SILVER", 67f), new RarityWeight("RAR_GOLD", 30f), new RarityWeight("RAR_PRISMATIC", 3f)),
+            new RarityBand(2, new RarityWeight("RAR_SILVER", 50f), new RarityWeight("RAR_GOLD", 44f), new RarityWeight("RAR_PRISMATIC", 6f)),
+            new RarityBand(3, new RarityWeight("RAR_SILVER", 37f), new RarityWeight("RAR_GOLD", 53f), new RarityWeight("RAR_PRISMATIC", 10f)),
+            new RarityBand(4, new RarityWeight("RAR_SILVER", 27f), new RarityWeight("RAR_GOLD", 58f), new RarityWeight("RAR_PRISMATIC", 15f)),
         };
         [Tooltip("At the latest after this round, the round's rarity is prismaticRarityId if it has not come out in the match yet. 0 = no guarantee.")]
-        [Min(0)] public int prismaticRound = 4;
+        [Min(0)] public int prismaticRound = 6;
         public string prismaticRarityId = "RAR_PRISMATIC";
         [Tooltip("Seconds the draft stays open after a human player's meta card, to read what was lost and received.")]
         [Min(0f)] public float metaResultHold = 2.5f;
+        [Tooltip("A card or spell already offered to a player in this match comes back only when nothing new is left at its rank (v10). False = the old draw, kept to measure.")]
+        public bool freshOffersFirst = true;
 
         [Header("Crown (GDD 5)")]
         [Tooltip("Consecutive round wins to be crowned with 3 or 4 players.")]

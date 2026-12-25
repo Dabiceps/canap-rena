@@ -24,6 +24,7 @@ namespace CanapRena.Gameplay
         }
 
         bool _topRaritySeen;                                    // the guaranteed rarity already came out in this match
+        bool _lastRoundWasTop;                                  // the previous round was the top rarity: not twice in a row
         List<Held>[] _heldAtOpening = Array.Empty<List<Held>>(); // by index in _ids, frozen when the draft opens: Plagiat does not depend on who chooses first
         double _metaHoldUntil;
         readonly List<Held> _fits = new List<Held>(64);
@@ -39,7 +40,9 @@ namespace CanapRena.Gameplay
         {
             RoundRarityId = null;
             _topRaritySeen = false;
+            _lastRoundWasTop = false;
             _metaHoldUntil = 0;
+            ResetSeen();
         }
 
         // One roll per draft, seeded by the match and the round only. At the guarantee round the top rarity is forced if it has not come out yet.
@@ -47,9 +50,12 @@ namespace CanapRena.Gameplay
         {
             string top = _tuning.prismaticRarityId;
             bool guarantee = _tuning.prismaticRound > 0 && !string.IsNullOrEmpty(top) && !_topRaritySeen && RoundNumber >= _tuning.prismaticRound;
+            // Never two Interdite rounds in a row (the guarantee cannot clash: it only fires while none has come out).
             RoundRarityId = guarantee ? top
-                : DraftService.RollRarity(DraftRandom.Derive(_draftSeed ^ SharedRaritySalt, RoundNumber, -1), _tuning.BandFor(RoundNumber));
-            if (!string.IsNullOrEmpty(top) && RoundRarityId == top) _topRaritySeen = true;
+                : DraftService.RollRarity(DraftRandom.Derive(_draftSeed ^ SharedRaritySalt, RoundNumber, -1), _tuning.BandFor(RoundNumber),
+                    _lastRoundWasTop ? top : null);
+            _lastRoundWasTop = !string.IsNullOrEmpty(top) && RoundRarityId == top;
+            if (_lastRoundWasTop) _topRaritySeen = true;
         }
 
         /// <summary>What a pick may offer: a card that can go somewhere, and a meta card only if it would do something.</summary>

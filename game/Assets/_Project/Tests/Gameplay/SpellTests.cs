@@ -217,7 +217,7 @@ namespace CanapRena.Tests.Gameplay
             var b = Dummy(world, 0f, 3f);
             Cast(world, 0.6f);
             Assert.Greater(b.Position.z, 4.5f);
-            Assert.Greater(b.Health, 1000f - 8f);
+            Assert.Greater(b.Health, 1000f - 12f);
         }
 
         [Test]

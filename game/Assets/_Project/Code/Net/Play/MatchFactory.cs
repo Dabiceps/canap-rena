@@ -29,8 +29,7 @@ namespace CanapRena.Net.Play
             rules.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
             round.ConfigureDraft(cards, recipe.Seed, new SeededRandomDraftChooser(recipe.Seed), rules);
             round.ConfigureKit(KitCatalog.Weapons(), KitCatalog.DraftSpells());
-            if (!MatchRules.RogueliteLayer) round.ConfigurePicks(2); // as MatchHost.ConfigureDraft
-            else
+            if (MatchRules.RogueliteLayer) // one pick per round, as MatchHost.ConfigureDraft
             {
                 round.ConfigureMorphs(MorphCatalog.Coded());
                 round.ConfigureRules(MatchRules.Draw(recipe.Seed, LawCatalog.Coded()));

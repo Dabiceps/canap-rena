@@ -196,7 +196,7 @@ namespace CanapRena.Gameplay
                 float travel = speed * dt;
                 if (disc.Phase == DiscPhase.Out) travel = Mathf.Min(travel, Mathf.Max(0f, weapon.range - disc.Travelled));
                 Vector3 next = disc.Position + disc.Direction * travel;
-                if (ReflectDisc(disc, next, weapon)) continue; // Miroir
+                if (ReflectDisc(disc, next, weapon) || BounceDiscOnStone(disc, next, weapon)) continue; // Miroir, Gros caillou
                 if (disc.Phase == DiscPhase.Out && Terrain != null)
                 {
                     if (!Terrain.TryGetGroundHeight(next.x, next.z, out _)) { StartReturn(disc); continue; } // into the void: it comes back
@@ -207,6 +207,33 @@ namespace CanapRena.Gameplay
                 HitWithDisc(disc, owner, weapon);
                 if (disc.Phase == DiscPhase.Out && disc.Travelled >= weapon.range - Epsilon) EndFlight(disc, weapon, dt);
             }
+        }
+
+        const float StoneDiscRadius = 0.25f;
+
+        /// <summary>
+        /// A Gros caillou, still or sliding, sends the disc back like the Miroir does: the disc turns on the round face of the stone and flies on from there.
+        /// False when no stone is in the way (a disc already inside a stone, thrown at point-blank, goes through it rather than being trapped).
+        /// </summary>
+        bool BounceDiscOnStone(DiscState disc, Vector3 next, WeaponDefinition weapon)
+        {
+            for (int i = 0; i < _sliders.Count; i++)
+            {
+                var s = _sliders[i];
+                if (Mathf.Abs(disc.Position.y - s.Position.y) > 1f) continue;
+                float reach = s.Radius + StoneDiscRadius;
+                Vector3 from = PlayerSimulation.Planar(disc.Position - s.Position);
+                if (PlayerSimulation.Planar(next - s.Position).magnitude >= reach || from.magnitude < reach - 0.01f) continue;
+                Vector3 normal = from.sqrMagnitude > Epsilon ? from.normalized : -disc.Direction;
+                if (Vector3.Dot(disc.Direction, normal) >= 0f) continue; // already leaving it
+                disc.Direction = Vector3.Reflect(disc.Direction, normal).normalized;
+                Vector3 at = s.Position + normal * (reach + 0.02f);
+                disc.Position = new Vector3(at.x, disc.Position.y, at.z);
+                if (disc.Phase == DiscPhase.Returning) { disc.Phase = DiscPhase.Out; disc.Travelled = weapon.range; disc.HitIds.Clear(); }
+                disc.Travelled = Mathf.Min(disc.Travelled, Mathf.Max(0f, weapon.range - MirrorDiscFlight));
+                return true;
+            }
+            return false;
         }
 
         void HitWithDisc(DiscState disc, PlayerSimulation owner, WeaponDefinition weapon)

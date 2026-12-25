@@ -56,18 +56,19 @@ namespace CanapRena.Gameplay
         }
 
         /// <summary>The single rarity of a round, from the weights of the band only (a fusion is never the rarity of a round). Null without band.</summary>
-        public static string RollRarity(ulong seed, RarityBand band)
+        public static string RollRarity(ulong seed, RarityBand band, string excludedRarityId = null)
         {
             if (band == null || band.weights == null) return null;
             double total = 0.0;
-            for (int i = 0; i < band.weights.Length; i++) if (band.weights[i] != null) total += band.weights[i].weight;
+            for (int i = 0; i < band.weights.Length; i++)
+                if (band.weights[i] != null && !string.Equals(band.weights[i].rarityId, excludedRarityId, StringComparison.Ordinal)) total += band.weights[i].weight;
             if (total <= 0.0) return null;
             double roll = new DraftRandom(seed).NextDouble() * total;
             string last = null;
             for (int i = 0; i < band.weights.Length; i++)
             {
                 var w = band.weights[i];
-                if (w == null || w.weight <= 0f) continue;
+                if (w == null || w.weight <= 0f || string.Equals(w.rarityId, excludedRarityId, StringComparison.Ordinal)) continue;
                 last = w.rarityId;
                 roll -= w.weight;
                 if (roll < 0.0) break;
@@ -122,7 +123,7 @@ namespace CanapRena.Gameplay
             for (int n = 0; n < count && _pool.Count > 0; n++)
             {
                 int pick = PickInRarity(ref rng, slotRarities[n], tiers);
-                if (pick < 0) pick = PickWeighted(ref rng, null);
+                if (pick < 0) pick = PickFresh(ref rng, null);
                 result.Add(_pool[pick]);
                 RemoveAt(pick);
             }
@@ -130,6 +131,9 @@ namespace CanapRena.Gameplay
 
         /// <summary>Optional: a card for which this returns false is not offered (weapon cards depend on the weapon in hand).</summary>
         public System.Func<AugmentationDefinition, bool> Eligibility;
+
+        /// <summary>Optional: true for a card this player was never offered. At each rank the draw takes a new card first, and a seen one only when no new one is left at that rank.</summary>
+        public System.Func<AugmentationDefinition, bool> IsNew;
 
         void BuildPool(IReadOnlyList<AugmentationDefinition> candidates, AugmentationLoadout loadout,
             IReadOnlyList<string> excludedRarityIds, IReadOnlyList<SynergyRule> rules, IReadOnlyList<AugmentationDefinition> avoid)
@@ -179,27 +183,39 @@ namespace CanapRena.Gameplay
         // Pick in the wanted rarity, else the tier below, ... then the tiers above. -1 = nothing.
         int PickInRarity(ref DraftRandom rng, string rarityId, IReadOnlyList<string> tiers)
         {
-            int pick = PickWeighted(ref rng, rarityId);
+            int pick = PickFresh(ref rng, rarityId);
             if (pick >= 0 || tiers == null) return pick;
             int at = IndexOf(tiers, rarityId);
             if (at < 0) return -1;
-            for (int t = at - 1; t >= 0 && pick < 0; t--) pick = PickWeighted(ref rng, tiers[t]);
-            for (int t = at + 1; t < tiers.Count && pick < 0; t++) pick = PickWeighted(ref rng, tiers[t]);
+            for (int t = at - 1; t >= 0 && pick < 0; t--) pick = PickFresh(ref rng, tiers[t]);
+            for (int t = at + 1; t < tiers.Count && pick < 0; t++) pick = PickFresh(ref rng, tiers[t]);
             return pick;
         }
 
-        // Weighted pick among the pool entries of a rarity (null = whole pool). -1 if there is none.
-        int PickWeighted(ref DraftRandom rng, string rarityId)
+        // A card never offered to this player first; the same rank again only when nothing new is left in it.
+        int PickFresh(ref DraftRandom rng, string rarityId)
+        {
+            if (IsNew != null)
+            {
+                int fresh = PickWeighted(ref rng, rarityId, true);
+                if (fresh >= 0) return fresh;
+            }
+            return PickWeighted(ref rng, rarityId);
+        }
+
+        // Weighted pick among the pool entries of a rarity (null = whole pool). -1 if there is none. newOnly: only the cards IsNew accepts.
+        int PickWeighted(ref DraftRandom rng, string rarityId, bool newOnly = false)
         {
             double total = 0.0;
             for (int i = 0; i < _pool.Count; i++)
-                if (rarityId == null || string.Equals(_pool[i].rarity.id, rarityId, StringComparison.Ordinal)) total += _weights[i];
+                if ((rarityId == null || string.Equals(_pool[i].rarity.id, rarityId, StringComparison.Ordinal)) && (!newOnly || IsNew(_pool[i]))) total += _weights[i];
             if (total <= 0.0) return -1;
             double roll = rng.NextDouble() * total;
             int last = -1;
             for (int i = 0; i < _pool.Count; i++)
             {
                 if (rarityId != null && !string.Equals(_pool[i].rarity.id, rarityId, StringComparison.Ordinal)) continue;
+                if (newOnly && !IsNew(_pool[i])) continue;
                 last = i;
                 roll -= _weights[i];
                 if (roll < 0.0) return i;
