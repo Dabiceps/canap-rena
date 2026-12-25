@@ -97,6 +97,7 @@ namespace CanapRena.Match.Lobby
 
         void OpenOnline(int focus, string note = null)
         {
+            if (this == null) return; // the menu went away behind the closing screen
             Current = Page.Online;
             UnhookText();
             MenuPointer.Arm();
