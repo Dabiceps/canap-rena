@@ -46,7 +46,7 @@ namespace CanapRena.Presentation
                 var shader = Resources.Load<Shader>("Magie/Magic" + Shaders[k]);
                 if (shader == null || !shader.isSupported) { Ready = false; Debug.LogWarning("[Magie] shader missing: " + Shaders[k]); return; }
                 var look = (Look)k;
-                _materials[k] = new Material(shader) { name = "Magic_" + look, hideFlags = HideFlags.DontSave };
+                _materials[k] = new Material(shader) { name = "Magic_" + look, hideFlags = HideFlags.DontSave, enableInstancing = true }; // a hundred pebbles: one draw
                 _meshes[k] = look == Look.FireWall ? MagicMeshes.Tube(40) : look == Look.Crown ? MagicMeshes.Tube(56) : look == Look.FireGround || look == Look.Light || look == Look.Shade || look == Look.Ground ? ground
                     : look == Look.IceA ? MagicMeshes.Crystal(3, 6, 0.42f) : look == Look.IceB ? MagicMeshes.Crystal(11, 5, 0.55f) : look == Look.IceC ? MagicMeshes.Crystal(23, 5, 0.34f) : look == Look.Block ? MagicMeshes.IceBlock() : look >= Look.Piece0 && look <= Look.Piece5 ? MagicMeshes.IcePiece(look - Look.Piece0) : look == Look.Mirror ? MagicMeshes.MirrorSlab() : look >= Look.Shard0 && look <= Look.Shard5 ? MagicMeshes.MirrorPiece(look - Look.Shard0)
                     : look == Look.StoneA || look == Look.FrozenA ? MagicMeshes.Block(2, 0.05f) : look == Look.StoneB || look == Look.FrozenB ? MagicMeshes.Block(9, 0.07f) : look == Look.StoneC || look == Look.FrozenC ? MagicMeshes.Block(31, 0.16f) : look == Look.Pebble ? MagicMeshes.Rock(47) : look == Look.Flint ? MagicMeshes.Rock(53)

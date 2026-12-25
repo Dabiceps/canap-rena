@@ -12,8 +12,9 @@ Shader "CanapRena/Magic/Bolt"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_instancing
             #include "Magic.hlsl"
-            MagicOut vert(MagicIn v) { MagicOut o = QuadVert(v); o.pos = Closer(o.ws, .12); return o; }
+            MagicOut vert(MagicIn v) { MAGIC_BEGIN(v); MagicOut o = QuadVert(v); o.pos = Closer(o.ws, .12); return o; }
             float Way(float x, float L, float seed, out float slope)
             {
                 float s1 = _B.w, s2 = _B.w * .37, i = floor(x / s1), j = floor(x / s2), a = h1(i + seed) - .5, b = h1(i + 1 + seed) - .5, c = h1(j + seed + 90) - .5, d = h1(j + 1 + seed + 90) - .5;
@@ -21,7 +22,7 @@ Shader "CanapRena/Magic/Bolt"
                 slope = ((b - a) / s1 + .35 * (d - c) / s2) * 2 * _A.z * hold; return (lerp(a, b, x / s1 - i) + .35 * lerp(c, d, x / s2 - j)) * 2 * _A.z * hold;
             }
             float4 frag(MagicOut i) : SV_Target
-            {
+            { UNITY_SETUP_INSTANCE_ID(i);
                 float L = ObjectSize().x, x = i.p.x + L * .5, y = i.p.y, seed = _A.x, sl, m = Pixel(i.p); float c = Way(x, L, seed, sl), d = abs(y - c) / sqrt(1 + sl * sl);
                 float u = x / L, w = _A.y * lerp(1, 1 - u * .85, _B.z) * (.75 + .5 * h1(floor(x / _B.w) + seed + 5)); w *= step(u, _B.x);
                 if (_B.y > 0)

@@ -80,10 +80,15 @@ ShaderVariantCollection:
       variants:
       - keywords: 
         passType: 8
-      - keywords: REFLECTION_PROBE_ROTATION _ADDITIONAL_LIGHTS _MAIN_LIGHT_SHADOWS
-          _SHADOWS_SOFT
+      - keywords: REFLECTION_PROBE_ROTATION _ADDITIONAL_LIGHTS _MAIN_LIGHT_SHADOWS _SHADOWS_SOFT
         passType: 13
       - keywords: _ADDITIONAL_LIGHTS _MAIN_LIGHT_SHADOWS
+        passType: 13
+      - keywords: 
+        passType: 13
+      - keywords: REFLECTION_PROBE_ROTATION _MAIN_LIGHT_SHADOWS _SHADOWS_SOFT
+        passType: 13
+      - keywords: _MAIN_LIGHT_SHADOWS
         passType: 13
   - first: {fileID: 4800000, guid: 6a9eb82d32f2780fa90d4e2956099370, type: 3}
     second:
@@ -93,6 +98,8 @@ ShaderVariantCollection:
       - keywords: _ADDITIONAL_LIGHTS _MAIN_LIGHT_SHADOWS
         passType: 13
       - keywords: _ADDITIONAL_LIGHTS _MAIN_LIGHT_SHADOWS _SHADOWS_SOFT
+        passType: 13
+      - keywords: 
         passType: 13
   - first: {fileID: 4800000, guid: 3e5fbb0685c6f680f41040f9aca52848, type: 3}
     second:
@@ -117,42 +124,62 @@ ShaderVariantCollection:
         passType: 13
       - keywords: _ADDITIONAL_LIGHTS _MAIN_LIGHT_SHADOWS _SHADOWS_SOFT
         passType: 13
+      - keywords: INSTANCING_ON
+        passType: 8
+      - keywords: 
+        passType: 13
   - first: {fileID: 4800000, guid: 05873a5b3a25ab34787580af2cfc13da, type: 3}
     second:
       variants:
       - keywords: 
+        passType: 13
+      - keywords: INSTANCING_ON
         passType: 13
   - first: {fileID: 4800000, guid: 68a0711fded562048a7b0f8d612f0847, type: 3}
     second:
       variants:
       - keywords: 
         passType: 13
+      - keywords: INSTANCING_ON
+        passType: 13
   - first: {fileID: 4800000, guid: d3fb808b562ca914da7f25ca12b1eef9, type: 3}
     second:
       variants:
       - keywords: 
+        passType: 13
+      - keywords: INSTANCING_ON
         passType: 13
   - first: {fileID: 4800000, guid: 743b0273e034e754f898d7412ec0058b, type: 3}
     second:
       variants:
       - keywords: 
         passType: 13
+      - keywords: INSTANCING_ON
+        passType: 13
   - first: {fileID: 4800000, guid: 12e5d94e2537e4e4b80521cac870d3f5, type: 3}
     second:
       variants:
       - keywords: 
+        passType: 13
+      - keywords: INSTANCING_ON
         passType: 13
   - first: {fileID: 4800000, guid: 97b7e7ab041e62c45a6e2b097b73a713, type: 3}
     second:
       variants:
       - keywords: 
         passType: 13
+      - keywords: INSTANCING_ON
+        passType: 13
   - first: {fileID: 4800000, guid: 22d1e5221eedda74bbbd79c2db972745, type: 3}
     second:
       variants:
       - keywords: _ADDITIONAL_LIGHTS _MAIN_LIGHT_SHADOWS
         passType: 13
+      - keywords: INSTANCING_ON _ADDITIONAL_LIGHTS _MAIN_LIGHT_SHADOWS
+        passType: 13
       - keywords: _ADDITIONAL_LIGHTS _MAIN_LIGHT_SHADOWS _SHADOWS_SOFT
+        passType: 13
+      - keywords: INSTANCING_ON _ADDITIONAL_LIGHTS _MAIN_LIGHT_SHADOWS _SHADOWS_SOFT
         passType: 13
   - first: {fileID: 4800000, guid: 5aad9317595a76b4582537718be5fe78, type: 3}
     second:
@@ -163,6 +190,8 @@ ShaderVariantCollection:
     second:
       variants:
       - keywords: 
+        passType: 13
+      - keywords: INSTANCING_ON
         passType: 13
   - first: {fileID: 4800000, guid: c56c7cee58b74c65ab4ba4f20de8e662, type: 3}
     second:
@@ -179,10 +208,14 @@ ShaderVariantCollection:
       variants:
       - keywords: _ADDITIONAL_LIGHTS
         passType: 13
+      - keywords: INSTANCING_ON _ADDITIONAL_LIGHTS
+        passType: 13
   - first: {fileID: 4800000, guid: e68e594f5409a0c46b013b56d37b974b, type: 3}
     second:
       variants:
       - keywords: 
+        passType: 13
+      - keywords: INSTANCING_ON
         passType: 13
   - first: {fileID: 4800000, guid: cdd8e5695aacbb44f8475f276730dd85, type: 3}
     second:
@@ -190,4 +223,34 @@ ShaderVariantCollection:
       - keywords: _ADDITIONAL_LIGHTS _MAIN_LIGHT_SHADOWS
         passType: 13
       - keywords: _ADDITIONAL_LIGHTS _MAIN_LIGHT_SHADOWS _SHADOWS_SOFT
+        passType: 13
+  - first: {fileID: 4800000, guid: e6e9a19c3678ded42a3bc431ebef7dbd, type: 3}
+    second:
+      variants:
+      - keywords: 
+        passType: 0
+  - first: {fileID: 4800000, guid: 36e335017ad71d54fbb10842863188ae, type: 3}
+    second:
+      variants:
+      - keywords: 
+        passType: 0
+  - first: {fileID: 4800000, guid: 2741f1d5b76cb2c4b90be36a5f4e2d79, type: 3}
+    second:
+      variants:
+      - keywords: 
+        passType: 13
+  - first: {fileID: 4800000, guid: 4a954a159ace7524db28cded5d9fa3ab, type: 3}
+    second:
+      variants:
+      - keywords: INSTANCING_ON
+        passType: 13
+  - first: {fileID: 4800000, guid: 78283f74a360e7d40adf789239235f54, type: 3}
+    second:
+      variants:
+      - keywords: INSTANCING_ON
+        passType: 13
+  - first: {fileID: 4800000, guid: e359c2c92ce847f79982bec8bbe22160, type: 3}
+    second:
+      variants:
+      - keywords: INSTANCING_ON
         passType: 13

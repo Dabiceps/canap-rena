@@ -13,15 +13,16 @@ Shader "CanapRena/Magic/Glass"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_instancing
             #include "Magic.hlsl"
             float4 _Cuts[5];
             MagicOut vert(MagicIn v)
-            {
-                MagicOut o; o.ws = TransformObjectToWorld(v.pos.xyz); o.pos = TransformWorldToHClip(o.ws); o.normal = TransformObjectToWorldNormal(v.normal); o.uv = v.uv; o.os = v.pos.xyz; o.p = 0; return o;
+            { MAGIC_BEGIN(v);
+                MagicOut o; MAGIC_PASS(v, o); o.ws = TransformObjectToWorld(v.pos.xyz); o.pos = TransformWorldToHClip(o.ws); o.normal = TransformObjectToWorldNormal(v.normal); o.uv = v.uv; o.os = v.pos.xyz; o.p = 0; return o;
             }
             float Fissure(float4 plane, float3 p, float m) { float d = abs(dot(plane.xyz, p) - plane.w); return 1 - smoothstep(.006, .006 + max(m, .008), d); }
             float4 frag(MagicOut i) : SV_Target
-            {
+            { UNITY_SETUP_INSTANCE_ID(i);
                 float3 N = normalize(i.normal); bool far_ = i.uv.y > 1.5; float tone = frac(i.uv.y), up = saturate(N.y), m = max(fwidth(i.uv.x), 1e-4);
                 float light = saturate(dot(N, normalize(GetMainLight().direction + float3(0, .5, 0))) * .5 + .5); float4 s = 0;
                 float3 face = lerp(float3(.05, .42, .70), float3(.50, .92, 1.08), saturate(light * .60 + tone * .45 + up * .30 - .08));

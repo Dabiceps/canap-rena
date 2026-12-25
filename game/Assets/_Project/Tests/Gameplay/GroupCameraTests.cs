@@ -23,6 +23,22 @@ namespace CanapRena.Tests.Gameplay
         }
 
         [Test]
+        public void TheOutline_FramesLikeTheWholeArena()
+        {
+            var random = new System.Random(5); var cells = new List<Vector3>(); var outline = new List<Vector3>();
+            for (int x = 0; x < 38; x++) for (int z = 0; z < 26; z++) if (random.Next(5) > 0) cells.Add(new Vector3(x + 0.5f, random.Next(5), z + 0.5f));
+            GroupCamera.Outline(cells, Rotation, Fov, Aspect, outline);
+            Assert.LessOrEqual(outline.Count, 6);
+            for (int n = 0; n < 60; n++)
+            {
+                var players = new List<Vector3>(); float spread = 1f + n;
+                for (int p = 0; p < n % 5; p++) players.Add(new Vector3(18f + ((float)random.NextDouble() - 0.5f) * spread, random.Next(5), 13f + ((float)random.NextDouble() - 0.5f) * spread));
+                var whole = GroupCamera.Frame(players, cells, Rotation, Fov, Aspect, out float far); var few = GroupCamera.Frame(players, outline, Rotation, Fov, Aspect, out float near);
+                Assert.AreEqual(far, near, 1e-4f); Assert.Less(Vector3.Distance(whole, few), 1e-4f, "case " + n);
+            }
+        }
+
+        [Test]
         public void EveryPlayer_IsInside_WithTheMargin()
         {
             var players = new List<Vector3> { new Vector3(8, 0, 6), new Vector3(24, 3, 9), new Vector3(14, 2, 17), new Vector3(20, 4, 15) };

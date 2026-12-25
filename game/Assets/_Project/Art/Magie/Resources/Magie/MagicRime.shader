@@ -13,13 +13,14 @@ Shader "CanapRena/Magic/Rime"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_instancing
             #pragma target 4.5
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #include "Magic.hlsl"
             float4 _Cuts[5];
             MagicOut vert(MagicIn v)
-            {
-                MagicOut o; float3 s = ObjectSize(); o.ws = TransformObjectToWorld(v.pos.xyz); o.pos = TransformWorldToHClip(o.ws); o.normal = TransformObjectToWorldNormal(v.normal);
+            { MAGIC_BEGIN(v);
+                MagicOut o; MAGIC_PASS(v, o); float3 s = ObjectSize(); o.ws = TransformObjectToWorld(v.pos.xyz); o.pos = TransformWorldToHClip(o.ws); o.normal = TransformObjectToWorldNormal(v.normal);
                 o.uv = float2(v.uv.x * min(s.x, s.y), v.uv.y); o.os = v.pos.xyz * s; o.p = float2(min(s.x, s.z), 0); return o;
             }
             float Fissure(float4 plane, float3 p, float m) { float d = abs(dot(plane.xyz, p) - plane.w); return 1 - smoothstep(.008, .008 + max(m, .010), d); }
@@ -32,7 +33,7 @@ Shader "CanapRena/Magic/Rime"
                 return max(k, smoothstep(.10, .02, r + .04 * bruit(q * 20)));
             }
             float4 frag(MagicOut i) : SV_Target
-            {
+            { UNITY_SETUP_INSTANCE_ID(i);
                 float ign = frac(52.9829189 * frac(dot(floor(i.pos.xy), float2(.06711056, .00583715)))); clip(1.001 - _A.w - ign);
                 float3 N = normalize(i.normal), V = normalize(_WorldSpaceCameraPos - i.ws), q = i.os + _A.x * 1.7; Light sun = GetMainLight(); float tone = frac(i.uv.y), up = saturate(N.y), m = max(fwidth(i.uv.x), 1e-4);
                 float light = dot(N, normalize(sun.direction + float3(0, .5, 0))) * .5 + .5, big = saturate(i.p.x * 2.2);

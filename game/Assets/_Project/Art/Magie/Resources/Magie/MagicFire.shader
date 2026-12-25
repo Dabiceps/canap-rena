@@ -23,6 +23,7 @@ Shader "CanapRena/Magic/Fire"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_instancing
             #pragma target 4.5
             #include "Magic.hlsl"
 
@@ -41,12 +42,12 @@ Shader "CanapRena/Magic/Fire"
             }
 
             MagicOut vert(MagicIn v)
-            {
+            { MAGIC_BEGIN(v);
                 if (_A.x < 1.5 || _A.x > 3.5 && abs(_A.x - 6) > .5) return QuadVert(v);
                 if (_A.x > 2.5) return GroundVert(v);
                 // curtain: the mesh is a tube of radius 1 and height 1
                 float up = v.pos.y * _B.z * 1.45 - 0.02; float3 q = float3(v.pos.x * (_B.x + _B.y * up), up, v.pos.z * (_B.x + _B.y * up));
-                MagicOut o; o.os = q; o.ws = TransformObjectToWorld(q); o.pos = Closer(o.ws, 0.03); o.normal = TransformObjectToWorldNormal(float3(v.pos.x, 0, v.pos.z)); o.p = 0; o.uv = v.uv; return o;
+                MagicOut o; MAGIC_PASS(v, o); o.os = q; o.ws = TransformObjectToWorld(q); o.pos = Closer(o.ws, 0.03); o.normal = TransformObjectToWorldNormal(float3(v.pos.x, 0, v.pos.z)); o.p = 0; o.uv = v.uv; return o;
             }
 
             float4 ruban(float2 p, float t, float T, float px, float cote)
@@ -234,7 +235,7 @@ Shader "CanapRena/Magic/Fire"
             }
 
             float4 frag(MagicOut i) : SV_Target
-            {
+            { UNITY_SETUP_INSTANCE_ID(i);
                 float t = floor(_A.y * 18 + .001) / 18, x = _A.z; int mode = (int)(_A.x + .5);
                 float3 O = UNITY_MATRIX_M._m03_m13_m23, X = normalize(float3(_D.x + 1e-5, 0, _D.z)), Z = cross(X, float3(0, 1, 0)); float4 c = 0;
                 if (mode == 2) { float s = ObjectSize().x; float3 eye = TransformWorldToObject(_WorldSpaceCameraPos); c = rideau(i.os, eye, t, x, Pixel(float2(atan2(i.os.z, abs(i.os.x)) * _B.x, i.os.y))); }

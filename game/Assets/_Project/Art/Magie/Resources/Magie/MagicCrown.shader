@@ -12,15 +12,16 @@ Shader "CanapRena/Magic/Crown"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_instancing
             #pragma target 4.5
             #include "Magic.hlsl"
             MagicOut vert(MagicIn v)
-            {
-                MagicOut o; float h = v.uv.y, a = v.uv.x * 6.28318, sway = 1 + .16 * sin(a * 3 + _B.w) + .09 * sin(a * 5 + _B.w * 2), r = lerp(_B.x, _B.y * sway, h);
+            { MAGIC_BEGIN(v);
+                MagicOut o; MAGIC_PASS(v, o); float h = v.uv.y, a = v.uv.x * 6.28318, sway = 1 + .16 * sin(a * 3 + _B.w) + .09 * sin(a * 5 + _B.w * 2), r = lerp(_B.x, _B.y * sway, h);
                 float3 q = float3(cos(a) * r, h * _B.z * (1 + .22 * sin(a * 2 + _B.w * 3)) - .02, sin(a) * r); o.ws = TransformObjectToWorld(q); o.pos = Closer(o.ws, .03); o.normal = normalize(float3(cos(a), .5, sin(a))); o.uv = v.uv; o.os = q; o.p = v.uv; return o;
             }
             float4 frag(MagicOut i) : SV_Target
-            {
+            { UNITY_SETUP_INSTANCE_ID(i);
                 float N = max(9, floor(_B.y * 13)), u = i.uv.x * N, id = floor(u); id -= N * floor(id / N); float f = frac(u) - .5, y = i.uv.y, k = _A.z, s = _B.w;
                 float tall = .55 + .45 * h1(id + s), body = .42 + .10 * sin(i.uv.x * 6.28318 * 3 + s), w = .30 * (1 - .55 * smoothstep(body, 1, y));                       // the wall, then a finger
                 float finger = min((w - abs(f)) * 1.6, (tall - y) * 1.6), wall = (body - y) * 1.6 + .12 * (1 - abs(f) * 2), d = uni(finger, wall, .20);
