@@ -22,9 +22,16 @@ namespace CanapRena.Presentation
             var foot = Up(at, -0.05f - 0.5f * k * (1f - up) + last); var lean = Quaternion.AngleAxis(shake - 5f * fast, Side(d)); var turn = lean * Quaternion.Euler(0f, t.Lean, 0f);
             // one big stone, wider than high, with a second one grown into its flank: the turn is seen, the shape stays simple
             float r = radius * 2.15f, h = 0.74f * k;
+            float much = Taken(t, t.From);
             _pool.Draw(Look.Shade, Up(at, Floor), Quaternion.identity, Flat(radius * 3.1f), 0, new Vector4(0.33f, 0.28f, 0.38f, 0.85f * Mathf.Clamp01(up)), new Vector4(0f, 0f, 0f, 0.55f));
+            Made(t.Of, much);
+            if (t.Of == Stuff.Volt && much > 0.05f) SplitStone(t, at, d, radius, turn, much, id);
+            else
+            {
             _pool.Draw(Look.Pebble, foot, turn, new Vector3(r, h, r * 0.90f), 0, new Vector4(id * 3 % 23, 1f, 0f, 0f));
             _pool.Draw(Look.Pebble, foot + turn * new Vector3(r * 0.22f, 0f, r * 0.19f), turn * Quaternion.Euler(12f, 130f, -8f), new Vector3(r * 0.66f, h * 0.72f, r * 0.60f), 0, new Vector4((id * 3 + 7) % 23, 1f, 0f, 0f));
+            }
+            Plain(); if (much > 0f) DressSlider(t, at, d, radius, fast, much);
             Trace(t, at, 0.28f);
             if (speed > 0.5f)
             {
@@ -53,13 +60,14 @@ namespace CanapRena.Presentation
         void SliderHits(Vector3 at, Vector3 way, float radius)
         {
             var d = Planar(way); float k = radius / 0.6f; var mid = at + d * (radius * 0.6f);
+            foreach (var t in _tracks) if (t.On && t.Kind == Thing.Slider && t.Of != Stuff.None && Planar2(t.P - at).sqrMagnitude < 0.25f) SliderBursts(t.Of, mid, d, k);
             Crack(mid, 1.55f * k, 2.0f); Rubble(false, Up(mid, 0.35f), d * 0.9f, 13, 4.6f, 0.21f * k, at.y); Grit(Up(mid, 0.35f), d * 2f, 14, 3.8f, at.y);
             Streaks(Up(mid, 0.45f), d * 0.9f, 13, 1.9f * k, 0.17f, Dust(0.95f, 1.9f), 0.3f); Roll(mid, 0.4f * k, 14, 5.2f, 0.90f * k, Billow(), 0.7f); Kick(d, 0.85f * Mathf.Min(1f, k));
         }
 
         void SliderGone(Track t)
         {
-            float k = t.Radius / 0.6f;
+            float k = t.Radius / 0.6f; if (t.Of != Stuff.None) SliderBursts(t.Of, t.P, t.D, k);
             for (int i = 0; i < 4; i++) { float a = i * 1.571f + t.Lean * Mathf.Deg2Rad; var o = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)); Throw(Look.Pebble, Up(t.P, 0.25f) + o * (0.3f * k), o * _motes.Rand(1f, 1.9f) + Vector3.up * _motes.Rand(1.2f, 2.4f), 0.55f * k, t.P.y, 1.2f); } // it falls apart in four
             Rubble(false, Up(t.P, 0.2f), Vector3.zero, 7, 2.6f, 0.16f * k, t.P.y); Roll(t.P, 0.4f * k, 9, 2.6f, 0.75f * k, Billow(), 0.65f); Crack(t.P, 0.9f * k, 1.2f);
         }

@@ -1,6 +1,6 @@
 // Thick ice: a dark blue heart one looks into, clouds and broken planes inside it, white rime on its edges and at its foot, sharp reflections. It hides what is behind it, almost.
 // Same meshes as the other cut shapes: uv.x = distance to the edge of the face, uv.y = tone of the face.
-// _A: seed, cracks 0-1 (along _Cuts: where it will break), whiteness of a blow, gone 0-1. _B, _C, _D: blows received: place in the object (xyz, m), growth 0-1
+// _A: seed, cracks 0-1 (along _Cuts: where it will break), whiteness of a blow, gone 0-1. _B, _C, _D: blows received: place in the object (xyz, m), growth 0-1. _E.x = 1: a stone that froze through: deeper, little rime
 Shader "CanapRena/Magic/Rime"
 {
     SubShader
@@ -48,16 +48,17 @@ Shader "CanapRena/Magic/Rime"
                 // rime: along the edges, on what looks up, at the foot
                 float n = bruit3(q * 8) + .5 * bruit3(q * 19), e = clamp(i.p.x * .10, .010, .060);
                 float rime = smoothstep(e * 1.5, 0, i.uv.x + e * .9 * n), foot = smoothstep(.42, .0, i.os.y + .16 * n) * .62 * big, snow = smoothstep(.45, .9, up) * smoothstep(-.15, .55, n + .5 * bruit3(q * 3)) * .34 * big;
+                foot *= 1 - .75 * _E.x; snow *= 1 - .4 * _E.x; rime *= 1 - .45 * _E.x; c *= 1 - .30 * _E.x;
                 c = lerp(c, float3(.60, .82, .93) * (.66 + .30 * light), saturate(max(rime * .85 * lerp(.45, 1, big), max(foot, snow))));
                 c = lerp(c, float3(.90, .99, 1.04), (1 - smoothstep(.004, .004 + max(m * 1.2, e * .16), i.uv.x)) * .85 * lerp(.35, 1, big));
                 // reflections: straight bands across the large faces, one that travels, the glint of the moon
                 float u = q.x * .75 + q.y * 1.05 + tone * 3, band = frac(u * .62), w = smoothstep(.40, .43, band) * smoothstep(.55, .52, band) + .6 * smoothstep(.60, .62, band) * smoothstep(.66, .64, band);
-                c += float3(.55, .80, .90) * w * .32 * big * (1 - up) * smoothstep(.02, .10, i.uv.x) * (1 - rime);
-                float walk = q.x * .8 + i.os.y * 1.0 - (frac(_Time.y * .42 + _A.x * .13) * 7 - 3); c += float3(.75, .95, 1) * exp(-walk * walk * 55) * .40 * big;
+                c += float3(.55, .80, .90) * w * lerp(.32, .16, _E.x) * big * (1 - up) * smoothstep(.02, .10, i.uv.x) * (1 - rime);
+                float walk = q.x * .8 + i.os.y * 1.0 - (frac(_Time.y * .42 + _A.x * .13) * 7 - 3); c += float3(.75, .95, 1) * exp(-walk * walk * 55) * lerp(.40, .18, _E.x) * big;
                 float3 H = normalize(V + normalize(sun.direction + float3(.1, .4, 0))); c += float3(.80, .95, 1) * .55 * smoothstep(.90, .97, dot(normalize(N + .55 * float3(f1, f2, cloud)), H)) * smoothstep(.0, .25, cloud + .1);
                 #if defined(_ADDITIONAL_LIGHTS)
                 float3 near = 0; uint count = GetAdditionalLightsCount(); for (uint l = 0; l < count; l++) { Light x = GetAdditionalLight(l, i.ws); near += x.color * (x.distanceAttenuation * saturate(dot(N, x.direction) * .7 + .3)); }
-                c += c * near / (1 + dot(near, .25)) * .7;
+                c += c * near / (1 + dot(near, .25)) * lerp(.7, .25, _E.x);
                 #endif
                 float crack = 0; float px = fwidth(i.os.x) + fwidth(i.os.y) + fwidth(i.os.z);
                 if (_A.y > .001)

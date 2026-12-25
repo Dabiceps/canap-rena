@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 namespace CanapRena.Presentation
 {
     /// <summary>What a spell effect can be drawn with.</summary>
-    enum Look { Fire, FireWall, FireGround, Light, Shade, Ground, Bolt, IceA, IceB, IceC, Block, Piece0, Piece1, Piece2, Piece3, Piece4, Piece5, StoneA, StoneB, StoneC, Wave, Wind, Ink, Mirror, Shard0, Shard1, Shard2, Shard3, Shard4, Shard5, Pebble, Flint, TuskA, TuskB, TuskC, Crown, Funnel, Count }
+    enum Look { Fire, FireWall, FireGround, Light, Shade, Ground, Bolt, IceA, IceB, IceC, Block, Piece0, Piece1, Piece2, Piece3, Piece4, Piece5, StoneA, StoneB, StoneC, Wave, Wind, Ink, Mirror, Shard0, Shard1, Shard2, Shard3, Shard4, Shard5, Pebble, Flint, TuskA, TuskB, TuskC, Crown, Funnel, FrozenA, FrozenB, FrozenC, Count }
 
     /// <summary>
     /// Fixed set of renderers, made once and asked again every image: nothing is created or thrown away while playing. A full set drops what comes next.
@@ -14,8 +14,8 @@ namespace CanapRena.Presentation
     sealed class MagicPool
     {
         public const int MaxLamps = 4;
-        static readonly int[] Room = { 200, 36, 40, 140, 190, 170, 72, 48, 48, 48, 4, 4, 4, 4, 4, 4, 4, 90, 90, 90, 44, 48, 44, 24, 12, 12, 12, 12, 12, 12, 150, 70, 130, 130, 130, 28, 28 };
-        static readonly string[] Shaders = { "Fire", "Fire", "Fire", "Light", "Shade", "Ground", "Bolt", "Ice", "Ice", "Ice", "Glass", "Glass", "Glass", "Glass", "Glass", "Glass", "Glass", "Stone", "Stone", "Stone", "Wave", "Wind", "Ink", "Rime", "Rime", "Rime", "Rime", "Rime", "Rime", "Rime", "Stone", "Rime", "Rime", "Rime", "Rime", "Crown", "Wind" };
+        static readonly int[] Room = { 200, 36, 40, 140, 190, 170, 72, 48, 48, 48, 4, 4, 4, 4, 4, 4, 4, 90, 90, 90, 44, 48, 44, 24, 12, 12, 12, 12, 12, 12, 150, 70, 130, 130, 130, 28, 28, 24, 24, 24 };
+        static readonly string[] Shaders = { "Fire", "Fire", "Fire", "Light", "Shade", "Ground", "Bolt", "Ice", "Ice", "Ice", "Glass", "Glass", "Glass", "Glass", "Glass", "Glass", "Glass", "Stone", "Stone", "Stone", "Wave", "Wind", "Ink", "Rime", "Rime", "Rime", "Rime", "Rime", "Rime", "Rime", "Stone", "Rime", "Rime", "Rime", "Rime", "Crown", "Wind", "Rime", "Rime", "Rime" };
         static readonly int A = Shader.PropertyToID("_A"), B = Shader.PropertyToID("_B"), C = Shader.PropertyToID("_C"), D = Shader.PropertyToID("_D"), E = Shader.PropertyToID("_E");
 
         readonly Transform _root;
@@ -49,7 +49,7 @@ namespace CanapRena.Presentation
                 _materials[k] = new Material(shader) { name = "Magic_" + look, hideFlags = HideFlags.DontSave };
                 _meshes[k] = look == Look.FireWall ? MagicMeshes.Tube(40) : look == Look.Crown ? MagicMeshes.Tube(56) : look == Look.FireGround || look == Look.Light || look == Look.Shade || look == Look.Ground ? ground
                     : look == Look.IceA ? MagicMeshes.Crystal(3, 6, 0.42f) : look == Look.IceB ? MagicMeshes.Crystal(11, 5, 0.55f) : look == Look.IceC ? MagicMeshes.Crystal(23, 5, 0.34f) : look == Look.Block ? MagicMeshes.IceBlock() : look >= Look.Piece0 && look <= Look.Piece5 ? MagicMeshes.IcePiece(look - Look.Piece0) : look == Look.Mirror ? MagicMeshes.MirrorSlab() : look >= Look.Shard0 && look <= Look.Shard5 ? MagicMeshes.MirrorPiece(look - Look.Shard0)
-                    : look == Look.StoneA ? MagicMeshes.Block(2, 0.05f) : look == Look.StoneB ? MagicMeshes.Block(9, 0.07f) : look == Look.StoneC ? MagicMeshes.Block(31, 0.16f) : look == Look.Pebble ? MagicMeshes.Rock(47) : look == Look.Flint ? MagicMeshes.Rock(53)
+                    : look == Look.StoneA || look == Look.FrozenA ? MagicMeshes.Block(2, 0.05f) : look == Look.StoneB || look == Look.FrozenB ? MagicMeshes.Block(9, 0.07f) : look == Look.StoneC || look == Look.FrozenC ? MagicMeshes.Block(31, 0.16f) : look == Look.Pebble ? MagicMeshes.Rock(47) : look == Look.Flint ? MagicMeshes.Rock(53)
                     : look == Look.TuskA ? MagicMeshes.Crystal(5, 6, 0.46f) : look == Look.TuskB ? MagicMeshes.Crystal(17, 5, 0.60f) : look == Look.TuskC ? MagicMeshes.Crystal(29, 5, 0.36f)
                     : look == Look.Wave ? MagicMeshes.Grid(44, 26) : look == Look.Wind ? MagicMeshes.Ribbons(9, 30) : look == Look.Funnel ? MagicMeshes.Funnel(44, 14) : quad;
                 if (look == Look.FireGround || look == Look.Funnel) _materials[k].SetFloat("_Under", 6f); // CompareFunction.NotEqual
@@ -116,10 +116,26 @@ namespace CanapRena.Presentation
             for (int i = 0; i < MaxLamps; i++) if (_lamps[i].enabled != _force[i] > 0f) _lamps[i].enabled = _force[i] > 0f;
         }
 
+        /// <summary>What the stones, the funnel and the wave are made of until told otherwise: matter (1 fire, 2 ice, 3 lightning), how much 0-1, time, 1 = no flashes. See MagicView.Combos.</summary>
+        public Vector4 Taken;
+
+        // Same shape, other matter.
+        void Remake(ref Look look, ref Vector4 a, ref Vector4 b, in Vector4 c, ref Vector4 d, ref Vector4 e)
+        {
+            if (look == Look.Wind || look == Look.Funnel) d = new Vector4(Taken.x, Taken.y, Taken.w);
+            else if (look == Look.Wave) { d = Taken; if (Taken.x == 2f) a.z = 3f + c.z * 0.7f; } // ice: it stands still
+            else if (look >= Look.StoneA && look <= Look.StoneC || look == Look.Pebble)
+            {
+                if (Taken.x != 2f || Taken.y < 0.5f) { b = Taken; return; }
+                look = look == Look.Pebble ? Look.Flint : Look.FrozenA + (look - Look.StoneA); a = new Vector4(a.x, 0f, 0.7f * (1f - Taken.y), a.z); e = new Vector4(1f, 0f); // white first, then clear
+            }
+        }
+
         /// <summary>One shape for this image. <paramref name="order"/> decides what covers what between see-through things. False = no room left.</summary>
         public bool Draw(Look look, Vector3 position, Quaternion rotation, Vector3 scale, int order, Vector4 a, Vector4 b = default, Vector4 c = default, Vector4 d = default, Vector4 e = default)
         {
             if (look == Look.Light || look == Look.Shade || look == Look.Ground || look == Look.FireGround) order -= 5; // on the ground: before all that stands
+            if (Taken.y > 0f) Remake(ref look, ref a, ref b, in c, ref d, ref e);
             int k = (int)look, i = _used[k];
             if (i >= _items[k].Length) return false;
             _used[k] = i + 1;

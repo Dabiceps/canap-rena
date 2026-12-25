@@ -19,7 +19,7 @@ namespace CanapRena.Presentation
         const float Floor = 0.026f;
         const int MaxFx = 160, MaxTracks = 96;
 
-        enum Fx { FireHit, FireBlast, Fuse, IceTooth, Frost, IceBreak, Strike, Arc, ZigzagEnd, Turn, Spark, WaveEnd, Splash, WallLand, WindEnd, Gust, Stroke, InkTear, InkSink, InkRun, InkMark, HollowBlast, ShellBreak, MirrorBreak, Sweep, Crack, Crown, Blot, Charge, Rebound, Skip, Drop, Gulp, SnareShut, WindTurn, WindHook, ChunkBreak, Wake }
+        enum Fx { FireHit, FireBlast, Fuse, IceTooth, Frost, IceBreak, Strike, Arc, ZigzagEnd, Turn, Spark, WaveEnd, Splash, WallLand, WindEnd, Gust, Stroke, InkTear, InkSink, InkRun, InkMark, HollowBlast, ShellBreak, MirrorBreak, Sweep, Crack, Crown, Blot, Charge, Rebound, Skip, Drop, Gulp, SnareShut, WindTurn, WindHook, ChunkBreak, Wake, /* combos */ Left }
 
         struct Effect
         {
@@ -49,6 +49,9 @@ namespace CanapRena.Presentation
             public float Lane5;
             public bool Shard, Spike, Falling, Copy;
             public List<Vector3> Path;
+            public Stuff Of; // element taken from another spell (MagicView.Combos.cs), since when, from where, last patch laid
+            public float TakenAt;
+            public Vector3 From, Laid;
             public Build Build; // what the cards of its spell add to a ball of fire
         }
 
@@ -234,6 +237,7 @@ namespace CanapRena.Presentation
                 case Fx.Skip: PlaySkip(ref e); break;
                 case Fx.Drop: PlayDrop(ref e); break;
                 case Fx.Gulp: PlayGulp(ref e); break;
+                case Fx.Left: PlayLeft(ref e); break;
                 default: PlayLot3(ref e); break;
             }
         }
@@ -253,7 +257,7 @@ namespace CanapRena.Presentation
             if (free == null) return null;
             fresh = true;
             free.On = free.Seen = true; free.Touched = free.Shard = free.Spike = free.Falling = false; free.Kind = kind; free.Id = id; free.Owner = -1; free.Path = null;
-            free.Start = free.P = free.Drawn = p; free.D = d; free.Lag = Vector3.zero; free.Age = free.Carry = free.Lean = free.Arm = free.Extra = 0f; free.Side = 1f; free.Tags = AugTag.None; free.Lanes = Vector4.one; free.HitA = free.HitB = free.HitC = Vector4.zero; free.Lane5 = 1f; free.Build.Marks = 0;
+            free.Start = free.P = free.Drawn = p; free.D = d; free.Lag = Vector3.zero; free.Age = free.Carry = free.Lean = free.Arm = free.Extra = 0f; free.Side = 1f; free.Tags = AugTag.None; free.Lanes = Vector4.one; free.HitA = free.HitB = free.HitC = Vector4.zero; free.Lane5 = 1f; free.Build.Marks = 0; free.Of = Stuff.None;
             return free;
         }
 

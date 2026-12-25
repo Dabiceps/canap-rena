@@ -34,6 +34,7 @@ namespace CanapRena.Presentation
                     if (to == 0f && now >= 1f)
                     {   // this lane has met a wall: it bursts up against it
                         var p = w.LanePoint(n);
+                        if (DryWave(p, -w.Direction)) { if (n < 4) lanes[n] = 0f; else t.Lane5 = 0f; continue; }
                         Add(Fx.Splash, p, -w.Direction, 0.7f, 0.65f); Splashes(p, 0.50f, 1.35f, 0.55f); Blow(Up(p, 0.5f), -w.Direction * 1.6f + Vector3.up, 4, 0.55f, Spray, 0.45f);
                         Drops(Up(p, 0.6f), -w.Direction * 1.6f, 16, 4.6f, at.y); Kick(w.Direction, 0.35f);
                     }
@@ -42,15 +43,18 @@ namespace CanapRena.Presentation
                 }
                 t.Lanes = lanes; t.Drawn = at;
                 float WaveHeight = Tall(w.HalfWidth), rise = Back((t.Age + 0.02f) / 0.22f), run = Vector3.Distance(t.Start, at), tail = Mathf.Min(run + 0.9f, TrailLength); var look = Along(w.Direction);
-                WetTrail(at, w.Direction, w.HalfWidth, tail, run, 0f, t.Id);
-                Sheet(t, at, w.Direction, w.Side, w.HalfWidth, WaveHeight * rise, lanes);
+                float much = Taken(t, t.From); bool dry = much > 0.5f && t.Of != Stuff.Volt; // burning or frozen, it wets nothing
+                if (!dry) WetTrail(at, w.Direction, w.HalfWidth, tail, run, 0f, t.Id);
+                Made(t.Of, much); Sheet(t, at, w.Direction, w.Side, w.HalfWidth, WaveHeight * rise, lanes);
                 if ((t.Build.Marks & Echoes) != 0 && run > 0.9f) _pool.Draw(Look.Wave, Up(at - w.Direction * 1.15f, 0.02f), look, Vector3.one, 4, new Vector4(w.HalfWidth * 0.92f, WaveHeight * 0.72f * rise, _time + 1.7f, 1f), lanes, new Vector4(t.Lane5, 0.38f, (t.Id + 9) % 37)); // its echo rolls behind, thinner
+                Plain(); if (much > 0f) DressWave(t, at, w.Direction, w.Side, w.HalfWidth, WaveHeight * rise, w.Speed, w.Open, much);
                 var f = new Form { T = t, Family = AugTag.WATER, P = at, D = w.Direction, X = w.Side, Half = w.HalfWidth, High = WaveHeight * rise, K = w.HalfWidth / Bare(w.OwnerId, w.Carrier, w.HalfWidth), Bounces = -1 }; Wear(ref f);
                 for (t.Carry += _dt * (t.Build.Child || Crowded ? 16f : 70f); t.Carry >= 1f; t.Carry--)
                 {   // foam thrown off the lip
                     float x = _motes.Rand(-1f, 1f); int lane = Mathf.Clamp((int)((x + 1f) * 2.5f), 0, 4);
                     if (!w.Open[lane]) continue;
                     var lip = at + w.Side * (x * w.HalfWidth) + w.Direction * 0.15f + Vector3.up * (WaveHeight * rise * (0.95f - 0.25f * x * x));
+                    if (dry) { Fling(t.Of, lip, w.Direction, w.Speed, at.y); continue; }
                     if (_motes.Rand() < 0.65f) _motes.Emit(Mote.WaterDrop, lip, w.Direction * w.Speed * _motes.Rand(0.7f, 1.25f) + Vector3.up * _motes.Rand(0.4f, 2f), _motes.Rand(0.09f, 0.18f), 0.45f, new Color(0.50f, 0.85f, 0.76f, 0.95f), 1.5f, 11f, 0f, at.y);
                     else _motes.Emit(Mote.Billow, at + w.Side * (x * w.HalfWidth) + w.Direction * 0.32f + Vector3.up * 0.10f, w.Direction * w.Speed * 0.9f + Vector3.up * 0.4f, _motes.Rand(0.26f, 0.46f), 0.34f, Spray, 0f, 0f, 2f, -1000f, 1.6f);
                 }
@@ -89,6 +93,7 @@ namespace CanapRena.Presentation
 
         void WaveHits(Vector3 feet, Vector3 d)
         {
+            if (DryWave(feet, d)) return;
             Splashes(feet, 0.55f, 1.25f, 0.55f); Drops(Up(feet, 0.6f), d * 3.8f, 20, 4.2f, feet.y); Blow(Up(feet, 0.5f), d * 3f + Vector3.up, 4, 0.6f, Spray, 0.45f);
             Add(Fx.Splash, feet, d, 0.6f, 0.75f); Kick(d, 0.45f);
         }
@@ -104,23 +109,27 @@ namespace CanapRena.Presentation
         void WaveGone(Track t)
         {
             ref var e = ref Add(Fx.WaveEnd, t.P, t.D, 0.85f, t.Radius);
-            e.Data = t.Lanes; e.Extra = t.Lane5; e.Subject = t.Id;
+            e.Data = t.Lanes; e.Extra = t.Lane5; e.Subject = t.Id; e.Tags = t.Of == Stuff.Fire ? AugTag.FIRE : t.Of == Stuff.Ice ? AugTag.FROST : t.Of == Stuff.Volt ? AugTag.SHOCK : AugTag.None;
             var s = Side(t.D); bool any = false;
             for (int n = 0; n < 5; n++) if ((n < 4 ? t.Lanes[n] : t.Lane5) > 0.5f) 
             {   // it crashes: a crown for each lane, one after the other would be a wave again; all at once is a blow
                 var p = t.P + s * ((n - 2) * t.Radius * 0.4f) + t.D * (0.30f - 0.10f * Mathf.Abs(n - 2)); any = true;
+                if (t.Of != Stuff.None && n % 2 == 0) SliderBursts(t.Of, p, t.D, 0.75f);
+                if (t.Of == Stuff.Fire || t.Of == Stuff.Ice) continue;
                 Drops(Up(p, 0.5f), t.D * 2.8f, 13, 4.4f, t.P.y); Splashes(p, 0.62f + 0.12f * _motes.Rand(), 1.35f - 0.16f * Mathf.Abs(n - 2) + 0.30f * _motes.Rand(), 0.72f);
                 Blow(Up(p, 0.2f), t.D * 4.4f + Vector3.up * 0.5f, 3, 0.70f, Spray, 0.55f);
             }
-            if (!any) return;
+            if (!any || t.Of == Stuff.Fire || t.Of == Stuff.Ice) return;
             Sweep(t.P, s, WaterLight * 1.6f, 2.8f, 0.30f, t.Radius); Rubble(false, Up(t.P, 0.1f), t.D * 0.9f, 6, 3.2f, 0.13f, t.P.y); Kick(t.D, 0.6f);
         }
 
         void PlayWaveEnd(ref Effect e)
         {
             float k = e.T / e.Life, fall = Smooth(0f, 0.30f, e.T), slide = 0.5f * (1f - Mathf.Exp(-e.T * 6f)); var at = e.P + e.D * slide;
-            WetTrail(at, e.D, e.Size, Mathf.Lerp(TrailLength, 2.4f, k), 0f, k, e.Subject);
-            if (fall < 1f) _pool.Draw(Look.Wave, Up(at, 0.02f), Along(e.D), Vector3.one, 5, new Vector4(e.Size, Tall(e.Size), _time, 1f), e.Data, new Vector4(e.Extra, fall, e.Subject % 37));
+            var of = (e.Tags & AugTag.FIRE) != 0 ? Stuff.Fire : (e.Tags & AugTag.FROST) != 0 ? Stuff.Ice : (e.Tags & AugTag.SHOCK) != 0 ? Stuff.Volt : Stuff.None;
+            if (of == Stuff.None || of == Stuff.Volt) WetTrail(at, e.D, e.Size, Mathf.Lerp(TrailLength, 2.4f, k), 0f, k, e.Subject);
+            Made(of, 1f); if (fall < 1f) _pool.Draw(Look.Wave, Up(at, 0.02f), Along(e.D), Vector3.one, 5, new Vector4(e.Size, Tall(e.Size), _time, 1f), e.Data, new Vector4(e.Extra, fall, e.Subject % 37));
+            Plain();
         }
 
         // A crown of drops and a round puddle.

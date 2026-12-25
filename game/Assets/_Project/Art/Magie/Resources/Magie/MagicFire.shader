@@ -3,6 +3,7 @@
 // _A: mode (0 ball, 1 ribbon round the tail, 2 curtain, 3 ground, 4 burst, 5 star), time of the drawing, age, strength
 //     7 jet (_B.y length, _B.z half width), 8 ball of powder: it swells, then blackens from its crust in (_A.y = seed, size in _B.x)
 //     9 crescent spinning flat (_B.x size, _B.y angle, _C.x dark crust), 10 tongue (_B.y length, _B.z half width, _C.x 0 = pointed at its end, 1 = tied to a ball, _C.y seed, _C.z worn 0-1, _D.w burnt: red under the soot)
+//     11 hearth: flames standing on what burns (_B.y height, _B.z half width, _C.y seed, _C.z worn 0-1)
 // Marks of the cards on a ball (mode 0), all zero = the plain ball: _B.y dark crust, _B.z five embers, _B.w beat | _C.x tail cut short, _C.y firm, _C.z heavy, _C.w pale (also 9 and 10)
 //     | _E.xyz where it aims (world), w = white-hot point 0-1
 // _A.x + 0.25 = thinned over the characters (_MagicBodies: feet, w = what one layer may show over them)
@@ -24,7 +25,6 @@ Shader "CanapRena/Magic/Fire"
             #pragma fragment frag
             #pragma target 4.5
             #include "Magic.hlsl"
-            static const float3 BRUN = float3(.35, .035, .02), ROUGE = float3(.80, .075, .012), ORANGE = float3(1, .235, .012), JAUNE = float3(1, .66, .055), PALE = float3(1, .90, .42), BLANC = float3(1.15, 1.1, .92);
 
             float4 _MagicBodies[4];
             // 1 = clear of everyone, down to the share left over a character. Distance on the screen, in metres, to the line from the feet to the head
@@ -47,16 +47,6 @@ Shader "CanapRena/Magic/Fire"
                 // curtain: the mesh is a tube of radius 1 and height 1
                 float up = v.pos.y * _B.z * 1.45 - 0.02; float3 q = float3(v.pos.x * (_B.x + _B.y * up), up, v.pos.z * (_B.x + _B.y * up));
                 MagicOut o; o.os = q; o.ws = TransformObjectToWorld(q); o.pos = Closer(o.ws, 0.03); o.normal = TransformObjectToWorldNormal(float3(v.pos.x, 0, v.pos.z)); o.p = 0; o.uv = v.uv; return o;
-            }
-
-            // a mass of fire: F = thickness (0 at the edge), trou = hollows inside, chaud = heart. The edge lets the ground through.
-            float4 masse(float F, float trou, float chaud, float px)
-            {
-                float s = max(px, .014);
-                float3 c = ROUGE; c = lerp(c, ORANGE, pas(F - .024, s)); c = lerp(c, JAUNE, pas(F - .066, s * 1.3));
-                c = lerp(c, ORANGE, pas(trou, s * 1.8)); c = lerp(c, ROUGE, pas(trou - .10, s * 1.8)); c = lerp(c, BRUN, pas(trou - .20, s * 1.8));
-                c = lerp(c, PALE, pas(chaud, s * 2)); c = lerp(c, BLANC, pas(chaud - .11, s * 2));
-                return float4(c, pas(F, s) * lerp(.62, 1, smoothstep(0, .07, F)));
             }
 
             float4 ruban(float2 p, float t, float T, float px, float cote)
@@ -229,6 +219,20 @@ Shader "CanapRena/Magic/Fire"
                 float4 c = masse(F, (bruit(q * 1.4 + 40) - .22) * .5, F - .11 - .06 * tied, px); c.rgb *= lerp(1, float3(.80, .26, .16), hollow); return float4(c.rgb * c.a, c.a);
             }
 
+            // a hearth: flames standing on what burns, seen from the front. H = height, W = half width (m), worn 0-1 = dying
+            float4 foyer(float2 p, float t, float H, float W, float seed, float worn, float px)
+            {
+                float s = p.y + H * .5, F = -9; float2 q = float2(p.x * 2.1 + seed * 3.7, s * 1.9 - t * 4.6); float n = bruit(q) * .7 + bruit(q * 2.2 + 9) * .3;
+                for (int i = 0; i < 5; i++)
+                {
+                    float id = i + seed * 5.3, h = H * (.48 + .48 * h1(id + 2)) * (.76 + .24 * sin(t * (7 + 3 * h1(id)) + id * 2.4)) * (1 - .6 * worn), k = saturate(s / h);
+                    float x = p.x - W * ((i - 2) * .37 + .16 * (h1(id + 5) - .5)) - W * .30 * k * k * sin(t * 9 + id * 1.7) - W * .12 * k * sin(k * 7 - t * 15 + id);
+                    F = uni(F, W * .34 * pow(max(1 - k, 0), .8) - abs(x) - step(1, k), .09);
+                }
+                F += (.05 + .10 * saturate(s / H)) * n * 1.2 - .20 * worn; F = min(F, s * .9 + .05 + .06 * n);
+                float4 c = masse(F, (bruit(q * 1.5 + 40) - .20) * .45, F - .115 - .10 * saturate(s / H), px); return float4(c.rgb * c.a, c.a);
+            }
+
             float4 frag(MagicOut i) : SV_Target
             {
                 float t = floor(_A.y * 18 + .001) / 18, x = _A.z; int mode = (int)(_A.x + .5);
@@ -238,6 +242,7 @@ Shader "CanapRena/Magic/Fire"
                 else if (mode == 7) c = jet(i.p, t, x, _B.y, _B.z, Pixel(i.p));
                 else if (mode == 9) c = croissant(i.p / _B.x, t, x, _B.y, _C.x, Pixel(i.p / _B.x));
                 else if (mode == 10) c = langue(i.p / _B.x, t, x, _B.y / _B.x, _B.z / _B.x, _C.x, _C.y, _C.z, _D.w, Pixel(i.p / _B.x));
+                else if (mode == 11) c = foyer(i.p, t, _B.y, _B.z, _C.y, _C.z, Pixel(i.p));
                 else if (mode == 6) c = tapis(i.p, _A.y, _B.x, _C.x, Pixel(i.p));
                 else
                 {
