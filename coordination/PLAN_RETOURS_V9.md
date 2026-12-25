@@ -11,8 +11,8 @@ Roulis, Gros caillou (« vraiment bien »), Roulis qui agit sur Gros caillou, Ri
 | Logo du début : du son seulement sur la glace | Cause pas trouvée. Seuls `logo_arrivee` et `logo_coupe` portent un nom de logo | Un son par élément (feu, glace, foudre), calé sur l'image |
 | La Vague ne met pas de dégâts | Fiche : 5 dégâts, 8,37 de poussée. Peut-être trop peu pour se voir, ou un vrai défaut avec Pont de glace : à vérifier en jeu | Vérifier que les 5 dégâts tombent, puis monter le chiffre |
 | Le disque traverse le Gros caillou | Cause pas cherchée | Le caillou arrête ou renvoie le disque, comme le Miroir |
-| « Pourquoi j'ai 2 cartes ? » | Voulu : 2 choix par round depuis v8 | Le dire à l'écran : « Choix 1 sur 2 » |
-| Trop de rounds interdits | 32 % par round à partir du palier le plus haut, sans rien contre les suites | Jamais deux Interdits de suite ; un plafond par partie |
+| « Pourquoi j'ai 2 cartes ? » | 2 choix par round depuis v8 | **Décidé par le client : un seul choix par round** (« 2 choix, c'est beaucoup trop »). Revoir le rythme : les builds montent deux fois moins vite, donc vérifier qu'une partie donne encore un build marquant, et reprendre Deux plumes et la garantie du 4e choix |
+| Trop de rounds interdits | 32 % par round à partir du palier le plus haut, sans rien contre les suites | **Décidé par le client : il en faut, mais 1 sur 3 c'est trop.** Départ proposé : environ 1 sur 6 au plus haut, jamais deux de suite, à régler en jouant |
 | Toujours les mêmes Interdites | 21 fiches Interdites sur 80 rangées, mais beaucoup refusées selon le sort | Ne pas reproposer une carte déjà vue tant qu'il en reste ; ouvrir les refus ; en écrire de nouvelles |
 | Toujours les mêmes sorts | Tirage des sorts pas encore regardé | Même règle : les sorts pas encore vus d'abord |
 | Ça lague un peu | v9 jamais mesurée | Mesurer une partie à 4 avec builds chargés, corriger le plus coûteux |
@@ -24,7 +24,7 @@ Roulis, Gros caillou (« vraiment bien »), Roulis qui agit sur Gros caillou, Ri
 ## 3. Combos de sorts entre eux (idée du client, avis demandé)
 Exemples du client : boule de feu dans la Tornade = tornade de feu ; feu sur la Muraille = muraille qui brûle.
 Avis : oui. Une règle simple plutôt qu'une liste de paires : **un sort qui reste en jeu (Tornade, Muraille, Vague, Gros caillou, Miroir…) prend l'élément de ce qui le touche**, avec un effet propre à lui.
-- Marche avec les sorts des autres joueurs : on peut enflammer la Tornade d'un adversaire. Question ouverte : à qui vont les dégâts ? Proposition : à celui qui a mis l'élément.
+- **Décidé par le client : seulement entre les sorts d'un même joueur.** La boule de feu d'un autre dans ma Tornade ne change rien ; la mienne l'enflamme. Les dégâts sont donc toujours à son lanceur.
 - Le sort garde sa forme et change de matière : lisible, et pas une grille famille × type.
 - Partir du système de réactions déjà en place. Premier lot : Tornade, Muraille, Vague, Gros caillou × feu, glace, foudre. Une planche d'images au client avant de tout coder.
 
