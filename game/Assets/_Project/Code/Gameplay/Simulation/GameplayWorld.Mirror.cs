@@ -127,6 +127,10 @@ namespace CanapRena.Gameplay
             }
         }
 
+        /// <summary>Miroir, SORTS_V3 §3: every return is the strong moment of the plate. Its cards act at the place of the return.</summary>
+        void MirrorMoment(MirrorState m, Vector3 at, Vector3 direction, float damage)
+            => StrongMoment(GetPlayer(m.OwnerId), m.Carrier, m.Tags, m.Id, -1, at, direction, damage);
+
         void CrackMirror(MirrorState m, Vector3 at, Vector3 direction)
         {
             m.ShotsLeft--;
@@ -151,6 +155,7 @@ namespace CanapRena.Gameplay
                 if (disc.Phase == DiscPhase.Returning) { disc.Phase = DiscPhase.Out; disc.Travelled = weapon.range; disc.HitIds.Clear(); }
                 disc.Travelled = Mathf.Min(disc.Travelled, Mathf.Max(0f, weapon.range - MirrorDiscFlight));
                 CrackMirror(m, disc.Position, disc.Direction);
+                MirrorMoment(m, disc.Position, disc.Direction, 0f);
                 return true;
             }
             return false;
@@ -171,6 +176,7 @@ namespace CanapRena.Gameplay
             if (p.OwnerId != m.OwnerId) p.OwnerId = m.OwnerId; // the shot of an enemy goes back as the caster's
             p.IgnoreTargetId = p.OwnerId;
             CrackMirror(m, p.Position, p.Direction);
+            MirrorMoment(m, p.Position, p.Direction, p.Damage);
         }
 
         void BreakMirror(int index, int byPlayerId)

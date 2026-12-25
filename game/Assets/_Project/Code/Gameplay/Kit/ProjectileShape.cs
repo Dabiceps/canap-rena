@@ -10,5 +10,6 @@ namespace CanapRena.Gameplay
     {
         internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
             => world.LaunchSpell(caster, carrier, tags, aim);
+        internal override bool FliesAsShot => true;
     }
 }

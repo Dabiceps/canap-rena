@@ -39,7 +39,7 @@ namespace CanapRena.Gameplay
                 p.Direction = dir;
                 p.Returning = false;
                 p.Corners.Add(p.Position);
-                if (p.Generation == 0) StrongMoment(caster, carrier, p.Tags, p.Id, -1, p.Position, dir, p.Damage, p.Corners.Count - 1);
+                if (p.Generation == 0 || p.LaunchId > 0) StrongMoment(caster, carrier, p.Tags, p.Id, -1, p.Position, dir, p.Damage, p.Corners.Count - 1, generation: p.Generation, launch: p.LaunchId, lineage: p.Lineage, scale: p.Scale);
             }
         }
     }

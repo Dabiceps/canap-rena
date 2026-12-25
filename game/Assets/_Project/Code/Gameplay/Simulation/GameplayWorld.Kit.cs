@@ -31,8 +31,8 @@ namespace CanapRena.Gameplay
             var stats = caster.Kit.Stats(carrier);
             var previous = _carrier;
             _carrier = carrier;
-            // BUILDS.md: the fireball (and the base shot) make a cast with its own 40 objects and 60 damage; the other shots keep their old rules.
-            bool engine = Carriers.IsSpell(carrier) && (caster.Kit.Spell(Carriers.SpellSlot(carrier)) == null || caster.Kit.Spell(Carriers.SpellSlot(carrier)).shape is ProjectileShape);
+            // BUILDS.md: every spell that flies as a shot (the fireball, the base shot, the spike, the bolt) makes a cast with its own 40 objects and 60 damage; the other shots keep their old rules.
+            bool engine = Carriers.IsSpell(carrier) && (caster.Kit.Spell(Carriers.SpellSlot(carrier))?.shape == null || caster.Kit.Spell(Carriers.SpellSlot(carrier)).shape.FliesAsShot);
             if (engine && ReleaseSatellites(caster, carrier, aim)) { _carrier = previous; return; } // Satellites: casting again sends them all
             _launchBound = engine;
             var projectile = CreateProjectile(caster.Id, caster.Position, aim, tags, 0,

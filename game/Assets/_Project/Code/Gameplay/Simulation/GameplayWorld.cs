@@ -244,7 +244,7 @@ namespace CanapRena.Gameplay
                 FlushPendingWhirls();
                 FlushPendingProjectiles();
                 if (_pendingExplosions.Count > 0) ResolveExplosions();
-                if (_pendingProjectiles.Count == 0 && _pendingExplosions.Count == 0 && _pendingWhirls.Count == 0) return;
+                if (_pendingProjectiles.Count == 0 && _pendingExplosions.Count == 0 && _pendingWhirls.Count == 0 && _pendingCasts.Count == 0) return;
             }
         }
 
@@ -383,6 +383,7 @@ namespace CanapRena.Gameplay
             var owner = GetPlayer(playerId);
             var source = FindProjectile(sourceProjectileId);
             if (source == null && EchoLot3(owner, sourceProjectileId, delaySeconds, damageFactor, lineage)) return;
+            if (source == null && RecastStanding(playerId, sourceProjectileId, delaySeconds, damageFactor, lineage)) return; // a spell that is not a shot: its shape makes the echo
             if (owner == null || owner.IsRemoved || source == null || delaySeconds <= 0f || damageFactor <= 0f) return;
             if (source.LaunchId > 0 && (source.Scale < PlayerTuning.MinScale - 1e-4f || LiveInLaunch(source.LaunchId) >= owner.Tuning.maxObjectsPerLaunch)) return; // the echo counts among the 40 of its cast
             for (int i = 0; i < MaxRecasts; i++)
@@ -407,6 +408,7 @@ namespace CanapRena.Gameplay
 
         void StepRecasts(float dt)
         {
+            StepStandingRecasts(dt);
             for (int i = 0; i < MaxRecasts; i++)
             {
                 if (!_recasts[i].Active) continue;
@@ -658,7 +660,7 @@ namespace CanapRena.Gameplay
             spawned.IgnoreTargetId = _impactTargetId;
             if (request.Carrier == Carrier.Strike) { spawned.Gauge = request.Damage / StrikeBoost(owner); spawned.AttackId = owner.CurrentStrikeId; } // the side shots of a blow fill the gauge of the others
             // A copy made at the cast (Fourche) is a spike too; what is born from an impact is a plain shot.
-            if (_impacting == 0 && request.Generation == 1 && Carriers.IsSpell(request.Carrier)
+            if ((bound || (_impacting == 0 && request.Generation == 1)) && Carriers.IsSpell(request.Carrier)
                 && owner.Kit.HasSpell(Carriers.SpellSlot(request.Carrier)))
             {
                 var shape = owner.Kit.Spell(Carriers.SpellSlot(request.Carrier))?.shape;
@@ -881,6 +883,12 @@ namespace CanapRena.Gameplay
             for (int i = 0; i < _projectiles.Count; i++) if (_projectiles[i].Alive && _projectiles[i].LaunchId == launchId) n++;
             for (int i = 0; i < _pendingProjectiles.Count; i++) if (_pendingProjectiles[i].Alive && _pendingProjectiles[i].LaunchId == launchId) n++;
             for (int i = 0; i < MaxRecasts; i++) if (_recasts[i].Active && _recasts[i].LaunchId == launchId) n++;
+            for (int i = 0; i < _tornadoes.Count; i++) if (_tornadoes[i].Launch == launchId) n++;
+            for (int i = 0; i < _walls.Count; i++) if (_walls[i].Launch == launchId) n++;
+            for (int i = 0; i < _waves.Count; i++) if (_waves[i].Launch == launchId) n++;
+            for (int i = 0; i < _lines.Count; i++) if (_lines[i].Launch == launchId) n++;
+            for (int i = 0; i < _pendingCasts.Count; i++) if (_pendingCasts[i].Launch == launchId) n++;
+            for (int i = 0; i < MaxStandingRecasts; i++) if (_standingRecasts[i].Active && _standingRecasts[i].Source.Launch == launchId) n++;
             return n + LiveInLot3(launchId);
         }
 
