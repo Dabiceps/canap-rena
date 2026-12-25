@@ -32,6 +32,7 @@ namespace CanapRena.Gameplay
             // BUILDS.md: the first object of a spell names its cast. A spell that left no launch of its own (a held spell, a spark) is named by its object.
             int launch = _spellLaunch != 0 ? _spellLaunch : Carriers.IsSpell(carrier) && subjectId > 0 ? subjectId : 0;
             RememberStanding(subjectId, caster, carrier, tags, caster.Position, aim, amount, 1f, launch, 0UL, 0);
+            if (launch != 0 && caster.Kit.Spell(Carriers.SpellSlot(carrier))?.shape is SpellShape rainer && rainer.MakesChildren) RainStanding(caster, carrier, tags, aim, amount, launch);
             Emit(new GameplayEvent(GameplayEventKind.Cast, caster.Id, -1, subjectId, tags, caster.Position, aim, Carriers.SpellSlot(carrier)));
             Trigger(caster, TriggerKind.OnCast, carrier, new TriggerArgs
             {
@@ -135,6 +136,7 @@ namespace CanapRena.Gameplay
             _strikeLaunch = line.Launch;
             LineStrike(caster.Id, line.From, line.From + line.Direction * line.Length, line.HalfWidth, line.Damage, line.Tags, line.Generation, line.IgnoreId);
             _strikeLaunch = 0;
+            { float carry = 0f; int count = 0; for (float d = 2f; d <= line.Length; d += 2f) SowAlong(caster, line.Carrier, line.Tags, ref carry, ref count, 2f, line.From + line.Direction * d, line.Direction, line.Launch, line.Lineage, line.Scale, line.Damage); }
             int moments = 0;
             for (int i = 0; i < before.Count; i++)
                 if (_players[i].Health < before[i]) { moments++; DispatchCarrierImpact(caster, line.Carrier, line.Tags, line.Launch != 0 ? line.Launch : -1, _players[i].Id, _players[i].Position, line.Direction, line.Damage, line.Generation, line.Launch, line.Lineage, line.Scale); }

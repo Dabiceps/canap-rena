@@ -62,6 +62,8 @@ namespace CanapRena.Gameplay
     {
         internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
             => world.CastWave(caster, carrier, tags, aim);
+        // Semis: a small wave every 2 m along its way.
+        internal override bool AcceptsBuildCard(string id) => id == "AUG_PROJ_SOW" || id == "AUG_PROJ_RAIN" || id == "AUG_PROJ_AVALANCHE" || id == "AUG_PROJ_LEASH"; // Avalanche (wave): wider as it rolls
         internal override bool MakesChildren => true;
         internal override bool SpawnChild(GameplayWorld world, PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 direction) { world.CopyWave(owner, in request, tags, direction); return true; }
     }
@@ -74,6 +76,8 @@ namespace CanapRena.Gameplay
         public float pullRadius = 3f;
         internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
             => world.CastTornado(caster, carrier, tags, aim, pullSpeed, pullRadius);
+        // Semis: a small whirl every 2 m along its way.
+        internal override bool AcceptsBuildCard(string id) => id == "AUG_PROJ_SOW" || id == "AUG_PROJ_RAIN" || id == "AUG_PROJ_SATELLITES" || id == "AUG_PROJ_AVALANCHE" || id == "AUG_PROJ_LEASH" || id == "AUG_PROJ_FUSION"; // Satellites: the whirl turns around the caster until the next cast
         internal override bool MakesChildren => true;
         internal override bool SpawnChild(GameplayWorld world, PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 direction) { world.CopyTornado(owner, in request, tags, direction, this); return true; }
     }
@@ -101,6 +105,8 @@ namespace CanapRena.Gameplay
             => world.RaiseWall(caster, carrier, tags, aim, distance, fallSeconds);
         internal override bool CanRecast(GameplayWorld world, PlayerSimulation caster, Carrier carrier) => world.StandingWall(caster.Id, carrier) != null;
         internal override void Recast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, Vector3 aim) => world.DropWall(caster, carrier);
+        // Pluie: three small walls come down at the aimed point.
+        internal override bool AcceptsBuildCard(string id) => id == "AUG_PROJ_RAIN";
         internal override bool MakesChildren => true;
         internal override bool SpawnChild(GameplayWorld world, PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 direction) { world.CopyWall(owner, in request, tags, direction, this); return true; }
     }
@@ -124,6 +130,8 @@ namespace CanapRena.Gameplay
 
         internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
             => world.CastLine(caster, carrier, tags, aim, warning);
+        // Semis: a small line sideways every 2 m along the strike.
+        internal override bool AcceptsBuildCard(string id) => id == "AUG_PROJ_SOW" || id == "AUG_PROJ_RAIN";
         internal override bool MakesChildren => true;
         internal override bool SpawnChild(GameplayWorld world, PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 direction) { world.CopyLine(owner, in request, tags, direction, warning); return true; }
     }

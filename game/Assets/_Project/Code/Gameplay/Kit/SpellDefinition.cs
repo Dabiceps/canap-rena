@@ -27,6 +27,9 @@ namespace CanapRena.Gameplay
         public float duration = 4f;
         [Tooltip("Full opening of a cone, in degrees.")]
         public float arc = 90f;
+        /// <summary>The card works with this spell: its form accepts it, or the shape takes this card of the ball on its own object (SpellShape.AcceptsBuildCard).</summary>
+        public bool Takes(AugmentationDefinition card) => card.AcceptsForm((int)form) || (shape != null && shape.AcceptsBuildCard(card.id));
+
         [SerializeReference] public SpellShape shape = new ProjectileShape();
     }
 }
