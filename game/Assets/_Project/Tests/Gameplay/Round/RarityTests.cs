@@ -10,7 +10,7 @@ using UnityEngine;
 namespace CanapRena.Tests.Gameplay
 {
     /// <summary>PASSE_BUILDS_TOUS, "Raretés": one rarity per round for everybody, and the seven cards that play with rarities, on the real cards.</summary>
-    public sealed class RarityTests
+    public sealed partial class RarityTests
     {
         const float Dt = 0.02f;
         const string Silver = "RAR_SILVER", Gold = "RAR_GOLD", Prismatic = "RAR_PRISMATIC", Forced = "RAR_TEST";
@@ -108,7 +108,7 @@ namespace CanapRena.Tests.Gameplay
         // Answers every pick of every player with a seeded chooser, checking the offers on the way. Returns the trace of the match.
         static List<string> PlayMatch(int seed, int rounds, ref int metas)
         {
-            var s = new Sim(4, seed, Registry.All, kit: true, picks: 2);
+            var s = new Sim(4, seed, Registry.All, kit: true, picks: 1);
             s.Start();
             Assert.IsNull(s.Round.RoundRarityId, "the weapon choice has no rarity");
             var rng = new System.Random(seed);
@@ -121,7 +121,7 @@ namespace CanapRena.Tests.Gameplay
                 Assert.AreEqual(1, s.Log.Events.Count(e => e.Kind == RoundEventKind.RarityRolled && e.Round == r), "one roll per round");
                 Assert.AreEqual(rarity, s.Log.Events.Last(e => e.Kind == RoundEventKind.RarityRolled).AugmentationId);
                 forbidden |= rarity == Prismatic;
-                if (r >= 4) Assert.IsTrue(forbidden, $"seed {seed}: no Interdite after {r} rounds");
+                if (r >= 6) Assert.IsTrue(forbidden, $"seed {seed}: no Interdite after {r} rounds");
                 trace.Add(rarity);
                 for (int id = 0; id < 4; id++)
                 {
@@ -134,8 +134,7 @@ namespace CanapRena.Tests.Gameplay
                         string where = $"seed {seed} round {r} player {id} pick {d.Pick}";
                         int pick = d.Pick;
                         int possible = Registry.All.Count(c => c.rarity.id == rarity && c.meta == MetaCardKind.None && p.Kit.IsOfferable(c, r)
-                            && OfferWeighting.ComputeWeight(c, p.Loadout, null) > 0f && (!c.transformation || p.Kit.FirstFree(c) != Carrier.None)
-                            && (pick > 0 || FitsASpell(p, c)));
+                            && OfferWeighting.ComputeWeight(c, p.Loadout, null) > 0f && (!c.transformation || p.Kit.FirstFree(c) != Carrier.None));
                         if (possible >= 4) // the 4th card of a bonus included
                             foreach (var c in d.Cards) if (c != null) Assert.AreEqual(rarity, c.rarity.id, where + " " + c.id);
                         int index = rng.Next(d.Cards.Count);
@@ -171,10 +170,10 @@ namespace CanapRena.Tests.Gameplay
             => c.transformation && Enumerable.Range(0, Carriers.SpellSlots).Any(i => p.Kit.HasSpell(i) && p.Kit.CanPlace(c, Carriers.Spell(i)));
 
         [Test]
-        public void TwoHundredMatches_OneRarityForEverybody_AndAnInterditeByTheFourthRound([NUnit.Framework.Range(0, 3)] int part)
+        public void TwoHundredMatches_OneRarityForEverybody_AndAnInterditeBySixRounds([NUnit.Framework.Range(0, 3)] int part)
         {
             int metas = 0;
-            for (int m = 0; m < 50; m++) PlayMatch(1000 + part * 50 + m, 5, ref metas);
+            for (int m = 0; m < 50; m++) PlayMatch(1000 + part * 50 + m, 6, ref metas);
             Assert.Greater(metas, 50, "the meta cards come out");
         }
 
@@ -192,9 +191,9 @@ namespace CanapRena.Tests.Gameplay
         {
 #if UNITY_EDITOR
             var t = UnityEditor.AssetDatabase.LoadAssetAtPath<RoundTuning>("Assets/_Project/Data/Gameplay/ROUND_TUNING_DEFAULT.asset");
-            var expected = new Dictionary<int, float[]> { { 1, new[] { 65f, 30f, 5f } }, { 2, new[] { 45f, 43f, 12f } }, { 3, new[] { 30f, 48f, 22f } }, { 4, new[] { 20f, 48f, 32f } }, { 9, new[] { 20f, 48f, 32f } } };
+            var expected = new Dictionary<int, float[]> { { 1, new[] { 67f, 30f, 3f } }, { 2, new[] { 50f, 44f, 6f } }, { 3, new[] { 37f, 53f, 10f } }, { 4, new[] { 27f, 58f, 15f } }, { 9, new[] { 27f, 58f, 15f } } };
             foreach (var e in expected) CollectionAssert.AreEqual(e.Value, t.BandFor(e.Key).weights.Select(w => w.weight).ToArray(), "round " + e.Key);
-            Assert.AreEqual(4, t.prismaticRound);
+            Assert.AreEqual(6, t.prismaticRound);
             Assert.AreEqual(0f, t.BonusWeight(DraftBonusKind.RarityUp), "the bonus would break the rule");
 #endif
         }

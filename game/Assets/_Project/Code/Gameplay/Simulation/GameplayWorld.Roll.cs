@@ -46,7 +46,7 @@ namespace CanapRena.Gameplay
         public IReadOnlyList<RollState> Rolls => _rolls;
         /// <summary>Slope of the whole arena: the way down, length 0 to 1.</summary>
         public Vector3 Tilt { get; private set; }
-        const float RollCopySeconds = 0.9f, RollCopyFactor = 0.7f, RollStuck = 0.35f, RollFrom = 0.6f, RollMostSpeed = 1.3f, RollPeakReach = 8f, RollGather = 5f, RollGatherAngle = 40f, RollLeashWalk = 0.55f;
+        const float RollCopySeconds = 0.9f, RollCopyFactor = 0.7f, RollStuck = 0.8f, RollFrom = 0.6f, RollMostSpeed = 1.3f, RollPeakReach = 8f, RollGather = 5f, RollGatherAngle = 40f, RollLeashWalk = 0.55f;
 
         /// <summary>The slope this player holds, null when he does not.</summary>
         public RollState RollOf(int playerId)

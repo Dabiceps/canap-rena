@@ -67,7 +67,7 @@ Un sort touche chaque joueur une fois par lancer, sauf mention contraire. Nos so
 ### Eau
 | Sort | Boutons, et ce qu'on voit | Chiffres | Défense |
 |---|---|---|---|
-| **Vague** `SPELL_WAVE` | Appui. Un mur d'eau bas avance et emporte tout le monde | 3 m de large, 5 m de trajet, 8 m/s, 5 dégâts, recul 2,5 m, rech. 4 s | le côté, la traverser en dash, un bloc |
+| **Vague** `SPELL_WAVE` | Appui. Un mur d'eau bas avance et emporte tout le monde | 3 m de large, 5 m de trajet, 8 m/s, 9 dégâts (5 avant la v10 : trop peu pour se voir), recul 2,5 m, rech. 4 s | le côté, la traverser en dash, un bloc |
 | **Glisse** `SPELL_SURF` | Maintiens : tu surfes et tu tournes au stick. **Tu embarques ceux que tu percutes devant toi**, puis tu t'arrêtes et ils partent | 1 s, 10 m/s, 2 personnes au plus, 8 dégâts, recul 1,8 m à l'arrêt, rech. 7 s | pas de côté, sauter de la vague en dash, poser un bloc |
 | **Roulis** `SPELL_ROLL` (à tester) | Maintiens : tu restes planté et **tu penches toute l'arène** au stick droit | 0,4 s pour pencher, 2,5 s, glissade 3 m/s, 6 dégâts si on cogne, rech. 11 s | remonter la pente, se caler, aller le frapper : ça l'arrête |
 

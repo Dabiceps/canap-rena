@@ -132,6 +132,8 @@ namespace CanapRena.Gameplay
                 else draft.OfferList.Add(new DraftOffer(spell));
             }
             for (int i = 0; i < rest.Count && draft.OfferList.Count < OpeningOffers; i++) draft.OfferList.Add(new DraftOffer(rest[i]));
+            if (draft.PlayerId >= 0 && draft.PlayerId < _seenSpells.Length)
+                for (int i = 0; i < draft.OfferList.Count; i++) _seenSpells[draft.PlayerId].Add(draft.OfferList[i].Spell);
         }
 
         bool ChooseKit(PlayerDraft draft, PlayerSimulation player, int index)
@@ -167,6 +169,12 @@ namespace CanapRena.Gameplay
             for (int i = 0; i < _spellCatalog.Count; i++)
                 if (_spellCatalog[i] != null && !player.Kit.Knows(_spellCatalog[i])) pool.Add(_spellCatalog[i]);
             if (pool.Count == 0) return;
+            if (_tuning.freshOffersFirst) // a spell this player was never offered first; a seen one only when no new one is left
+            {
+                var fresh = new List<SpellDefinition>(pool.Count);
+                for (int i = 0; i < pool.Count; i++) if (!HasSeenSpell(draft.PlayerId, pool[i])) fresh.Add(pool[i]);
+                if (fresh.Count > 0) pool = fresh;
+            }
             var rng = new DraftRandom(DraftRandom.Derive(_draftSeed ^ SpellCardSalt, RoundNumber, draft.PlayerId));
             int last = draft.CardList.Count - 1;
             draft.CardList[last] = null;
