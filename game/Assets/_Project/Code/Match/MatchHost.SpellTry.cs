@@ -41,7 +41,7 @@ namespace CanapRena.Match
         }
 
         PlayerKit TryKit(int index)
-            => index < players.Length && players[index] != null && players[index].Simulation != null && !IsBot(index) ? players[index].Simulation.Kit : null;
+            => _driver == null && index < players.Length && players[index] != null && players[index].Simulation != null && !IsBot(index) ? players[index].Simulation.Kit : null;
 
         PlayerKit FirstTryKit()
         {

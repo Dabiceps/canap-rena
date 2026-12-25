@@ -1,0 +1,22 @@
+{
+    "name": "CanapRena.Net.Steam",
+    "rootNamespace": "CanapRena.Net.Steam",
+    "references": [
+        "CanapRena.Net.Play",
+        "CanapRena.Net.Session",
+        "CanapRena.Net.Transport",
+        "com.rlabrecque.steamworks.net"
+    ],
+    "includePlatforms": [
+        "Editor",
+        "WindowsStandalone64"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

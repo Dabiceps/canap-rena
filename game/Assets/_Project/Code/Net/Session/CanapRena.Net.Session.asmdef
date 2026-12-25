@@ -1,0 +1,14 @@
+{
+    "name": "CanapRena.Net.Session",
+    "rootNamespace": "CanapRena.Net.Session",
+    "references": ["CanapRena.Gameplay", "CanapRena.Net.Play", "CanapRena.Net.State", "CanapRena.Net.Transport"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

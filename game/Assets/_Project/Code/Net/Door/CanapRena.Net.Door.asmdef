@@ -1,0 +1,23 @@
+{
+    "name": "CanapRena.Net.Door",
+    "rootNamespace": "CanapRena.Net.Door",
+    "references": [
+        "CanapRena.Match",
+        "CanapRena.Net.Game",
+        "CanapRena.Net.Session",
+        "CanapRena.Net.Steam",
+        "CanapRena.Net.Transport"
+    ],
+    "includePlatforms": [
+        "Editor",
+        "WindowsStandalone64"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

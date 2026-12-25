@@ -1,0 +1,61 @@
+# Multi en ligne : suivi
+
+Branche `claude/multi-v9`. Architecture : `docs/tech/MULTI.md`.
+
+## Interface pour les écrans (contrat, passe du 25)
+Tout est dans **`Code/Match/Lobby/OnlineDoor.cs`** (à copier tel quel dans ta branche pour compiler). `ui` n'a besoin d'aucun module réseau : on parle à `OnlineDoor.Current` (null = pas de jeu en ligne, cacher l'entrée). `multi` écrit la vraie classe derrière ; pour tes captures, fais une fausse classe qui étend `OnlineDoor`.
+
+| Besoin de l'écran | Appel |
+|---|---|
+| Entrer dans « En ligne » (démarre Steam) | `Open()` ; faux = lire `Error` |
+| Créer, amis seulement ou privé | `Create(bool amis, appareils)` |
+| Rejoindre par code | `JoinByCode(texte, appareils)` |
+| Parties des amis | `FriendRooms()` toutes les 3 s, puis `Join(Id, appareils)` ; griser si `SameVersion` est faux |
+| Inviter | `ShowInvite()` ; faux = proposer `Code` ou `OnlineFriends()` + `Invite(Id)` |
+| Liste des joueurs | `Seats` : pseudo, avatar, couleur, prêt, hôte, `LocalIndex` (-1 = ailleurs), `Waited` |
+| Prêt, couleur, joueur en plus au canapé | `SetReady`, `CycleColor(LocalIndex, ±1)`, `SetDevices(appareils)` |
+| Réglages (hôte seul) | `Options`, `SetOptions` |
+| Lancer (hôte seul) | `Launch()`, bouton actif si `CanLaunch` |
+| Quitter ou annuler, à tout moment | `Leave()` |
+| Attente | `State == Entering` : « Connexion… » ; `State == Loading` : « On attend » + les places `Waited` |
+| Pause | `Paused`, `PausedBy`, « Reprendre » si `CanResume` ; `PauseMenu` envoie déjà la demande |
+| Erreurs | évènement `Failed(OnlineError)`, textes dans `docs/tech/MULTI_ECRANS.md` |
+| Petites nouvelles | évènement `News(genre, pseudo)` |
+| Invitation acceptée | évènement `Invited(id)`, puis `Join(id, appareils)` |
+
+- Redessiner à chaque `Changed`. Aucun appel ne bloque. Tout arrive sur le fil principal. Se désabonner quand la scène se ferme : `Current` lui survit.
+- **Scènes** : `multi` charge la partie au lancement, et la scène des menus au retour. Quand le menu démarre, si `Current != null && Current.State == OnlineState.Lobby`, ouvrir directement le lobby en ligne. Si la partie s'arrête sur une erreur, le menu démarre avec `State == Outside` et `Error` rempli : afficher le message.
+- **Podium** : seul l'hôte ramène tout le monde (touche actuelle) ; les autres lisent « L'hôte choisit la suite ».
+- En ligne : pas d'essai F6, pas de « Rejouer » local.
+
+## Fait
+- État : copie, remise, empreinte, envoi (`Net/State`).
+- Partie rejouable et retour en arrière (`Net/Play`).
+- Transports mémoire et boucle locale, mauvais réseau simulé (`Net/Transport`).
+- Session : lobby, lancement, pause, départs, changement d'hôte (`Net/Session`).
+
+- Déterminisme prouvé sur ce PC : deux mondes, deux processus (`Tests/Net/DeterminismTests`).
+- Parties en ligne simulées à 2, 3 et 4 : choix, vote, pause, départs, hôte qui part (`Tests/Net/OnlineTests`).
+- Branché au vrai jeu (`Net/Game/OnlineGame`), essayé entre 2, 3 et 4 vrais exemplaires (`Net/Dev/NetRehearsal`).
+- Jeu local contrôlé après branchement : 32 tests PlayMode, du titre au podium.
+- Écrans « En ligne » : proposition dans `docs/tech/MULTI_ECRANS.md`.
+- Steam (`Net/Steam`) : lobby amis ou privé, invitation, liste d'amis, code, pseudos, avatars, relais sans IP. Testé avec un faux Steam seulement (`Tests/Net/SteamTests`).
+- Panneau d'essai F1 (`Net/SteamPanel`), à supprimer quand les vrais écrans existeront.
+
+- `claude/multi-v9` : remis sur `main` v8 (14 cartes, 2 choix par round, souris). Choix à la souris et au clavier 1-4 envoyés comme les autres ; F6 coupé en ligne ; couleurs du lobby en ligne reprises en partie ; graine de l'hôte pour tous.
+- `OnlineDoor` et sa version Steam (`Net/Door/SteamDoor`), testées avec le faux Steam (`Tests/Net/DoorTests`). Le panneau F1 passe par elle.
+- Répétitions à builds chargés : `-netBuild 5` donne 5 cartes à chacun des 3 sorts de chaque joueur (`Net/Dev/LoadedBuild`).
+
+## En cours
+- Essai par le client : deux PC, deux comptes (`docs/tech/MULTI_ESSAI_STEAM.md`). Premier contact avec le vrai Steam, et seule preuve qui manque : deux processeurs différents.
+
+## Suite
+- À l'assemblage : relancer `Tests/Net`, puis `NetRehearsal`, avec les raretés, les 21 sorts et les cartes sur tous les sorts. Refaire alors le build d'essai.
+- Supprimer `Net/SteamPanel` quand les écrans de `ui` seront là.
+- Notre propre numéro Steam : sans lui, une invitation acceptée jeu fermé ouvre Spacewar.
+- Revenir dans une partie après une coupure.
+
+## Pour les autres équipes
+- `raretes` : rien à envoyer. La rareté du round, les cartes-méta et leurs tirages partent de `_draftSeed` (la graine de la partie, la même chez tous), et `RarityRolled` / `CardChanged` arrivent à l'écran une seule fois, quand ils sont sûrs. Un nouveau `Configure…` dans `MatchHost` est à recopier dans `Net/Play/MatchFactory` (tests).
+- `builds` et `sorts-lot3` : un nouvel état dans `GameplayWorld` voyage tout seul. À éviter : tableau à plusieurs dimensions, variable statique modifiée en partie, `UnityEngine.Random`, `Time`.
+- `ui` : un écran ne change jamais la partie ; dans `MatchHost`, passer par `Choose(id, genre, index)`, jamais par `_round.Choose…` directement.

@@ -23,3 +23,7 @@ Fichiers dans `game/Assets/_Project/Resources/Music/`. Points de coupe et mesure
 ## Bruitages
 
 Enregistrements CC0 1.0 (domaine public). Sources des sons de menus et des pas : `docs/audio/da/menus/SOURCES.md`.
+
+## Code
+
+Steamworks.NET 2025.165.0, Riley Labrecque, licence MIT : `game/Assets/ThirdParty/Steamworks.NET/LICENSE.md`. Contient `steam_api64.dll` de Valve (Steamworks SDK).

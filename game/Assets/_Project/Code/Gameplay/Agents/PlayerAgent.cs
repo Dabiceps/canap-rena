@@ -54,6 +54,14 @@ namespace CanapRena.Gameplay
             if (!_playbackFrozen) SetFrozenPlayback(true); // a second hit during a freeze must not overwrite the saved state
         }
 
+        /// <summary>Online: the simulation just corrected this player by -<paramref name="jump"/>; the picture glides there in about 0.1 s. A teleport stays one.</summary>
+        internal void Soften(Vector3 jump)
+        {
+            if (jump.sqrMagnitude > 4f) return;
+            _catchOffset += jump;
+            _catchUp = 0.1f;
+        }
+
         void SetFrozenPlayback(bool frozen)
         {
             _playbackFrozen = frozen;

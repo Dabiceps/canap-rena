@@ -1,0 +1,14 @@
+{
+    "name": "CanapRena.Net.Game",
+    "rootNamespace": "CanapRena.Net.Game",
+    "references": ["CanapRena.AI", "CanapRena.Core", "CanapRena.Gameplay", "CanapRena.Match", "CanapRena.Net.Play", "CanapRena.Net.Session", "CanapRena.Net.State", "CanapRena.Net.Transport"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
