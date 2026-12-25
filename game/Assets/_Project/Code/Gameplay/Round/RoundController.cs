@@ -531,30 +531,31 @@ namespace CanapRena.Gameplay
 
         // ---- Seen offers: what each player was already offered in this match (cards and spells), so the draw brings new ones first ----
 
-        // ids, not definitions: the state travels online
-        HashSet<string>[] _seenCards = Array.Empty<HashSet<string>>();
-        HashSet<string>[] _seenSpells = Array.Empty<HashSet<string>>();
+        // One flat set of texts, "player/c/card" and "player/s/spell": the state travels online, and a table of sets cannot.
+        readonly HashSet<string> _seen = new HashSet<string>();
 
-        void ResetSeen()
-        {
-            int n = _scores.Length;
-            _seenCards = new HashSet<string>[n];
-            _seenSpells = new HashSet<string>[n];
-            for (int i = 0; i < n; i++) { _seenCards[i] = new HashSet<string>(); _seenSpells[i] = new HashSet<string>(); }
-        }
+        void ResetSeen() => _seen.Clear();
 
-        bool HasSeen(int playerId, AugmentationDefinition card) => playerId >= 0 && playerId < _seenCards.Length && _seenCards[playerId].Contains(card.id);
-        bool HasSeenSpell(int playerId, SpellDefinition spell) => playerId >= 0 && playerId < _seenSpells.Length && _seenSpells[playerId].Contains(spell.id);
+        static string SeenCard(int playerId, AugmentationDefinition card) => playerId + "/c/" + card.id;
+        static string SeenSpell(int playerId, SpellDefinition spell) => playerId + "/s/" + spell.id;
+        bool HasSeen(int playerId, AugmentationDefinition card) => _seen.Contains(SeenCard(playerId, card));
+        bool HasSeenSpell(int playerId, SpellDefinition spell) => _seen.Contains(SeenSpell(playerId, spell));
 
         /// <summary>How many different cards and spells this player was offered so far in the match (measure).</summary>
-        public int SeenCount(int playerId) => playerId >= 0 && playerId < _seenCards.Length ? _seenCards[playerId].Count + _seenSpells[playerId].Count : 0;
+        public int SeenCount(int playerId) => CountSeen(playerId + "/");
+
+        int CountSeen(string player)
+        {
+            int n = 0;
+            foreach (string s in _seen) if (s.StartsWith(player, StringComparison.Ordinal)) n++;
+            return n;
+        }
 
         void MarkSeen(PlayerDraft draft, PlayerSimulation p)
         {
             int id = p.Id;
-            if (id < 0 || id >= _seenCards.Length) return;
-            for (int i = 0; i < draft.CardList.Count; i++) if (draft.CardList[i] != null) _seenCards[id].Add(draft.CardList[i].id);
-            for (int i = 0; i < draft.OfferList.Count; i++) if (draft.OfferList[i].Spell != null) _seenSpells[id].Add(draft.OfferList[i].Spell.id);
+            for (int i = 0; i < draft.CardList.Count; i++) if (draft.CardList[i] != null) _seen.Add(SeenCard(id, draft.CardList[i]));
+            for (int i = 0; i < draft.OfferList.Count; i++) if (draft.OfferList[i].Spell != null) _seen.Add(SeenSpell(id, draft.OfferList[i].Spell));
         }
 
         /// <summary>A pick is over: the next one opens at once (same player, new offers), or the player is done.</summary>
