@@ -13,7 +13,7 @@ namespace CanapRena.Tests.PlayMode
     /// A press that is released inside the same Input System update (a very short tap during a long frame) must still be read once
     /// by the menus and by the player's commands. Press and release are queued together, then processed by one update.
     /// </summary>
-    public class BriefPressTests : InputTestFixture
+    public class BriefPressTests : PadTestFixture
     {
         // queue press + release before the next update: both are applied by the same update
         void QuickTap(Gamepad pad, UnityEngine.InputSystem.Controls.ButtonControl button)

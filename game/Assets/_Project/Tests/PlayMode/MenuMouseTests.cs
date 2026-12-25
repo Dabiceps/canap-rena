@@ -22,7 +22,7 @@ namespace CanapRena.Tests.PlayMode
     /// The menus with a mouse: a simulated mouse walks every screen up to a match, takes cards and comes back to the title; a still
     /// mouse never steals a pad's selection; the mouse of one player never picks for another; the click targets follow every window size.
     /// </summary>
-    public class MenuMouseTests : InputTestFixture
+    public class MenuMouseTests : PadTestFixture
     {
         const string BootPath = "Assets/_Project/Scenes/Boot.unity";
 

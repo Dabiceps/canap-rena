@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using CanapRena.Gameplay;
 using CanapRena.Net.Dev;
 using CanapRena.Net.Play;
@@ -133,6 +134,20 @@ namespace CanapRena.Tests.Net
             TestContext.WriteLine($"{steps} pas, {steps / 5} retours en arrière de 8 pas");
         }
 
+        static readonly (PropertyInfo List, FieldInfo Lineage)[] Families = typeof(GameplayWorld).GetProperties()
+            .Where(p => p.PropertyType.IsGenericType && p.PropertyType.GetGenericTypeDefinition() == typeof(IReadOnlyList<>))
+            .Select(p => (p, p.PropertyType.GetGenericArguments()[0].GetField("Lineage")))
+            .Where(f => f.Item2 != null && f.p.Name != nameof(GameplayWorld.UnhandledSpawns)).ToArray();
+
+        // A child of any spell: a shot, but also a tornado, a wave, a wall, a line, a shadow...
+        static bool AChildIsOut(GameplayWorld world)
+        {
+            foreach (var (list, lineage) in Families)
+                foreach (object o in (System.Collections.IEnumerable)list.GetValue(world))
+                    if ((ulong)lineage.GetValue(o) != 0UL) return true;
+            return false;
+        }
+
         /// <summary>The same with six chained cards on each spell: children, lineages and launch numbers are born again in the same order.</summary>
         [TestCase(21), TestCase(22)]
         public void GoingBack_WithLoadedBuilds_ChangesNothing(int seed)
@@ -165,13 +180,13 @@ namespace CanapRena.Tests.Net
                 straight.Step(inputs);
                 shaken.Step(inputs);
                 most = Math.Max(most, straight.World.Projectiles.Count);
-                foreach (var p in straight.World.Projectiles) if (p.Lineage != 0UL) { children++; break; }
+                if (AChildIsOut(straight.World)) children++;
                 if (steps % 5 == 4 && straight.Fingerprint() != shaken.Fingerprint())
                     Assert.Fail($"step {steps}:\n" + string.Join("\n", StateDumper.Differences(straight.Dump(), shaken.Dump())));
             }
             Assert.IsTrue(straight.IsOver);
-            Assert.Greater(children, 100, "children flew");
-            TestContext.WriteLine($"{steps} pas, {steps / 5} retours, {most} projectiles au plus, enfants en vol pendant {children} pas");
+            Assert.Greater(children, steps / 5, "children were out"); // measured: 1505 steps of 3417, 1644 of 4679
+            TestContext.WriteLine($"{steps} pas, {steps / 5} retours, {most} projectiles au plus, enfants présents pendant {children} pas");
         }
 
         /// <summary>The spare wheel: a match that left the road gets the whole state of another one, and the two then stay together.</summary>

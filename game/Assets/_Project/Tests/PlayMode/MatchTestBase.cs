@@ -19,7 +19,7 @@ using Object = UnityEngine.Object;
 namespace CanapRena.Tests.PlayMode
 {
     /// <summary>A real match from the lobby with virtual devices, plus captures and measures on request.</summary>
-    public abstract class MatchTestBase : InputTestFixture
+    public abstract class MatchTestBase : PadTestFixture
     {
         /// <summary>Where <see cref="Shot"/> writes; empty = no capture.</summary>
         protected abstract string CaptureFolder { get; }

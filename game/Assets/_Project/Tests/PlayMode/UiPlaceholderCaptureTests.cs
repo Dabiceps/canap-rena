@@ -21,7 +21,7 @@ namespace CanapRena.Tests.PlayMode
     /// builds and shows without errors. With the UI_CAPTURE environment variable set to a folder it also writes a PNG of
     /// each screen there (used for docs/ux/captures/placeholder).
     /// </summary>
-    public class UiPlaceholderCaptureTests : InputTestFixture
+    public class UiPlaceholderCaptureTests : PadTestFixture
     {
         const string ScenePath = "Assets/_Project/Scenes/Dev/IlotTest.unity";
 

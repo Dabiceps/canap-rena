@@ -50,8 +50,18 @@ Tout est dans **`Code/Match/Lobby/OnlineDoor.cs`** (à copier tel quel dans ta b
 ## En cours
 - Essai par le client : deux PC, deux comptes (`docs/tech/MULTI_ESSAI_STEAM.md`). Premier contact avec le vrai Steam, et seule preuve qui manque : deux processeurs différents.
 
+## Passe v10 (25/12)
+- **Appuis simulés perdus : cause trouvée** (le « non résolu » de `ui.md`). Le paquet InputSystem 1.19.0 jette les appuis datés entre la sortie du mode édition et l'entrée en jeu, en secondes réelles ; l'horloge de `InputTestFixture` part de 0 et avance de 1/60 s par image, donc elle traverse cette fenêtre en plein test. Mesuré : 55 puis 54 appuis perdus d'affilée, dès l'entrée dans la fenêtre. D'où des échecs qui changent de test selon le démarrage. Le message Steam « vide » venait de là : le test était resté sur une autre page.
+- Correctif : `Tests/PlayMode/PadTestFixture`, base de tous nos tests avec manette, clavier ou souris. **Ne plus hériter de `InputTestFixture` directement.** Les vrais appuis portent l'heure réelle : le client n'est pas touché.
+- **Vrai défaut derrière la garde `this == null`** : une erreur pendant la transition laissait `ScreenCut.Busy` vrai pour toujours, donc tous les menus sourds. `ScreenCut` finit maintenant toujours ; la garde est dans `BootMenu.Go`, donc pour toutes les pages.
+- Le message Steam s'affiche aussi quand on revient à « En ligne » avec une raison vide alors que Steam est fermé.
+- **Entrées décidées par l'hôte** : toutes entre les pas 13 et 64 (sept parties, 50 à 150 ms par trajet), 46 par invité au plus, 0 ensuite ; le combat commence au pas 276 au plus tôt. `Heeded` vérifie ces trois choses au lieu d'un total.
+- `GoingBack_WithLoadedBuilds` : enfants présents pendant 1505 pas sur 3417 et 1644 sur 4679 ; seuil relevé de 100 pas à un pas sur cinq.
+
 ## Suite
-- À l'assemblage : relancer `Tests/Net`, puis `NetRehearsal`, avec les raretés, les 21 sorts et les cartes sur tous les sorts. Refaire alors le build d'essai.
+- À l'assemblage avec un seul choix par round : `OnlineTests.LoadedBuilds_AWholeMatch` exige encore deux cartes par round (fin du test, « two cards per round ») ; à retirer avec la règle, puis relancer `Tests/Net`.
+- Fait sur l'assemblage v9 : `Tests/Net`, puis `NetRehearsal` à 2 (4 matchs, 21 sorts, raretés, cartes-méta) : 142 empreintes communes, 0 différente.
+- Refaire le build d'essai : menu `CanapRena/Tools/Build du jeu complet (Windows)`. L'ancienne commande n'emporte pas le menu, donc pas les écrans « En ligne ».
 - Écran pour jouer à plusieurs sur le même PC en ligne, puis supprimer `Net/SteamPanel`. Bots, évènements et score de la partie en ligne n'ont pas d'écran non plus.
 - Notre propre numéro Steam : sans lui, une invitation acceptée jeu fermé ouvre Spacewar.
 - Revenir dans une partie après une coupure.
