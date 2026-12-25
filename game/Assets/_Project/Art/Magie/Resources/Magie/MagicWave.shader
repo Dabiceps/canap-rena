@@ -1,5 +1,6 @@
 // A low sheet of water rolling ahead (+Z): long back, curled lip, foam, round shoulders. The mesh is a grid (uv.x across 0-1, uv.y along the profile 0-1).
 // _A: half width, height, time, strength. _B + _C.x: the five lanes still open. _C.y: collapse 0-1, _C.z: seed
+// _D: matter taken from another spell (1 fire, 2 ice: give it a time that stands still, 3 lightning: still water, it carries the stroke), how much 0-1, time of the stroke
 Shader "CanapRena/Magic/Wave"
 {
     SubShader
@@ -39,6 +40,24 @@ Shader "CanapRena/Magic/Wave"
                 float foam = saturate(max(max(lip, run * .7), foot * .8) + .6 * _C.y); c = lerp(c, float3(.80, .97, .92) * (.72 + .35 * l), foam);
                 c += float3(.5, .8, .75) * .35 * pow(saturate(dot(reflect(-V, N), normalize(sun.direction + float3(0, .4, 0)))), 14) * (1 - foam);
                 float a = lerp(.74, .95, max(foam, crest * .5)) * smoothstep(.0, .30, v + .10 * n) * smoothstep(.10, .55, sh) * (1 - smoothstep(.35, 1, _C.y + .35 * n)) * _A.w;
+                int kind = _D.y > .01 ? (int)(_D.x + .5) : 0;
+                if (kind == 1)
+                {   // a sheet of flames that rolls: they climb its face and tear at the lip
+                    float tt = floor(t * 18) / 18; float2 w = float2(i.p.x * 1.9 + _C.z, v * 3.3 + tt * 3.2); w += .35 * float2(bruit(w * 1.1 + 5), bruit(w * 1.1 + 31)); float g = bruit(w) * .72 + bruit(w * 2.2 + 11) * .28, g2 = bruit(w * 1.5 + 40);
+                    float body = smoothstep(.04, .46, v + .14 * g), F = lerp(-.22, .17, body) + .26 * g - .5 * (1 - smoothstep(.10, .60, sh)) - .7 * _C.y, lipped = smoothstep(.46, .60, v) * smoothstep(.86, .70, v);
+                    float4 f = masse(F, (g2 - .10 + .30 * smoothstep(.50, .15, v)) * .42, F - .24 + .11 * lipped, .02); f.rgb *= lerp(float3(.72, .42, .34), 1, smoothstep(.20, .55, v)); c = lerp(c, f.rgb, _D.y); a = lerp(a, f.a, _D.y) * _A.w;
+                }
+                else if (kind == 2)
+                {   // caught as it was: cut faces, white where it foamed
+                    float4 e = Cells(float2(i.p.x * 1.7 + _C.z, v * 4.6)); float3 M = normalize(N + .75 * float3(h2(e.yy * 37), h1(e.y * 91) - .5).xzy); float face = saturate(dot(M, normalize(sun.direction + float3(0, .5, 0))) * .62 + .30 + .35 * (e.y - .5)), rim = 1 - smoothstep(.012, .05, e.x), snowy = saturate(lip * .85 + foot * .7 + .35 * smoothstep(.1, .5, n2));
+                    float3 ice = lerp(IceTone(face), ICE_EDGE * (.70 + .35 * l), saturate(max(rim * .75, snowy))); ice += ICE_EDGE * .55 * smoothstep(.93, .985, dot(M, normalize(V + sun.direction)));
+                    c = lerp(c, ice, _D.y); a = lerp(a, .96 * smoothstep(.0, .16, v) * smoothstep(.10, .40, sh) * (1 - smoothstep(.35, 1, _C.y + .35 * n)), _D.y) * _A.w;
+                }
+                else if (kind == 3)
+                {   // darker water, the stroke running inside
+                    float j = floor(_D.z * 12); float2 w = float2(i.p.x * 1.15 + j * 3.7, v * 2.3 + j * 1.9); float r = abs(bruit(w) + .35 * bruit(w * 2.7 + 5)), k = smoothstep(-.25, .25, bruit(float2(i.p.x * .8 + j * 5.1, v * 1.4 + j))), thin = 1 - smoothstep(.012, .035 + .5 * fwidth(r), r);
+                    c = lerp(c, c * float3(.42, .46, .85) + float3(.012, .004, .05), .85 * _D.y); c += _D.y * k * (VOLT * (.42 * smoothstep(.26, 0, r) + .5 * thin) + VOLT_HEART * .85 * (1 - smoothstep(.0, .016 + .4 * fwidth(r), r)));
+                }
                 clip(a - .02); return float4(c * a, a);
             }
             ENDHLSL

@@ -37,6 +37,7 @@ namespace CanapRena.Presentation
                 if (fresh) ReadCards(t, w.OwnerId, w.Carrier, w.Lineage, w.HalfWidth / Bare(w.OwnerId, w.Carrier, w.HalfWidth), w.Scale < 0.7f);
                 DressWall(w, t);
                 if (fresh) for (int n = -1; n <= 1; n++) { var at = Up(w.Center + Side(w.Direction) * (n * w.HalfWidth * 0.67f), 0.15f); { if (n == 0) Kick(Vector3.zero, 0.4f); } Crack(Up(at, -0.15f), 1.05f, 1.7f); Roll(Up(at, -0.15f), 0.45f, 6, 3f, 0.75f, Billow(), 0.6f); Rubble(false, at, Vector3.zero, 5, 3.8f, 0.17f, w.Center.y); Grit(at, Vector3.up * 1.5f, 5, 2.6f, w.Center.y); }
+                if (t.Of == Stuff.Volt && !w.Falling) WallThread(new WallLine { At = w.Center, Side = Side(w.Direction), Half = w.HalfWidth, Seed = t.Id }, Taken(t, w.Center));
                 if (w.Falling) DrawFall(w, t);
                 else
                 {   // the ground it would cover if dropped, just darker
@@ -60,6 +61,7 @@ namespace CanapRena.Presentation
             if (mine == null) return;
             float up = 1f - Mathf.Pow(1f - Mathf.Clamp01(mine.Age / 0.18f), 3f); int seed = b.X * 7 + b.Z * 13;
             var foot = b.transform.position - Vector3.up * 0.5f; foot.y -= (1f - up) * 1.1f;
+            float much = Taken(mine, at), split = mine.Of == Stuff.Volt ? Back(much) * Mathf.Min(1f, much * 4f) : 0f; Made(mine.Of, much);
             // A torn base that fills the cell, and two slabs reared up on it, never level with one another: the outline is broken, it cannot be taken for the floor
             Block(foot, Quaternion.Euler(0f, 90f * (seed % 4), 0f), new Vector3(0.99f, 0.50f * BlockHeight, 0.99f), seed, 0f, 1f);
             var wall = Along(mine.D); float rock = Mathf.Max(0f, mine.Age - 0.14f); rock = 5f * Mathf.Exp(-rock * 9f) * Mathf.Sin(rock * 34f); // it stops dead and shivers
@@ -74,8 +76,10 @@ namespace CanapRena.Presentation
                 if ((m & Rolls) != 0) pitch += 15f; // about to go
                 if ((m & Fuse) != 0) { fan -= u * 12f; tall *= 1.40f - 0.62f * far; }
                 float a = Chance(seed + n * 3.7f), c = Chance(seed * 1.3f + n * 5.1f);
-                Block(foot + wall * new Vector3((n - 0.5f) * 0.47f, 0.22f, (c - 0.5f) * 0.16f + ahead), wall * Quaternion.Euler((a - 0.5f) * 20f + rock + pitch, (c - 0.5f) * 14f + yaw, (n == 0 ? 1f : -1f) * (2f + 5f * c) - fan), new Vector3(0.50f * wide, BlockHeight * (0.74f + 0.40f * a) * tall, 0.58f), seed + 5 + n * 7, 0f, 1f);
+                float lift = split * (0.20f + 0.16f * c + 0.035f * Mathf.Sin(_time * 5f + seed + n * 2f)); // held up over its base
+                Block(foot + wall * new Vector3((n - 0.5f) * (0.47f + 0.12f * split), 0.22f + lift, (c - 0.5f) * 0.16f + ahead), wall * Quaternion.Euler((a - 0.5f) * (20f + 14f * split) + rock + pitch, (c - 0.5f) * 14f + yaw, (n == 0 ? 1f : -1f) * (2f + 5f * c) - fan), new Vector3(0.50f * wide, BlockHeight * (0.74f + 0.40f * a) * tall, 0.58f), seed + 5 + n * 7, 0f, 1f);
             }
+            Plain(); if (much > 0f) DressCell(mine, foot, seed, much);
         }
 
         // It tilts over its foot: two courses of three slabs, exactly as wide and as long as what it hits.
@@ -95,24 +99,27 @@ namespace CanapRena.Presentation
                 _motes.Put(Mote.Grit, Up(w.Center + side * (x + 0.10f * (big - 0.5f)) + w.Direction * (z + 0.10f * (odd - 0.5f)), 0.07f + hop), _cam.transform.right, 0.09f + 0.17f * big * big, 1f, Dust(0.8f + 0.35f * odd, 1.1f), i * 0.37f % 1f);
             }
             var tilt = look * Quaternion.Euler(angle, 0f, 0f); var up = tilt * Vector3.up;
+            Made(t.Of, Taken(t, w.Center));
             for (int n = -1; n <= 1; n++)
                 for (int c = 0; c < 2; c++)
                 {
                     float h = tall * 0.5f; var foot = Up(w.Center, 0.02f) + side * (n * w.HalfWidth * 0.667f) + up * (h * c);
                     Block(foot, tilt, new Vector3(w.HalfWidth * 0.655f, h * 1.02f, Mathf.Lerp(0.75f, 0.34f, Smooth(0f, 0.6f, k))), t.Id + n * 5 + c * 3 + 20, 0f, 1f);
                 }
+            Plain(); if (t.Of != Stuff.None) DressFall(t, w.Center, up, side, w.HalfWidth, tall);
         }
 
         void WallGone(Track t)
         {
             if (t.Falling) return; // it has landed: the event draws it
+            if (t.Of != Stuff.None) WallBreaks(t.Of, t.P, t.D, Side(t.D), t.Radius);
             for (int n = -1; n <= 1; n++) { var at = Up(t.P + Side(t.D) * (n * t.Radius * 0.67f), 0.4f); Roll(Up(at, -0.3f), 0.35f, 5, 2.4f, 0.80f, Billow(), 0.65f); Rubble(false, at, Vector3.zero, 6, 2.6f, 0.22f, t.P.y); Grit(at, Vector3.zero, 5, 2.2f, t.P.y); }
         }
 
         void WallLands(in GameplayEvent e, Vector3 d)
         {
             ref var f = ref Add(Fx.WallLand, e.Position, d, 1.2f, Mathf.Max(0.5f, e.Amount)); f.Subject = e.SubjectId;
-            var side = Side(d);
+            var side = Side(d); var own = Find(Thing.Wall, e.SubjectId); if (own != null && own.Of != Stuff.None) { f.Data = new Vector4((float)own.Of, 0f); WallBreaks(own.Of, e.Position, d, side, Mathf.Max(0.5f, e.Amount)); }
             for (int n = -1; n <= 1; n++) Crack(e.Position + side * (n * e.Amount * 0.62f), 1.7f - 0.25f * Mathf.Abs(n), 2.3f);
             for (int n = 0; n < 2; n++) Crack(e.Position + d * (1.5f + 0.9f * n) + side * ((n * 2 - 1) * 0.3f), 1.15f - 0.25f * n, 2.0f); // the street goes on breaking ahead of it
             Blow(Up(e.Position + d * 1.1f, 0.2f), d * 7f, 9, 1.0f, Billow(0.85f), 0.7f); Rubble(false, Up(e.Position + d * 1.0f, 0.1f), d * 1.3f, 8, 5.6f, 0.17f, e.Position.y);
@@ -134,10 +141,11 @@ namespace CanapRena.Presentation
             var mid = Up(e.P, Floor); var foot = e.P - e.D * (reach * 0.5f); float bounce = 0.06f * Mathf.Exp(-e.T * 14f) * Mathf.Abs(Mathf.Sin(e.T * 40f));
             _pool.Draw(Look.Shade, mid, look, new Vector3(half * 2f + 1.2f, 1f, reach + 1.2f), 0, new Vector4(0.30f, 0.26f, 0.33f, 0.9f * (1f - Smooth(0.7f, 1f, k))), new Vector4(2f, 0.5f + 0.7f * (1f - Mathf.Exp(-e.T / 0.05f)), e.Seed % 41, 0.3f));
             if (gone >= 1f) return;
-            var tilt = look * Quaternion.Euler(88f, 0f, 0f);
+            var tilt = look * Quaternion.Euler(88f, 0f, 0f); Made((Stuff)(int)e.Data.x, 1f);
             for (int n = -1; n <= 1; n++)
                 for (int c = 0; c < 2; c++) // it drives itself into the street, flush with it: the ring of whoever is there shows again at once
                     Block(Up(foot + side * (n * half * 0.69f) + e.D * (c * 1.04f), Mathf.Lerp(0.20f + bounce, -0.155f, sunk)), tilt * Quaternion.Euler(0f, 0f, (n * 3 + c * 5 - 2) * 0.9f), new Vector3(half * 0.62f, 0.97f, 0.34f), e.Subject + n * 5 + c * 3 + 20, gone, 1f);
+            Plain();
         }
 
         void DrawRock(Track t)
