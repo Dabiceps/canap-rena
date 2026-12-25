@@ -74,9 +74,9 @@ namespace CanapRena.Presentation
             }
             else if ((family & AugTag.WATER) != 0)
             {   // one round drop that stretches as it goes, two small ones after it
-                _motes.Put(Mote.WaterDrop, heart, way, r * 1.55f, 1.25f + 0.15f * Mathf.Sin(turn * 2f), DropColor, o.Id * 0.13f);
-                _motes.Put(Mote.WaterDrop, heart + Vector3.up * (r * 0.25f), way, r * 0.75f, 1.2f, WaterPale, o.Id * 0.17f);
-                for (int i = 1; i < 3; i++) _motes.Put(Mote.WaterDrop, heart - way * (r * (0.9f + 0.7f * i)) + Vector3.up * (0.06f * Mathf.Sin(turn * 1.7f + i)), way, r * (0.62f - 0.16f * i), 1.5f, WaterPale, i * 0.3f);
+                _motes.Put(Mote.WaterDrop, heart, way, r * 2.6f, 1.05f + 0.12f * Mathf.Sin(turn * 2f), DropColor, o.Id * 0.13f);
+                _motes.Put(Mote.WaterDrop, heart + Vector3.up * (r * 0.3f), way, r * 1.5f, 1.05f, WaterPale, o.Id * 0.17f);
+                for (int i = 1; i < 3; i++) _motes.Put(Mote.WaterDrop, heart - way * (r * (0.9f + 0.7f * i)) + Vector3.up * (0.06f * Mathf.Sin(turn * 1.7f + i)), way, r * (1.15f - 0.28f * i), 1.3f, WaterPale, i * 0.3f);
             }
             else if ((family & AugTag.FIRE) != 0)
             {

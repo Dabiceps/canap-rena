@@ -86,6 +86,6 @@ Remplace ci-dessus « Branché à moitié », « Pas fait » et le refus des 6 c
 
 **Boomerang sur Tornade** : remis. Seule la tornade du lancer (`Generation` 0) revient, une fois ; ses copies ne reviennent pas, comme pour la Vague et la Muraille : la chaîne finit.
 
-**Paires sans effet propre, à trancher** : Sosie et Saute de vent avec Relais, Vol de vie ou Feu d'artifice (ces deux sorts ne font pas de dégâts eux-mêmes) ; Glisse avec la famille Eau (il est déjà d'eau).
+**Paires refusées par le sort, à trancher par le client** : Sosie et Saute de vent avec Relais, Vol de vie ou Feu d'artifice (ces deux sorts ne font pas de dégâts eux-mêmes) ; Glisse avec la famille Eau (il est déjà d'eau).
 
 **Tests** : `SpellLotTests.EverySpell.cs` pose chaque carte sur chacun des 21 sorts et compare ce que les joueurs subissent (PV, position, coups), jamais la seule présence d'un objet.
