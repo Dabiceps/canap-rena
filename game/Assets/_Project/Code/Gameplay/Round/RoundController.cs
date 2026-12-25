@@ -531,8 +531,9 @@ namespace CanapRena.Gameplay
 
         // ---- Seen offers: what each player was already offered in this match (cards and spells), so the draw brings new ones first ----
 
-        // One flat set of texts, "player/c/card" and "player/s/spell": the state travels online, and a table of sets cannot.
-        readonly HashSet<string> _seen = new HashSet<string>();
+        // One flat list of texts, "player/c/card" and "player/s/spell": the state travels online, and a set of texts cannot.
+        readonly List<string> _seen = new List<string>();
+        void See(string what) { if (!_seen.Contains(what)) _seen.Add(what); }
 
         void ResetSeen() => _seen.Clear();
 
@@ -554,8 +555,8 @@ namespace CanapRena.Gameplay
         void MarkSeen(PlayerDraft draft, PlayerSimulation p)
         {
             int id = p.Id;
-            for (int i = 0; i < draft.CardList.Count; i++) if (draft.CardList[i] != null) _seen.Add(SeenCard(id, draft.CardList[i]));
-            for (int i = 0; i < draft.OfferList.Count; i++) if (draft.OfferList[i].Spell != null) _seen.Add(SeenSpell(id, draft.OfferList[i].Spell));
+            for (int i = 0; i < draft.CardList.Count; i++) if (draft.CardList[i] != null) See(SeenCard(id, draft.CardList[i]));
+            for (int i = 0; i < draft.OfferList.Count; i++) if (draft.OfferList[i].Spell != null) See(SeenSpell(id, draft.OfferList[i].Spell));
         }
 
         /// <summary>A pick is over: the next one opens at once (same player, new offers), or the player is done.</summary>

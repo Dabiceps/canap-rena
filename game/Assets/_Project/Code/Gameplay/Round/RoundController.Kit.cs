@@ -132,7 +132,7 @@ namespace CanapRena.Gameplay
                 else draft.OfferList.Add(new DraftOffer(spell));
             }
             for (int i = 0; i < rest.Count && draft.OfferList.Count < OpeningOffers; i++) draft.OfferList.Add(new DraftOffer(rest[i]));
-            for (int i = 0; i < draft.OfferList.Count; i++) _seen.Add(SeenSpell(draft.PlayerId, draft.OfferList[i].Spell));
+            for (int i = 0; i < draft.OfferList.Count; i++) See(SeenSpell(draft.PlayerId, draft.OfferList[i].Spell));
         }
 
         bool ChooseKit(PlayerDraft draft, PlayerSimulation player, int index)
