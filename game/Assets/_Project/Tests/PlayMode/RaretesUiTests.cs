@@ -22,7 +22,7 @@ namespace CanapRena.Tests.PlayMode
     /// The three ranks of a card, the Tab screen and the online screens. With UI_CAPTURE set to a folder, the screens are also written there as
     /// 1920 x 1080 PNGs (docs/ux/captures/raretes).
     /// </summary>
-    public class RaretesUiTests : InputTestFixture
+    public class RaretesUiTests : PadTestFixture
     {
         const string ScenePath = "Assets/_Project/Scenes/Dev/IlotTest.unity";
         const string BootPath = "Assets/_Project/Scenes/Boot.unity";
@@ -434,6 +434,7 @@ namespace CanapRena.Tests.PlayMode
             for (float t0 = Time.realtimeSinceStartup; (menu.Current != BootMenu.Page.Title || menu.Logo.IsMoving) && Time.realtimeSinceStartup - t0 < 5f;) yield return null;
             yield return Tap(pad.dpad.down);
             yield return TapUntil(pad.buttonSouth, () => menu.Current == BootMenu.Page.Online);
+            Assert.AreEqual(BootMenu.Page.Online, menu.Current);
             Assert.AreEqual(UiStrings.OnlineSteamClosed, menu.Panel.Note);
             yield return Tap(pad.buttonSouth); // Créer: refused
             yield return Frames(10);
@@ -571,6 +572,7 @@ namespace CanapRena.Tests.PlayMode
             for (float t0 = Time.realtimeSinceStartup; (menu.Current != BootMenu.Page.Title || menu.Logo.IsMoving) && Time.realtimeSinceStartup - t0 < 5f;) yield return null;
             yield return Tap(pad.dpad.down);
             yield return TapUntil(pad.buttonSouth, () => menu.Current == BootMenu.Page.Online);
+            Assert.AreEqual(BootMenu.Page.Online, menu.Current);
             Assert.AreEqual(UiStrings.OnlineSteamClosed, menu.Panel.Note);
             for (int row = 0; row < 3; row++)
             {
@@ -582,6 +584,49 @@ namespace CanapRena.Tests.PlayMode
             yield return Tap(pad.buttonEast);
             yield return Until(() => menu.Current == BootMenu.Page.Title);
             Assert.AreEqual(BootMenu.Page.Title, menu.Current);
+
+            // the page opened a second time, then once more from a menu built again (back from a match): the same message
+            yield return TapUntil(pad.buttonSouth, () => menu.Current == BootMenu.Page.Online); // back from the page, "En ligne" is still selected
+            Assert.AreEqual(BootMenu.Page.Online, menu.Current);
+            Assert.AreEqual(UiStrings.OnlineSteamClosed, menu.Panel.Note, "second opening");
+#if UNITY_EDITOR
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(BootPath, new LoadSceneParameters(LoadSceneMode.Single));
+#endif
+            yield return Frames(5);
+            menu = Object.FindFirstObjectByType<BootMenu>();
+            Assert.AreEqual(BootMenu.Page.Title, menu.Current, "the logo plays once");
+            yield return Tap(pad.dpad.down);
+            yield return TapUntil(pad.buttonSouth, () => menu.Current == BootMenu.Page.Online);
+            Assert.AreEqual(BootMenu.Page.Online, menu.Current);
+            Assert.AreEqual(UiStrings.OnlineSteamClosed, menu.Panel.Note, "back from a match");
+        }
+
+        // An online match can start while the blade closes the screen: the old menu is gone, the next one must still answer.
+        [UnityTest, Timeout(120000)]
+        public IEnumerator TheMenuGoesAwayBehindTheCut_TheNextOneAnswers()
+        {
+            ScreenCut.Skip = true;
+            BootMenu.ResetIntro();
+            OnlineServices.Current = new FakeOnlineService { SteamOpen = false };
+            var pad = InputSystem.AddDevice<Gamepad>();
+            foreach (int row in new[] { 0, 1, 2 }) // Jouer, En ligne, Options: whatever page was coming
+            {
+                ScreenCut.Skip = true;
+#if UNITY_EDITOR
+                yield return EditorSceneManager.LoadSceneAsyncInPlayMode(BootPath, new LoadSceneParameters(LoadSceneMode.Single));
+#endif
+                yield return Frames(5);
+                var menu = Object.FindFirstObjectByType<BootMenu>();
+                yield return TapUntil(pad.buttonSouth, () => menu.Current == BootMenu.Page.Title);
+                Assert.AreEqual(BootMenu.Page.Title, menu.Current, "the menu answers, turn " + row);
+                ScreenCut.Skip = false;
+                menu.Panel.Focus = row;
+                yield return TapUntil(pad.buttonSouth, () => ScreenCut.Busy);
+                Assert.IsTrue(ScreenCut.Busy);
+                Object.Destroy(menu.gameObject);
+                yield return Until(() => !ScreenCut.Busy, 3f);
+                Assert.IsFalse(ScreenCut.Busy, "the cut ends, turn " + row);
+            }
         }
 
         [Test]

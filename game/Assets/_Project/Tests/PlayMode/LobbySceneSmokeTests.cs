@@ -19,7 +19,7 @@ namespace CanapRena.Tests.PlayMode
     /// Loads the dev scene with the lobby active and plays the join/start flow with virtual devices.
     /// Any logged error or exception fails the test (Unity test runner default).
     /// </summary>
-    public class LobbySceneSmokeTests : InputTestFixture
+    public class LobbySceneSmokeTests : PadTestFixture
     {
         const string ScenePath = "Assets/_Project/Scenes/Dev/IlotTest.unity";
 

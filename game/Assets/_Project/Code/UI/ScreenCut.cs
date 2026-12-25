@@ -102,7 +102,9 @@ namespace CanapRena.UI
                 yield return null;
             }
             Place(Covered);
-            whileCovered?.Invoke();
+            // a change that fails must not leave the menus deaf: the cut always ends, and with it Busy
+            try { whileCovered?.Invoke(); }
+            catch (Exception e) { Debug.LogException(e); }
             yield return null; // a scene load finishes on the next frame
             yield return null;
             for (float t = 0f; t < half; t += Time.unscaledDeltaTime)

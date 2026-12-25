@@ -97,7 +97,6 @@ namespace CanapRena.Match.Lobby
 
         void OpenOnline(int focus, string note = null)
         {
-            if (this == null) return; // the menu went away behind the closing screen
             Current = Page.Online;
             UnhookText();
             MenuPointer.Arm();
@@ -109,7 +108,7 @@ namespace CanapRena.Match.Lobby
             _panel.Decor.HideSeats();
             _panel.SetRows(UiStrings.OnlineCreate, UiStrings.OnlineJoinCode, UiStrings.OnlineFriends, UiStrings.MenuBack);
             _panel.SetStandardHint(_input.Family);
-            _panel.SetNote(note ?? (Net.SteamOpen ? "" : UiStrings.OnlineSteamClosed));
+            _panel.SetNote(!string.IsNullOrEmpty(note) ? note : Net.SteamOpen ? "" : UiStrings.OnlineSteamClosed);
             _panel.Focus = focus;
         }
 

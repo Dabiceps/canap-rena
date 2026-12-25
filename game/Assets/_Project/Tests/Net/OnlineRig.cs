@@ -28,6 +28,10 @@ namespace CanapRena.Tests.Net
         /// <summary>One win is enough for the crown, so that a vote surely takes place.</summary>
         public bool EarlyCrown;
         public int MostObjects;
+        /// <summary>The steps at which the host decided in the place of a player, one entry per input.</summary>
+        public readonly List<int> FilledAt = new List<int>();
+        /// <summary>The step at which the first fight began (after the draft and the countdown).</summary>
+        public int FightFrom = -1;
         ScriptedPlayers _fingers;
         readonly MatchInput[] _inputs = new MatchInput[4];
         readonly int _seed;
@@ -48,6 +52,8 @@ namespace CanapRena.Tests.Net
         {
             Told.Clear();
             Prints.Clear();
+            FilledAt.Clear();
+            FightFrom = -1;
             _fingers = new ScriptedPlayers(Session.Recipe.Humans, _seed);
             var gate = new EventGate(e => Effects++, e => Told.Add($"{e.Kind} {e.Round} {e.PlayerId} {e.Ring} {e.CardIndex} {e.AugmentationId} {e.OtherId} {e.Amount}"));
             var tuning = RiggedMatch.Data<RoundTuning>("ROUND_TUNING_DEFAULT");
@@ -74,6 +80,8 @@ namespace CanapRena.Tests.Net
                 }
                 Session.FixedStep(now);
                 var run = Session.Match.Run;
+                while (FilledAt.Count < Session.Match.FilledInputs) FilledAt.Add(run.Tick);
+                if (FightFrom < 0 && Match.Round.AcceptsInput) FightFrom = run.Tick;
                 MostObjects = Math.Max(MostObjects, Match.World.Projectiles.Count);
                 if (BreakAt >= 0 && run.Tick >= BreakAt) { BreakAt = -1; run.WriteCertain(out int tick); run.ReadCertain(tick, run.Match.Write()); } // the state of another step
                 int print = run.LastFingerprintTick;

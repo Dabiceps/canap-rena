@@ -185,7 +185,7 @@ namespace CanapRena.Tests.Net
                     Assert.Fail($"step {steps}:\n" + string.Join("\n", StateDumper.Differences(straight.Dump(), shaken.Dump())));
             }
             Assert.IsTrue(straight.IsOver);
-            Assert.Greater(children, 100, "children were out");
+            Assert.Greater(children, steps / 5, "children were out"); // measured: 1505 steps of 3417, 1644 of 4679
             TestContext.WriteLine($"{steps} pas, {steps / 5} retours, {most} projectiles au plus, enfants présents pendant {children} pas");
         }
 

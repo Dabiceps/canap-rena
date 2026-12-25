@@ -257,7 +257,7 @@ namespace CanapRena.Match.Lobby
         void Go(Action open)
         {
             _panel.Hit();
-            ScreenCut.Run(open);
+            ScreenCut.Run(() => { if (this != null) open(); }); // the scene may be left (an online match that starts) while the screen closes
         }
 
         void OnDestroy() { UnhookText(); MenuPointer.ApplyCursor(false); }

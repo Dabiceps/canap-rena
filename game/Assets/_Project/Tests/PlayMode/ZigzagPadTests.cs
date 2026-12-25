@@ -11,7 +11,7 @@ using UnityEngine.TestTools;
 namespace CanapRena.Tests.PlayMode
 {
     /// <summary>Zigzag with a simulated pad through the real input source: where a turn goes, and what happens to a press that comes early.</summary>
-    public class ZigzagPadTests : InputTestFixture
+    public class ZigzagPadTests : PadTestFixture
     {
         Gamepad _pad;
         GameObject _go;
