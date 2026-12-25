@@ -67,7 +67,7 @@ namespace CanapRena.Gameplay
         /// <summary>Boomerang on a whirl is written but off: with Division, Fourche and Écho the chain of returns lasts more than 25 s in the 200 mixes (BuildsMixTests). To finish before it is turned on.</summary>
         const bool TornadoBoomerang = false;
 
-        const float OrbitSpeed = 260f, OrbitRadius = 1.5f, OrbitSeconds = 6f;
+        const float OrbitSpeed = 260f; // radius and time: the ones of the shots
 
         /// <summary>Satellites: the whirl turns around its caster, tangent to the circle, and acts there as anywhere (it draws, it spits out).</summary>
         void OrbitTornado(TornadoState w, PlayerSimulation owner, float dt)
