@@ -30,6 +30,24 @@ namespace CanapRena.Tests.Net
         [Test]
         public void TheRuntimeCanCopyStates() => Assert.IsNull(StateSupport.Error);
 
+        [Test]
+        public void AQueue_TravelsWithItsItems_NotWithItsArray()
+        {
+            var turned = new Queue<int>(4); // its first item is in the middle of the array, and the array is full
+            for (int i = 1; i <= 4; i++) turned.Enqueue(i);
+            turned.Dequeue(); turned.Dequeue(); turned.Enqueue(5); turned.Enqueue(6);
+            var there = new Queue<int>(16);
+            there.Enqueue(99);
+            var catalog = new StateCatalog();
+            new StateReader(catalog).Read(new StateWriter(catalog).Write(turned), there);
+            Assert.AreEqual(new StateHasher(catalog).Compute(turned), new StateHasher(catalog).Compute(there));
+            there.Enqueue(7);
+            CollectionAssert.AreEqual(new[] { 3, 4, 5, 6, 7 }, there.ToArray());
+            new StateReader(catalog).Read(new StateWriter(catalog).Write(there), turned); // grows
+            turned.Enqueue(8);
+            CollectionAssert.AreEqual(new[] { 3, 4, 5, 6, 7, 8 }, turned.ToArray());
+        }
+
         [Test, Order(1)]
         public void TwoWorlds_SameInputs_SameStateAtEveryStep([Range(0, 7)] int index)
         {
@@ -123,7 +141,7 @@ namespace CanapRena.Tests.Net
             MatchSimulation Loaded()
             {
                 var m = MatchFactory.Create(recipe, RiggedMatch.Data<PlayerTuning>("PLAYER_TUNING_DEFAULT"), RiggedMatch.Data<RoundTuning>("ROUND_TUNING_DEFAULT"), RiggedMatch.Dt);
-                LoadedBuild.Give(m.World, seed, 6);
+                LoadedBuild.Give(m.World, seed, 6, seed - 21); // the two cases see the 21 spells
                 return m;
             }
             var straight = Loaded();
@@ -142,6 +160,7 @@ namespace CanapRena.Tests.Net
                     for (int k = 0; k < 8; k++) { wrong.Play(shaken, other); shaken.Step(other); }
                     copy.Restore();
                 }
+                if (steps % 150 == 149) shaken.Read(straight.Write()); // every state of every spell can be sent
                 players.Play(straight, inputs);
                 straight.Step(inputs);
                 shaken.Step(inputs);

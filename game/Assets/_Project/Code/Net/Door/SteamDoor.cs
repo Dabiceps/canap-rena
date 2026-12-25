@@ -67,7 +67,8 @@ namespace CanapRena.Net.Door
         public override string Code => _online?.Code;
         public override bool CanLaunch => Session != null && Session.CanLaunch;
         public override bool Paused => Session != null && Session.Paused;
-        public override bool CanResume => Paused && (Session.IsHost || Session.PausedBy == Session.LocalPeer);
+        public override bool CanResume => Paused && (Session.IsHost || PausedHere);
+        public override bool PausedHere => Paused && Session.PausedBy == Session.LocalPeer;
 
         public override string PausedBy
         {
@@ -207,7 +208,7 @@ namespace CanapRena.Net.Door
         public override List<OnlineRoom> FriendRooms()
         {
             var rooms = new List<OnlineRoom>();
-            if (_online != null) foreach (var g in _online.FriendGames()) rooms.Add(new OnlineRoom { Id = g.Lobby, Friend = g.Friend, SameVersion = g.SameVersion });
+            if (_online != null) foreach (var g in _online.FriendGames()) rooms.Add(new OnlineRoom { Id = g.Lobby, Friend = g.Friend, MapId = g.MapId, FreeSeats = g.FreeSeats, SameVersion = g.SameVersion });
             return rooms;
         }
 
@@ -245,6 +246,7 @@ namespace CanapRena.Net.Door
         }
 
         public override void SetOptions(OnlineOptions o) => Session?.SetOptions(new LobbyOptions { MapId = o.MapId, Bots = o.Bots, Events = o.Events, TargetScore = o.TargetScore });
+        public override void SetFriendsOnly(bool friendsOnly) { if (InLobby && IsHost) { _online.SetFriendsOnly(friendsOnly); Moved(); } }
         public override bool Launch() => Session != null && Session.Launch(Guid.NewGuid().GetHashCode());
 
         // ---- the loop ----

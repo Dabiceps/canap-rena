@@ -72,7 +72,8 @@ Bibliothèque : Steamworks.NET 2025.165.0 (`Assets/ThirdParty/Steamworks.NET`, v
 - **Le lobby Steam n'est qu'un panneau sur la porte** : il porte notre marque, la version, l'hôte et un secret. `NetSession` décide qui entre. Sur le numéro d'essai 480, partagé par tout le monde, seuls les lobbies d'amis qui ont notre marque sont montrés.
 - **Amis seulement** (par défaut) ou **privé** (invitation ou code).
 - **Le code** (8 signes, `XXXX-XXXX`) désigne l'hôte et contient un secret. Rien n'est publié. Il change quand l'hôte change.
-- **`Net/SteamPanel`** : panneau d'essai sur F1. Il ne parle qu'à `OnlineDoor`, comme les écrans ; à supprimer quand les écrans « En ligne » existeront. Marche à suivre : `MULTI_ESSAI_STEAM.md`.
+- **`Net/SteamPanel`** : panneau d'essai sur F1. Il ne parle qu'à `OnlineDoor`. Gardé pour une seule chose que les écrans ne font pas : choisir plusieurs joueurs sur le même PC.
+- **Écrans** : `BootMenu.Online` lit `IOnlineService`, dont la vraie version est `Match/Lobby/Online/DoorService` (traduit `OnlineDoor`). `FakeOnlineService` ne sert qu'aux tests. En partie, `OnlineMatchLine` dit qui on attend, qui part et qui décide au podium ; `PauseMenu` s'ouvre aussi chez les autres. Panneau F1 : Marche à suivre : `MULTI_ESSAI_STEAM.md`.
 
 ## Mesures
 

@@ -15,8 +15,9 @@ namespace CanapRena.Net.Dev
             "AUG_PROJ_AVALANCHE", "AUG_PROJ_SOW", "AUG_PROJ_SATELLITES", "AUG_PROJ_LEASH", "AUG_PROJ_RAIN", "AUG_PROJ_FUSION",
         };
 
+        /// <param name="turn">Set: the spells go round match after match, so that a few matches see them all. Otherwise the seed draws them.</param>
         /// <returns>How many cards were taken in all.</returns>
-        public static int Give(GameplayWorld world, int seed, int cardsPerSpell)
+        public static int Give(GameplayWorld world, int seed, int cardsPerSpell, int turn = -1)
         {
             var cards = new List<AugmentationDefinition>();
             foreach (string id in ChainCards) if (AugmentationRegistry.Discover().TryGet(id, out var card)) cards.Add(card);
@@ -28,6 +29,7 @@ namespace CanapRena.Net.Dev
                 var kit = world.GetPlayer(p).Kit;
                 var rng = new DraftRandom(DraftRandom.Derive(seed, 4242, p));
                 int first = rng.NextInt(spells.Length);
+                if (turn >= 0) first = (turn * world.Players.Count + p) * 3 % spells.Length;
                 for (int s = 0; s < 3; s++)
                 {
                     kit.SetSpell(s, spells[(first + s) % spells.Length]);

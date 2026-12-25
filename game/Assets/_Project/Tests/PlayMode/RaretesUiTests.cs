@@ -400,8 +400,6 @@ namespace CanapRena.Tests.PlayMode
             yield return Frames(20);
             yield return UiPlaceholderCaptureTests.Shot("en-ligne-8-lobby-hote-seul");
             yield return Until(() => fake.Seat(1).Present && fake.Seat(1).Ready, 8f);
-            yield return Tap(pad.buttonSouth); // host ready
-            yield return Frames(20);
             yield return UiPlaceholderCaptureTests.Shot("en-ligne-9-lobby-tous-prets");
             Assert.IsTrue(fake.AllReady);
             yield return Tap(pad.startButton);
@@ -524,6 +522,66 @@ namespace CanapRena.Tests.PlayMode
             Assert.AreEqual(BootMenu.Page.Online, menu.Current, "Partir leaves the lobby");
             Assert.AreEqual(OnlinePhase.Idle, fake.Phase);
             // (the wrong-code messages are checked by Online_Steam_Closed_AndErrors, by pad)
+        }
+
+        [Test]
+        public void Online_ThePauseOfAnother_ShowsHere_AndLeavesWithIt()
+        {
+            var fake = new FakeOnlineService();
+            OnlineServices.Current = fake;
+            fake.JoinByCode(FakeOnlineService.GoodCode); fake.Tick(1f); // a guest in the lobby
+            fake.Leave(); fake.Create(true); fake.FriendArrives = 0f;
+            for (int i = 0; i < 4; i++) fake.Tick(1.5f);
+            fake.Start(); fake.Tick(3f);
+            Assert.AreEqual(OnlinePhase.Playing, fake.Phase);
+            var home = new GameObject("home");
+            var pause = PauseMenu.Create(home.transform);
+            var asked = new List<bool>();
+            pause.Asked = asked.Add;
+            Assert.IsFalse(pause.Tick(true));
+            fake.Paused = true; fake.PausedBy = "Zoé";
+            Assert.IsTrue(pause.Tick(true));
+            Assert.AreEqual("Zoé a mis en pause.", pause.Panel.Note);
+            Assert.AreEqual(2, pause.Panel.Count, "only Zoé and the host resume");
+            fake.CanResume = true; // the host left: up to this one now
+            pause.Tick(true);
+            Assert.AreEqual(3, pause.Panel.Count);
+            fake.Paused = false;
+            Assert.IsTrue(pause.Tick(true));
+            Assert.IsFalse(pause.Paused);
+            Assert.AreEqual(0, asked.Count, "nothing was asked from here");
+            Assert.IsFalse(pause.Tick(true));
+            Object.DestroyImmediate(home);
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Online_WithoutSteam_TheTrueServiceSaysSo_AndNothingElse()
+        {
+            ScreenCut.Skip = true;
+            BootMenu.ResetIntro();
+            OnlineServices.Reset();
+            Assert.IsInstanceOf<DoorService>(OnlineServices.Current, "a player never meets the fake");
+            var pad = InputSystem.AddDevice<Gamepad>();
+#if UNITY_EDITOR
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(BootPath, new LoadSceneParameters(LoadSceneMode.Single));
+#endif
+            yield return Frames(5);
+            var menu = Object.FindFirstObjectByType<BootMenu>();
+            yield return TapUntil(pad.buttonSouth, () => menu.Current == BootMenu.Page.Title);
+            for (float t0 = Time.realtimeSinceStartup; (menu.Current != BootMenu.Page.Title || menu.Logo.IsMoving) && Time.realtimeSinceStartup - t0 < 5f;) yield return null;
+            yield return Tap(pad.dpad.down);
+            yield return TapUntil(pad.buttonSouth, () => menu.Current == BootMenu.Page.Online);
+            Assert.AreEqual(UiStrings.OnlineSteamClosed, menu.Panel.Note);
+            for (int row = 0; row < 3; row++)
+            {
+                menu.Panel.Focus = row;
+                yield return Tap(pad.buttonSouth);
+                Assert.AreEqual(BootMenu.Page.Online, menu.Current);
+                Assert.AreEqual(UiStrings.OnlineSteamClosed, menu.Panel.Note);
+            }
+            yield return Tap(pad.buttonEast);
+            yield return Until(() => menu.Current == BootMenu.Page.Title);
+            Assert.AreEqual(BootMenu.Page.Title, menu.Current);
         }
 
         [Test]

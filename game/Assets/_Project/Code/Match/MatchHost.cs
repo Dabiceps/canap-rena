@@ -130,6 +130,7 @@ namespace CanapRena.Match
             {
                 matchSeed = _driver.Seed;
                 host.Stepper = _driver.Step; // no step at all before everybody is there
+                OnlineMatchLine.Create(transform, () => _round != null && _round.Phase == RoundPhase.MatchEnd);
             }
             host.World.Terrain = _terrain;
             _round = new RoundController(host.World, roundTuning, this);
@@ -462,7 +463,7 @@ namespace CanapRena.Match
                 if (players[i] != null && players[i].Simulation != null) sims.Add(players[i].Simulation);
             _hud = MatchHud.Create(transform, _round, sims.ToArray(), _keyboardPlayerId);
             _hud.SetCrown(-1);
-            _hud.ShowReplayHint(!MenuSession.FromMenu);
+            _hud.ShowReplayHint(!MenuSession.FromMenu && _driver == null);
             if (_round.Rules != MatchRules.Open) _hud.ShowLaw(_round.Rules);
             _pause = PauseMenu.Create(transform);
             if (_driver != null) _pause.Asked = _driver.AskPause;

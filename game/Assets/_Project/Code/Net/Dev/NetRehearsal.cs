@@ -33,7 +33,8 @@ namespace CanapRena.Net.Dev
         MatchSimulation _played;
         readonly List<string> _report = new List<string>();
         readonly List<float> _frames = new List<float>();
-        int _computers, _matches, _lastPrint, _filled, _stalls, _overTick = int.MaxValue;
+        readonly HashSet<string> _seen = new HashSet<string>(); // rarities and meta cards met in this match
+        int _turn, _computers, _matches, _lastPrint, _filled, _stalls, _overTick = int.MaxValue;
         float _over = -1f, _longest;
         bool _host, _paused, _done;
 
@@ -81,7 +82,11 @@ namespace CanapRena.Net.Dev
             var game = OnlineGame.Begin(_session);
             game.Fingers = Play;
             int cards = Number("-netBuild", 0);
-            if (cards > 0) game.Prepare = (world, seed) => Say("build " + LoadedBuild.Give(world, seed, cards) + " cards");
+            if (cards > 0) game.Prepare = (world, seed) => 
+            {
+                Say("build " + LoadedBuild.Give(world, seed, cards, _turn++) + " cards");
+                Say("spells " + string.Join(" ", world.Players.SelectMany(p => Enumerable.Range(0, 3).Select(s => p.Kit.Spell(s).id))));
+            };
         }
 
         void Say(string fact) => _report.Add(Time.realtimeSinceStartup.ToString("0.00", CultureInfo.InvariantCulture) + " " + fact);
@@ -110,9 +115,12 @@ namespace CanapRena.Net.Dev
         {
             if (_rng.NextInt(40) != 0) return default;
             if (round.Phase == RoundPhase.Vote) return new ChoiceCommand(ChoiceKind.Vote, _rng.NextInt(4));
+            if (round.Phase == RoundPhase.Draft && round.RoundRarityId != null) _seen.Add(round.RoundRarityId);
             var draft = round.Phase == RoundPhase.Draft ? round.GetDraft(id) : null;
             if (draft == null) return default;
             if (draft.Step == DraftStep.Carrier || draft.Step == DraftStep.SpellSlot) return new ChoiceCommand(ChoiceKind.Carrier, 1 + _rng.NextInt(Carriers.Count - 1));
+            for (int i = 0; i < draft.Cards.Count; i++) // the cards that change the draft itself are rare: always taken here
+                if (!draft.HasChosen && draft.Cards[i].meta != MetaCardKind.None) { _seen.Add(draft.Cards[i].id); return new ChoiceCommand(ChoiceKind.Offer, i); }
             return _rng.NextInt(4) == 0 ? new ChoiceCommand(ChoiceKind.Reroll) : new ChoiceCommand(ChoiceKind.Offer, _rng.NextInt(3));
         }
 
@@ -152,6 +160,8 @@ namespace CanapRena.Net.Dev
             var m = _session.Match;
             var r = m.Run;
             _frames.Sort();
+            Say("met " + string.Join(" ", _seen));
+            _seen.Clear();
             Say("cards " + string.Join(" ", Enumerable.Range(0, r.Match.PlayerCount).Select(i => Enumerable.Range(4, 3).Sum(c => r.Match.World.GetPlayer(i).Kit.PlacesUsed((Carrier)c)))));
             Say("podium " + string.Join(" ", Enumerable.Range(0, r.Match.PlayerCount).Select(i => r.Match.Round.GetScore(i))));
             Say($"steps {r.Tick} rollbacks {r.Rollbacks} deepest {r.DeepestRollback} delay {m.InputDelay} stalls {m.Stalls} filled {m.FilledInputs} differences {m.Differences} statesSent {m.StatesSent} statesTaken {m.StatesTaken} "

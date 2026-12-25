@@ -12,6 +12,8 @@ namespace CanapRena.Match.Lobby
         public bool Present;
         public string Name;
         public bool Ready, Host, Local;
+        /// <summary>Index in PlayerPalette.</summary>
+        public int Color;
     }
 
     public struct OnlineGameInfo
@@ -25,12 +27,12 @@ namespace CanapRena.Match.Lobby
 
     /// <summary>
     /// Everything the online screens ask of the network, and nothing else (they never touch a transport, a Steam call or the match). The real
-    /// implementation wraps <c>SteamOnline</c>/<c>NetSession</c> (multi, <c>docs/tech/MULTI_ECRANS.md</c>); until it is wired,
-    /// <see cref="OnlineServices.Current"/> is a <see cref="FakeOnlineService"/>. The screens poll the state each frame: no event to subscribe to.
+    /// implementation is <see cref="DoorService"/>, over <see cref="OnlineDoor"/>; <see cref="FakeOnlineService"/> is for the tests only.
+    /// The screens poll the state each frame: no event to subscribe to.
     /// </summary>
     public interface IOnlineService
     {
-        /// <summary>False when Steam is not running: the screens say "Ouvre Steam pour jouer en ligne." and start nothing.</summary>
+        /// <summary>False when Steam is not running: the screens say "Ouvre Steam pour jouer en ligne." and start nothing. Reading it starts Steam: only from the online pages.</summary>
         bool SteamOpen { get; }
         OnlinePhase Phase { get; }
         /// <summary>The reason of the last failure; reset by the next Create / Join / Leave.</summary>
@@ -44,6 +46,13 @@ namespace CanapRena.Match.Lobby
         string Notice { get; }
         /// <summary>While loading: the names of the players who are not there yet; empty otherwise.</summary>
         string WaitingFor { get; }
+        /// <summary>The name of the map that will be played ("" outside a lobby).</summary>
+        string Map { get; }
+        /// <summary>The match is paused for everybody; by whom; whether it was asked here; whether this computer may resume.</summary>
+        bool Paused { get; }
+        string PausedBy { get; }
+        bool PausedHere { get; }
+        bool CanResume { get; }
         /// <summary>Seats 0-3; a seat is present when somebody sits on it.</summary>
         OnlineSeatView Seat(int slot);
         /// <summary>The open games of the friends (empty when there is none or Steam is closed).</summary>
@@ -53,7 +62,15 @@ namespace CanapRena.Match.Lobby
         void Join(ulong game);
         void SetFriendsOnly(bool friendsOnly);
         void SetReady(bool ready);
-        /// <summary>Opens the Steam friend list to invite somebody.</summary>
+        /// <summary>The device in the hands of the player of this computer (LobbyRoster.KeyboardDevice or a gamepad id): the match will listen to it.</summary>
+        void UseDevice(int device);
+        /// <summary>+1 or -1: the next colour nobody holds.</summary>
+        void CycleColor(int direction);
+        /// <summary>Host only.</summary>
+        void CycleMap(int direction);
+        /// <summary>True when the player has just accepted an invitation in Steam: the way in has begun, show the lobby.</summary>
+        bool AcceptInvite();
+        /// <summary>Opens the Steam friend list to invite somebody; when Steam cannot draw it, the code is copied and Notice says so.</summary>
         void Invite();
         /// <summary>The host launches (only when everybody is ready).</summary>
         void Start();
@@ -62,11 +79,12 @@ namespace CanapRena.Match.Lobby
         void Tick(float deltaTime);
     }
 
-    /// <summary>Where the screens find the service. The network code puts the real one here at start-up.</summary>
+    /// <summary>Where the screens find the service: the real one, unless a test puts another here.</summary>
     public static class OnlineServices
     {
         static IOnlineService _current;
-        public static IOnlineService Current { get => _current ?? (_current = new FakeOnlineService()); set => _current = value; }
+        public static IOnlineService Current { get => _current ?? (_current = new DoorService()); set => _current = value; }
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void Reset() => _current = null;
     }
 }

@@ -40,7 +40,8 @@ Tout est dans **`Code/Match/Lobby/OnlineDoor.cs`** (à copier tel quel dans ta b
 - Jeu local contrôlé après branchement : 32 tests PlayMode, du titre au podium.
 - Écrans « En ligne » : proposition dans `docs/tech/MULTI_ECRANS.md`.
 - Steam (`Net/Steam`) : lobby amis ou privé, invitation, liste d'amis, code, pseudos, avatars, relais sans IP. Testé avec un faux Steam seulement (`Tests/Net/SteamTests`).
-- Panneau d'essai F1 (`Net/SteamPanel`), à supprimer quand les vrais écrans existeront.
+- Écrans « En ligne » branchés au vrai service (`Match/Lobby/Online/DoorService`) ; le faux ne sert qu'aux tests. Retour au lobby après une partie, erreurs, pause à distance, invitation acceptée, couleurs et carte.
+- Panneau d'essai F1 (`Net/SteamPanel`) gardé : lui seul permet plusieurs joueurs sur le même PC.
 
 - `claude/multi-v9` : remis sur `main` v8 (14 cartes, 2 choix par round, souris). Choix à la souris et au clavier 1-4 envoyés comme les autres ; F6 coupé en ligne ; couleurs du lobby en ligne reprises en partie ; graine de l'hôte pour tous.
 - `OnlineDoor` et sa version Steam (`Net/Door/SteamDoor`), testées avec le faux Steam (`Tests/Net/DoorTests`). Le panneau F1 passe par elle.
@@ -51,7 +52,7 @@ Tout est dans **`Code/Match/Lobby/OnlineDoor.cs`** (à copier tel quel dans ta b
 
 ## Suite
 - À l'assemblage : relancer `Tests/Net`, puis `NetRehearsal`, avec les raretés, les 21 sorts et les cartes sur tous les sorts. Refaire alors le build d'essai.
-- Supprimer `Net/SteamPanel` quand les écrans de `ui` seront là.
+- Écran pour jouer à plusieurs sur le même PC en ligne, puis supprimer `Net/SteamPanel`. Bots, évènements et score de la partie en ligne n'ont pas d'écran non plus.
 - Notre propre numéro Steam : sans lui, une invitation acceptée jeu fermé ouvre Spacewar.
 - Revenir dans une partie après une coupure.
 

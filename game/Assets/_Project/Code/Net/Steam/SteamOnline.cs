@@ -6,7 +6,7 @@ using CanapRena.Net.Transport;
 namespace CanapRena.Net.Steam
 {
     /// <summary>A friend's game that can be seen in the list.</summary>
-    public struct OpenGame { public ulong Lobby; public string Friend; public bool SameVersion; }
+    public struct OpenGame { public ulong Lobby; public string Friend, MapId; public int FreeSeats; public bool SameVersion; }
 
     /// <summary>
     /// The way in and out of an online session with Steam: create, invite, join (invitation, friends list, code), leave. The Steam lobby is
@@ -15,7 +15,7 @@ namespace CanapRena.Net.Steam
     public sealed class SteamOnline : IDisposable
     {
         /// <summary>Written on our lobbies: the test number 480 is shared by the whole world.</summary>
-        const string Mark = "respell", MarkValue = "1", Version = "version", Host = "host", Secret = "secret", Open = "friends";
+        const string Mark = "respell", MarkValue = "1", Version = "version", Host = "host", Secret = "secret", Open = "friends", Seats = "seats", Map = "map";
         const double EnterTimeout = 15, CreateAgain = 5;
 
         readonly ISteamWorld _steam;
@@ -171,7 +171,9 @@ namespace CanapRena.Net.Steam
             Say(Version, _version);
             Say(Host, s.Roster.Computers[s.Roster.Host].Id.ToString());
             Say(Secret, _secret.ToString());
-            Say(Open, FriendsOnly ? "1" : "0");
+            if (Say(Open, FriendsOnly ? "1" : "0")) _steam.SetFriendsOnly(_lobby, FriendsOnly);
+            Say(Seats, s.Roster.FreeSeats.ToString());
+            Say(Map, s.Roster.Options.MapId);
             Say(Mark, MarkValue);
             string open = s.Phase == SessionPhase.Lobby && s.Roster.FreeSeats > 0 ? "1" : "0";
             if (_written.TryGetValue("", out var was) && was == open) return;
@@ -179,12 +181,16 @@ namespace CanapRena.Net.Steam
             _steam.SetJoinable(_lobby, open == "1");
         }
 
-        void Say(string key, string value)
+        bool Say(string key, string value)
         {
-            if (_written.TryGetValue(key, out var was) && was == value) return;
+            if (_written.TryGetValue(key, out var was) && was == value) return false;
             _written[key] = value;
             _steam.Write(_lobby, key, value);
+            return true;
         }
+
+        /// <summary>The host changes its mind; the lobby follows at the next Update.</summary>
+        public void SetFriendsOnly(bool friendsOnly) => FriendsOnly = friendsOnly;
 
         public bool ShowInvite() => _lobby != 0 && _steam.ShowInvite(_lobby);
         public void Invite(PeerId friend) { if (_lobby != 0) _steam.Invite(_lobby, friend); }
@@ -195,7 +201,7 @@ namespace CanapRena.Net.Steam
             var games = new List<OpenGame>();
             foreach (var l in _steam.FriendLobbies())
                 if (_steam.Read(l.Lobby, Mark) == MarkValue && _steam.Read(l.Lobby, Open) == "1" && !games.Exists(g => g.Lobby == l.Lobby))
-                    games.Add(new OpenGame { Lobby = l.Lobby, Friend = SessionRoster.Clean(l.Name), SameVersion = _steam.Read(l.Lobby, Version) == _version });
+                    games.Add(new OpenGame { Lobby = l.Lobby, Friend = SessionRoster.Clean(l.Name), MapId = _steam.Read(l.Lobby, Map), FreeSeats = int.TryParse(_steam.Read(l.Lobby, Seats), out int free) ? free : 0, SameVersion = _steam.Read(l.Lobby, Version) == _version });
             return games;
         }
 

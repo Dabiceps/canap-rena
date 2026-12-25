@@ -28,7 +28,7 @@ namespace CanapRena.Match.Lobby
 
     public struct OnlineOptions { public string MapId; public int Bots; public bool Events; public int TargetScore; }
 
-    public struct OnlineRoom { public ulong Id; public string Friend; public bool SameVersion; }
+    public struct OnlineRoom { public ulong Id; public string Friend, MapId; public int FreeSeats; public bool SameVersion; }
 
     public struct OnlineFriend { public ulong Id; public string Name; }
 
@@ -55,6 +55,8 @@ namespace CanapRena.Match.Lobby
         public abstract bool CanLaunch { get; }
         public abstract bool Paused { get; }
         public abstract string PausedBy { get; }
+        /// <summary>The pause was asked on this computer.</summary>
+        public abstract bool PausedHere { get; }
         /// <summary>The one who paused, or the host.</summary>
         public abstract bool CanResume { get; }
 
@@ -96,6 +98,8 @@ namespace CanapRena.Match.Lobby
         public abstract void SetDevices(params int[] devices);
         /// <summary>Host only.</summary>
         public abstract void SetOptions(OnlineOptions options);
+        /// <summary>Host only, in the lobby: seen by the friends, or by invitation and code only.</summary>
+        public abstract void SetFriendsOnly(bool friendsOnly);
         /// <summary>Host only. False when CanLaunch is false.</summary>
         public abstract bool Launch();
 

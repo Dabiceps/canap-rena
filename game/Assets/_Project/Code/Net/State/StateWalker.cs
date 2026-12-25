@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace CanapRena.Net.State
 {
     /// <summary>
-    /// Goes through the meaning of the state, always in the same order on every computer: a list is its items (not its spare room), a
+    /// Goes through the meaning of the state, always in the same order on every computer: a list or a queue is its items (not its spare room), a
     /// dictionary its pairs sorted by key, a shared object its name. The fingerprint, the text dump and the network copy are three uses of it.
     /// </summary>
     public abstract unsafe class StateWalker
@@ -60,15 +60,26 @@ namespace CanapRena.Net.State
                     Number(count);
                     if (count > 0) Elements(TypeLayout.Of(items.GetType()), items, count);
                     break;
+                case TypeLayout.Shape.Queue:
+                    byte* queue = TypeLayout.AddressOf(o);
+                    int size = *(int*)(queue + layout.CountOffset), head = *(int*)(queue + layout.HeadOffset);
+                    var ring = (Array)TypeLayout.ReadReference(queue + layout.ItemsOffset);
+                    Number(size);
+                    if (size == 0) break;
+                    int before = Math.Min(size, ring.Length - head); // the rest starts again at the beginning of the array
+                    var ringLayout = TypeLayout.Of(ring.GetType());
+                    Elements(ringLayout, ring, before, head);
+                    if (size > before) Elements(ringLayout, ring, size - before);
+                    break;
                 case TypeLayout.Shape.Dictionary: Pairs((IDictionary)o); break;
                 case TypeLayout.Shape.Set: Members((IEnumerable)o); break;
                 default: Fields(layout, TypeLayout.BodyOf(o, layout)); break;
             }
         }
 
-        void Elements(TypeLayout layout, Array array, int count)
+        void Elements(TypeLayout layout, Array array, int count, int from = 0)
         {
-            byte* at = TypeLayout.DataOf(array);
+            byte* at = TypeLayout.DataOf(array) + from * layout.Stride;
             if (!Named && layout.Element != null && layout.Element.Slots.Length == 0 && layout.Element.Runs.Length == 1 && layout.Element.Runs[0].Size == layout.Stride)
             {
                 Bytes(at, count * layout.Stride);

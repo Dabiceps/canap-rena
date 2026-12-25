@@ -45,6 +45,25 @@ namespace CanapRena.Match.Lobby
             _onlineButtons.Show(false);
         }
 
+        // Back from an online match: its lobby again, or the reason why it stopped.
+        bool ResumeOnline()
+        {
+            var net = Net;
+            if (net.Phase == OnlinePhase.Idle && net.Problem == OnlineProblem.None) return false;
+            _introSeen = true;
+            if (net.Phase == OnlinePhase.Lost) OpenOnlineLost();
+            else if (net.Phase == OnlinePhase.Idle) OpenOnline(OnCreateRow, ProblemText(net.Problem));
+            else OpenOnlineLobby();
+            return true;
+        }
+
+        void QuitOnlinePages()
+        {
+            UiCue.Raise(Cue.Back);
+            Net.Leave(); // forgets the last message
+            Go(() => OpenTitle(OnlineRow));
+        }
+
         void HookText()
         {
             if (_textHooked || Keyboard.current == null) return;
@@ -96,11 +115,12 @@ namespace CanapRena.Match.Lobby
         void TickOnline()
         {
             _input.Drive(_panel);
+            TellDevice();
             if (_input.Vertical != 0) { _panel.Focus += _input.Vertical; UiCue.Raise(Cue.Move); }
-            if (_input.Back) { UiCue.Raise(Cue.Back); Go(() => OpenTitle(OnlineRow)); return; }
+            if (_input.Back) { QuitOnlinePages(); return; }
             if (!_input.Confirm) return;
             int row = _panel.Focus;
-            if (row == OnBackRow) { UiCue.Raise(Cue.Back); Go(() => OpenTitle(OnlineRow)); return; }
+            if (row == OnBackRow) { QuitOnlinePages(); return; }
             if (!Net.SteamOpen) { UiCue.Raise(Cue.Refused); _panel.SetNote(UiStrings.OnlineSteamClosed); return; }
             UiCue.Raise(Cue.Confirm);
             if (row == OnCreateRow)
@@ -112,6 +132,8 @@ namespace CanapRena.Match.Lobby
             else if (row == OnCodeRow) Go(OpenOnlineCode);
             else if (row == OnFriendsRow) Go(OpenOnlineFriends);
         }
+
+        void TellDevice() { if (_input.LastDevice.HasValue) Net.UseDevice(_input.LastDevice.Value); }
 
         // ---- the code ------------------------------------------------------------------------------------------------
 
@@ -207,6 +229,7 @@ namespace CanapRena.Match.Lobby
                 if ((k.ctrlKey.isPressed || k.leftCommandKey.isPressed) && k.vKey.wasPressedThisFrame) Paste();
             }
             _input.Drive(_panel);
+            TellDevice();
             bool onCode = _panel.Focus == CodeRow;
             if (_codeEditing && onCode)
             {
@@ -244,8 +267,28 @@ namespace CanapRena.Match.Lobby
             PagedPanel();
             _panel.SetTitle(UiStrings.OnlineFriendsTitle);
             _panel.Decor.HideSeats();
-            _friendGames.Clear();
+            _friendsSig = null;
+            ReadFriendGames();
+            _panel.SetStandardHint(_input.Family);
+            _panel.Focus = 0;
+        }
+
+        const float FriendsEvery = 1.5f;
+        float _friendsAt;
+        string _friendsSig;
+
+        // Steam answers a little after the question: asked again while the page is open, drawn again only when something changed.
+        void ReadFriendGames()
+        {
+            _friendsAt = Time.unscaledTime + FriendsEvery;
             var all = Net.FriendGames();
+            var sig = new StringBuilder(64);
+            for (int i = 0; i < all.Count && i < MaxFriendRows; i++) sig.Append(all[i].Id).Append(all[i].Friend).Append(all[i].FreeSeats).Append(all[i].Map).Append(all[i].SameVersion).Append('|');
+            string now = sig.ToString();
+            if (now == _friendsSig) return;
+            _friendsSig = now;
+            ulong held = _panel.Focus < _friendGames.Count ? _friendGames[_panel.Focus].Id : 0;
+            _friendGames.Clear();
             for (int i = 0; i < all.Count && i < MaxFriendRows; i++) _friendGames.Add(all[i]);
             var labels = new string[_friendGames.Count + 1];
             for (int i = 0; i < _friendGames.Count; i++) labels[i] = _friendGames[i].Friend;
@@ -257,13 +300,14 @@ namespace CanapRena.Match.Lobby
                 _panel.SetValue(i, g.SameVersion ? string.Format(UiStrings.OnlineFreeSeatsFormat, g.FreeSeats, g.FreeSeats > 1 ? "s" : "", g.Map) : UiStrings.OnlineOtherVersion);
             }
             _panel.SetNote(_friendGames.Count == 0 ? UiStrings.OnlineNoFriendGames : "");
-            _panel.SetStandardHint(_input.Family);
-            _panel.Focus = 0;
+            _panel.Focus = held == 0 ? _friendGames.Count : Mathf.Max(0, _friendGames.FindIndex(g => g.Id == held));
         }
 
         void TickOnlineFriends()
         {
+            if (Time.unscaledTime >= _friendsAt) ReadFriendGames();
             _input.Drive(_panel);
+            TellDevice();
             if (_input.Vertical != 0) { _panel.Focus += _input.Vertical; UiCue.Raise(Cue.Move); }
             if (_input.Back) { UiCue.Raise(Cue.Back); Go(() => OpenOnline(OnFriendsRow)); return; }
             if (!_input.Confirm) return;
@@ -307,18 +351,22 @@ namespace CanapRena.Match.Lobby
             var net = Net;
             var sig = new StringBuilder(96);
             sig.Append((int)net.Phase).Append('|').Append(net.Code).Append('|').Append(net.FriendsOnly).Append('|').Append(net.IsHost).Append('|').Append(net.AllReady)
-               .Append('|').Append(net.WaitingFor).Append('|').Append((int)_input.Family).Append('|').Append(net.Notice);
-            for (int i = 0; i < 4; i++) { var s = net.Seat(i); sig.Append('|').Append(s.Present).Append(s.Name).Append(s.Ready).Append(s.Host); }
+               .Append('|').Append(net.WaitingFor).Append('|').Append((int)_input.Family).Append('|').Append(net.Notice).Append('|').Append(net.Map);
+            for (int i = 0; i < 4; i++) { var s = net.Seat(i); sig.Append('|').Append(s.Present).Append(s.Name).Append(s.Ready).Append(s.Host).Append(s.Color); }
             string now = sig.ToString();
             if (now == _onlineSig) return;
             _onlineSig = now;
+            var colors = new int[4];
+            for (int i = 0; i < 4; i++) { var s = net.Seat(i); colors[i] = s.Present ? s.Color : i; }
+            PlayerPalette.Apply(colors);
             for (int i = 0; i < 4; i++)
             {
                 var s = net.Seat(i);
                 _lobby.SetOnlineSeat(i, s.Present, s.Name, s.Ready, s.Host, s.Local);
             }
             string code = net.Phase == OnlinePhase.Connecting || string.IsNullOrEmpty(net.Code) ? UiStrings.OnlineConnecting
-                : string.Format(UiStrings.OnlineCodeFormat, net.Code) + "     " + (net.FriendsOnly ? UiStrings.OnlineFriendsOnly : UiStrings.OnlinePrivate);
+                : string.Format(UiStrings.OnlineCodeFormat, net.Code) + "     " + (net.FriendsOnly ? UiStrings.OnlineFriendsOnly : UiStrings.OnlinePrivate)
+                + (string.IsNullOrEmpty(net.Map) ? "" : "     " + string.Format(UiStrings.OnlineMapFormat, net.Map));
             _lobby.SetHeader(UiStrings.OnlineLobbyTitle, code);
             string note;
             if (net.Phase == OnlinePhase.Loading) note = string.Format(UiStrings.OnlineWaitingFormat, net.WaitingFor);
@@ -331,7 +379,7 @@ namespace CanapRena.Match.Lobby
             if (_input.Family == InputFamily.Mouse || !lobby)
                 _lobby.SetHint(_input.Family, new HintItem(HintAction.Back, UiStrings.HintLeave));
             else if (net.IsHost)
-                _lobby.SetHint(_input.Family, new HintItem(HintAction.Confirm, LocalReady() ? UiStrings.OnlineNotReady : UiStrings.OnlineReady), new HintItem(HintAction.Start, UiStrings.OnlineLaunch),
+                _lobby.SetHint(_input.Family, new HintItem(HintAction.Confirm, UiStrings.OnlineLaunch),
                     new HintItem(PadKey.Reroll, UiStrings.OnlineInvite), new HintItem(HintAction.Back, UiStrings.HintLeave));
             else
                 _lobby.SetHint(_input.Family, new HintItem(HintAction.Confirm, LocalReady() ? UiStrings.OnlineNotReady : UiStrings.OnlineReady), new HintItem(PadKey.Reroll, UiStrings.OnlineInvite),
@@ -339,7 +387,7 @@ namespace CanapRena.Match.Lobby
             RefreshOnlineButtons(lobby);
         }
 
-        // Buttons for the mouse: ready, launch (host), invite, visibility (host), leave.
+        // Buttons for the mouse. The host is always ready: launch, invite, map, visibility, leave. A guest: ready, invite, leave.
         void RefreshOnlineButtons(bool lobby)
         {
             bool show = Current == Page.OnlineLobby && MenuPointer.Active && lobby;
@@ -351,9 +399,10 @@ namespace CanapRena.Match.Lobby
             _onlineButtons.RowFont = 34;
             _onlineButtons.BottomOffset = 1080f - 150f - (net.IsHost ? 5 : 3) * 74f + 12f;
             var labels = net.IsHost
-                ? new[] { LocalReady() ? UiStrings.OnlineNotReady : UiStrings.OnlineReady, UiStrings.OnlineLaunch, UiStrings.OnlineInvite, UiStrings.OnlineVisibilityFormat, UiStrings.HintLeave }
+                ? new[] { UiStrings.OnlineLaunch, UiStrings.OnlineInvite, UiStrings.OnlineMap, UiStrings.OnlineVisibilityFormat, UiStrings.HintLeave }
                 : new[] { LocalReady() ? UiStrings.OnlineNotReady : UiStrings.OnlineReady, UiStrings.OnlineInvite, UiStrings.HintLeave };
             _onlineButtons.SetRows(labels);
+            if (net.IsHost) _onlineButtons.SetValue(2, net.Map);
             if (net.IsHost) _onlineButtons.SetValue(3, net.FriendsOnly ? UiStrings.OnlineFriendsOnly : UiStrings.OnlinePrivate);
             _onlineButtons.ClearFocus();
         }
@@ -362,6 +411,7 @@ namespace CanapRena.Match.Lobby
         {
             var net = Net;
             net.Tick(Time.unscaledDeltaTime);
+            TellDevice();
             if (net.Phase == OnlinePhase.Lost || net.Problem == OnlineProblem.Lost) { Go(OpenOnlineLost); return; }
             if (net.Problem != OnlineProblem.None || net.Phase == OnlinePhase.Idle)
             {
@@ -377,6 +427,8 @@ namespace CanapRena.Match.Lobby
             var k = Keyboard.current;
             var pads = Gamepad.all;
             bool ready = _input.Confirm, start = _input.Start, invite = false, leave = _input.Back;
+            if (_input.Horizontal != 0) { net.CycleColor(_input.Horizontal); UiCue.Raise(Cue.Move); }
+            if (_input.Vertical != 0 && net.IsHost && !MenuPointer.Active) { net.CycleMap(_input.Vertical); UiCue.Raise(Cue.Move); }
             if (k != null) invite |= k.rKey.wasPressedThisFrame;
             for (int i = 0; i < pads.Count; i++) invite |= pads[i].buttonNorth.wasPressedThisFrame;
             if (_input.Family == InputFamily.Mouse || MenuPointer.Active)
@@ -389,12 +441,12 @@ namespace CanapRena.Match.Lobby
                     int last = _onlineButtons.Count - 1;
                     if (row == 0) ready = true;
                     else if (row == last) leave = true;
-                    else if (net.IsHost && row == 1) start = true;
+                    else if (net.IsHost && row == 2) { net.CycleMap(1); UiCue.Raise(Cue.Move); }
                     else if (net.IsHost && row == 3) { net.SetFriendsOnly(!net.FriendsOnly); UiCue.Raise(Cue.Move); }
                     else invite = true;
                 }
             }
-            if (ready && net.IsHost && LocalReady() && net.AllReady) { ready = false; start = true; } // a second Enter from a ready host launches
+            if (net.IsHost) { start |= ready; ready = false; } // the host is always ready
             if (leave) { LeaveOnline(); return; }
             if (invite) { net.Invite(); UiCue.Raise(Cue.Confirm); }
             if (ready) { net.SetReady(!LocalReady()); UiCue.Raise(LocalReady() ? Cue.Ready : Cue.Confirm); }

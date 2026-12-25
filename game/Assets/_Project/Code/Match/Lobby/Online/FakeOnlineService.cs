@@ -4,8 +4,8 @@ namespace CanapRena.Match.Lobby
 {
     /// <summary>
     /// A stand-in for the network, so the screens can be built, tried and photographed without Steam. It plays one friendly scenario: a lobby with
-    /// "Zoé" who sits down after a moment and gets ready, a friend list of three games, and the codes below. Replace it by setting
-    /// <see cref="OnlineServices.Current"/>; nothing else refers to it.
+    /// "Zoé" who sits down after a moment and gets ready, a friend list of three games, and the codes below. Only the tests put it in
+    /// <see cref="OnlineServices.Current"/>: a player never meets it.
     /// </summary>
     public sealed class FakeOnlineService : IOnlineService
     {
@@ -45,7 +45,18 @@ namespace CanapRena.Match.Lobby
             }
         }
 
-        public OnlineSeatView Seat(int slot) => slot >= 0 && slot < 4 ? _seats[slot] : default;
+        public OnlineSeatView Seat(int slot) => slot >= 0 && slot < 4 ? Coloured(slot) : default;
+        OnlineSeatView Coloured(int slot) { var s = _seats[slot]; s.Color = slot; return s; }
+
+        public string Map => "La rue";
+        public bool Paused { get; set; }
+        public string PausedBy { get; set; } = "";
+        public bool PausedHere { get; set; }
+        public bool CanResume { get; set; }
+        public void UseDevice(int device) { }
+        public void CycleColor(int direction) { }
+        public void CycleMap(int direction) { }
+        public bool AcceptInvite() => false;
 
         public IReadOnlyList<OnlineGameInfo> FriendGames() => SteamOpen ? _games : new List<OnlineGameInfo>();
 
@@ -55,7 +66,7 @@ namespace CanapRena.Match.Lobby
             _guest = false;
             _friendsOnly = friendsOnly;
             Code = GoodCode;
-            _seats[0] = new OnlineSeatView { Present = true, Name = LocalName, Host = true, Local = true };
+            _seats[0] = new OnlineSeatView { Present = true, Name = LocalName, Host = true, Ready = true, Local = true };
             Phase = OnlinePhase.Connecting;
         }
 
@@ -129,7 +140,7 @@ namespace CanapRena.Match.Lobby
                 _seats[i] = default;
                 if (wasHost)
                 {
-                    for (int k = 0; k < 4; k++) if (_seats[k].Present && _seats[k].Local) { _seats[k].Host = true; _guest = false; }
+                    for (int k = 0; k < 4; k++) if (_seats[k].Present && _seats[k].Local) { _seats[k].Host = _seats[k].Ready = true; _guest = false; }
                     Notice = name + " a quitté. " + LocalName + " est maintenant l’hôte.";
                 }
                 else Notice = name + " a quitté la partie.";
