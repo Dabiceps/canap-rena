@@ -40,7 +40,7 @@ namespace CanapRena.Gameplay
     {
         readonly List<LateShadowState> _lateShadows = new List<LateShadowState>(4);
         public IReadOnlyList<LateShadowState> LateShadows => _lateShadows;
-        readonly Dictionary<int, Queue<PastStep>> _pasts = new Dictionary<int, Queue<PastStep>>(4);
+        readonly Dictionary<int, List<PastStep>> _pasts = new Dictionary<int, List<PastStep>>(4); // lists: the online state cannot carry a queue
         readonly Dictionary<int, PastStep> _blowsNow = new Dictionary<int, PastStep>(4);
         LateShadowState _lateTouching;
         const float LateKnockbackShare = 0.5f;
@@ -65,11 +65,13 @@ namespace CanapRena.Gameplay
                 var p = _players[i];
                 float seconds = LateSeconds(p);
                 if (seconds <= 0f || p.State != PlayerLifeState.Alive) { _pasts.Remove(p.Id); continue; }
-                if (!_pasts.TryGetValue(p.Id, out var past)) _pasts[p.Id] = past = new Queue<PastStep>(160);
+                if (!_pasts.TryGetValue(p.Id, out var past)) _pasts[p.Id] = past = new List<PastStep>(160);
                 _blowsNow.TryGetValue(p.Id, out var step);
                 step.At = Clock; step.Position = p.Position; step.Facing = Flat(p.LookDirection, p.Facing);
-                past.Enqueue(step);
-                while (past.Count > 0 && past.Peek().At < Clock - seconds - Epsilon) past.Dequeue();
+                past.Add(step);
+                int old = 0;
+                while (old < past.Count && past[old].At < Clock - seconds - Epsilon) old++;
+                if (old > 0) past.RemoveRange(0, old);
             }
             _blowsNow.Clear();
         }
