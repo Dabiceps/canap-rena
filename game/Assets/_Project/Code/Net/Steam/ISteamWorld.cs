@@ -29,6 +29,7 @@ namespace CanapRena.Net.Steam
         bool Owns(ulong lobby);
         string Read(ulong lobby, string key);
         void Write(ulong lobby, string key, string value);
+        void SetFriendsOnly(ulong lobby, bool friendsOnly);
         void SetJoinable(ulong lobby, bool joinable);
         void Invite(ulong lobby, PeerId friend);
         /// <summary>Opens the invitation window of Steam; false when Steam cannot draw over the game.</summary>

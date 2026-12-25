@@ -183,6 +183,7 @@ namespace CanapRena.Net.State
             switch (layout.Kind)
             {
                 case TypeLayout.Shape.List: ReadList(layout, o); break;
+                case TypeLayout.Shape.Queue: ReadQueue(layout, o); break;
                 case TypeLayout.Shape.Dictionary: ReadPairs((IDictionary)o, type.GetGenericArguments()); break;
                 case TypeLayout.Shape.Set: throw new StateException("sets do not travel yet: use a list or a dictionary");
                 default: Fields(layout, TypeLayout.BodyOf(o, layout)); break;
@@ -202,6 +203,24 @@ namespace CanapRena.Net.State
             }
             Elements(TypeLayout.Of(items.GetType()), items, n);
             Array.Clear(items, n, items.Length - n);
+            *(int*)(at + layout.CountOffset) = n;
+            ++*(int*)(at + layout.VersionOffset);
+        }
+
+        void ReadQueue(TypeLayout layout, object queue)
+        {
+            int n = Count(1);
+            byte* at = TypeLayout.AddressOf(queue);
+            var items = (Array)TypeLayout.ReadReference(at + layout.ItemsOffset);
+            if (items == null || items.Length < n)
+            {
+                items = Array.CreateInstance(layout.Type.GetGenericArguments()[0], Math.Max(4, n));
+                TypeLayout.WriteReference(at + layout.ItemsOffset, items);
+            }
+            Elements(TypeLayout.Of(items.GetType()), items, n);
+            Array.Clear(items, n, items.Length - n);
+            *(int*)(at + layout.HeadOffset) = 0;
+            *(int*)(at + layout.TailOffset) = items.Length == n ? 0 : n;
             *(int*)(at + layout.CountOffset) = n;
             ++*(int*)(at + layout.VersionOffset);
         }
@@ -287,7 +306,7 @@ namespace CanapRena.Net.State
             if (type.IsGenericType && type.Namespace == "System.Collections.Generic")
             {
                 var open = type.GetGenericTypeDefinition();
-                if (open != typeof(List<>) && open != typeof(Dictionary<,>)) return false;
+                if (open != typeof(List<>) && open != typeof(Queue<>) && open != typeof(Dictionary<,>)) return false;
                 return Array.TrueForAll(type.GetGenericArguments(), Allowed);
             }
             string assembly = type.Assembly.GetName().Name;

@@ -84,6 +84,7 @@ namespace CanapRena.Match.Lobby
             else
             {
                 MenuSession.Clear();
+                if (ResumeOnline()) return;
                 if (_introSeen) { _logo.SetPlace(LogoMenu.x, LogoMenu.y, LogoMenu.z); _logo.Skip(); OpenTitle(PlayRow); }
                 else OpenIntro();
             }
@@ -269,6 +270,7 @@ namespace CanapRena.Match.Lobby
             if (ScreenCut.Busy) return;
             _panel.SetFamily(_input.Family);
             _lobby.SetFamily(_input.Family);
+            if (Net.AcceptInvite()) { Go(OpenOnlineLobby); return; }
             switch (Current)
             {
                 case Page.Intro: TickIntro(); break;

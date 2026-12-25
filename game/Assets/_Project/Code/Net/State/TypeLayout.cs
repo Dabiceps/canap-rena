@@ -18,7 +18,7 @@ namespace CanapRena.Net.State
         /// <summary>A managed reference seen through a raw address (written with the garbage collector's barrier).</summary>
         internal struct Reference { public object Value; }
 
-        internal enum Shape { Object, Array, List, Dictionary, Set }
+        internal enum Shape { Object, Array, List, Dictionary, Set, Queue }
 
         const BindingFlags Own = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
@@ -32,6 +32,8 @@ namespace CanapRena.Net.State
         public readonly TypeLayout Element;
         public readonly int Stride;
         public readonly int ItemsOffset = -1, CountOffset = -1, VersionOffset = -1;
+        /// <summary>Queues turn round in their array: first item, next free place.</summary>
+        public readonly int HeadOffset = -1, TailOffset = -1;
 
         static readonly Dictionary<Type, TypeLayout> Cache = new Dictionary<Type, TypeLayout>();
         static int _arrayHeader = -1;
@@ -67,6 +69,15 @@ namespace CanapRena.Net.State
                     if (open == typeof(List<>)) Kind = Shape.List;
                     else if (open == typeof(Dictionary<,>)) Kind = Shape.Dictionary;
                     else if (open == typeof(HashSet<>)) Kind = Shape.Set;
+                    else if (open == typeof(Queue<>)) Kind = Shape.Queue;
+                }
+                if (Kind == Shape.Queue)
+                {
+                    ItemsOffset = OffsetOf(type, "_array");
+                    HeadOffset = OffsetOf(type, "_head");
+                    TailOffset = OffsetOf(type, "_tail");
+                    CountOffset = OffsetOf(type, "_size");
+                    VersionOffset = OffsetOf(type, "_version");
                 }
                 if (Kind == Shape.List)
                 {

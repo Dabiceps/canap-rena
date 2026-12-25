@@ -121,6 +121,16 @@ namespace CanapRena.UI
         public const string OnlineWaitReady = "On attend que tout le monde soit prêt.";
         public const string OnlineNeedTwo = "Il faut au moins deux joueurs.";
         public const string OnlineWaitingFormat = "On attend {0}…";
+        public const string OnlineMapFormat = "Carte : {0}";
+        public const string OnlineMap = "Carte";
+        public const string OnlineCodeCopied = "Code copié : envoie-le à ton ami.";
+        public const string OnlineJoinedFormat = "{0} est là.";
+        public const string OnlineLeftFormat = "{0} a quitté la partie.";
+        public const string OnlineNewHostFormat = "{0} est maintenant l’hôte.";
+        public const string OnlineLeftNewHostFormat = "{0} a quitté. {1} est maintenant l’hôte.";
+        public const string OnlinePausedFormat = "{0} a mis en pause.";
+        public const string OnlineHostChooses = "L’hôte choisit la suite.";
+        public const string OnlineBackToLobby = "Entrée ou A : retour au lobby.";
         public const string OnlineLostTitle = "Connexion perdue.";
         public const string OnlineLostBack = "Retour au menu";
         public const string OnlineSteamClosed = "Ouvre Steam pour jouer en ligne.";

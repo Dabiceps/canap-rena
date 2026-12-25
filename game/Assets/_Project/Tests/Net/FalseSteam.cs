@@ -66,6 +66,7 @@ namespace CanapRena.Tests.Net
             public bool Owns(ulong lobby) => Find(lobby)?.In.FirstOrDefault() == this;
             public string Read(ulong lobby, string key) => Find(lobby) != null && Find(lobby).Data.TryGetValue(key, out var v) ? v : "";
             public void Write(ulong lobby, string key, string value) { if (!Owns(lobby)) throw new InvalidOperationException("only the owner writes"); Find(lobby).Data[key] = value; }
+            public void SetFriendsOnly(ulong lobby, bool friendsOnly) => Find(lobby).FriendsOnly = friendsOnly;
             public void SetJoinable(ulong lobby, bool joinable) => Find(lobby).Joinable = joinable;
             public void Invite(ulong lobby, PeerId friend) { var a = _steam._accounts[friend.Value]; a.Invitations.Add(lobby); a._answers.Enqueue(() => a.LobbyAsked?.Invoke(lobby)); }
             public bool ShowInvite(ulong lobby) => false;

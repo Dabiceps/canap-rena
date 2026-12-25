@@ -128,6 +128,7 @@ namespace CanapRena.Net.Steam
         public bool Owns(ulong lobby) => SteamMatchmaking.GetLobbyOwner(new CSteamID(lobby)).m_SteamID == Me.Value;
         public string Read(ulong lobby, string key) => SteamMatchmaking.GetLobbyData(new CSteamID(lobby), key) ?? "";
         public void Write(ulong lobby, string key, string value) => SteamMatchmaking.SetLobbyData(new CSteamID(lobby), key, value);
+        public void SetFriendsOnly(ulong lobby, bool friendsOnly) => SteamMatchmaking.SetLobbyType(new CSteamID(lobby), friendsOnly ? ELobbyType.k_ELobbyTypeFriendsOnly : ELobbyType.k_ELobbyTypePrivate);
         public void SetJoinable(ulong lobby, bool joinable) => SteamMatchmaking.SetLobbyJoinable(new CSteamID(lobby), joinable);
         public void Invite(ulong lobby, PeerId friend) => SteamMatchmaking.InviteUserToLobby(new CSteamID(lobby), new CSteamID(friend.Value));
 

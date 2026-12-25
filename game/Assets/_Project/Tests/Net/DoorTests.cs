@@ -142,6 +142,65 @@ namespace CanapRena.Tests.Net
         }
 
         [Test]
+        public void TheScreens_SeeTheTrueGame()
+        {
+            var max = Add("Max"); var zoe = Add("Zoé");
+            OnlineDoor.Current = null;
+            var net = new DoorService();
+            Assert.IsFalse(net.SteamOpen);
+            net.Create(true); net.Leave(); net.Tick(0f); // no network at all: nothing breaks
+            Assert.AreEqual(OnlinePhase.Idle, net.Phase);
+            try
+            {
+                OnlineDoor.Current = max.Door;
+                Assert.IsTrue(net.SteamOpen);
+                net.JoinByCode("oups");
+                Assert.AreEqual(OnlineProblem.WrongCode, net.Problem);
+                net.Create(true);
+                Assert.AreEqual(OnlineProblem.None, net.Problem);
+                Assert.IsTrue(Until(() => net.Phase == OnlinePhase.Lobby && net.Code != null && net.Seat(0).Present, 3));
+                Assert.IsTrue(net.Seat(0).Host && net.Seat(0).Local && net.Seat(0).Ready);
+                Assert.IsFalse(net.Seat(1).Present);
+                string first = net.Map;
+                net.CycleMap(1); Run(0.5);
+                Assert.AreNotEqual(first, net.Map);
+                Assert.IsTrue(zoe.Door.Open());
+                Assert.IsTrue(Until(() => zoe.Door.FriendRooms().Count == 1 && zoe.Door.FriendRooms()[0].FreeSeats == 3, 5));
+                Assert.AreEqual(max.Door.Options.MapId, zoe.Door.FriendRooms()[0].MapId);
+                net.SetFriendsOnly(false); Run(0.5);
+                Assert.AreEqual(0, zoe.Door.FriendRooms().Count, "private: out of the list");
+                net.SetFriendsOnly(true); Run(0.5);
+                zoe.Door.Join(zoe.Door.FriendRooms()[0].Id);
+                Assert.IsTrue(Until(() => net.Seat(1).Present, 5));
+                Assert.AreEqual("Zoé est là.", net.Notice);
+                Assert.AreNotEqual(net.Seat(0).Color, net.Seat(1).Color);
+                Assert.IsFalse(net.AllReady);
+                zoe.Door.SetReady(true);
+                Assert.IsTrue(Until(() => net.AllReady, 2));
+                net.Start();
+                Assert.IsTrue(Until(() => net.Phase == OnlinePhase.Playing, 5));
+                zoe.Session.SetPause(true);
+                Assert.IsTrue(Until(() => net.Paused, 2));
+                Assert.AreEqual("Zoé", net.PausedBy);
+                Assert.IsTrue(net.CanResume && !net.PausedHere && zoe.Door.PausedHere);
+                max.Session.SetPause(false);
+                max.Session.ReturnToLobby();
+                Assert.IsTrue(Until(() => net.Phase == OnlinePhase.Lobby, 3), "the lobby again after the match");
+                zoe.Door.Leave();
+                Assert.IsTrue(Until(() => !net.Seat(1).Present, 5));
+                Assert.AreEqual("Zoé a quitté la partie.", net.Notice);
+                net.Leave();
+                zoe.Door.Create(false); Run(1);
+                zoe.Door.Invite(max.Steam.Me.Value); Run(0.5);
+                Assert.IsTrue(net.AcceptInvite());
+                Assert.IsFalse(net.AcceptInvite(), "once");
+                Assert.IsTrue(Until(() => net.Phase == OnlinePhase.Lobby && !net.IsHost && net.Seat(1).Local, 5));
+                Assert.IsFalse(net.FriendsOnly);
+            }
+            finally { OnlineDoor.Current = null; }
+        }
+
+        [Test]
         public void SteamClosed_SaysSo_AndCanBeTriedAgain()
         {
             var steam = _world.LogIn(5, "Max");
