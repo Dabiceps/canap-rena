@@ -53,11 +53,11 @@ namespace CanapRena.Match
                 _hud.SetPortHover(id, over ? MatchHud.PortIndexOf(carrier) : -1);
                 if (MenuPointer.RightClick || (MenuPointer.Click && _hud.DraftHintAt(id, pos) == 0))
                 {
-                    if (_round.CancelCarrier(id)) UiCue.Raise(Cue.Back);
+                    if (Choose(id, ChoiceKind.Cancel)) UiCue.Raise(Cue.Back);
                     return;
                 }
                 if (!MenuPointer.Click || !over) return;
-                if (_round.ChooseCarrier(id, carrier)) { UiCue.Raise(Cue.Place); return; }
+                if (Choose(id, ChoiceKind.Carrier, (int)carrier)) { UiCue.Raise(Cue.Place); return; }
                 _hud.ShowRefusal(id, carrier);
                 UiCue.Raise(Cue.Refused);
                 return;
@@ -78,12 +78,12 @@ namespace CanapRena.Match
             if (!MenuPointer.Click) return;
             if (card >= 0)
             {
-                if (!_round.ChooseDraftCard(id, card)) return;
+                if (!Choose(id, ChoiceKind.Offer, card)) return;
                 UiCue.Raise(Cue.Choose);
                 _mouseFocus = -1;
                 _hud.SetDraftFocus(id, -1);
             }
-            else if (draft.Step == DraftStep.Card && _round.RerollsLeft(id) > 0 && _hud.DraftHintAt(id, pos) == 1 && _round.TryReroll(id))
+            else if (draft.Step == DraftStep.Card && _round.RerollsLeft(id) > 0 && _hud.DraftHintAt(id, pos) == 1 && Choose(id, ChoiceKind.Reroll))
                 UiCue.Raise(Cue.Aim);
         }
 

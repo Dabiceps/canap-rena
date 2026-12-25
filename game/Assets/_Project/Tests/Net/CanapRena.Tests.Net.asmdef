@@ -1,0 +1,37 @@
+{
+    "name": "CanapRena.Tests.Net",
+    "rootNamespace": "CanapRena.Tests.Net",
+    "references": [
+        "CanapRena.AI",
+        "CanapRena.Core",
+        "CanapRena.Gameplay",
+        "CanapRena.Level",
+        "CanapRena.Net.State",
+        "CanapRena.Net.Play",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "CanapRena.Net.Session",
+        "CanapRena.Net.Transport",
+        "CanapRena.Net.Steam",
+        "com.rlabrecque.steamworks.net",
+        "CanapRena.Match",
+        "CanapRena.Net.Door",
+        "CanapRena.Net.Game",
+        "CanapRena.Net.Dev"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

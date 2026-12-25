@@ -16,6 +16,7 @@ namespace CanapRena.Presentation
         {
             var d = Planar(normal); var side = Side(d); var t = Follow(Thing.Mirror, id, foot, d, out bool fresh);
             if (t == null) return;
+            if (fresh) t.Radius = width;
             if (fresh)
             {   // it comes up through the stones
                 t.Extra = shotsLeft; t.Carry = 0f; t.Side = 1f;
@@ -32,19 +33,21 @@ namespace CanapRena.Presentation
                 t.Extra = shotsLeft; t.Carry = 1f; float at = t.Arm != 0f ? t.Lean : 0.8f * Mathf.Sin(shotsLeft * 2.7f + id); var hit = new Vector4(at, ShotHeight + 0.10f * Mathf.Sin(shotsLeft * 4f), 0f, 0.02f); t.Side = t.Arm != 0f ? t.Arm : 1f; t.Arm = 0f;
                 if (t.HitA.w <= 0f) t.HitA = hit; else if (t.HitB.w <= 0f) t.HitB = hit; else t.HitC = hit;
                 var p = Up(foot, hit.y) + side * at + d * (0.22f * t.Side); var out_ = d * t.Side;
-                Streaks(p, out_ * 1.1f, 9, 0.9f, 0.13f, new Color(0.55f, 0.86f, 1f, 0.95f), 0.9f); Rubble(true, p, out_ * 0.9f, 7, 2.8f, 0.10f, foot.y); Chips(p, out_ * 2.6f, 9, 0.13f);
-                Sweep(foot + side * at + out_ * 0.3f, Vector3.zero, IceLight * 1.5f, 2.3f, 0.20f); Kick(-out_, 0.30f);
+                Streaks(p, out_ * 1.6f, 14, 1.5f, 0.16f, new Color(0.62f, 0.90f, 1f, 1f), 0.7f); Rubble(true, p, out_ * 1.2f, 10, 3.6f, 0.13f, foot.y); Chips(p, out_ * 3.4f, 12, 0.15f);
+                Sweep(foot + side * at + out_ * 0.3f, Vector3.zero, IceLight * 2.4f, 3.2f, 0.24f); Crack(foot + side * at + out_ * 0.5f, 0.95f, 1.4f, IceLight * 1.3f, 0.35f); Add(Fx.Frost, foot + side * at + out_ * 0.7f, out_, 1.2f, 0.8f); Kick(-out_, 0.45f); // it answers: ice thrown the way the shot goes back
             }
             t.Radius = width;
             t.HitA.w = Mathf.MoveTowards(t.HitA.w, t.HitA.w > 0f ? 1f : 0f, _dt * 16f); t.HitB.w = Mathf.MoveTowards(t.HitB.w, t.HitB.w > 0f ? 1f : 0f, _dt * 16f); t.HitC.w = Mathf.MoveTowards(t.HitC.w, t.HitC.w > 0f ? 1f : 0f, _dt * 16f);
             float up = Back((t.Age + 0.03f) / 0.17f), quiet = FeelOptions.ReducedFlashes ? 0.35f : 1f, hold = t.Carry > 0.62f ? 1f : t.Carry / 0.62f;
             float crack = 1f - Smooth(0.03f, 0.40f, left), white = Mathf.Max(0.85f * (1f - Smooth(0.03f, 0.11f, t.Age)), hold * hold * hold * 0.42f) * quiet;
-            var turn = Quaternion.LookRotation(d, Vector3.up) * Quaternion.Euler(-5.5f * t.Side * hold * Mathf.Cos((1f - t.Carry) * 9f), 0f, 0f); float s = width / MagicMeshes.MirrorWidth; // it rocks on its foot
+            var turn = Quaternion.LookRotation(d, Vector3.up) * Quaternion.Euler(-5.5f * t.Side * hold * Mathf.Cos((1f - t.Carry) * 9f), 0f, 0f); float s = width / MagicMeshes.MirrorWidth, tall = Mathf.Clamp(s, 0.55f, 1.25f); // it rocks on its foot
             _pool.Draw(Look.Shade, Up(foot, Floor), Quaternion.LookRotation(d, Vector3.up), new Vector3(width + 0.7f, 1f, 1.3f), 0, new Vector4(0.36f, 0.50f, 0.68f, 0.80f * Mathf.Clamp01(up)), new Vector4(0f, 0f, 0f, 0.55f));
-            _pool.Draw(Look.Mirror, Up(foot, -1.7f * (1f - Mathf.Min(up, 1.06f))), turn, new Vector3(s, 1f, 1f), 3, new Vector4(id % 13, crack, white, 0f), t.HitA, t.HitB, t.HitC);
-            for (int i = 0; i < 12; i++)
+            _pool.Draw(Look.Mirror, Up(foot, -1.7f * tall * (1f - Mathf.Min(up, 1.06f))), turn, new Vector3(s, tall, Mathf.Min(1f, tall)), 3, new Vector4(id % 13, crack, white, 0f), t.HitA, t.HitB, t.HitC);
+            if ((t.Build.Marks & Echoes) != 0) { float late = Back((t.Age - 0.12f) / 0.17f); if (t.Age > 0.12f) _pool.Draw(Look.Mirror, Up(foot, -1.7f * tall * (1f - Mathf.Min(late, 1.06f))) - d * 0.55f, turn, new Vector3(s * 0.94f, tall * 0.94f, 0.6f), 2, new Vector4(id % 13 + 1f, 0f, 0.35f, 0.58f)); } // its echo stands behind it, half there
+            int points = s < 0.75f || Crowded ? 4 : 12;
+            for (int i = 0; i < points; i++)
             {   // the ice has caught in the ground: a row of points on both sides, tall ones at the ends
-                float u = i / 11f, x = (u - 0.5f) * (width + 0.05f) + 0.08f * Mathf.Sin(i * 2.7f + id), k = i % 2 == 0 ? 1f : -1f, pop = Back((t.Age - 0.035f - 0.006f * i) / 0.13f), end = Mathf.Abs(u - 0.5f) * 2f;
+                float u = i / (points - 1f), x = (u - 0.5f) * (width + 0.05f) + 0.08f * Mathf.Sin(i * 2.7f + id), k = i % 2 == 0 ? 1f : -1f, pop = Back((t.Age - 0.035f - 0.006f * i) / 0.13f), end = Mathf.Abs(u - 0.5f) * 2f;
                 float grow = (0.30f + 0.18f * Mathf.Abs(Mathf.Sin(i * 1.9f + id)) + 0.34f * end * end) * pop; var at = Up(foot, -0.06f) + side * x + d * (0.20f * k * (1f - 0.5f * end * end));
                 Tusk(at, at + (Vector3.up + d * (0.62f * k) + side * (0.7f * (u - 0.5f))) * grow, 0.24f + 0.16f * grow, i + id, white * 0.7f);
             }
@@ -58,7 +61,7 @@ namespace CanapRena.Presentation
         void DrawMirrors()
         {
             var all = _world.Mirrors;
-            for (int i = 0; i < all.Count; i++) DrawMirror(all[i].Id, all[i].Position, all[i].Normal, all[i].HalfWidth * 2f, all[i].Remaining, all[i].ShotsLeft, GameplayWorld.MirrorShots);
+            for (int i = 0; i < all.Count; i++) { DrawMirror(all[i].Id, all[i].Position, all[i].Normal, all[i].HalfWidth * 2f, all[i].Remaining, all[i].ShotsLeft, GameplayWorld.MirrorShots); DressMirror(all[i]); }
         }
 
         void MirrorGone(Track t)
@@ -83,14 +86,14 @@ namespace CanapRena.Presentation
             _pool.Lamp(Up(e.P, 0.9f), IceLamp, 9f * (1f - Smooth(0.02f, 0.16f, e.T)), 4.5f);
             for (int i = 0; i < MagicMeshes.Pieces; i++)
             {
-                var middle = MagicMeshes.MirrorPieceAt[i]; var from = turn * middle; float k = i % 2 == 0 ? 1f : -1f; var out_ = Planar(turn * new Vector3(0.45f * middle.x, 0f, k));
+                float own = Mathf.Clamp(e.Size / MagicMeshes.MirrorWidth, 0.4f, 1.25f); var middle = MagicMeshes.MirrorPieceAt[i] * own; var from = turn * middle; float k = i % 2 == 0 ? 1f : -1f; var out_ = Planar(turn * new Vector3(0.45f * middle.x, 0f, k));
                 const float G = 15f, Low = 0.20f; float rise = 1.5f + 0.7f * (i % 3), lands = (rise + Mathf.Sqrt(rise * rise + 2f * G * Mathf.Max(0.02f, from.y - Low))) / G, second = 0.17f + 0.03f * (i % 3), fly = Mathf.Min(t, lands), hop = Mathf.Clamp01((t - lands) / second), speed = 1.7f + 0.5f * (i * 2 % 3);
                 var at = e.P + new Vector3(from.x, 0f, from.z) + out_ * (speed * (fly + 0.45f * second * hop));
                 at.y = e.P.y + (t < lands ? from.y + rise * fly - 0.5f * G * fly * fly : Low + 0.16f * 4f * hop * (1f - hop));
                 var spin = Quaternion.AngleAxis(k * 0f + 78f * Mathf.Clamp01(fly / lands) + 14f * hop * (i % 2) - 6f * Mathf.Sin(hop * 3.14f), Side(out_)); // it ends lying flat
                 if (e.T - _dt - 0.045f < lands && t >= lands) { Roll(at, 0.15f, 5, 1.8f, 0.38f, Rimy, 0.45f); Rubble(true, at, Vector3.zero, 2, 2f, 0.09f, e.P.y); }
                 _pool.Draw(Look.Shade, new Vector3(at.x, e.P.y + Floor, at.z), Quaternion.identity, Flat(1.0f), 0, new Vector4(0.40f, 0.52f, 0.70f, 0.65f * (1f - gone)), new Vector4(0f, 0f, 0f, 0.8f));
-                _pool.Draw(Look.Shard0 + i, Up(at, -0.20f * gone), spin * turn, Vector3.one * (t <= 0f ? 1.015f : 0.96f - 0.80f * gone), 3, new Vector4(e.Subject % 13, 0f, white, 0f));
+                _pool.Draw(Look.Shard0 + i, Up(at, -0.20f * gone), spin * turn, Vector3.one * (own * (t <= 0f ? 1.015f : 0.96f - 0.80f * gone)), 3, new Vector4(e.Subject % 13, 0f, white, 0f));
             }
         }
     }

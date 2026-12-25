@@ -34,6 +34,8 @@ namespace CanapRena.Presentation
                 var t = Follow(Thing.Wall, w.Id, w.Center, w.Direction, out bool fresh);
                 if (t == null) continue;
                 t.Owner = w.OwnerId; t.Radius = w.HalfWidth;
+                if (fresh) ReadCards(t, w.OwnerId, w.Carrier, w.Lineage, w.HalfWidth / Bare(w.OwnerId, w.Carrier, w.HalfWidth), w.Scale < 0.7f);
+                DressWall(w, t);
                 if (fresh) for (int n = -1; n <= 1; n++) { var at = Up(w.Center + Side(w.Direction) * (n * w.HalfWidth * 0.67f), 0.15f); { if (n == 0) Kick(Vector3.zero, 0.4f); } Crack(Up(at, -0.15f), 1.05f, 1.7f); Roll(Up(at, -0.15f), 0.45f, 6, 3f, 0.75f, Billow(), 0.6f); Rubble(false, at, Vector3.zero, 5, 3.8f, 0.17f, w.Center.y); Grit(at, Vector3.up * 1.5f, 5, 2.6f, w.Center.y); }
                 if (w.Falling) DrawFall(w, t);
                 else
@@ -61,10 +63,18 @@ namespace CanapRena.Presentation
             // A torn base that fills the cell, and two slabs reared up on it, never level with one another: the outline is broken, it cannot be taken for the floor
             Block(foot, Quaternion.Euler(0f, 90f * (seed % 4), 0f), new Vector3(0.99f, 0.50f * BlockHeight, 0.99f), seed, 0f, 1f);
             var wall = Along(mine.D); float rock = Mathf.Max(0f, mine.Age - 0.14f); rock = 5f * Mathf.Exp(-rock * 9f) * Mathf.Sin(rock * 34f); // it stops dead and shivers
+            int m = mine.Build.Marks; float u0 = Vector3.Dot(at - mine.P, Side(mine.D)) / Mathf.Max(0.5f, mine.Radius), pull = 0.5f + 0.5f * Mathf.Sin(mine.Age * 9f);
             for (int n = 0; n < 2; n++)
-            {
+            {   // the cards change how the slabs stand; the torn base always fills the cell: what stops a body does not move
+                float u = Mathf.Clamp(u0 + (n - 0.5f) * 0.47f / Mathf.Max(0.5f, mine.Radius), -1f, 1f), far = Mathf.Abs(u), yaw = 0f, fan = 0f, pitch = 0f, ahead = 0f, tall = 1f, wide = 1f;
+                if ((m & Splits) != 0) { fan += u * (22f + 5f * pull); wide *= 0.74f; tall *= 1.12f; } // already coming apart, like a hand
+                if ((m & Hollow) != 0) { fan -= u * (20f + 7f * pull); pitch += 4f * Mathf.Sin(mine.Age * 38f) * pull; } // sucked toward its middle, trembling
+                if ((m & Returns) != 0) { yaw += u * 34f; ahead -= 0.34f * u * u; }
+                if ((m & Seeks) != 0) { yaw += u * 24f; ahead += 0.22f - 0.40f * far; tall *= 1.18f - 0.30f * far; }
+                if ((m & Rolls) != 0) pitch += 15f; // about to go
+                if ((m & Fuse) != 0) { fan -= u * 12f; tall *= 1.40f - 0.62f * far; }
                 float a = Chance(seed + n * 3.7f), c = Chance(seed * 1.3f + n * 5.1f);
-                Block(foot + wall * new Vector3((n - 0.5f) * 0.47f, 0.22f, (c - 0.5f) * 0.16f), wall * Quaternion.Euler((a - 0.5f) * 20f + rock, (c - 0.5f) * 14f, (n == 0 ? 1f : -1f) * (2f + 5f * c)), new Vector3(0.50f, BlockHeight * (0.74f + 0.40f * a), 0.58f), seed + 5 + n * 7, 0f, 1f);
+                Block(foot + wall * new Vector3((n - 0.5f) * 0.47f, 0.22f, (c - 0.5f) * 0.16f + ahead), wall * Quaternion.Euler((a - 0.5f) * 20f + rock + pitch, (c - 0.5f) * 14f + yaw, (n == 0 ? 1f : -1f) * (2f + 5f * c) - fan), new Vector3(0.50f * wide, BlockHeight * (0.74f + 0.40f * a) * tall, 0.58f), seed + 5 + n * 7, 0f, 1f);
             }
         }
 
@@ -104,6 +114,8 @@ namespace CanapRena.Presentation
             ref var f = ref Add(Fx.WallLand, e.Position, d, 1.2f, Mathf.Max(0.5f, e.Amount)); f.Subject = e.SubjectId;
             var side = Side(d);
             for (int n = -1; n <= 1; n++) Crack(e.Position + side * (n * e.Amount * 0.62f), 1.7f - 0.25f * Mathf.Abs(n), 2.3f);
+            for (int n = 0; n < 2; n++) Crack(e.Position + d * (1.5f + 0.9f * n) + side * ((n * 2 - 1) * 0.3f), 1.15f - 0.25f * n, 2.0f); // the street goes on breaking ahead of it
+            Blow(Up(e.Position + d * 1.1f, 0.2f), d * 7f, 9, 1.0f, Billow(0.85f), 0.7f); Rubble(false, Up(e.Position + d * 1.0f, 0.1f), d * 1.3f, 8, 5.6f, 0.17f, e.Position.y);
             Rubble(false, Up(e.Position + d * 0.7f, 0.1f), d * 0.5f, 9, 5f, 0.24f, e.Position.y);
             for (int n = -1; n <= 1; n += 2) Rubble(false, Up(e.Position + side * (n * e.Amount * 0.9f), 0.1f), side * (n * 0.6f), 5, 4.2f, 0.21f, e.Position.y);
             Kick(d, 1f);

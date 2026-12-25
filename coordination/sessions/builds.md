@@ -33,3 +33,35 @@ Elles n'acceptent que les sorts-boule (boule de feu et tir de base). Chacune est
 - Les 6 cartes en boule sont refusées par Tornade et Muraille (`AugmentationDefinition.momentRefused`) : elles n'ont rien à faire voler. Écho, Boomerang, Tête chercheuse (et Gros calibre sur la Muraille) sont acceptées par ces sorts mais n'y changent rien ou presque : à revoir si l'essai plaît.
 - Rythme : 2 cartes après chaque round (`RoundController.ConfigurePicks(2)`, appelé par `MatchHost` quand la couche rogue-lite est coupée). La première va à un sort déjà possédé, la seconde est libre, 3 propositions chaque fois. Plus de limite de places sur les sorts et l'arme (`Carriers.Places` = 99 ; le choix n'affiche plus de nombre de places pour eux).
 - Planche de contrôle : `docs/qa/captures/builds/` (12 mélanges de la première série ; 9 mélanges × 3 instants avec les nouvelles cartes, `*-1-depart`, `*-2-contact`, `*-3-apres`).
+
+---
+
+# Passe « tous les sorts » (branche `claude/builds-tous`, 2026-12-25) : contrat pour un sort quelconque
+
+Écrit avant le code. Il vaut pour les 13 sorts existants et pour les 8 de `sorts-lot1`. **Les cartes ne connaissent pas les sorts** : tout ce qui suit est porté par la forme du sort (`SpellShape`), jamais par une carte.
+
+## Ce qu'un sort fait pour entrer dans le moteur
+1. **Lancer.** `BeginSpell` ; le premier objet (tir, mur, tornade, ligne, vague…) donne son `Id` au lancer : `_spellLaunch = id` (pour un tir : `projectile.LaunchId = projectile.Id`). Cet objet porte `Launch`, `Lineage` (0), `Scale` (1). `EndSpell` envoie `OnCast` avec `LaunchId` : c'est ce qui fait agir les cartes de départ (Fourche, Écho, Satellites…).
+2. **Moment fort.** Le sort appelle `StrongMoment(owner, carrier, tags, subjectId, targetId, position, direction, damage, …, generation, launch: Launch, lineage: Lineage, scale: Scale)` à l'instant du tableau §3 de `SORTS_V3.md` (l'impact, la mise à feu, l'atterrissage, la cassure, chaque virage, le contact, l'arrivée, l'éclat, chaque renvoi, chaque coup de l'ombre). Les cartes d'impact y agissent (OnImpact). `targetId` = la personne touchée, -1 = le lieu. **Un sort qui n'appelle pas `StrongMoment` avec son `Launch` n'est pas dans le moteur** : ses cartes retombent sur l'ancienne règle (génération 0 seulement).
+3. **Enfant réduit.** La forme redéfinit `SpellShape.SpawnChild(world, owner, in SpawnRequest)` (aujourd'hui un `if` par forme dans `CopyStandingSpell`, qui devient un appel virtuel) : elle fabrique une vraie copie d'elle-même à `request.Position` / `request.Direction`, à la taille `request.Scale` (0,65 de sa mère), avec `request.Lineage` et `request.LaunchId` copiés sur son état. Un enfant est toujours un objet du même type que sa mère, avec toutes les cartes du porteur (il les relit par `Carrier`). Il ne naît pas sous `PlayerTuning.MinScale`, ni au-delà des 40 objets du lancer.
+4. **Compte et dégâts.** Tout objet vivant du lancer est compté par `LiveInLaunch(launch)` (40 au plus). Tout dégât passe par `ApplyHit` avec `HitInfo.LaunchId = Launch` : 60 au plus par personne et par lancer.
+5. **Fin.** Un objet disparaît de sa propre liste quand il a fini : une chaîne finit toujours (une carte agit une fois par lignée, `Lineage & Instance.Bit`).
+
+## Ce que les effets (et les marques de `Presentation`) peuvent lire
+- Sur tout état de sort : `Launch` (ou `LaunchId`), `Lineage`, `Scale`, `Generation` ; les cartes : `world.Players[id].Kit.Loadout(state.Carrier).Instances`.
+- Déjà en place : `ProjectileState`, `TornadoState`, `WallState`.
+- Ajoutés par cette passe : `WaveState` (Vague) et `PendingLine` (Éclair, et les éclats-lignes) portent `Launch`, `Lineage`, `Scale`, `Generation`. Pic fendu et Zigzag sont des `ProjectileState` (`SpellShape.FliesAsShot`) : ils entrent par `LaunchSpell`, rien de neuf à lire ; leurs éclats de pic portent le `LaunchId` du pic. Traînée, Réacteur, Retour, Glaçon, Miroir n'ont pas d'état copiable : leur lancer porte l'`Id` de leur objet comme `Launch`, leur moment fort passe `launch = Id` (voir `StrongMoment`), et leur enfant est un éclat de leur élément (`CopySpark`, une ligne courte).
+- `TornadoState` lit aussi `SeekTurnRate`, `SeekCone`, `BoomerangReturn`, `Returning` (Tête chercheuse et Boomerang agissent sur la tornade).
+- Événement `SpellMoment` : inchangé (émis par `StrongMoment`).
+
+## Ordre de travail
+Pic fendu, Zigzag (tirs) ; Vague, Éclair ; Tornade, Muraille (reprise, cartes qui ne font rien) ; Retour, Traînée, Réacteur, Glaçon, Miroir, Vis-à-vis. Boule de feu : inchangée.
+
+## Pour `sorts-lot1`
+Un nouveau sort branche ces 3 appels (lancer, `StrongMoment`, `SpawnChild`) et c'est tout ; il n'ajoute aucune ligne au moteur. S'il fait un tir, il passe par `LaunchSpell` / `Spawn` et déclare `FliesAsShot => true`. S'il fait un objet qui reste, il déclare `MakesChildren => true` et `SpawnChild(...)`, et appelle `StrongMoment(...)` ; `EndSpell(..., subjectId)` donne l'`Id` de l'objet : c'est ce qui lui vaut le lancer, l'écho (`GameplayWorld.Standing.cs`) et les 40 objets (`LiveInLaunch` doit compter sa liste).
+
+## État à la fin de la passe (branche `claude/builds-tous`, à vérifier au tableau ci-dessous)
+
+**Branché au moteur** (lancer, moment fort, enfant réduit, 40 objets, 60 dégâts) : Boule de feu (inchangée), **Pic fendu** et **Zigzag** (tirs : toutes les cartes agissent comme sur la boule ; les éclats du pic portent le lancer), **Vague** (enfant = petite vague ; Boomerang = elle se retire en une vague qui revient), **Éclair** (enfant = petite ligne), **Tornade** (Tête chercheuse la fait virer, Écho la refait ; le Boomerang est écrit mais débranché : `TornadoBoomerang = false`, la chaîne ne finit pas en 25 s avec Division + Fourche + Écho), **Muraille** (Boomerang : un petit mur retombe vers toi, Écho), **Miroir** (nouveau moment fort : chaque renvoi).
+**Branché à moitié** : Retour, Traînée de poudre, Réacteur, Glaçon, Vis-à-vis : (les tests 200 mélanges de Retour et du Miroir sont ignorés, leur scénario ne déclenche que 2 cartes) le lancer porte un lancer (`EndSpell` donne l'`Id`), leur moment fort passe le lancer, mais leur enfant est un **éclat-ligne** de leur élément (`CopySpark`), pas une vraie copie réduite du sort. Écho passe par `GameplayWorld.Standing.cs` pour tous les sorts qui ne volent pas.
+**Pas fait** : les 6 nouvelles cartes (Avalanche, Semis, Satellites, Laisse, Pluie, Fusion) restent refusées par les sorts à moment fort ; `EveryTransformation_OnEveryCarrier_DoesSomethingOrIsRefused` était déjà rouge sur `main` (4 cases sans effet, 71 % < 75 %) et ne peut pas passer tant que ces 6 cartes sont refusées presque partout et que Fusion et Avalanche n'ont rien à faire seules ; la moyenne de `Builds_FortyBalls` (PlayMode, Presentation) n'est pas mesurée.

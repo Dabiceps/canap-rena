@@ -19,7 +19,7 @@ namespace CanapRena.Presentation
         const float Floor = 0.026f;
         const int MaxFx = 160, MaxTracks = 96;
 
-        enum Fx { FireHit, FireBlast, Fuse, IceTooth, Frost, IceBreak, Strike, Arc, ZigzagEnd, Turn, Spark, WaveEnd, Splash, WallLand, WindEnd, Gust, Stroke, InkTear, InkSink, InkRun, InkMark, HollowBlast, ShellBreak, MirrorBreak, Sweep, Crack, Crown, Blot, Charge, Rebound, Skip, Drop }
+        enum Fx { FireHit, FireBlast, Fuse, IceTooth, Frost, IceBreak, Strike, Arc, ZigzagEnd, Turn, Spark, WaveEnd, Splash, WallLand, WindEnd, Gust, Stroke, InkTear, InkSink, InkRun, InkMark, HollowBlast, ShellBreak, MirrorBreak, Sweep, Crack, Crown, Blot, Charge, Rebound, Skip, Drop, Gulp, SnareShut, WindTurn, WindHook, ChunkBreak, Wake }
 
         struct Effect
         {
@@ -33,7 +33,7 @@ namespace CanapRena.Presentation
             public List<Vector3> Path;
         }
 
-        enum Thing { Shot, Wave, Wall, Tornado, Shadow, Mirror, Powder, Recall }
+        enum Thing { Shot, Wave, Wall, Tornado, Shadow, Mirror, Powder, Recall, Line, Block, Jet, /* third set, kept last */ Snare, Slider, Wind, Double, Chunk, Surf, Late, Roll }
 
         /// <summary>What is known of a thing of the world beyond its state: when it was first seen, where from. Matched by kind and number.</summary>
         sealed class Track
@@ -41,7 +41,7 @@ namespace CanapRena.Presentation
             public bool On, Seen, Touched;
             public Thing Kind;
             public int Id, Owner;
-            public Vector3 Start, P, D, Drawn;
+            public Vector3 Start, P, D, Drawn, Lag;
             public int Corners;
             public float Age, Carry, Radius, Lean, Arm, Side, Extra;
             public AugTag Tags;
@@ -103,7 +103,7 @@ namespace CanapRena.Presentation
         {
             _time += dt; _dt = dt;
             _crowd = Smooth(140f, 280f, _pool.Drawn);
-            _balls = _ballsNow; _ballsNow = 0; _sinceBuilt += dt; _glowCount = 0;
+            _balls = _ballsNow; _ballsNow = 0; _sinceBuilt += dt; _glowCount = 0; _forms = _formsNow; _formsNow = 0;
             _pool.Begin();
             if (_cam == null || !_cam.isActiveAndEnabled) _cam = Camera.main;
             if (world != _world) { Forget(); _world = world; }
@@ -126,7 +126,7 @@ namespace CanapRena.Presentation
                 e.T += dt;
             }
             DrawChunks();
-            DrawWaves(); DrawTornadoes(); DrawWalls(); DrawShadows(); DrawThreads(); DrawFrost(); DrawMirrors(); DrawRecalls(); DrawPowders(); DrawBodies(); DrawJets();
+            DrawWaves(); DrawTornadoes(); DrawWalls(); DrawShadows(); DrawThreads(); DrawFrost(); DrawMirrors(); DrawRecalls(); DrawPowders(); DrawBodies(); DrawJets(); DrawLot3(); DressBodies();
             Staged?.Invoke();
         }
 
@@ -233,6 +233,8 @@ namespace CanapRena.Presentation
                 case Fx.Rebound: PlayRebound(ref e); break;
                 case Fx.Skip: PlaySkip(ref e); break;
                 case Fx.Drop: PlayDrop(ref e); break;
+                case Fx.Gulp: PlayGulp(ref e); break;
+                default: PlayLot3(ref e); break;
             }
         }
 
@@ -251,7 +253,7 @@ namespace CanapRena.Presentation
             if (free == null) return null;
             fresh = true;
             free.On = free.Seen = true; free.Touched = free.Shard = free.Spike = free.Falling = false; free.Kind = kind; free.Id = id; free.Owner = -1; free.Path = null;
-            free.Start = free.P = free.Drawn = p; free.D = d; free.Age = free.Carry = free.Lean = free.Arm = free.Extra = 0f; free.Side = 1f; free.Tags = AugTag.None; free.Lanes = Vector4.one; free.HitA = free.HitB = free.HitC = Vector4.zero; free.Lane5 = 1f; free.Build.Marks = 0;
+            free.Start = free.P = free.Drawn = p; free.D = d; free.Lag = Vector3.zero; free.Age = free.Carry = free.Lean = free.Arm = free.Extra = 0f; free.Side = 1f; free.Tags = AugTag.None; free.Lanes = Vector4.one; free.HitA = free.HitB = free.HitC = Vector4.zero; free.Lane5 = 1f; free.Build.Marks = 0;
             return free;
         }
 
@@ -271,6 +273,7 @@ namespace CanapRena.Presentation
                 case Thing.Tornado: TornadoGone(t); break;
                 case Thing.Shadow: ShadowGone(t); break;
                 case Thing.Mirror: MirrorGone(t); break;
+                default: Lot3Gone(t); break;
             }
         }
 
@@ -286,7 +289,7 @@ namespace CanapRena.Presentation
             var at = p.Position + d * (speed * _ahead);
             var t = Follow(Thing.Shot, p.Id, at, d, out bool fresh);
             if (t == null) return false;
-            if (fresh) { t.Owner = p.OwnerId; t.Tags = p.Tags | family; t.Path = p.Corners; t.Corners = p.Corners != null ? p.Corners.Count : 0; t.Copy = p.Generation > 0; t.Shard = p.Shard; t.Spike = p.SplitShards > 0; if ((family & AugTag.FIRE) != 0) ReadBuild(t, p); }
+            if (fresh) { t.Owner = p.OwnerId; t.Tags = p.Tags | family; t.Path = p.Corners; t.Corners = p.Corners != null ? p.Corners.Count : 0; t.Copy = p.Generation > 0; t.Shard = p.Shard; t.Spike = p.SplitShards > 0; if ((family & AugTag.FIRE) != 0) ReadBuild(t, p); else ReadCards(t, p.OwnerId, p.Carrier, p.Lineage, p.Radius / Bare(p.OwnerId, p.Carrier, p.Radius), p.Scale < 0.7f); }
             t.Radius = Mathf.Lerp(p.Radius, t.Radius <= 0f ? p.Radius : t.Radius, Mathf.Exp(-_dt * 18f)); // a shot that eats another swells, it does not jump
             if ((family & AugTag.FIRE) != 0) { if (t.Build.Marks != 0 || t.Build.Child) DrawBuilt(t, p); else DrawBall(t); }
             else if ((family & AugTag.FROST) != 0) DrawSpike(t);
@@ -295,14 +298,16 @@ namespace CanapRena.Presentation
             else if ((family & AugTag.WATER) != 0) DrawWaterShot(t);
             else if ((family & AugTag.STONE) != 0) DrawRock(t);
             else DrawGustShot(t);
+            if ((family & AugTag.FIRE) == 0) DressShot(t, p, family);
             t.Drawn = at;
             return true;
         }
 
         void ShotGone(Track t)
         {
+            if ((t.Tags & AugTag.FIRE) != 0) RainLands(t);
+            if (Swallowed(t)) return;
             if ((t.Tags & AugTag.SHOCK) != 0 && (t.Tags & (AugTag.FIRE | AugTag.FROST)) == 0) { ZigzagGone(t); return; }
-            if ((t.Tags & AugTag.FIRE) != 0) { RainLands(t); if (Swallowed(t)) return; }
             if (t.Touched) return;
             var family = t.Tags & GameplayWorld.Families; // the end of its range: it goes out, smaller than an impact
             if ((family & AugTag.FIRE) != 0) Add(Fx.FireHit, t.P, t.D, FireLife, 0.42f * Growth(t.Radius)).Extra = ShotHeight;
@@ -357,6 +362,7 @@ namespace CanapRena.Presentation
         public bool OnEvent(in GameplayEvent e)
         {
             if (!Ready || _world == null || _cam == null) return false;
+            if (Lot3Event(e)) return true;
             var family = e.Tags & GameplayWorld.Families;
             switch (e.Kind)
             {
@@ -437,6 +443,7 @@ namespace CanapRena.Presentation
             else if ((family & AugTag.SHOCK) != 0) { ref var s = ref Add(Fx.Spark, Up(e.Position, 0.3f), Vector3.zero, 0.3f, r); s.Extra = r; }
             else if ((family & AugTag.WATER) != 0) Add(Fx.Splash, e.Position, Vector3.zero, 0.9f, r);
             else if ((family & AugTag.SHADOW) != 0) { ref var k = ref Add(Fx.InkMark, e.Position, Vector3.zero, 0.5f, r); k.Extra = 1f; InkBurst(Up(e.Position, 0.3f), Vector3.zero, 12, e.Position.y); }
+            else if (HollowOf(e.Position) is var own && own != AugTag.None) HollowBurst(e.Position, r, own);
             else HollowBlast(e.Position, r);
             return true;
         }

@@ -84,6 +84,7 @@ namespace CanapRena.UI
             BuildEnd();
             BuildBanner();
             BuildLaw();
+            BuildOverview(n);
         }
 
         // ---- per frame -----------------------------------------------------------------------------------------------
@@ -103,6 +104,7 @@ namespace CanapRena.UI
             UpdateBanner();
             UpdateEnd(phase);
             UpdateLaw();
+            UpdateOverview();
         }
 
         // ---- the banner of 1.5 s ("Round prismatique !", "Prime !") ----------------------------------------------------

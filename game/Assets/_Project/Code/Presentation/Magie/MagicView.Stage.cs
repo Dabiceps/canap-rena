@@ -27,6 +27,7 @@ namespace CanapRena.Presentation
                     if (t < 1.6f) { float all = 0f; for (int i = 1; i < path.Count; i++) all += (path[i] - path[i - 1]).magnitude; DrawPowder(900, path, t > 0.5f, t > 0.5f && (t - 0.5f) * 18f < all, Mathf.Max(0f, all - (t - 0.5f) * 18f), all, 0f, all); }
                     if (Now(0.75f)) PowderLoop(path, 5, path.Count - 1);
                     break;
+                default: StageLot3(what, at, d, t, Now); break;
             }
             _staged = t;
         }

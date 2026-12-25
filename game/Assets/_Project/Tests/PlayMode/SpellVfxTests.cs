@@ -23,7 +23,7 @@ namespace CanapRena.Tests.PlayMode
     /// VFX_ZOOM = also a close image of each one, that many times bigger ("proche-..."). A scene can carry a card: "zigzag+fourche", "pic+division".
     /// VFX_PERF = file: cost of an image, effects on and grey shapes. VFX_STAGE = which of the second set (SecondSet), all if empty.
     /// </summary>
-    public class SpellVfxTests : MatchTestBase
+    public partial class SpellVfxTests : MatchTestBase
     {
         const string ScenePath = "Assets/_Project/Scenes/Dev/RueTest.unity";
 

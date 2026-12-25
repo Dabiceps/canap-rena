@@ -9,26 +9,33 @@ namespace CanapRena.EditorTools
     /// <summary>
     /// Command line Windows build of the IlotTest scene (tools-dev, J1 pass 4). Prefer tools/build.mjs which finds Unity.
     /// Unity -batchmode -nographics -quit -executeMethod CanapRena.EditorTools.BuildCommand.BuildIlotTest -buildOutput Builds/J1_P4
+    /// BuildGame, with the same argument: the whole game, from the title (Boot first), as a player gets it.
     /// Output folder = value after -buildOutput (relative to the project folder game/), default Builds/J1_P4.
     /// </summary>
     public static class BuildCommand
     {
         public const string ScenePath = "Assets/_Project/Scenes/Dev/IlotTest.unity";
-        public const string DefaultOutput = "Builds/J1_P4";
+        public const string BootPath = "Assets/_Project/Scenes/Boot.unity";
+        public const string DefaultOutput = "Builds/J1_P4", GameOutput = "Builds/EssaiSteam";
         public const string ExeName = "CanapRena.exe";
 
         [MenuItem("CanapRena/Tools/Build IlotTest (Windows)")]
-        public static void BuildIlotTestFromMenu() => Build(DefaultOutput, false);
+        public static void BuildIlotTestFromMenu() => Build(DefaultOutput, false, ScenePath);
 
-        public static void BuildIlotTest()
+        [MenuItem("CanapRena/Tools/Build du jeu complet (Windows)")]
+        public static void BuildGameFromMenu() => Build(GameOutput, false, BootPath, ScenePath);
+
+        public static void BuildIlotTest() => Build(OutputArgument(DefaultOutput), true, ScenePath);
+        public static void BuildGame() => Build(OutputArgument(GameOutput), true, BootPath, ScenePath);
+
+        static string OutputArgument(string output)
         {
-            string output = DefaultOutput;
             var args = Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-buildOutput") output = args[i + 1];
-            Build(output, true);
+            return output;
         }
 
-        static void Build(string outputFolder, bool exitWhenDone)
+        static void Build(string outputFolder, bool exitWhenDone, params string[] scenes)
         {
             int code = 1;
             try
@@ -42,7 +49,7 @@ namespace CanapRena.EditorTools
                 Directory.CreateDirectory(outputFolder);
                 var options = new BuildPlayerOptions
                 {
-                    scenes = new[] { ScenePath },
+                    scenes = scenes,
                     locationPathName = Path.Combine(outputFolder, ExeName),
                     target = BuildTarget.StandaloneWindows64,
                     targetGroup = BuildTargetGroup.Standalone,

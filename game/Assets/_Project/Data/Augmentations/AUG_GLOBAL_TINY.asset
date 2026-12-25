@@ -15,7 +15,7 @@ MonoBehaviour:
   id: AUG_GLOBAL_TINY
   nameKey: AUG_GLOBAL_TINY.name
   descKey: AUG_GLOBAL_TINY.desc
-  rarity: {fileID: 11400000, guid: b2000000000000000000000000000002, type: 2}
+  rarity: {fileID: 11400000, guid: b2000000000000000000000000000001, type: 2}
   family: {fileID: 11400000, guid: c3b00000000000000000000000000001, type: 2}
   tags: 65536
   maxLevel: 1

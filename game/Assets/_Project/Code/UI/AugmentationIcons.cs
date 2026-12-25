@@ -27,11 +27,19 @@ namespace CanapRena.UI
             { "DEF", "p -8 8 0 10 8 8 7 -2 0 -10 -7 -2" },
             { "STAT", "p 0 10 9 0 3.5 0 3.5 -10 -3.5 -10 -3.5 0 -9 0" },
             { "PRISM", "p 0 10 8.7 -5 -8.7 -5;p 0 -10 8.7 5 -8.7 5" },
+            { "META", "p -9 -10 -6 -2 4 9 10 10 9 4 -2 -6;l -10 -10 0 0" }, // a quill: these cards rewrite the build
             { "MAL", "l 0 9 9 -8;l 9 -8 -9 -8;l -9 -8 0 9;l 0 3 0 -2;d 0 -5 1.2" },
         };
 
         static readonly Dictionary<string, string> Badges = new Dictionary<string, string>
         {
+            { "AUG_META_DRAFT", "l -8 6 -2 2;l -2 2 -5 -2;l -5 -2 3 -4;l 3 -4 8 6" },
+            { "AUG_META_ERASE", "l -9 4 9 4;l -9 -4 9 -4;l -7 -9 7 9" },
+            { "AUG_META_MARKET", "l -9 5 9 5;p 9 9 9 1 3 5;l -9 -5 9 -5;p -9 -9 -9 -1 -3 -5" },
+            { "AUG_META_PLAGIARISM", "p -9 -2 3 -2 3 9 -9 9;p -3 -9 9 -9 9 1 5 1 5 -4 -3 -4" },
+            { "AUG_META_REWRITE", "p 0 10 8 2 -8 2;p -3 2 3 2 3 -9 -3 -9" },
+            { "AUG_META_BLANK", "l -7 -9 -7 9;l -7 9 7 9;l 7 9 7 -9;l 7 -9 -7 -9" },
+            { "AUG_META_QUILLS", "p -8 -9 -8 0 -3 9 -2 0;p 2 -9 2 0 7 9 8 0" },
             { "AUG_DASH_IMPACT", "l -8 -8 8 8;l -8 8 8 -8;l 0 -9 0 9;l -9 0 9 0" },
             { "AUG_DASH_TRAIL", "d -7 -5 2.5;d 0 0 3;d 7 5 3.5" },
             { "AUG_DEF_HEART", "d -4 3 4.6;d 4 3 4.6;p -8.4 1.5 8.4 1.5 0 -9" },

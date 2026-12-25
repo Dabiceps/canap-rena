@@ -29,11 +29,15 @@ namespace CanapRena.Gameplay
         void EndSpell(PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim, float amount, int subjectId = -1)
         {
             _carrier = _spellPrev;
+            // BUILDS.md: the first object of a spell names its cast. A spell that left no launch of its own (a held spell, a spark) is named by its object.
+            int launch = _spellLaunch != 0 ? _spellLaunch : Carriers.IsSpell(carrier) && subjectId > 0 ? subjectId : 0;
+            RememberStanding(subjectId, caster, carrier, tags, caster.Position, aim, amount, 1f, launch, 0UL, 0);
+            if (launch != 0 && caster.Kit.Spell(Carriers.SpellSlot(carrier))?.shape is SpellShape rainer && rainer.MakesChildren) RainStanding(caster, carrier, tags, aim, amount, launch);
             Emit(new GameplayEvent(GameplayEventKind.Cast, caster.Id, -1, subjectId, tags, caster.Position, aim, Carriers.SpellSlot(carrier)));
             Trigger(caster, TriggerKind.OnCast, carrier, new TriggerArgs
             {
                 SubjectTags = tags, SubjectId = subjectId, TargetId = -1, Position = caster.Position, Direction = aim, Amount = amount,
-                Scale = _spellLaunch != 0 ? 1f : 0f, LaunchId = _spellLaunch,
+                Scale = launch != 0 ? 1f : 0f, LaunchId = launch,
             });
         }
 
@@ -82,7 +86,14 @@ namespace CanapRena.Gameplay
             public float Length, HalfWidth, Damage, Left;
             /// <summary>1 = the copy of a card. IgnoreId = the body it starts from, already struck.</summary>
             public int Generation, IgnoreId = -1;
+            /// <summary>BUILDS.md: the cast it belongs to, the cards that acted on its ancestors, its size relative to the first strike.</summary>
+            public int Launch;
+            public ulong Lineage;
+            public float Scale = 1f;
         }
+
+        /// <summary>Launch of the line being struck: its hits count in the 60 damage per person.</summary>
+        int _strikeLaunch;
 
         readonly List<PendingLine> _lines = new List<PendingLine>(4);
         public IReadOnlyList<PendingLine> Lines => _lines;
@@ -91,7 +102,8 @@ namespace CanapRena.Gameplay
         {
             BeginSpell(carrier, out _);
             var line = MakeLine(caster, carrier, tags, caster.Position, aim, caster.Kit.Stats(carrier).Get(StatIds.SpellDamage, tags) * _castFactor, warning);
-            EndSpell(caster, carrier, tags, aim, line.Damage);
+            line.Launch = NextObjectId(); _spellLaunch = line.Launch; // the first strike names the cast
+            EndSpell(caster, carrier, tags, aim, line.Damage, line.Launch);
             if (warning > 0f) { _lines.Add(line); return; }
             float factor = _castFactor;
             _castFactor = 1f; // already in the line
@@ -121,9 +133,14 @@ namespace CanapRena.Gameplay
             for (int i = 0; i < _players.Count; i++) before.Add(_players[i].Health);
             var previous = _carrier;
             _carrier = line.Carrier;
+            _strikeLaunch = line.Launch;
             LineStrike(caster.Id, line.From, line.From + line.Direction * line.Length, line.HalfWidth, line.Damage, line.Tags, line.Generation, line.IgnoreId);
+            _strikeLaunch = 0;
+            { float carry = 0f; int count = 0; for (float d = 2f; d <= line.Length; d += 2f) SowAlong(caster, line.Carrier, line.Tags, ref carry, ref count, 2f, line.From + line.Direction * d, line.Direction, line.Launch, line.Lineage, line.Scale, line.Damage); }
+            int moments = 0;
             for (int i = 0; i < before.Count; i++)
-                if (_players[i].Health < before[i]) DispatchCarrierImpact(caster, line.Carrier, line.Tags, -1, _players[i].Id, _players[i].Position, line.Direction, line.Damage, line.Generation);
+                if (_players[i].Health < before[i]) { moments++; DispatchCarrierImpact(caster, line.Carrier, line.Tags, line.Launch != 0 ? line.Launch : -1, _players[i].Id, _players[i].Position, line.Direction, line.Damage, line.Generation, line.Launch, line.Lineage, line.Scale); }
+            if (moments == 0 && line.Launch != 0) DispatchCarrierImpact(caster, line.Carrier, line.Tags, line.Launch, -1, line.From + line.Direction * line.Length, line.Direction, line.Damage, line.Generation, line.Launch, line.Lineage, line.Scale); // it struck nobody: the place is the moment
             _carrier = previous;
         }
 

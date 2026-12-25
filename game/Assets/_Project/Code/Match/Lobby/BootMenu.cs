@@ -13,9 +13,9 @@ namespace CanapRena.Match.Lobby
     /// </summary>
     public sealed partial class BootMenu : MonoBehaviour
     {
-        public enum Page { Intro, Title, Options, Lobby, Setup, Loading }
+        public enum Page { Intro, Title, Options, Lobby, Setup, Loading, Online, OnlineCode, OnlineFriends, OnlineLobby, OnlineLost }
 
-        const int PlayRow = 0, OptionsRow = 1, QuitRow = 2;
+        const int PlayRow = 0, OnlineRow = 1, OptionsRow = 2, QuitRow = 3;
         const int MapRow = 0, BotsRow = 1, EventsRow = 2, ScoreRow = 3, StartRow = 4, BackRow = 5;
         const int DefaultRoundsToWin = 5; // RoundTuning default, shown when the score is left alone
 
@@ -74,6 +74,7 @@ namespace CanapRena.Match.Lobby
             _introHint = HintBar.Create(_panel.Root, new Vector2(0f, 952f));
             _options = new OptionsMenu(_panel);
             BuildLobbyButtons();
+            BuildOnlineButtons();
             if (MenuSession.ReturnTo == MenuSession.Entry.Setup && MenuSession.FromMenu)
             {
                 _roster = MenuSession.Roster;
@@ -83,6 +84,7 @@ namespace CanapRena.Match.Lobby
             else
             {
                 MenuSession.Clear();
+                if (ResumeOnline()) return;
                 if (_introSeen) { _logo.SetPlace(LogoMenu.x, LogoMenu.y, LogoMenu.z); _logo.Skip(); OpenTitle(PlayRow); }
                 else OpenIntro();
             }
@@ -124,7 +126,7 @@ namespace CanapRena.Match.Lobby
             _panel.RowHeight = 92f;
             _panel.RowFont = UiStyle.SizeTitleRow;
             _panel.OpenDelay = rowsDelay;
-            _panel.SetRows(UiStrings.MenuPlay, UiStrings.MenuOptions, UiStrings.MenuQuit);
+            _panel.SetRows(UiStrings.MenuPlay, UiStrings.MenuOnline, UiStrings.MenuOptions, UiStrings.MenuQuit);
             _panel.SetStandardHint(_input.Family);
             _panel.Focus = focus;
         }
@@ -258,7 +260,7 @@ namespace CanapRena.Match.Lobby
             ScreenCut.Run(open);
         }
 
-        void OnDestroy() => MenuPointer.ApplyCursor(false);
+        void OnDestroy() { UnhookText(); MenuPointer.ApplyCursor(false); }
 
         void Update()
         {
@@ -268,6 +270,7 @@ namespace CanapRena.Match.Lobby
             if (ScreenCut.Busy) return;
             _panel.SetFamily(_input.Family);
             _lobby.SetFamily(_input.Family);
+            if (Net.AcceptInvite()) { Go(OpenOnlineLobby); return; }
             switch (Current)
             {
                 case Page.Intro: TickIntro(); break;
@@ -275,6 +278,11 @@ namespace CanapRena.Match.Lobby
                 case Page.Options: if (_options.Tick(_input)) Go(() => OpenTitle(OptionsRow)); break;
                 case Page.Lobby: TickLobby(); break;
                 case Page.Setup: TickSetup(); break;
+                case Page.Online: TickOnline(); break;
+                case Page.OnlineCode: TickOnlineCode(); break;
+                case Page.OnlineFriends: TickOnlineFriends(); break;
+                case Page.OnlineLobby: TickOnlineLobby(); break;
+                case Page.OnlineLost: TickOnlineLost(); break;
             }
         }
 
@@ -297,6 +305,7 @@ namespace CanapRena.Match.Lobby
             if (!_input.Confirm) return;
             UiCue.Raise(Cue.Confirm);
             if (_panel.Focus == PlayRow) Go(() => OpenLobby(false));
+            else if (_panel.Focus == OnlineRow) Go(() => OpenOnline(OnCreateRow));
             else if (_panel.Focus == OptionsRow) Go(OpenOptions);
             else if (_panel.Focus == QuitRow) Quit();
         }

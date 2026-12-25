@@ -38,6 +38,7 @@ namespace CanapRena.Gameplay
             StepFrost(dt);
             StepJets(dt);
             StepPowder(dt);
+            StepLot3(dt);
             StepPassives(dt);
             Settle();
         }
@@ -48,6 +49,8 @@ namespace CanapRena.Gameplay
             _waves.Clear();
             _tornadoes.Clear();
             _pendingWhirls.Clear();
+            _pendingCasts.Clear();
+            ClearStanding();
             _walls.Clear();
             _shadows.Clear();
             ClearIceBlocks();
@@ -56,6 +59,7 @@ namespace CanapRena.Gameplay
             ClearFrost();
             _jets.Clear();
             _powder.Clear();
+            ClearLot3();
             ClearPassives();
         }
 
@@ -66,6 +70,8 @@ namespace CanapRena.Gameplay
         void StrongMoment(PlayerSimulation caster, Carrier carrier, AugTag tags, int subjectId, int targetId, Vector3 position, Vector3 direction, float damage, float shown = 1f, Vector3? drawnAt = null, int generation = 0, AugTag drawnAs = AugTag.None, int launch = 0, ulong lineage = 0UL, float scale = 1f)
         {
             if (caster == null || caster.IsRemoved) return;
+            // BUILDS.md: the first strong moment of a spell that did not name its cast is named by its object (a root only: its children carry their own).
+            if (launch == 0 && generation == 0 && subjectId > 0 && Carriers.IsSpell(carrier)) { launch = subjectId; scale = 1f; }
             Emit(new GameplayEvent(GameplayEventKind.SpellMoment, caster.Id, targetId, subjectId, tags | drawnAs, drawnAt ?? position, direction, shown));
             _inMoment = true;
             DispatchCarrierImpact(caster, carrier, tags, subjectId, targetId, position, direction, damage, generation, launch, lineage, scale);

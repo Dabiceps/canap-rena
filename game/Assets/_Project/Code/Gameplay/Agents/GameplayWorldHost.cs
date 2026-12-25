@@ -35,6 +35,34 @@ namespace CanapRena.Gameplay
         public bool UnhandledSpawnsConsumed { get; set; }
         bool _warnedUnhandledSpawns;
 
+        /// <summary>Online: makes the fixed steps in place of this class (null = the local game).</summary>
+        public Action<float> Stepper { get; set; }
+        /// <summary>Online: hears the simulation first and gives back what the screen may show, once, through the Tell methods.</summary>
+        public IGameplayEventSink EventRelay { get; set; }
+        public IAugmentationEventSink AugmentationRelay { get; set; }
+
+        /// <summary>Online: the body of a player who left the session goes away (the simulation already removed them).</summary>
+        public void Hide(int playerId)
+        {
+            for (int i = 0; i < _agents.Count; i++)
+                if (_agents[i] != null && _agents[i].Simulation != null && _agents[i].Simulation.Id == playerId && _agents[i].gameObject.activeSelf) _agents[i].gameObject.SetActive(false);
+        }
+
+        /// <summary>Online: see PlayerAgent.Soften.</summary>
+        public void Soften(int playerId, Vector3 jump)
+        {
+            for (int i = 0; i < _agents.Count; i++)
+                if (_agents[i] != null && _agents[i].Simulation != null && _agents[i].Simulation.Id == playerId) _agents[i].Soften(jump);
+        }
+
+        /// <summary>The command of a player of this computer now (consumes its presses).</summary>
+        public PlayerCommand ReadCommandOf(int playerId)
+        {
+            for (int i = 0; i < _agents.Count; i++)
+                if (_agents[i] != null && _agents[i].Simulation != null && _agents[i].Simulation.Id == playerId) return _agents[i].ReadCommand();
+            return default;
+        }
+
         public static GameplayWorldHost Instance
         {
             get
@@ -93,6 +121,7 @@ namespace CanapRena.Gameplay
         void FixedUpdate()
         {
             float dt = Time.fixedDeltaTime;
+            if (Stepper != null) { Stepper(dt); return; }
             if (Hold)
             {
                 for (int i = 0; i < _agents.Count; i++) if (_agents[i] != null && _agents[i].Simulation != null) _agents[i].ReadCommand();
@@ -119,10 +148,14 @@ namespace CanapRena.Gameplay
             }
         }
 
-        public void OnGameplayEvent(in GameplayEvent e) => GameplayEventRaised?.Invoke(e);
+        public void OnGameplayEvent(in GameplayEvent e) { if (EventRelay != null) EventRelay.OnGameplayEvent(e); else Tell(e); }
 
-        public void OnAugmentationAcquired(in AugmentationAcquiredEvent e) => AugmentationAcquired?.Invoke(e);
+        public void OnAugmentationAcquired(in AugmentationAcquiredEvent e) { if (AugmentationRelay != null) AugmentationRelay.OnAugmentationAcquired(e); else Tell(e); }
 
-        public void OnAugmentationTriggered(in AugmentationTriggeredEvent e) => AugmentationTriggered?.Invoke(e);
+        public void OnAugmentationTriggered(in AugmentationTriggeredEvent e) { if (AugmentationRelay != null) AugmentationRelay.OnAugmentationTriggered(e); else Tell(e); }
+
+        public void Tell(GameplayEvent e) => GameplayEventRaised?.Invoke(e);
+        public void Tell(AugmentationAcquiredEvent e) => AugmentationAcquired?.Invoke(e);
+        public void Tell(AugmentationTriggeredEvent e) => AugmentationTriggered?.Invoke(e);
     }
 }

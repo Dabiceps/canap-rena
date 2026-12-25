@@ -1,7 +1,7 @@
 namespace CanapRena.Core
 {
-    /// <summary>Temporary cell laid by an augmentation (pillar on floor, slab over void).</summary>
-    public enum TemporaryKind : byte { None = 0, Pillar = 1, Slab = 2 }
+    /// <summary>Temporary cell laid by an augmentation (pillar on floor, slab over void, hole in a floor).</summary>
+    public enum TemporaryKind : byte { None = 0, Pillar = 1, Slab = 2, Hole = 3 }
 
     /// <summary>
     /// What the pure simulation knows about the arena. Plan coordinates are metres: cell (cx, cz) covers
@@ -41,7 +41,8 @@ namespace CanapRena.Core
 
         /// <summary>
         /// Lays a temporary cell. Pillar: only on a <see cref="TerrainCellKind.Floor"/> cell (becomes a height-1, bouncing,
-        /// destructible block). Slab: only on non-collapsed void (becomes level-0 floor). Version++ on success.
+        /// destructible block). Slab: only on non-collapsed void (becomes level-0 floor).
+        /// Hole: only on a floor cell (becomes void until it is removed). Version++ on success.
         /// </summary>
         bool PlaceTemporary(int cx, int cz, TemporaryKind kind);
 

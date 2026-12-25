@@ -50,7 +50,10 @@ namespace CanapRena.Core
 
         public int Width => _width;
         public int Depth => _depth;
-        public int Version => _version;
+        public int Version => _version + Redraws * (1 << 16);
+
+        /// <summary>Online: moved when the match went back before a change of the ground, so that the same number never means two different grounds on screen. Never read by the simulation.</summary>
+        public static int Redraws;
 
         /// <summary>
         /// Arrays are copied, all of length width * depth. height: block height above its level (Block only);
@@ -204,6 +207,11 @@ namespace CanapRena.Core
                 _kind[i] = TerrainCellKind.Floor;
                 _level[i] = _level0[i]; // a void cell carries the level of the street it borders (0 in v1 maps)
             }
+            else if (kind == TemporaryKind.Hole)
+            {
+                if (_kind[i] != TerrainCellKind.Floor) return false;
+                _kind[i] = TerrainCellKind.Void;
+            }
             else return false;
             _temp[i] = kind;
             _version++;
@@ -218,7 +226,7 @@ namespace CanapRena.Core
             if (kind == TemporaryKind.None) return false;
             _temp[i] = TemporaryKind.None;
             RestoreCell(i);
-            _kind[i] = kind == TemporaryKind.Pillar ? TerrainCellKind.Floor : TerrainCellKind.Void;
+            _kind[i] = kind == TemporaryKind.Slab ? TerrainCellKind.Void : TerrainCellKind.Floor;
             _version++;
             return true;
         }

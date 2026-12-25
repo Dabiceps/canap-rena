@@ -4,7 +4,7 @@ namespace CanapRena.Match
     public static class MatchTexts
     {
         public const string Prime = "Prime !";
-        public const string PrismaticRound = "Round prismatique !";
+        public const string PrismaticRound = "Round interdit !";
         public const string BonusExtraCard = "Bonus : 4e carte !";
         public const string BonusFreeReroll = "Bonus : relance offerte !";
         public const string BonusRarityUp = "Bonus : rareté en plus !";

@@ -50,7 +50,7 @@ namespace CanapRena.Tests.Gameplay
             foreach (var s in KitCatalog.Spells())
             {
                 ids.Add(s.id);
-                min = Mathf.Min(min, s.cooldown); max = Mathf.Max(max, s.cooldown);
+                min = Mathf.Min(min, s.cooldown); if (s.id != "SPELL_ROLL") max = Mathf.Max(max, s.cooldown); else Assert.AreEqual(11f, s.cooldown, 1e-4f, "Roulis tilts the whole arena: 11 s (SORTS_V3.md)");
                 Assert.IsNotNull(s.shape, s.id);
                 Assert.AreNotEqual(SpellForm.None, s.form, s.id);
             }

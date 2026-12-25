@@ -448,7 +448,7 @@ namespace CanapRena.Presentation
             for (int i = 0; i < all.Count; i++)
             {
                 var o = all[i]; float reach = (o.Radius + t.Radius) * 1.5f + 0.2f;
-                if (o.Alive && o.Fused > 0 && o.OwnerId == t.Owner && Planar2(o.Position - t.P).sqrMagnitude < reach * reach) return true;
+                if (o.Alive && o.Fused > 0 && o.OwnerId == t.Owner && Planar2(o.Position - t.P).sqrMagnitude < reach * reach) { Gulp(t.Tags & GameplayWorld.Families, o.Position, Planar(o.Direction), 1f + 0.2f * o.Fused); return true; }
             }
             return false;
         }

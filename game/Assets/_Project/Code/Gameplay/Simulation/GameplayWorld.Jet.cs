@@ -65,7 +65,7 @@ namespace CanapRena.Gameplay
         }
 
         /// <summary>Out of the air at once, without a landing: struck, frozen, dead or dashing.</summary>
-        internal void StopJet(int playerId) => _jets.RemoveAll(j => j.OwnerId == playerId);
+        internal void StopJet(int playerId) { _jets.RemoveAll(j => j.OwnerId == playerId); StopHolds(playerId); }
 
         void StepJets(float dt)
         {

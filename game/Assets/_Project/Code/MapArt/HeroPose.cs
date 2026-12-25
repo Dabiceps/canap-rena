@@ -78,6 +78,12 @@ namespace CanapRena.MapArt
 
         static float YawOf(Vector3 v) => Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
 
+        /// <summary>The way the hips look, in degrees around the vertical.</summary>
+        public float HipsYaw => YawOf(Vector3.Cross(_legs[3].position - _legs[0].position, Vector3.up));
+
+        /// <summary>Moves a foot from where it is, in metres for a body of the normal size; off the ground, nothing rests on it.</summary>
+        public void ShiftFoot(int i, Vector3 way) { _feet[i] += way * Size; _moved = true; }
+
         /// <summary>The balls of the feet and their ways in the clip.</summary>
         public void Feet(out Vector3[] balls, out float[] yaws)
         {

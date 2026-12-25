@@ -49,6 +49,8 @@ namespace CanapRena.Core.Augmentations
             if (weapon == weaponId) return true;
             return !string.IsNullOrEmpty(alsoWeaponIds) && ("," + alsoWeaponIds.Replace(" ", "") + ",").Contains("," + weapon + ",");
         }
+        [UnityEngine.Tooltip("Card that plays with the player's other cards when it is chosen, then is gone (no carrier, no effect list).")]
+        public MetaCardKind meta;
         [UnityEngine.TextArea]
         [UnityEngine.Tooltip("Why the card refuses the carriers or spell forms it does not accept (shown in docs/qa/COMBOS.md).")]
         public string refusalNote = "";

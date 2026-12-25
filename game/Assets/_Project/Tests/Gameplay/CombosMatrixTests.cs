@@ -211,7 +211,7 @@ namespace CanapRena.Tests.Gameplay
                     var context = Contexts[i];
                     bool accepts = (card.accepts & Carriers.MaskOf(context.Carrier)) != 0;
                     SpellDefinition spellHere = context.Spell != null ? Find(KitCatalog.Spells(), x => x.id == context.Spell) : null;
-                    if (accepts && spellHere != null && !card.AcceptsForm((int)spellHere.form)) accepts = false;
+                    if (accepts && spellHere != null && !spellHere.Takes(card)) accepts = false;
                     if (!accepts)
                     {
                         var world = GameplayTestFactory.World();

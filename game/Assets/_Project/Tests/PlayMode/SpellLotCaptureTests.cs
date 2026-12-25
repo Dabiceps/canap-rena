@@ -17,7 +17,7 @@ namespace CanapRena.Tests.PlayMode
     /// The spells of the first lot of SORTS_V3 cast with a real pad, in the real scene with 4 players and the game camera: they start, they
     /// are drawn without error, the try mode changes a spell, L2 parries. SPELL_CAPTURE = folder: one picture per spell.
     /// </summary>
-    public class SpellLotCaptureTests : MatchTestBase
+    public partial class SpellLotCaptureTests : MatchTestBase
     {
         const string ScenePath = "Assets/_Project/Scenes/Dev/RueTest.unity";
 
@@ -107,18 +107,24 @@ namespace CanapRena.Tests.PlayMode
 
         IEnumerator Tap(ButtonControl button) { Press(button); yield return null; yield return null; Release(button); yield return null; }
 
-        [UnityTest, Timeout(300000)]
-        public IEnumerator EachSpellOfTheLot_InTheRealScene_FourPlayers()
+        /// <summary>The scene, four players, the hero with a light weapon and the pad, and a free strip of street.</summary>
+        IEnumerator Open()
         {
             var pads = new Gamepad[3];
             yield return StartMatch(ScenePath, pads);
-            var host = Object.FindFirstObjectByType<MatchHost>();
             _world = GameplayWorldHost.Instance.World;
             _hero = _world.GetPlayer(1);
             _pad = pads[0];
             Assert.AreEqual(4, _world.Players.Count);
             foreach (var w in KitCatalog.Weapons()) if (w.id == "WEAPON_LIGHT") _hero.Kit.SetWeapon(w);
             FindRoom();
+        }
+
+        [UnityTest, Timeout(300000)]
+        public IEnumerator EachSpellOfTheLot_InTheRealScene_FourPlayers()
+        {
+            yield return Open();
+            var host = Object.FindFirstObjectByType<MatchHost>();
 
             yield return Stage("SPELL_SPLIT_SPIKE", new Vector2(3.5f, 0f), new Vector2(6.4f, -1f), new Vector2(6.6f, 1.2f));
             yield return Tap(_pad.leftShoulder);

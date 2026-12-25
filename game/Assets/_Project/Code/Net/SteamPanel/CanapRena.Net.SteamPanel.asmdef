@@ -1,0 +1,21 @@
+{
+    "name": "CanapRena.Net.SteamPanel",
+    "rootNamespace": "CanapRena.Net.SteamPanel",
+    "references": [
+        "CanapRena.Match",
+        "CanapRena.Level",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor",
+        "WindowsStandalone64"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

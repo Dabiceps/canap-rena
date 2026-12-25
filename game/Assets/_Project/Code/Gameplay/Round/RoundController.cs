@@ -45,7 +45,7 @@ namespace CanapRena.Gameplay
         ArenaEventDirector _arenaEvents;
         int _targetScore;
         int[] _freeRerolls = Array.Empty<int>();   // by player id: free rerolls valid until the next round opens
-        readonly List<string> _sharedSlots = new List<string>(4);   // rarity of each card slot, rolled once per round (same for all players)
+        readonly List<string> _sharedSlots = new List<string>(4);   // the round's rarity, once per card slot
         List<string>[] _slotRarities = Array.Empty<List<string>>(); // by player id: slots of the current offer (after a rarity bonus)
         readonly List<RoundEvent> _bonusEvents = new List<RoundEvent>(4);   // bonus draws of the opening draft, emitted after DraftOpened
         int _firstEliminated = -1;                 // first player out of the current round (bonus draws at the draft)
@@ -209,9 +209,9 @@ namespace CanapRena.Gameplay
             var slots = _slotRarities[playerId];
             if (slots == null || slots.Count == 0) return false;
             ulong seed = DraftRandom.Derive(_draftSeed ^ (0x2545F491 * (_rerollsUsed[playerId] + 1)), RoundNumber, playerId);
-            _draftService.Eligibility = c => p.Kit.IsOfferable(c, RoundNumber);
+            _draftService.Eligibility = c => CanOffer(draft, p, c) && (_picksPerRound < 2 || draft.Pick > 0 || FitsAnOwnedSpell(p, c));
             _draftService.DrawInSlots(_draftCandidates, p.Loadout, seed, _tuning.draftExcludedRarityIds, _draftRules, draft.CardList,
-                slots, _tuning.rarityTiers, _scratch); // same rarities per slot as the offer being replaced
+                slots, _tuning.rarityTiers, _scratch); // the rarity of the round, as the offer being replaced
             if (draft.CardList.Count == 0)
             {
                 // Nothing else to offer: keep the old offer, spend nothing.
@@ -277,6 +277,7 @@ namespace CanapRena.Gameplay
             RoundNumber = 0;
             MatchWinnerId = -1;
             LastRoundWinnerId = -1;
+            ResetRarities();
             ApplyRules();
             if (!BeginOpeningDraft()) BeginRound();
         }
@@ -474,11 +475,11 @@ namespace CanapRena.Gameplay
             draft.CardList.Clear();
             draft.OfferList.Clear();
             ulong seed = DraftRandom.Derive(_draftSeed, RoundNumber * 16 + draft.Pick, id);
-            _draftService.Eligibility = c => p.Kit.IsOfferable(c, RoundNumber) && (_picksPerRound < 2 || draft.Pick > 0 || FitsAnOwnedSpell(p, c));
+            _draftService.Eligibility = c => CanOffer(draft, p, c) && (_picksPerRound < 2 || draft.Pick > 0 || FitsAnOwnedSpell(p, c));
             _draftService.DrawInSlots(_draftCandidates, p.Loadout, seed, _tuning.draftExcludedRarityIds, _draftRules, draft.CardList, slots, _tuning.rarityTiers);
             if (draft.CardList.Count == 0 && draft.Pick == 0 && _picksPerRound > 1)
             {
-                _draftService.Eligibility = c => p.Kit.IsOfferable(c, RoundNumber); // nothing fits an owned spell: any card
+                _draftService.Eligibility = c => CanOffer(draft, p, c); // nothing fits an owned spell: any card
                 _draftService.DrawInSlots(_draftCandidates, p.Loadout, seed, _tuning.draftExcludedRarityIds, _draftRules, draft.CardList, slots, _tuning.rarityTiers);
             }
             draft.Step = DraftStep.Card;
@@ -501,10 +502,6 @@ namespace CanapRena.Gameplay
 
         bool DraftActive => _tuning.draftEnabled && _draftCandidates != null && _draftCandidates.Count > 0;
 
-        string GuaranteedRarity() =>
-            _tuning.prismaticRound > 0 && RoundNumber == _tuning.prismaticRound && !string.IsNullOrEmpty(_tuning.prismaticRarityId)
-                ? _tuning.prismaticRarityId : null;
-
         void BeginDraft()
         {
             SetPhase(RoundPhase.Draft);
@@ -514,14 +511,14 @@ namespace CanapRena.Gameplay
                 for (int i = 0; i < _drafts.Length; i++) _drafts[i] = new PlayerDraft();
             }
             PlanMorphOffers();
-            string guaranteed = GuaranteedRarity();
-            var band = _tuning.BandFor(RoundNumber);
-            if (guaranteed != null) Emit(new RoundEvent(RoundEventKind.PrismaticRound, RoundNumber));
-            // One rarity per slot for the whole round (a slot more for the 4th card bonus): the seed depends on no player, so
-            // everybody sees the same rarities at the same slots. Only the augmentation drawn in each rarity is per player.
+            FreezeHeldCards();
+            _metaHoldUntil = 0;
+            // One rarity for the whole round, every slot (4th card bonus included), every pick and every player: only the cards drawn in it are per player.
+            RollRoundRarity();
+            if (RoundRarityId != null && RoundRarityId == _tuning.prismaticRarityId) Emit(new RoundEvent(RoundEventKind.PrismaticRound, RoundNumber));
             int baseCards = Mathf.Max(1, _tuning.cardsPerOffer);
-            _draftService.RollSlotRarities(_draftCandidates, _tuning.draftExcludedRarityIds, DraftRandom.Derive(_draftSeed ^ SharedRaritySalt, RoundNumber, -1),
-                baseCards + 1, band, _tuning.rarityTiers, guaranteed, _sharedSlots);
+            _sharedSlots.Clear();
+            for (int s = 0; s < baseCards + 1; s++) _sharedSlots.Add(RoundRarityId);
             for (int i = 0; i < _ids.Length; i++)
             {
                 int id = _ids[i];
@@ -540,7 +537,7 @@ namespace CanapRena.Gameplay
                 draft.PicksLeft = _picksPerRound;
                 if (_picksPerRound < 2)
                 {
-                    _draftService.Eligibility = c => p.Kit.IsOfferable(c, RoundNumber);
+                    _draftService.Eligibility = c => CanOffer(draft, p, c);
                     _draftService.DrawInSlots(_draftCandidates, p.Loadout, DraftRandom.Derive(_draftSeed, RoundNumber, id),
                         _tuning.draftExcludedRarityIds, _draftRules, draft.CardList, slots, _tuning.rarityTiers);
                     draft.Step = DraftStep.Card;
@@ -548,6 +545,7 @@ namespace CanapRena.Gameplay
                 }
                 else DrawPick(draft, p, slots);
             }
+            Emit(new RoundEvent(RoundEventKind.RarityRolled, RoundNumber, augmentationId: RoundRarityId));
             Emit(new RoundEvent(RoundEventKind.DraftOpened, RoundNumber));
             for (int i = 0; i < _bonusEvents.Count; i++) Emit(_bonusEvents[i]);
             _bonusEvents.Clear();
@@ -661,6 +659,7 @@ namespace CanapRena.Gameplay
                 EndMatch(SoleParticipant());
                 return;
             }
+            if (MetaHoldLeft > 0f) return; // somebody is reading what their meta card did
             BeginRound();
         }
 
@@ -709,6 +708,7 @@ namespace CanapRena.Gameplay
                 if (slot >= 0) player.Kit.SetSpell(slot, spell);
                 else draft.Step = DraftStep.SpellSlot;
             }
+            else if (card.meta != MetaCardKind.None) ApplyMeta(draft, player, card);
             else if (!string.IsNullOrEmpty(card.grantsWeaponId)) SwapWeaponCard(player, card);
             else if (!card.transformation) player.Loadout.Acquire(card);
             else if (player.Kit.FirstFree(card) != Carrier.None) draft.Step = DraftStep.Carrier;

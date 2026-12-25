@@ -29,10 +29,19 @@ namespace CanapRena.UI
         sealed class QCard
         {
             public RectTransform Root;
-            public Image Plate, Guard, Icon;
+            public Image Plate, Guard, Icon, Frame;
             public readonly Image[] Pips = new Image[3];
-            public Text Name, Kind, Desc;
+            public Text Name, Kind, Desc, Rarity;
             public CanvasGroup Group;
+        }
+
+        const int MaxChanges = 5;
+
+        // One line of "what the meta card gave or erased": a sign, the rank edge of the card, its name, and the spell it sits on.
+        sealed class ChangeRow
+        {
+            public Image Chip;
+            public Text Sign, Line;
         }
 
         sealed class QPort
@@ -52,8 +61,12 @@ namespace CanapRena.UI
             public RectTransform Root;
             public Image Tab;
             public int TimerSig = int.MinValue;
-            public Text TabNumber, Name, Label, Timer, Waiting, Note, Banner, RecapLabel, RecapMain;
-            public Image RecapIcon;
+            public Text TabNumber, Name, Label, Timer, Waiting, Note, Banner, RecapLabel, RecapMain, Announce;
+            public Image RecapIcon, AnnounceFrame, AnnounceEdge;
+            public CanvasGroup AnnounceGroup;
+            public readonly ChangeRow[] Changes = new ChangeRow[MaxChanges];
+            public int AnnouncedRound = -1, AnnounceRank;
+            public float AnnounceStart = -100f;
             public readonly QCard[] Cards = new QCard[QCards];
             public RectTransform Ghost;
             public Image GhostPlate, GhostGuard, GhostIcon;
@@ -142,6 +155,26 @@ namespace CanapRena.UI
             float nameW = q.Name.preferredWidth;
             q.Label = QText(q.Root, "Label", 30, TextAnchor.MiddleLeft, UiStyle.Bone, 92f + nameW + 24f, 26f, 520f, 44f);
             q.Timer = QText(q.Root, "Timer", 44, TextAnchor.MiddleRight, UiStyle.Bone, QW - 38f - 140f, 22f, 140f, 52f, true);
+            // the rank of the round, announced once and briefly (never in the way of the choice: nothing here takes input)
+            q.AnnounceFrame = QImage(q.Root, "Announce", null, UiStyle.Night, 520f, 26f, 262f, 44f);
+            q.AnnounceGroup = q.AnnounceFrame.gameObject.AddComponent<CanvasGroup>();
+            q.AnnounceEdge = MakeImage(q.AnnounceFrame.transform, "Edge", Color.white, Stretch(0f));
+            q.Announce = QText(q.AnnounceFrame.transform, "Word", 26, TextAnchor.MiddleCenter, UiStyle.Bone, 0f, 3f, 262f, 38f, true);
+            q.Announce.horizontalOverflow = HorizontalWrapMode.Overflow;
+            q.AnnounceFrame.gameObject.SetActive(false);
+            for (int i = 0; i < MaxChanges; i++)
+            {
+                var row = new ChangeRow();
+                float y = 308f + i * 34f;
+                row.Sign = QText(q.Root, "ChangeSign" + i, 28, TextAnchor.MiddleCenter, UiStyle.Bone, 356f, y, 30f, 32f, true);
+                row.Chip = QImage(q.Root, "ChangeChip" + i, null, Color.white, 390f, y + 2f, 28f, 28f);
+                row.Line = QText(q.Root, "ChangeLine" + i, 26, TextAnchor.MiddleLeft, UiStyle.Bone, 428f, y, 500f, 32f);
+                row.Line.horizontalOverflow = HorizontalWrapMode.Overflow;
+                row.Sign.gameObject.SetActive(false);
+                row.Chip.gameObject.SetActive(false);
+                row.Line.gameObject.SetActive(false);
+                q.Changes[i] = row;
+            }
         }
 
         QCard BuildCard(Quarter q, int index)
@@ -153,12 +186,16 @@ namespace CanapRena.UI
             Apply(c.Root, TopLeft(0f, 0f, 296f, CardH));
             c.Group = go.GetComponent<CanvasGroup>();
             c.Plate = MakeImage(c.Root, "Plate", Color.white, Stretch(0f));
+            c.Frame = MakeImage(c.Root, "Frame", Color.white, Stretch(0f));
             c.Guard = QImage(c.Root, "Guard", null, Color.white, 0f, 0f, 10f, 44f);
             c.Icon = QImage(c.Root, "Icon", null, Color.white, 0f, 0f, 10f, 10f);
             c.Icon.preserveAspect = true;
-            for (int p = 0; p < 3; p++) c.Pips[p] = QImage(c.Root, "Pip" + p, UiShapes.Pip(true), Color.white, 20f + p * 28f, 165f, 24f, 18f);
-            c.Name = QText(c.Root, "Name", 36, TextAnchor.MiddleLeft, UiStyle.Ink, 20f, 110f, 250f, 46f, true);
-            c.Kind = QText(c.Root, "Kind", 24, TextAnchor.MiddleLeft, UiStyle.Ink, 20f, 158f, 240f, 32f);
+            for (int p = 0; p < 3; p++) c.Pips[p] = QImage(c.Root, "Pip" + p, UiShapes.Pip(true), Color.white, 20f + p * 28f, 158f, 24f, 18f);
+            c.Name = QText(c.Root, "Name", 36, TextAnchor.MiddleLeft, UiStyle.Ink, 20f, 108f, 250f, 44f, true);
+            c.Rarity = QText(c.Root, "Rarity", 24, TextAnchor.MiddleLeft, UiStyle.Ink, 108f, 152f, 150f, 30f, true);
+            c.Rarity.horizontalOverflow = HorizontalWrapMode.Overflow;
+            c.Kind = QText(c.Root, "Kind", 22, TextAnchor.MiddleLeft, UiStyle.Ink, 20f, 178f, 240f, 26f);
+            c.Kind.horizontalOverflow = HorizontalWrapMode.Overflow;
             c.Desc = QText(c.Root, "Desc", 25, TextAnchor.UpperLeft, UiStyle.Ink, 20f, 204f, 250f, 160f);
             c.Root.gameObject.SetActive(false);
             return c;
@@ -215,6 +252,7 @@ namespace CanapRena.UI
                 int seconds = Mathf.CeilToInt(_round.ChoiceTimeLeft(q.PlayerId));
                 if (seconds != q.TimerSig) { q.TimerSig = seconds; q.Timer.text = seconds + UiStrings.DraftSecondsSuffix; }
                 if (q.NoteText != null && Time.unscaledTime > q.NoteUntil) { q.NoteText = null; q.Sig = int.MinValue; }
+                UpdateAnnounce(q);
                 var draft = _round.GetDraft(q.PlayerId);
                 int sig = Signature(q, draft);
                 if (sig == q.Sig) continue;
@@ -234,6 +272,7 @@ namespace CanapRena.UI
                 if (draft == null) return sig;
                 sig = sig * 31 + (int)draft.Step;
                 sig = sig * 31 + draft.ChosenIndex;
+                sig = sig * 31 + RarityFeed.Signature(q.PlayerId);
                 int n = draft.Offers.Count;
                 sig = sig * 31 + n;
                 for (int c = 0; c < n; c++) sig = sig * 31 + (draft.Offers[c].Id ?? "").GetHashCode();
@@ -270,9 +309,10 @@ namespace CanapRena.UI
             q.RecapLabel.gameObject.SetActive(false);
             q.RecapMain.gameObject.SetActive(false);
             q.RecapIcon.gameObject.SetActive(false);
+            for (int c = 0; c < MaxChanges; c++) { q.Changes[c].Sign.gameObject.SetActive(false); q.Changes[c].Chip.gameObject.SetActive(false); q.Changes[c].Line.gameObject.SetActive(false); }
             if (question) BuildQuestion(q, draft);
-            else if (offers && !chosen) BuildOffers(q, draft, step);
-            else if (draft != null) BuildRecap(q, draft);
+            else if (offers && !chosen) { BuildOffers(q, draft, step); MaybeAnnounce(q, draft, step); }
+            else if (draft != null) { BuildRecap(q, draft); BuildChanges(q); }
 
             // bottom line: note, hints or the wait
             bool note = q.NoteText != null && question;
@@ -340,8 +380,8 @@ namespace CanapRena.UI
             // texts
             _qsb.Clear();
             AugmentationTexts.AppendName(_qsb, id);
-            CardText.Apply(card.Name, _qsb.ToString(), cw - 32f, 46f, 36, 22);
-            card.Name.rectTransform.sizeDelta = new Vector2(cw - 32f, 46f);
+            CardText.Apply(card.Name, _qsb.ToString(), cw - 32f, 44f, 36, 22);
+            card.Name.rectTransform.sizeDelta = new Vector2(cw - 32f, 44f);
             card.Name.color = ink;
             _qsb.Clear();
             AugmentationTexts.AppendCardDescription(_qsb, id);
@@ -349,7 +389,14 @@ namespace CanapRena.UI
             card.Desc.rectTransform.anchoredPosition = new Vector2(20f, -CardText.DescTop);
             CardText.Apply(card.Desc, _qsb.ToString(), CardText.DescWidth(cw), CardText.DescHeight(CardH), CardText.Max, CardText.Min);
             card.Desc.color = ink;
-            int pips = weapon || offer.Spell != null || offer.Morph != null ? 0 : PipsOf(def != null ? def.rarity : null);
+            // the rank: the shape of the edge (read from afar), its colour, the pips and the word (never the colour alone)
+            int rank = weapon || offer.Spell != null || offer.Morph != null || def == null ? RarityStyle.None : RarityStyle.RankOf(def.rarity);
+            card.Frame.gameObject.SetActive(rank > 0);
+            if (rank > 0) card.Frame.sprite = RarityStyle.CardFrame(Mathf.RoundToInt(cw), Mathf.RoundToInt(CardH), rank);
+            card.Rarity.gameObject.SetActive(rank > 0);
+            card.Rarity.text = RarityStyle.Name(rank);
+            card.Rarity.color = RarityStyle.TextOn(rank, lit);
+            int pips = rank;
             for (int p = 0; p < 3; p++)
             {
                 card.Pips[p].gameObject.SetActive(pips > 0);
@@ -369,7 +416,7 @@ namespace CanapRena.UI
             }
             card.Kind.text = _qsb.ToString();
             card.Kind.color = ink;
-            card.Kind.rectTransform.anchoredPosition = new Vector2(pips > 0 ? 20f + 3 * 28f + 4f : 20f, -158f);
+            card.Kind.rectTransform.anchoredPosition = new Vector2(20f, -178f);
         }
 
         // A player who has validated keeps what he chose in his quarter: the card and the action it sits on (round cards), or the weapon and
@@ -452,17 +499,6 @@ namespace CanapRena.UI
             return UiShapes.WeaponGlyph.Light;
         }
 
-        // One to three pips: silver, gold, prismatic (and fusion). The colour of the frame is gone, the number says it.
-        static int PipsOf(RarityDefinition rarity)
-        {
-            if (rarity == null) return 1;
-            if (rarity.animatedFrame || rarity.requiresFusionParents) return 3;
-            string id = rarity.id ?? "";
-            if (id.IndexOf("PRISM", System.StringComparison.OrdinalIgnoreCase) >= 0) return 3;
-            if (id.IndexOf("GOLD", System.StringComparison.OrdinalIgnoreCase) >= 0) return 2;
-            return 1;
-        }
-
         void BuildQuestion(Quarter q, PlayerDraft draft)
         {
             var kit = q.View.Sim.Kit;
@@ -539,6 +575,86 @@ namespace CanapRena.UI
             }
         }
 
+        // ---- the rank of the round: said once, shortly ---------------------------------------------------------------
+
+        const float AnnounceTime = 1.9f;
+
+        // The rank of the round: given by the rule when it is wired (RarityFeed.RoundRank), else read from the highest card on offer.
+        int RoundRank(PlayerDraft draft)
+        {
+            int rank = RarityFeed.RoundRank != null ? RarityFeed.RoundRank() : RarityStyle.None;
+            if (rank > 0) return rank;
+            // the same for everybody: the highest of what any player is offered
+            for (int v = 0; v < _views.Length; v++)
+            {
+                var d = _round.GetDraft(_views[v].Sim.Id) ?? draft;
+                for (int c = 0; c < d.Offers.Count; c++)
+                    if (d.Offers[c].Card != null) rank = Mathf.Max(rank, RarityStyle.RankOf(d.Offers[c].Card.rarity));
+            }
+            return rank;
+        }
+
+        void MaybeAnnounce(Quarter q, PlayerDraft draft, DraftStep step)
+        {
+            if (step != DraftStep.Card) return;
+            int round = _round != null ? _round.RoundNumber : 0;
+            if (q.AnnouncedRound == round) return;
+            int rank = RoundRank(draft);
+            if (rank <= 0) return;
+            q.AnnouncedRound = round;
+            q.AnnounceStart = Time.unscaledTime;
+            q.AnnounceRank = rank;
+            q.AnnounceEdge.sprite = RarityStyle.FlagFrame(262, 44, rank);
+            q.Announce.text = string.Format(UiStrings.RoundRankFormat, RarityStyle.Name(rank));
+            q.Announce.color = RarityStyle.TextOn(rank, false);
+            q.AnnounceFrame.gameObject.SetActive(true);
+            UpdateAnnounce(q);
+        }
+
+        void UpdateAnnounce(Quarter q)
+        {
+            if (!q.AnnounceFrame.gameObject.activeSelf) return;
+            float t = Time.unscaledTime - q.AnnounceStart;
+            if (t > AnnounceTime) { q.AnnounceFrame.gameObject.SetActive(false); return; }
+            float pop = 1f + 0.18f * Mathf.Clamp01(1f - t / 0.22f);
+            float alpha = t < 1.3f ? 1f : 1f - (t - 1.3f) / (AnnounceTime - 1.3f);
+            q.AnnounceFrame.rectTransform.localScale = new Vector3(pop, pop, 1f);
+            q.AnnounceGroup.alpha = alpha;
+        }
+
+        // What a meta card gave or erased, line by line, with the rank edge of each card and the spell it sits on.
+        void BuildChanges(Quarter q)
+        {
+            var list = RarityFeed.ChangesOf(q.PlayerId);
+            int n = Mathf.Min(list.Count, MaxChanges);
+            for (int i = 0; i < n; i++)
+            {
+                var ch = list[i];
+                var row = q.Changes[i];
+                int rank = RarityStyle.Clamp(ch.Rank);
+                bool last = i == MaxChanges - 1 && list.Count > MaxChanges;
+                row.Sign.gameObject.SetActive(true);
+                row.Line.gameObject.SetActive(true);
+                row.Sign.text = ch.Gained ? UiStrings.ChangeGained : UiStrings.ChangeLost;
+                row.Sign.color = UiStyle.Bone;
+                row.Chip.gameObject.SetActive(!last && rank > 0);
+                if (rank > 0) { row.Chip.sprite = RarityStyle.ChipFrame(28, 28, rank); }
+                _qsb.Clear();
+                if (last) _qsb.AppendFormat(UiStrings.ChangeMoreFormat, list.Count - MaxChanges + 1);
+                else
+                {
+                    AugmentationTexts.AppendName(_qsb, ch.CardId);
+                    if (!string.IsNullOrEmpty(ch.OnSpellId)) { _qsb.Append(UiStrings.ChangeOn); AugmentationTexts.AppendName(_qsb, ch.OnSpellId); }
+                    else if (ch.Carrier == Carrier.Strike) _qsb.Append(UiStrings.ChangeOn).Append(UiStrings.ActionStrike);
+                    else if (ch.Carrier == Carrier.Dash) _qsb.Append(UiStrings.ChangeOn).Append(UiStrings.ActionDash);
+                    else if (ch.Carrier == Carrier.Parry) _qsb.Append(UiStrings.ChangeOn).Append(UiStrings.ActionParry);
+                    else _qsb.Append(UiStrings.ChangeSelf);
+                }
+                row.Line.text = _qsb.ToString();
+                row.Line.color = ch.Gained ? UiStyle.Bone : UiStyle.SteelDeep;
+            }
+        }
+
         // ---- calls from the host --------------------------------------------------------------------------------------
 
         Quarter FindQuarter(int playerId)
@@ -611,7 +727,7 @@ namespace CanapRena.UI
             {
                 var spell = kit.Spell(Carriers.SpellSlot(carrier));
                 if (spell == null) return UiStrings.PortEmpty;
-                if (!card.AcceptsForm((int)spell.form))
+                if (!spell.Takes(card))
                 {
                     var sb = new StringBuilder();
                     AugmentationTexts.AppendName(sb, spell.id);

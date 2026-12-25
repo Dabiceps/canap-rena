@@ -23,6 +23,7 @@ namespace CanapRena.Level
             { "CoverDestructible", new Color32(0xC9, 0xA9, 0x9A, 0xFF) },
             { "Ramp", new Color32(0x6F, 0x6A, 0x62, 0xFF) },
             { "IceSlab", new Color32(0xA8, 0xD4, 0xE0, 0xFF) },
+            { "Hole", new Color32(0x0B, 0x0C, 0x12, 0xFF) },
         };
         static readonly Dictionary<string, Material> BlockMaterials = new Dictionary<string, Material>();
 
