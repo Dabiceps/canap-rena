@@ -23,7 +23,8 @@ namespace CanapRena.Gameplay
         public float ReturnFactor = 1f;
         /// <summary>Satellites: turns around its caster at OrbitAngle degrees (6 s at most) until the caster casts again.</summary>
         public bool Orbiting; public float OrbitAngle, OrbitTime;
-        internal float StartCore, StartPull;
+        internal float StartCore, StartPull, LeashYaw;
+        internal bool LeashStarted;
         internal float Range, Falloff, SowCarry;
         internal int SowCount;
         internal readonly List<int> Touched = new List<int>(4);
@@ -158,6 +159,7 @@ namespace CanapRena.Gameplay
                         w.Direction = home.normalized;
                     }
                     else if (w.SeekTurnRate > 0f) SteerTornado(w, owner, dt);
+                    LeashSteer(owner, w.Carrier, w.Tags, ref w.LeashYaw, ref w.LeashStarted, ref w.Direction, dt);
                     float travel = Mathf.Min(w.Speed * dt, w.Remaining);
                     if (travel <= Epsilon)
                     {

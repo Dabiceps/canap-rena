@@ -21,7 +21,8 @@ namespace CanapRena.Gameplay
         public ulong Lineage;
         public float Scale = 1f;
         internal bool Returned;
-        internal float SowCarry, StartHalf;
+        internal float SowCarry, StartHalf, LeashYaw;
+        internal bool LeashStarted;
         internal int SowCount;
         public readonly bool[] Open = { true, true, true, true, true };
         internal readonly List<int> Touched = new List<int>(4);
@@ -100,6 +101,7 @@ namespace CanapRena.Gameplay
                     if (owner != null && !owner.IsRemoved) WaveReturn(owner, w);
                     continue;
                 }
+                LeashSteer(owner, w.Carrier, w.Tags, ref w.LeashYaw, ref w.LeashStarted, ref w.Direction, dt);
                 w.Position += w.Direction * travel;
                 w.Remaining -= travel;
                 SowAlong(owner, w.Carrier, w.Tags, ref w.SowCarry, ref w.SowCount, travel, w.Position, w.Direction, w.Launch, w.Lineage, w.Scale, w.Damage);

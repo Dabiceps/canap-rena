@@ -26,6 +26,19 @@ namespace CanapRena.Gameplay
         float GrowStep(PlayerSimulation owner, Carrier carrier, AugTag tags, float travel)
             => Mathf.Max(0f, owner.Kit.Stats(carrier).Get(StatIds.AvalancheGrowth, tags | AugTag.PROJ)) * travel;
 
+        /// <summary>Laisse: the object turns by the angle its caster turns the aim (360 degrees per second at most), as the shot does.</summary>
+        void LeashSteer(PlayerSimulation owner, Carrier carrier, AugTag tags, ref float yaw, ref bool started, ref Vector3 direction, float dt)
+        {
+            if (owner.Kit.Stats(carrier).Get(StatIds.Leash, tags | AugTag.PROJ) <= 0.5f) return;
+            Vector3 aim = PlayerSimulation.Planar(owner.Aim);
+            if (aim.sqrMagnitude < Epsilon) return;
+            float now = Mathf.Atan2(aim.x, aim.z) * Mathf.Rad2Deg;
+            if (!started) { started = true; yaw = now; return; }
+            float turn = Mathf.Clamp(Mathf.DeltaAngle(yaw, now), -360f * dt, 360f * dt);
+            yaw += turn;
+            direction = Quaternion.AngleAxis(turn, Vector3.up) * direction;
+        }
+
         /// <summary>Semis on an object that moves or strikes along a way: a small copy of the spell every 2 m, left then right. A seed does not sow.</summary>
         void SowAlong(PlayerSimulation owner, Carrier carrier, AugTag tags, ref float carry, ref int count, float travel, Vector3 position, Vector3 direction, int launch, ulong lineage, float scale, float damage)
         {
