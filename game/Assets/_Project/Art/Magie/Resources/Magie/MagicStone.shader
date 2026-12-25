@@ -12,17 +12,18 @@ Shader "CanapRena/Magic/Stone"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_instancing
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #include "Magic.hlsl"
             float4 _StreetSide[16], _StreetTop[16], _StreetSky, _StreetBounce;
             MagicOut vert(MagicIn v)
-            {
-                MagicOut o; o.ws = TransformObjectToWorld(v.pos.xyz); o.pos = TransformWorldToHClip(o.ws); o.normal = TransformObjectToWorldNormal(v.normal); o.uv = v.uv; o.os = v.pos.xyz * ObjectSize(); o.p = v.normal.xz; return o;
+            { MAGIC_BEGIN(v);
+                MagicOut o; MAGIC_PASS(v, o); o.ws = TransformObjectToWorld(v.pos.xyz); o.pos = TransformWorldToHClip(o.ws); o.normal = TransformObjectToWorldNormal(v.normal); o.uv = v.uv; o.os = v.pos.xyz * ObjectSize(); o.p = v.normal.xz; return o;
             }
             float4 frag(MagicOut i) : SV_Target
-            {
+            { UNITY_SETUP_INSTANCE_ID(i);
                 float ign = frac(52.9829189 * frac(dot(floor(i.pos.xy), float2(.06711056, .00583715)))); clip(1.001 - _A.z - ign);
                 int id = (int)(_A.y + .5); float3 N = normalize(i.normal), top = _StreetTop[id].rgb, side = _StreetSide[id].rgb; if (dot(top, 1) < .01) { top = float3(.36, .32, .35); side = float3(.20, .17, .24); }
                 float3 q = i.os + _A.x * 3.7; float n = bruit3(q * 3.1), n2 = bruit3(q * 8), up = smoothstep(.3, .8, N.y);

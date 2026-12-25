@@ -6,10 +6,27 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "../../../Vfx/Combat/Resources/OnGround.hlsl"
 
-float4 _A, _B, _C, _D, _E;
+// The same shape many times goes to the graphics card at once (instancing), each with its own _A to _E.
+// Every vertex program begins with MAGIC_BEGIN(v) and says MAGIC_PASS(v, o) once o exists; every fragment program begins with UNITY_SETUP_INSTANCE_ID(i).
+UNITY_INSTANCING_BUFFER_START(Magic)
+    UNITY_DEFINE_INSTANCED_PROP(float4, _A)
+    UNITY_DEFINE_INSTANCED_PROP(float4, _B)
+    UNITY_DEFINE_INSTANCED_PROP(float4, _C)
+    UNITY_DEFINE_INSTANCED_PROP(float4, _D)
+    UNITY_DEFINE_INSTANCED_PROP(float4, _E)
+UNITY_INSTANCING_BUFFER_END(Magic)
+#if defined(UNITY_INSTANCING_ENABLED)
+#define _A UNITY_ACCESS_INSTANCED_PROP(Magic, _A)
+#define _B UNITY_ACCESS_INSTANCED_PROP(Magic, _B)
+#define _C UNITY_ACCESS_INSTANCED_PROP(Magic, _C)
+#define _D UNITY_ACCESS_INSTANCED_PROP(Magic, _D)
+#define _E UNITY_ACCESS_INSTANCED_PROP(Magic, _E)
+#endif
+#define MAGIC_BEGIN(v) UNITY_SETUP_INSTANCE_ID(v)
+#define MAGIC_PASS(v, o) UNITY_TRANSFER_INSTANCE_ID(v, o)
 
-struct MagicIn { float4 pos : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; };
-struct MagicOut { float4 pos : SV_POSITION; float2 p : TEXCOORD0; float3 ws : TEXCOORD1; float3 normal : TEXCOORD2; float2 uv : TEXCOORD3; float3 os : TEXCOORD4; };
+struct MagicIn { float4 pos : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+struct MagicOut { float4 pos : SV_POSITION; float2 p : TEXCOORD0; float3 ws : TEXCOORD1; float3 normal : TEXCOORD2; float2 uv : TEXCOORD3; float3 os : TEXCOORD4; UNITY_VERTEX_INPUT_INSTANCE_ID };
 
 float3 ObjectSize() { return float3(length(UNITY_MATRIX_M._m00_m10_m20), length(UNITY_MATRIX_M._m01_m11_m21), length(UNITY_MATRIX_M._m02_m12_m22)); }
 // Pulled a little toward the eye: a mark on the ground does not sink into a ramp or fight with the player's ring.
@@ -18,14 +35,14 @@ float4 Closer(float3 ws, float by) { return TransformWorldToHClip(ws + normalize
 // A quad lying on the ground (mesh in XZ): p = metres from the centre, x along the direction, y to its side.
 MagicOut GroundVert(MagicIn v)
 {
-    MagicOut o; float3 s = ObjectSize();
+    MAGIC_BEGIN(v); MagicOut o; MAGIC_PASS(v, o); float3 s = ObjectSize();
     o.ws = TransformObjectToWorld(v.pos.xyz); o.pos = OverRelief(o.ws); o.normal = float3(0, 1, 0); // the ring of the players is drawn after it
     o.p = float2(v.pos.z * s.z, v.pos.x * s.x); o.uv = v.uv; o.os = v.pos.xyz; return o;
 }
 // A quad standing in XY: p = metres from the centre.
 MagicOut QuadVert(MagicIn v)
 {
-    MagicOut o; float3 s = ObjectSize();
+    MAGIC_BEGIN(v); MagicOut o; MAGIC_PASS(v, o); float3 s = ObjectSize();
     o.ws = TransformObjectToWorld(v.pos.xyz); o.pos = TransformWorldToHClip(o.ws); o.normal = TransformObjectToWorldNormal(v.normal);
     o.p = v.pos.xy * s.xy; o.uv = v.uv; o.os = v.pos.xyz; return o;
 }

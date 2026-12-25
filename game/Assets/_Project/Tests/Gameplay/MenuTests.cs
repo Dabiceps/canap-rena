@@ -4,6 +4,7 @@ using CanapRena.Core.Augmentations;
 using CanapRena.Match.Lobby;
 using CanapRena.UI;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace CanapRena.Tests.Gameplay
 {
@@ -113,6 +114,26 @@ namespace CanapRena.Tests.Gameplay
             Assert.AreEqual("MAL", AugmentationIcons.FamilyOf("MAL_NEW"));
             Assert.AreEqual("STAT", AugmentationIcons.FamilyOf("SOMETHING"));
             Assert.IsNotNull(AugmentationIcons.Get("AUG_PROJ_NEW_ONE"));
+        }
+
+        [Test]
+        public void PicturesPreparedAhead_AreTheSame()
+        {
+            SpriteCanvas Draw(int w)
+            {
+                var c = new SpriteCanvas(w, 60);
+                c.Poly(new[] { new Vector2(3f, 5f), new Vector2(w - 9f, 12f), new Vector2(w - 30f, 55f), new Vector2(20f, 41f) }, new Color(0.7f, 0.31f, 0.12f, 0.8f), Color.black, 4f);
+                return c;
+            }
+            Color32[] Pixels(Sprite s) => s.texture.GetPixels32();
+            var direct = SpriteStore.Get("test-direct", () => Draw(120));
+            SpriteStore.Prepare(() => SpriteStore.Get("test-ahead", () => Draw(120)));
+            for (int i = 0; i < 2000 && SpriteStore.Waiting > 0; i++) { SpriteStore.Advance(); System.Threading.Thread.Sleep(1); }
+            Assert.AreEqual(0, SpriteStore.Waiting);
+            var ahead = SpriteStore.Get("test-ahead", () => throw new System.Exception("drawn twice"));
+            CollectionAssert.AreEqual(Pixels(direct), Pixels(ahead));
+            SpriteStore.Prepare(() => SpriteStore.Get("test-hurry", () => Draw(120))); // asked for before it was turned into a sprite
+            CollectionAssert.AreEqual(Pixels(direct), Pixels(SpriteStore.Get("test-hurry", () => Draw(120))));
         }
 
         [Test]

@@ -76,6 +76,7 @@ namespace CanapRena.UI
                 };
             }
 
+            PrepareForPlayers();
             BuildChrono();
             PlayerMarkers.Create(canvas, players.Where(p => p != null).ToArray());
             BuildScore();
@@ -91,6 +92,7 @@ namespace CanapRena.UI
 
         void Update()
         {
+            SpriteStore.Advance();
             if (_round == null) return;
             var phase = _round.Phase;
             UpdateChrono(phase);

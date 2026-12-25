@@ -16,6 +16,7 @@ Shader "CanapRena/Magic/Ground"
             HLSLPROGRAM
             #pragma vertex GroundVert
             #pragma fragment frag
+            #pragma multi_compile_instancing
             #pragma target 4.5
             #include "Magic.hlsl"
 
@@ -143,7 +144,7 @@ Shader "CanapRena/Magic/Ground"
             }
 
             float4 frag(MagicOut i) : SV_Target
-            {
+            { UNITY_SETUP_INSTANCE_ID(i);
                 int mode = (int)(_A.x + .5); float2 p = i.p; float m = Pixel(p); float4 c = 0;
                 if (mode == 0) c = Frost(p, m); else if (mode == 1) c = Lane(p, m); else if (mode == 2) c = Foam(p, m); else if (mode == 3) c = Draught(p, m);
                 else if (mode == 4) c = Ink(p, m); else if (mode == 5) c = Dust(p, m); else if (mode == 6) c = Stroke(p, m); else if (mode == 7) c = Crawl(p, m); else if (mode == 8) c = Band(p, m); else if (mode == 10) return Embers(p, m); else if (mode == 11) return Hole(i);

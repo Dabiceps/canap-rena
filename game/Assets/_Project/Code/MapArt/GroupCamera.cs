@@ -22,6 +22,8 @@ namespace CanapRena.MapArt
 
         readonly List<Vector3> _arena = new List<Vector3>();
         readonly List<Vector3> _points = new List<Vector3>();
+        readonly List<Vector3> _outline = new List<Vector3>(6); // the cells of the arena that decide its frame: the others are not looked at again
+        float _outlineFor = -1f; // screen shape it was made for
         Camera _cam;
         Quaternion _rotation;
         float _fov;
@@ -67,7 +69,8 @@ namespace CanapRena.MapArt
                 _points.Add(p.Position);
                 _points.Add(p.Position + Vector3.up * PlayerHeight);
             }
-            var target = Frame(_points, _arena, _rotation, _fov, _cam.aspect, out float distance);
+            if (_outlineFor != _cam.aspect) { _outlineFor = _cam.aspect; Outline(_arena, _rotation, _fov, _cam.aspect, _outline); }
+            var target = Frame(_points, _outline, _rotation, _fov, _cam.aspect, out float distance);
             Distance = distance;
             if (!_placed) { _position = target; _velocity = Vector3.zero; _placed = true; }
             else if (dt > 0f) _position = Vector3.SmoothDamp(_position, target, ref _velocity, SmoothTime, Mathf.Infinity, dt);
@@ -88,6 +91,29 @@ namespace CanapRena.MapArt
             if (d > widest) return rotation * Fit(arena, rotation, tx * (1f - 2f * ArenaMargin), ty * (1f - 2f * ArenaMargin), points, out distance);
             return rotation * c;
         }
+
+        /// <summary>The few points of <paramref name="arena"/> (six at most) that give the same frame as all of them.</summary>
+        public static void Outline(IReadOnlyList<Vector3> arena, Quaternion rotation, float fov, float aspect, List<Vector3> kept)
+        {
+            kept.Clear();
+            if (arena.Count == 0) return;
+            float ty = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad), tx = ty * aspect * (1f - 2f * ArenaMargin);
+            ty *= 1f - 2f * ArenaMargin;
+            var inv = Quaternion.Inverse(rotation);
+            System.Span<float> best = stackalloc float[6];
+            System.Span<int> who = stackalloc int[6];
+            best.Fill(float.MinValue);
+            for (int i = 0; i < arena.Count; i++)
+            {
+                var p = inv * arena[i];
+                Keep(best, who, 0, p.x - tx * p.z, i); Keep(best, who, 1, -(p.x + tx * p.z), i);
+                Keep(best, who, 2, p.y - ty * p.z, i); Keep(best, who, 3, -(p.y + ty * p.z), i);
+                Keep(best, who, 4, -p.z, i); Keep(best, who, 5, p.z, i);
+            }
+            for (int k = 0; k < 6; k++) kept.Add(arena[who[k]]);
+        }
+
+        static void Keep(System.Span<float> best, System.Span<int> who, int k, float value, int i) { if (value > best[k]) { best[k] = value; who[k] = i; } }
 
         // Camera-space position (x right, y up, z forward) of the closest camera that keeps every point in the frustum.
         static Vector3 Fit(IReadOnlyList<Vector3> points, Quaternion rotation, float tx, float ty, IReadOnlyList<Vector3> more, out float distance)

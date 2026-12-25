@@ -13,9 +13,10 @@ Shader "CanapRena/Magic/Shade"
             HLSLPROGRAM
             #pragma vertex GroundVert
             #pragma fragment frag
+            #pragma multi_compile_instancing
             #include "Magic.hlsl"
             half4 frag(MagicOut i) : SV_Target
-            {
+            { UNITY_SETUP_INSTANCE_ID(i);
                 float3 s = ObjectSize(); float2 h = float2(s.z, s.x) * .5, p = i.p; int mode = (int)(_B.x + .5); float a = 0, r = length(p / h), e = max(_B.w, .02), m = Pixel(p);
                 if (mode == 0) a = smoothstep(1, 1 - e, r);
                 else if (mode == 1)

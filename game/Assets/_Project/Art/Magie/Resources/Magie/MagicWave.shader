@@ -12,6 +12,7 @@ Shader "CanapRena/Magic/Wave"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_instancing
             #pragma target 4.5
             #include "Magic.hlsl"
             static const float2 Key[8] = { float2(-1.5, 0), float2(-1.15, .02), float2(-.55, .26), float2(-.14, .82), float2(.14, 1), float2(.27, .74), float2(.13, .12), float2(.16, -.06) };
@@ -25,12 +26,12 @@ Shader "CanapRena/Magic/Wave"
                 return float3(x * _A.x, q.y * high, q.x * (1 + .25 * _C.y) + curl);
             }
             MagicOut vert(MagicIn v)
-            {
-                MagicOut o; float3 q = At(v.uv), a = At(v.uv + float2(.02, 0)) - At(v.uv - float2(.02, 0)), b = At(saturate(v.uv + float2(0, .03))) - At(saturate(v.uv - float2(0, .03)));
+            { MAGIC_BEGIN(v);
+                MagicOut o; MAGIC_PASS(v, o); float3 q = At(v.uv), a = At(v.uv + float2(.02, 0)) - At(v.uv - float2(.02, 0)), b = At(saturate(v.uv + float2(0, .03))) - At(saturate(v.uv - float2(0, .03)));
                 o.ws = TransformObjectToWorld(q); o.pos = Closer(o.ws, .04); o.normal = normalize(TransformObjectToWorldDir(cross(b, a) + float3(0, 1e-5, 0))); o.uv = v.uv; o.os = q; o.p = float2(q.x, v.uv.y * 2.4); return o;
             }
             float4 frag(MagicOut i, bool front : SV_IsFrontFace) : SV_Target
-            {
+            { UNITY_SETUP_INSTANCE_ID(i);
                 float3 N = normalize(i.normal), V = normalize(_WorldSpaceCameraPos - i.ws); if (dot(N, V) < 0) N = -N; float v = i.uv.y, sh = Open(i.uv.x), t = _A.z; Light sun = GetMainLight();
                 float2 q = float2(i.p.x * 1.5 + _C.z, i.p.y * 1.1 + t * 1.9); q += .30 * float2(bruit(q * 1.3), bruit(q * 1.3 + 8)); float n = bruit(q * float2(1.6, .8)), n2 = bruit(q * float2(3.6, 1.7) + 11);
                 float crest = smoothstep(.28, .62, v) * smoothstep(1, .72, v), l = dot(N, sun.direction) * .5 + .5; float3 deep = float3(.004, .085, .085), mid = float3(.012, .26, .205), clear_ = float3(.14, .62, .47);

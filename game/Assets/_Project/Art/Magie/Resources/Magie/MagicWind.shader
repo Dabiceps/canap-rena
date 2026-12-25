@@ -14,15 +14,16 @@ Shader "CanapRena/Magic/Wind"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_instancing
             #include "Magic.hlsl"
             MagicOut vert(MagicIn v)
-            {
+            { MAGIC_BEGIN(v);
                 if (_B.z > .5)
                 {
                     float up_ = v.uv.y, r_ = _A.y * (.50 + .10 * sin(up_ * 8 - _A.x * 5) * up_ + .80 * pow(up_, 1.35)); float2 lean = float2(sin(_A.x * 2.3 + up_ * 2.4), cos(_A.x * 1.9 + up_ * 2.1)) * .16 * up_;
-                    MagicOut f; f.os = float3(v.normal.x * r_ + lean.x, up_ * _A.z + .02, v.normal.z * r_ + lean.y); f.ws = TransformObjectToWorld(f.os); f.pos = TransformWorldToHClip(f.ws); f.normal = v.normal; f.uv = v.uv; f.p = 0; return f;
+                    MagicOut f; MAGIC_PASS(v, f); f.os = float3(v.normal.x * r_ + lean.x, up_ * _A.z + .02, v.normal.z * r_ + lean.y); f.ws = TransformObjectToWorld(f.os); f.pos = TransformWorldToHClip(f.ws); f.normal = v.normal; f.uv = v.uv; f.p = 0; return f;
                 }
-                MagicOut o; float s = v.uv.x, id = v.normal.x, slide = frac(_A.x * .38 + id * .3819), h = saturate(s * .55 + slide * .62), up = h * _A.z; // each ribbon climbs, fades at the top, starts again at the foot
+                MagicOut o; MAGIC_PASS(v, o); float s = v.uv.x, id = v.normal.x, slide = frac(_A.x * .38 + id * .3819), h = saturate(s * .55 + slide * .62), up = h * _A.z; // each ribbon climbs, fades at the top, starts again at the foot
                 float a = id * 2.3 + s * 6.28318 * _B.x + _A.x * 8 - 1.2 * h, r = _A.y * (.42 + .20 * sin(h * 9 - _A.x * 5 + id) * h + .85 * pow(h, 1.25));
                 float2 bend = float2(sin(_A.x * 2.3 + h * 2.4), cos(_A.x * 1.9 + h * 2.1)) * .16 * h; float w = _B.y * (.55 + .9 * h) * sin(3.14159 * saturate(s));
                 float3 q = float3(cos(a) * r + bend.x, up + .03 + v.uv.y * w, sin(a) * r + bend.y); o.ws = TransformObjectToWorld(q); o.pos = TransformWorldToHClip(o.ws);
@@ -41,7 +42,7 @@ Shader "CanapRena/Magic/Wind"
                 a_ *= smoothstep(0, .10, h) * smoothstep(1, .82, h + .22 * g + .10 * g2) * _A.w; return float4(c * a_, a_);
             }
             float4 frag(MagicOut i) : SV_Target
-            {
+            { UNITY_SETUP_INSTANCE_ID(i);
                 if (_B.z > .5) return Wall(i);
                 float3 V = normalize(_WorldSpaceCameraPos - i.ws); float back = smoothstep(.15, -.35, dot(i.normal, V)), y = i.uv.y, ends = smoothstep(0, .22, i.uv.x) * smoothstep(1, .70, i.uv.x) * smoothstep(1, .84, i.p.x) * smoothstep(0, .10, i.p.y) * smoothstep(1, .86, i.p.y);
                 float hair = bruit(float2(i.uv.x * 6 - _A.x * 6 + i.p.x * 3, y * 2.2)), fine = bruit(float2(i.uv.x * 9 - _A.x * 9, y * 6.5 + i.p.x * 4)), body = smoothstep(1, .45, abs(y) + .42 * hair + .22 * fine);

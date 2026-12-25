@@ -12,11 +12,12 @@ Shader "CanapRena/Magic/Ink"
             HLSLPROGRAM
             #pragma vertex QuadVert
             #pragma fragment frag
+            #pragma multi_compile_instancing
             #pragma target 4.5
             #include "Magic.hlsl"
             float Seg(float2 p, float2 a, float2 b, float ra, float rb) { float2 q = p - a, e = b - a; float h = saturate(dot(q, e) / dot(e, e)); return lerp(ra, rb, h) - length(q - e * h); }
             float4 frag(MagicOut i) : SV_Target
-            {
+            { UNITY_SETUP_INSTANCE_ID(i);
                 float t = _A.x; float2 p = float2(i.p.x, i.p.y + ObjectSize().y * .5 - .12) / _B.z; float m = Pixel(p), low = saturate(1 - p.y / .75);
                 p.x += _B.y * p.y * p.y * .22 + .055 * low * sin(p.y * 7 - t * 4 + _B.w) + .02 * sin(t * 2.1 + p.y * 3);
                 float n = bruit(float2(p.x * 3.2, p.y * 2.2 - t * .75) + _B.w), n2 = bruit(float2(p.x * 7, p.y * 4.5 - t * 1.3) + _B.w + 20);

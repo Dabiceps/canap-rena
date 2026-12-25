@@ -22,6 +22,7 @@ namespace CanapRena.MapArt
             public float[] Length, Stiffness, Free; // Free: how far a point was going before the contacts, this step
             public bool Strip; // an end of the sash: it hangs in the opening of the skirt, so it only moves away from the body, hardly sideways
             public Vector3 Outward, Side; // in the space of the hips
+            public Vector3 OutwardNow, SideNow; // in the world, this frame
             public float[,] Keep; // distance kept from each leg capsule, never more than in the bind pose
         }
 
@@ -32,6 +33,7 @@ namespace CanapRena.MapArt
         Animator _animator;
         Transform _hips;
         Vector3 _hipsBefore;
+        Quaternion _turn = Quaternion.identity; // of the hips, this frame
         bool _ready;
         float _built = 1f, _size = 1f; // the lengths are those of the model: the Giant wears a bigger skirt
         float _step = Step; // length of the last step: a point keeps its speed, not its distance per step, when the frames change length
@@ -102,10 +104,16 @@ namespace CanapRena.MapArt
         {
             _size = transform.lossyScale.y / _built;
             ReadLegs();
-            var moved = _hips.position - _hipsBefore;
-            _hipsBefore = _hips.position;
+            var hips = _hips.position;
+            _turn = _hips.rotation; // the body does not move any more in this frame: read once
+            var place = _hips.localToWorldMatrix;
+            var moved = hips - _hipsBefore;
+            _hipsBefore = hips;
             foreach (var c in _chains)
-                for (int i = 0; i < c.Target.Length; i++) c.Target[i] = _hips.TransformPoint(c.RestPoint[i]);
+            {
+                for (int i = 0; i < c.Target.Length; i++) c.Target[i] = place.MultiplyPoint3x4(c.RestPoint[i]);
+                c.OutwardNow = _turn * c.Outward; c.SideNow = _turn * c.Side;
+            }
             if (!_ready || moved.sqrMagnitude > Teleport * Teleport)
             {
                 _ready = true;
@@ -124,9 +132,9 @@ namespace CanapRena.MapArt
             foreach (var c in _chains)
                 for (int i = 0; i < c.Bones.Length; i++)
                 {
-                    var from = _hips.rotation * c.RestDirection[i];
+                    var from = _turn * c.RestDirection[i];
                     var to = c.Point[i + 1] - c.Point[i];
-                    c.Bones[i].rotation = Quaternion.FromToRotation(from, to) * (_hips.rotation * c.RestRotation[i]);
+                    c.Bones[i].rotation = Quaternion.FromToRotation(from, to) * (_turn * c.RestRotation[i]);
                 }
         }
 
@@ -161,7 +169,7 @@ namespace CanapRena.MapArt
                     }
                 foreach (var c in _chains)
                 {
-                    Vector3 outward = _hips.rotation * c.Outward, side = _hips.rotation * c.Side;
+                    Vector3 outward = c.OutwardNow, side = c.SideNow;
                     for (int i = 1; i < c.Point.Length; i++)
                     {
                         var p = c.Point[i];
@@ -178,7 +186,7 @@ namespace CanapRena.MapArt
                         if (p.y < floor) p.y = floor;
                         var bone = p - c.Point[i - 1];
                         if (c.Strip) // folded back on itself it would stay caught above the thigh
-                            bone = Vector3.RotateTowards(i == 1 ? _hips.rotation * c.RestDirection[0] : c.Point[i - 1] - c.Point[i - 2], bone, MaxFold, bone.magnitude);
+                            bone = Vector3.RotateTowards(i == 1 ? _turn * c.RestDirection[0] : c.Point[i - 1] - c.Point[i - 2], bone, MaxFold, bone.magnitude);
                         c.Point[i] = c.Point[i - 1] + bone * (c.Length[i - 1] * _size / Mathf.Max(bone.magnitude, 1e-4f));
                     }
                 }
