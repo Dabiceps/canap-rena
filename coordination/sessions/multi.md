@@ -51,7 +51,8 @@ Tout est dans **`Code/Match/Lobby/OnlineDoor.cs`** (à copier tel quel dans ta b
 - Essai par le client : deux PC, deux comptes (`docs/tech/MULTI_ESSAI_STEAM.md`). Premier contact avec le vrai Steam, et seule preuve qui manque : deux processeurs différents.
 
 ## Suite
-- À l'assemblage : relancer `Tests/Net`, puis `NetRehearsal`, avec les raretés, les 21 sorts et les cartes sur tous les sorts. Refaire alors le build d'essai.
+- Fait sur l'assemblage v9 : `Tests/Net`, puis `NetRehearsal` à 2 (4 matchs, 21 sorts, raretés, cartes-méta) : 142 empreintes communes, 0 différente.
+- Refaire le build d'essai : menu `CanapRena/Tools/Build du jeu complet (Windows)`. L'ancienne commande n'emporte pas le menu, donc pas les écrans « En ligne ».
 - Écran pour jouer à plusieurs sur le même PC en ligne, puis supprimer `Net/SteamPanel`. Bots, évènements et score de la partie en ligne n'ont pas d'écran non plus.
 - Notre propre numéro Steam : sans lui, une invitation acceptée jeu fermé ouvre Spacewar.
 - Revenir dans une partie après une coupure.

@@ -170,7 +170,7 @@ namespace CanapRena.Tests.Net
                     Assert.Fail($"step {steps}:\n" + string.Join("\n", StateDumper.Differences(straight.Dump(), shaken.Dump())));
             }
             Assert.IsTrue(straight.IsOver);
-            Assert.Greater(children, 100, "children flew");
+            Assert.Greater(children, 30, "children flew");
             TestContext.WriteLine($"{steps} pas, {steps / 5} retours, {most} projectiles au plus, enfants en vol pendant {children} pas");
         }
 

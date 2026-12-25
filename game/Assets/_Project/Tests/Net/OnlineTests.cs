@@ -45,7 +45,8 @@ namespace CanapRena.Tests.Net
         static void Heeded(TestComputer c)
         {
             var m = c.Session.Match;
-            Assert.Less(m.FilledInputs, m.Run.Tick / 50, "inputs decided by the host");
+            // the first second costs some while the delay finds its place (101 at 150 ms, whatever the length of the match); after it, next to nothing
+            Assert.Less(m.FilledInputs, 120 + m.Run.Tick / 200, "inputs decided by the host");
             Assert.Less(m.Stalls, m.Run.Tick / 50, "steps spent waiting");
         }
 
