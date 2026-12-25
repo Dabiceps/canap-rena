@@ -14,7 +14,7 @@ namespace CanapRena.Presentation
     sealed class MagicPool
     {
         public const int MaxLamps = 4;
-        static readonly int[] Room = { 200, 36, 40, 72, 96, 130, 72, 48, 48, 48, 4, 4, 4, 4, 4, 4, 4, 36, 36, 36, 8, 12, 8, 6, 6, 6, 6, 6, 6, 6, 90, 56, 52, 52, 52, 28, 10 };
+        static readonly int[] Room = { 200, 36, 40, 140, 190, 170, 72, 48, 48, 48, 4, 4, 4, 4, 4, 4, 4, 90, 90, 90, 44, 48, 44, 24, 12, 12, 12, 12, 12, 12, 150, 70, 130, 130, 130, 28, 28 };
         static readonly string[] Shaders = { "Fire", "Fire", "Fire", "Light", "Shade", "Ground", "Bolt", "Ice", "Ice", "Ice", "Glass", "Glass", "Glass", "Glass", "Glass", "Glass", "Glass", "Stone", "Stone", "Stone", "Wave", "Wind", "Ink", "Rime", "Rime", "Rime", "Rime", "Rime", "Rime", "Rime", "Stone", "Rime", "Rime", "Rime", "Rime", "Crown", "Wind" };
         static readonly int A = Shader.PropertyToID("_A"), B = Shader.PropertyToID("_B"), C = Shader.PropertyToID("_C"), D = Shader.PropertyToID("_D"), E = Shader.PropertyToID("_E");
 
