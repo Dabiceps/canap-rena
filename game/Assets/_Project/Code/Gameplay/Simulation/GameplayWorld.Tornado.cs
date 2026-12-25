@@ -23,6 +23,7 @@ namespace CanapRena.Gameplay
         public float ReturnFactor = 1f;
         /// <summary>Satellites: turns around its caster at OrbitAngle degrees (6 s at most) until the caster casts again.</summary>
         public bool Orbiting; public float OrbitAngle, OrbitTime;
+        internal float StartCore, StartPull;
         internal float Range, Falloff, SowCarry;
         internal int SowCount;
         internal readonly List<int> Touched = new List<int>(4);
@@ -173,6 +174,13 @@ namespace CanapRena.Gameplay
                     w.Position = next;
                     w.Remaining -= travel;
                     SowAlong(owner, w.Carrier, w.Tags, ref w.SowCarry, ref w.SowCount, travel, w.Position, w.Direction, w.Launch, w.Lineage, w.Scale, w.Damage);
+                    float grow = GrowStep(owner, w.Carrier, w.Tags, travel);
+                    if (grow > 0f)
+                    {
+                        if (w.StartCore <= 0f) { w.StartCore = w.CoreRadius; w.StartPull = w.PullRadius; }
+                        w.CoreRadius = Mathf.Min(w.StartCore * 3f, w.CoreRadius + w.StartCore * grow);
+                        w.PullRadius = Mathf.Min(w.StartPull * 3f, w.PullRadius + w.StartPull * grow);
+                    }
                 }
                 BreakShadowsAlong(w.OwnerId, w.Position, w.Position, w.CoreRadius);
                 for (int t = 0; t < _players.Count; t++)

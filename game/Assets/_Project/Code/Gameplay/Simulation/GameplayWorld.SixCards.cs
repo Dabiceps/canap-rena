@@ -22,6 +22,10 @@ namespace CanapRena.Gameplay
             return false;
         }
 
+        /// <summary>Avalanche: how much of its starting size an object gains over <paramref name="travel"/> metres (0 without the card). It stops at three times its size.</summary>
+        float GrowStep(PlayerSimulation owner, Carrier carrier, AugTag tags, float travel)
+            => Mathf.Max(0f, owner.Kit.Stats(carrier).Get(StatIds.AvalancheGrowth, tags | AugTag.PROJ)) * travel;
+
         /// <summary>Semis on an object that moves or strikes along a way: a small copy of the spell every 2 m, left then right. A seed does not sow.</summary>
         void SowAlong(PlayerSimulation owner, Carrier carrier, AugTag tags, ref float carry, ref int count, float travel, Vector3 position, Vector3 direction, int launch, ulong lineage, float scale, float damage)
         {
