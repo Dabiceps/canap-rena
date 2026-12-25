@@ -26,7 +26,7 @@ namespace CanapRena.Match.Lobby
         readonly StringBuilder _code = new StringBuilder(CodeLength);
         int _codeCursor;
         bool _codeEditing, _textHooked;
-        readonly List<OnlineGame> _friendGames = new List<OnlineGame>();
+        readonly List<OnlineGameInfo> _friendGames = new List<OnlineGameInfo>();
         MenuPanel _onlineButtons;
         string _onlineSig = "";
         OnlinePhase _lastPhase;

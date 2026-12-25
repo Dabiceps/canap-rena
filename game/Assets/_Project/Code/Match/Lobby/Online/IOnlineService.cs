@@ -14,7 +14,7 @@ namespace CanapRena.Match.Lobby
         public bool Ready, Host, Local;
     }
 
-    public struct OnlineGame
+    public struct OnlineGameInfo
     {
         public ulong Id;
         public string Friend;
@@ -47,7 +47,7 @@ namespace CanapRena.Match.Lobby
         /// <summary>Seats 0-3; a seat is present when somebody sits on it.</summary>
         OnlineSeatView Seat(int slot);
         /// <summary>The open games of the friends (empty when there is none or Steam is closed).</summary>
-        IReadOnlyList<OnlineGame> FriendGames();
+        IReadOnlyList<OnlineGameInfo> FriendGames();
         void Create(bool friendsOnly);
         void JoinByCode(string code);
         void Join(ulong game);

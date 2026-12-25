@@ -14,11 +14,11 @@ namespace CanapRena.Match.Lobby
         const string Signs = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
         readonly OnlineSeatView[] _seats = new OnlineSeatView[4];
-        readonly List<OnlineGame> _games = new List<OnlineGame>
+        readonly List<OnlineGameInfo> _games = new List<OnlineGameInfo>
         {
-            new OnlineGame { Id = 1, Friend = "Zoé", FreeSeats = 2, Map = "La rue", SameVersion = true },
-            new OnlineGame { Id = 2, Friend = "Max", FreeSeats = 1, Map = "Le toit", SameVersion = true },
-            new OnlineGame { Id = 3, Friend = "Inès", FreeSeats = 3, Map = "La rue", SameVersion = false },
+            new OnlineGameInfo { Id = 1, Friend = "Zoé", FreeSeats = 2, Map = "La rue", SameVersion = true },
+            new OnlineGameInfo { Id = 2, Friend = "Max", FreeSeats = 1, Map = "Le toit", SameVersion = true },
+            new OnlineGameInfo { Id = 3, Friend = "Inès", FreeSeats = 3, Map = "La rue", SameVersion = false },
         };
         float _clock, _since;
         bool _friendsOnly = true, _guest;
@@ -47,7 +47,7 @@ namespace CanapRena.Match.Lobby
 
         public OnlineSeatView Seat(int slot) => slot >= 0 && slot < 4 ? _seats[slot] : default;
 
-        public IReadOnlyList<OnlineGame> FriendGames() => SteamOpen ? _games : new List<OnlineGame>();
+        public IReadOnlyList<OnlineGameInfo> FriendGames() => SteamOpen ? _games : new List<OnlineGameInfo>();
 
         public void Create(bool friendsOnly)
         {
