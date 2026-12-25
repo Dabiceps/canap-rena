@@ -171,10 +171,12 @@ namespace CanapRena.Tests.PlayMode
             yield return Tap(_pads[0].dpad.down);
             yield return Tap(_pads[0].dpad.down);
             yield return Tap(_pads[0].dpad.up);
+            yield return Tap(_pads[0].dpad.down); // Jouer, En ligne, Options
             yield return TapUntil(_pads[0].buttonSouth, () => menu.Current == BootMenu.Page.Options);
             yield return Wait(0.5f);
             yield return TapUntil(_pads[0].buttonEast, () => menu.Current == BootMenu.Page.Title);
             yield return Wait(0.4f);
+            yield return Tap(_pads[0].dpad.up);
             yield return Tap(_pads[0].dpad.up);
             yield return TapUntil(_pads[0].buttonSouth, () => menu.Current == BootMenu.Page.Lobby);
             yield return Wait(0.5f);

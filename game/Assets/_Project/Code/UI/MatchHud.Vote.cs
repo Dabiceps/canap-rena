@@ -140,7 +140,7 @@ namespace CanapRena.UI
                 cv.Icon.sprite = AugmentationIcons.Get(id, def);
                 _sb.Clear();
                 if (malus) _sb.Append(UiStrings.VoteKindMalus);
-                else AugmentationTexts.AppendRarityName(_sb, def != null ? def.rarity : null);
+                else _sb.Append(RarityStyle.Name(RarityStyle.RankOf(def != null ? def.rarity : null)));
                 cv.Kind.text = _sb.ToString();
                 _sb.Clear();
                 AugmentationTexts.AppendCardDescription(_sb, id);
