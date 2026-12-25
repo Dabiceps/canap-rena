@@ -7,14 +7,14 @@ namespace CanapRena.Match.Lobby
     /// <summary>Why an online action did not work (one text each, see UiStrings.Online*).</summary>
     public enum OnlineProblem { None, SteamClosed, DifferentVersion, Full, AlreadyStarted, NoAnswer, WrongCode, Lost }
 
-    public struct OnlineSeat
+    public struct OnlineSeatView
     {
         public bool Present;
         public string Name;
         public bool Ready, Host, Local;
     }
 
-    public struct OnlineGame
+    public struct OnlineGameInfo
     {
         public ulong Id;
         public string Friend;
@@ -45,9 +45,9 @@ namespace CanapRena.Match.Lobby
         /// <summary>While loading: the names of the players who are not there yet; empty otherwise.</summary>
         string WaitingFor { get; }
         /// <summary>Seats 0-3; a seat is present when somebody sits on it.</summary>
-        OnlineSeat Seat(int slot);
+        OnlineSeatView Seat(int slot);
         /// <summary>The open games of the friends (empty when there is none or Steam is closed).</summary>
-        IReadOnlyList<OnlineGame> FriendGames();
+        IReadOnlyList<OnlineGameInfo> FriendGames();
         void Create(bool friendsOnly);
         void JoinByCode(string code);
         void Join(ulong game);
