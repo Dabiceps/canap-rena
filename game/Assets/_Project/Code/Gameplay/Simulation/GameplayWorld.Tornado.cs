@@ -21,7 +21,8 @@ namespace CanapRena.Gameplay
         public float SeekTurnRate, SeekCone;
         public bool BoomerangReturn, Returning;
         public float ReturnFactor = 1f;
-        internal float Range, Falloff;
+        internal float Range, Falloff, SowCarry;
+        internal int SowCount;
         internal readonly List<int> Touched = new List<int>(4);
     }
 
@@ -139,6 +140,7 @@ namespace CanapRena.Gameplay
                 }
                 w.Position = next;
                 w.Remaining -= travel;
+                SowAlong(owner, w.Carrier, w.Tags, ref w.SowCarry, ref w.SowCount, travel, w.Position, w.Direction, w.Launch, w.Lineage, w.Scale, w.Damage);
                 BreakShadowsAlong(w.OwnerId, w.Position, w.Position, w.CoreRadius);
                 for (int t = 0; t < _players.Count; t++)
                 {

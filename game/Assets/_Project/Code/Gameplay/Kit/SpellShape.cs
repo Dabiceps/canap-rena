@@ -29,6 +29,12 @@ namespace CanapRena.Gameplay
         internal virtual bool MakesChildren => false;
 
         /// <summary>
+        /// One of the 6 cards of the ball (Semis, Pluie, Satellites, Avalanche, Laisse, Fusion) that this spell can act on, though it does not fly as a shot.
+        /// A card with no sense on the spell stays refused (the reason is written beside the override).
+        /// </summary>
+        internal virtual bool AcceptsBuildCard(string cardId) => false;
+
+        /// <summary>
         /// A reduced copy of this very spell, made by a card at the strong moment (or at the cast, for an echo): at <c>request.Position</c>, along
         /// <paramref name="direction"/>, at <c>request.Scale</c>, with the lineage and the launch of the request. True when the shape made it;
         /// false leaves the old rule (a plain shot) in place.

@@ -135,6 +135,7 @@ namespace CanapRena.Gameplay
             _strikeLaunch = line.Launch;
             LineStrike(caster.Id, line.From, line.From + line.Direction * line.Length, line.HalfWidth, line.Damage, line.Tags, line.Generation, line.IgnoreId);
             _strikeLaunch = 0;
+            { float carry = 0f; int count = 0; for (float d = 2f; d <= line.Length; d += 2f) SowAlong(caster, line.Carrier, line.Tags, ref carry, ref count, 2f, line.From + line.Direction * d, line.Direction, line.Launch, line.Lineage, line.Scale, line.Damage); }
             int moments = 0;
             for (int i = 0; i < before.Count; i++)
                 if (_players[i].Health < before[i]) { moments++; DispatchCarrierImpact(caster, line.Carrier, line.Tags, line.Launch != 0 ? line.Launch : -1, _players[i].Id, _players[i].Position, line.Direction, line.Damage, line.Generation, line.Launch, line.Lineage, line.Scale); }

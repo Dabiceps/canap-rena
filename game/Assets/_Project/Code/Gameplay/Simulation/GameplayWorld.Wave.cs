@@ -21,6 +21,8 @@ namespace CanapRena.Gameplay
         public ulong Lineage;
         public float Scale = 1f;
         internal bool Returned;
+        internal float SowCarry;
+        internal int SowCount;
         public readonly bool[] Open = { true, true, true, true, true };
         internal readonly List<int> Touched = new List<int>(4);
 
@@ -100,6 +102,7 @@ namespace CanapRena.Gameplay
                 }
                 w.Position += w.Direction * travel;
                 w.Remaining -= travel;
+                SowAlong(owner, w.Carrier, w.Tags, ref w.SowCarry, ref w.SowCount, travel, w.Position, w.Direction, w.Launch, w.Lineage, w.Scale, w.Damage);
                 for (int n = 0; n < WaveState.Lanes; n++)
                     if (w.Open[n] && LaneBlocked(w.LanePoint(n))) w.Open[n] = false;
                 if (!w.AnyOpen) { _waves.RemoveAt(i--); continue; }
