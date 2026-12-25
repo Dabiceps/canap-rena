@@ -25,6 +25,8 @@ namespace CanapRena.Gameplay
         public bool Orbiting; public float OrbitAngle, OrbitTime;
         internal float StartCore, StartPull, LeashYaw;
         internal bool LeashStarted;
+        internal float Age;
+        public int Fused;
         internal float Range, Falloff, SowCarry;
         internal int SowCount;
         internal readonly List<int> Touched = new List<int>(4);
@@ -142,6 +144,28 @@ namespace CanapRena.Gameplay
 
         bool Solid(Vector3 at) => SolidAt(Terrain, at.x, at.z, at.y, 0.1f, 0.9f);
 
+        /// <summary>Fusion: two whirls of the same caster that touch make one, bigger. The older swallows the other (3 fusions at most).</summary>
+        void FuseWhirls()
+        {
+            for (int i = 0; i < _tornadoes.Count; i++)
+            {
+                var a = _tornadoes[i];
+                var owner = GetPlayer(a.OwnerId);
+                if (owner == null || a.Fused >= 3 || a.Age < 0.35f || owner.Kit.Stats(a.Carrier).Get(StatIds.Fusion, a.Tags | AugTag.PROJ) <= 0.5f) continue;
+                for (int j = i + 1; j < _tornadoes.Count; j++)
+                {
+                    var b = _tornadoes[j];
+                    if (b.OwnerId != a.OwnerId || b.Carrier != a.Carrier || b.Age < 0.35f) continue;
+                    float reach = a.CoreRadius + b.CoreRadius;
+                    if (PlayerSimulation.Planar(a.Position - b.Position).sqrMagnitude > reach * reach) continue;
+                    a.CoreRadius *= 1.41f; a.PullRadius *= 1.41f; a.Scale *= 1.25f; a.Damage += b.Damage * 0.5f; a.Fused++;
+                    a.Remaining = Mathf.Max(a.Remaining, b.Remaining);
+                    _tornadoes.RemoveAt(j);
+                    break;
+                }
+            }
+        }
+
         void StepTornadoes(float dt)
         {
             for (int i = 0; i < _tornadoes.Count; i++)
@@ -149,6 +173,7 @@ namespace CanapRena.Gameplay
                 var w = _tornadoes[i];
                 var owner = GetPlayer(w.OwnerId);
                 if (owner == null || owner.IsRemoved) { _tornadoes.RemoveAt(i--); continue; }
+                w.Age += dt;
                 if (w.Orbiting) OrbitTornado(w, owner, dt);
                 else
                 {
@@ -224,6 +249,7 @@ namespace CanapRena.Gameplay
                     p.Direction = Vector3.RotateTowards(p.Direction, to / distance, TornadoBend * Mathf.Deg2Rad * dt * (1f - 0.5f * distance / w.PullRadius), 0f).normalized;
                 }
             }
+            FuseWhirls();
         }
     }
 }

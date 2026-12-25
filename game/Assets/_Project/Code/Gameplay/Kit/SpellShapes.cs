@@ -77,7 +77,7 @@ namespace CanapRena.Gameplay
         internal override void Cast(GameplayWorld world, PlayerSimulation caster, Carrier carrier, AugTag tags, Vector3 aim)
             => world.CastTornado(caster, carrier, tags, aim, pullSpeed, pullRadius);
         // Semis: a small whirl every 2 m along its way.
-        internal override bool AcceptsBuildCard(string id) => id == "AUG_PROJ_SOW" || id == "AUG_PROJ_RAIN" || id == "AUG_PROJ_SATELLITES" || id == "AUG_PROJ_AVALANCHE" || id == "AUG_PROJ_LEASH"; // Satellites: the whirl turns around the caster until the next cast
+        internal override bool AcceptsBuildCard(string id) => id == "AUG_PROJ_SOW" || id == "AUG_PROJ_RAIN" || id == "AUG_PROJ_SATELLITES" || id == "AUG_PROJ_AVALANCHE" || id == "AUG_PROJ_LEASH" || id == "AUG_PROJ_FUSION"; // Satellites: the whirl turns around the caster until the next cast
         internal override bool MakesChildren => true;
         internal override bool SpawnChild(GameplayWorld world, PlayerSimulation owner, in SpawnRequest request, AugTag tags, Vector3 direction) { world.CopyTornado(owner, in request, tags, direction, this); return true; }
     }
