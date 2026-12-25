@@ -28,3 +28,6 @@
 - Aucun téléchargement ni installation. Rien qui imite un jeu existant.
 - Finir par un compte rendu de 10 lignes au plus : fait, vérifié comment, pas vérifié.
 - Limite de la semaine à 68 % : pas de sous-agents, pas de relecture générale du projet.
+
+## Fin de passe (demande du client, 2026-12-25)
+« Quand tu auras fini, moi je serai plus là, est-ce que tu peux éteindre mon PC ? » : une fois tout enregistré, réuni à part et testé, bilan envoyé, plus aucun Unity de test ni session au travail, éteindre le PC sans forcer la fermeture des programmes.
