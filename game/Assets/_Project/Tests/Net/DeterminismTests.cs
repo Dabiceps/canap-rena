@@ -207,12 +207,11 @@ namespace CanapRena.Tests.Net
                 players.Play(good.Match, inputs);
                 if (astray) wrong.Play(lost.Match, other);
                 if (step % 400 == 0) heard = false;
-                heard |= astray && good.Match.Round.Phase != RoundPhase.Countdown;
+                heard |= astray && Listens(good.Match.Round);
                 good.Step(inputs);
                 lost.Step(astray ? other : inputs);
                 if (step % 400 != 399) continue;
-                if (!heard) { deaf++; Assert.AreEqual(good.Match.Fingerprint(), lost.Match.Fingerprint(), "a countdown listens to nobody"); continue; }
-                if (good.Match.Round.Phase == RoundPhase.Draft && good.Match.Fingerprint() == lost.Match.Fingerprint()) { deaf++; continue; } // everybody has chosen: a draft listens to nobody either
+                if (!heard) { deaf++; Assert.AreEqual(good.Match.Fingerprint(), lost.Match.Fingerprint(), "a countdown, or a draft where everybody has chosen, listens to nobody"); continue; }
                 Assert.AreNotEqual(good.Match.Fingerprint(), lost.Match.Fingerprint(), "the two matches really differ, step " + step + " " + good.Match.Round.Phase);
                 var hero = lost.Match.World.GetPlayer(0);
                 var packet = good.Match.Write();
@@ -227,6 +226,15 @@ namespace CanapRena.Tests.Net
             Assert.AreEqual(good.Match.Round.RoundNumber, lost.Match.Round.RoundNumber);
             Assert.Greater(sent, 3);
             TestContext.WriteLine($"{sent} états envoyés, {deaf} comptes à rebours, le plus gros {largest / 1024} Ko");
+        }
+
+        /// <summary>A press can change the match: not during a countdown, nor in a draft once everybody has chosen.</summary>
+        static bool Listens(RoundController round)
+        {
+            if (round.Phase == RoundPhase.Countdown) return false;
+            if (round.Phase != RoundPhase.Draft) return true;
+            for (int id = 0; id < 4; id++) { var draft = round.GetDraft(id); if (draft != null && !draft.Finished) return true; }
+            return false;
         }
 
         [TestCase(0), TestCase(6)]
